@@ -1,6 +1,6 @@
 # Deep Learning for Drug Named Entity Recognition on the DDI Corpus 2013
 
-> **Document status:** Working draft (Day 01 — Section 1 Introduction drafted; provenance and initial benchmark protocol verified from P01, P02, and Zenodo archive. Subsequent sections will be populated strictly from verified experimental evidence).
+> **Document status:** Working draft (Day 01 — Section 1 Introduction drafted; provenance and initial benchmark protocol verified from Herrero-Zazo et al., 2013, Segura-Bedmar et al., 2013, and the official Zenodo archive. Subsequent sections will be populated strictly from verified experimental evidence).
 
 ---
 
@@ -51,7 +51,7 @@ Our experimental investigation is organized around five testable research questi
 
 - **DDI Corpus 2013 (Herrero-Zazo et al., 2013):** Introduced a manually annotated pharmacovigilance corpus combining DrugBank descriptions and MEDLINE abstracts across four entity types (`drug`, `brand`, `group`, `drug_n`) and four DDI relation types, pre-annotated with MMTx and revised by two expert pharmacists with exact-match Cohen's $\kappa$ of 0.9104 (DrugBank) and 0.7962 (MEDLINE), though Bank `drug_n` agreement was notably lower ($\kappa = 0.4422$; Table 4, p. 918).
 - **SemEval-2013 Task 9.1 (Segura-Bedmar et al., 2013):** Established the official Drug NER benchmark split and four-axis evaluation (Strict, Exact, Partial, Type). Among six 2013 teams (CRF, dictionary, SVM, ontology, decision trees), the top system (WBI-NER Run 3, CRF + ChemSpot + domain features trained on Train + Test 9.2) reached 0.715 overall Strict F1 (0.878 DrugBank, 0.581 MEDLINE, 0.141 `drug_n`; Tables 3–5, p. 345).
-- **Neural and Biomedical Transformer NER:** *To be completed on Day 02 after reviewing P03, P04, and P10–P12.*
+- **Neural and Biomedical Transformer NER:** *To be completed on Day 02 after reviewing Annotation Issues in Pharmacological Texts (Herrero-Zazo et al., 2013), Chalapathy et al. (2016), BERT (Devlin et al., 2019), BioBERT (Lee et al., 2020), and PubMedBERT (Gu et al., 2021).*
 
 ---
 
