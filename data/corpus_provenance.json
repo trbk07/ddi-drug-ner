@@ -1,0 +1,94 @@
+{
+  "dataset": {
+    "name": "DDI Corpus 2013 (SemEval-2013 Task 9.1 - Drug NER)",
+    "source_url": "https://zenodo.org/records/10560167",
+    "doi": "10.5281/zenodo.10560167",
+    "license": "CC BY-NC 4.0 (cc-by-nc-4.0)"
+  },
+  "archive_verification": {
+    "archive_path": "data/raw/DDICorpus-2013.zip",
+    "size_bytes": 1545162,
+    "md5": "bff87b74e2bef1c9869cffecf2378ac6",
+    "sha256": "87fc63e32ebce20d9841c372e0c594ec72d60882ab5621550ca73c3eaf80ab60",
+    "size_matches": true,
+    "md5_matches": true,
+    "sha256_matches": true
+  },
+  "entity_types": [
+    "drug",
+    "brand",
+    "group",
+    "drug_n"
+  ],
+  "offsets": {
+    "raw_xml_convention": "0-based inclusive (start-end)",
+    "canonical_convention": "0-based half-open [start, end)",
+    "discontinuous_separator": ";"
+  },
+  "splits": [
+    {
+      "split_name": "train",
+      "domain": "drugbank",
+      "directory": "Train/DrugBank",
+      "xml_count": 572,
+      "expected_count": 572,
+      "count_matches": true,
+      "ignored_non_xml_count": 0
+    },
+    {
+      "split_name": "train",
+      "domain": "medline",
+      "directory": "Train/MedLine",
+      "xml_count": 142,
+      "expected_count": 142,
+      "count_matches": true,
+      "ignored_non_xml_count": 1
+    },
+    {
+      "split_name": "test_task_9_1",
+      "domain": "drugbank",
+      "directory": "Test/Test for DrugNER task/DrugBank",
+      "xml_count": 54,
+      "expected_count": 54,
+      "count_matches": true,
+      "ignored_non_xml_count": 0
+    },
+    {
+      "split_name": "test_task_9_1",
+      "domain": "medline",
+      "directory": "Test/Test for DrugNER task/MedLine",
+      "xml_count": 58,
+      "expected_count": 58,
+      "count_matches": true,
+      "ignored_non_xml_count": 1
+    },
+    {
+      "split_name": "test_task_9_2_excluded",
+      "domain": "drugbank",
+      "directory": "Test/Test for DDI Extraction task/DrugBank",
+      "xml_count": 158,
+      "expected_count": 158,
+      "count_matches": true,
+      "ignored_non_xml_count": 0
+    },
+    {
+      "split_name": "test_task_9_2_excluded",
+      "domain": "medline",
+      "directory": "Test/Test for DDI Extraction task/MedLine",
+      "xml_count": 33,
+      "expected_count": 33,
+      "count_matches": true,
+      "ignored_non_xml_count": 1
+    }
+  ],
+  "totals": {
+    "train_xml": 714,
+    "test_task_9_1_xml": 112,
+    "test_task_9_2_excluded_xml": 191,
+    "all_xml": 1017
+  },
+  "test_gold_lock": {
+    "test_xml_contents_opened": false,
+    "policy": "Official Task 9.1 test gold annotations are locked until model freeze."
+  }
+}

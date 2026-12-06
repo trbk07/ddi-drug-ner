@@ -1,0 +1,51 @@
+# Data provenance, split paths, and label contract for DDI Corpus 2013 (SemEval-2013 Task 9.1)
+
+dataset:
+  name: "DDI Corpus 2013 (SemEval-2013 Task 9.1 - Drug NER)"
+  source_url: "https://zenodo.org/records/10560167"
+  download_url: "https://zenodo.org/records/10560167/files/DDICorpus-2013.zip/content"
+  doi: "10.5281/zenodo.10560167"
+  license: "CC BY-NC 4.0 (cc-by-nc-4.0)"
+  archive_path: "data/raw/DDICorpus-2013.zip"
+  extract_root: "data/raw/DDICorpus-2013/DDICorpus"
+  expected_archive_size_bytes: 1545162
+  expected_md5: "bff87b74e2bef1c9869cffecf2378ac6"
+  expected_sha256: "87fc63e32ebce20d9841c372e0c594ec72d60882ab5621550ca73c3eaf80ab60"
+
+# Official directory mapping (Task 9.2 test is explicitly excluded from Task 9.1 protocol)
+splits:
+  train:
+    drugbank: "Train/DrugBank"
+    medline: "Train/MedLine"
+    expected_counts:
+      drugbank: 572
+      medline: 142
+  test_task_9_1:
+    drugbank: "Test/Test for DrugNER task/DrugBank"
+    medline: "Test/Test for DrugNER task/MedLine"
+    expected_counts:
+      drugbank: 54
+      medline: 58
+  test_task_9_2_excluded:
+    drugbank: "Test/Test for DDI Extraction task/DrugBank"
+    medline: "Test/Test for DDI Extraction task/MedLine"
+    expected_counts:
+      drugbank: 158
+      medline: 33
+
+# Benchmark entity types (SemEval-2013 Task 9.1)
+entity_types:
+  - "drug"
+  - "brand"
+  - "group"
+  - "drug_n"
+
+# Character offset contract
+offsets:
+  raw_xml_convention: "0-based inclusive (start-end)"
+  canonical_convention: "0-based half-open [start, end)"
+  discontinuous_separator: ";"
+
+# Output metadata paths (safe to track in Git; contains no raw text or gold test labels)
+outputs:
+  provenance_manifest: "data/corpus_provenance.json"

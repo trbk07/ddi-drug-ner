@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Jupyter / Notebooks
+.ipynb_checkpoints/
+
+# Raw corpus, caches, and large model artifacts (never commit)
+data/raw/
+data/cache/
+data/processed/
+*.zip
+*.tar.gz
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+checkpoints/
+runs/
+outputs/
+
+# Reference PDFs and local planning documents (keep local, do not commit/push)
+*.pdf
+plan DDI NER.md
+Checklist DDI NER.md
+
+# Credentials and environment secrets
+.env
+.env.*
+kaggle.json
+*credentials*.json
+*secret*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
