@@ -44,3 +44,34 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - D02.03: Finalize Research Protocol (RQs, document-level stratified validation split rules, metric protocol, test lock).
   - D02.04: Verify Kaggle/Colab GPU access, quota, storage persistence, checkpoint downloads, and lock initial training stack.
   - D02.05: Finalize canonical JSONL schema and begin XML parser with inclusive-to-exclusive offset unit tests.
+
+---
+
+## 2026-12-08
+- **Completed task IDs / commits:** D02.01–D02.06 (full-text review of *Annotation Issues in Pharmacological Texts* [Herrero-Zazo et al., 2013], focused literature review of Chalapathy et al. [2016], BERT [Devlin et al., 2019], BioBERT [Lee et al., 2020], and PubMedBERT [Gu et al., 2021]; registered research protocol; Hugging Face checkpoint verification; initial XML-to-canonical parser and unit tests).
+- **Evidence files / notebook version:**
+  - `reports/paper_review_report.md` (added *Annotation Issues in Pharmacological Texts*, neural/Transformer methodology comparison, and expanded 7-paper Literature Review Matrix with verified citations)
+  - `reports/final_project_report.md` (updated Section 2 Related Work summary)
+  - `configs/protocol.yaml` (registered RQ1–RQ5 protocol, document-level validation split rules, strict micro-F1 policy, test-gold lock, default PyTorch + Transformers stack, and verified Hugging Face checkpoint SHAs/licenses)
+  - `requirements-train.txt` (pinned Kaggle/Colab GPU training stack)
+  - `src/data/xml_parser.py` and `tests/test_xml_parser.py` (16/16 total pytest tests passing, including real Train XML smoke test)
+- **Observations (numbers, support):**
+  - *Annotation Issues in Pharmacological Texts* (Herrero-Zazo et al., 2013, pp. 213–217) confirmed 5 key annotation edge cases: hyphen/punctuation/stereoisomer tokens (*S-warfarin*, *Atromid-S*), longest-span group head nouns (*antidepressant agents*), unique outer span for nested terms (*thiazide diuretics*), discontinuous coordinate spans sharing a head word (*loop, potassium-sparing and thiazide diuretics*), and contextual ambiguity (*insulin* drug vs. endogenous; *CNS depressant* effect vs. *CNS depressants* group).
+  - Verified live Hugging Face Hub checkpoint revisions, licenses, and vocabularies:
+    - `google-bert/bert-base-cased` (SHA `cd5ef92a9fb2f889e972770a36d4ed042daf221e`, Apache-2.0, 28,996 cased WordPiece, safetensors + pytorch_model.bin).
+    - `dmis-lab/biobert-base-cased-v1.1` (SHA `924f12e0c3db7f156a765ad53fb6b11e7afedbc8`, unspecified on HF card / Apache-2.0 upstream, 28,996 cased WordPiece, `pytorch_model.bin` only, **`config.json` has `model_type: null`** — must verify `AutoModelForTokenClassification` loading on Kaggle/Colab).
+    - `microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract` (SHA `d673b8835373c6fa116d6d8006b33d48734e305d`, MIT, 30,522 uncased biomedical WordPiece, `pytorch_model.bin`).
+    - `michiyasunaga/BioLinkBERT-base` (SHA `b71f5d70f063d1c8f1124070ce86f1ee463ca1fe`, Apache-2.0, 28,895 uncased WordPiece, `pytorch_model.bin`).
+  - Inspected real official Train XML samples (`Amiloride_ddi.xml`, `10150268.xml`): confirmed verbatim `\r\n` preservation requirement and verified discontinuous `charOffset="150-153;187-195"` maps to `"loop diuretics"`.
+- **Research decisions:**
+  - *Decision:* Lock initial training stack to **PyTorch + Hugging Face Transformers** with `google-bert/bert-base-cased` (P0 baseline), `microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract` (P0 strong biomedical encoder), `dmis-lab/biobert-base-cased-v1.1` (P1 continual biomedical encoder), and `michiyasunaga/BioLinkBERT-base` (P2 optional). Explicitly note that comparing cased BERT/BioBERT against uncased PubMedBERT compares full encoder+tokenizer systems rather than a pure pretraining ablation, and that DDI in BLURB (Gu et al., 2021) is Relation Extraction (Task 9.2), not Drug NER.
+  - *Decision:* Preserve canonical gold spans as ordered half-open `[start, end)` tuples (`spans: list[[start, end]]`) without mutating raw sentence text or dropping discontinuous/overlapping entities.
+- **Failed runs / limitations:**
+  - Local machine has no Kaggle API credentials (`~/.kaggle/kaggle.json` absent), so live Kaggle/Colab GPU quota and Drive/Output persistence could not be queried programmatically from local CPU; flagged for a 1-minute interactive check by the project owner on Kaggle/Colab before Day 05–06 GPU runs.
+- **GPU budget used / remaining (measured):** 0.0 GPU-hours used / 30.0 GPU-hours planned.
+- **Refactor / regression evidence (commit, tests, notebook stage):** `pytest -v` passed 16/16 tests in 0.16s (4 corpus inventory tests + 12 XML parser/offset/fixture/real-train tests).
+- **Blockers and fallback:** Minor operational action item — user to confirm active Kaggle GPU quota (or Google Colab fallback) before Day 05 GPU profiling. No blocker to Day 03 CPU parsing/audit/split.
+- **Tomorrow's P0 (Day 03 — 2026-12-09):**
+  - D03.01–D03.02: Full corpus XML → canonical JSONL pipeline (`scripts/preprocess.py`), edge-case fixtures (discontinuous, nested, overlapping, adjacent), review/refactor parser.
+  - D03.03: Corpus audit on all 714 Train XMLs + manual inspection of ≥20 real annotated samples across DrugBank & MEDLINE.
+  - D03.04–D03.05: Document-level stratified train/validation split (seed 42, zero doc overlap, `drug_n` & domain balanced) + minimal EDA counts for Day 04 representation design.

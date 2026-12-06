@@ -23,15 +23,16 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 ```text
 .
-├── configs/                 # Data provenance, split, model, and training YAML configs
+├── configs/                 # Data provenance (`data.yaml`) and research protocol (`protocol.yaml`)
 ├── data/                    # Tracked provenance/split manifests (raw XML is gitignored)
 ├── reports/                 # Paper Review Report and Final Project Report (English)
 ├── scripts/                 # CLI entry points for provenance, preprocessing, training, evaluation
 ├── src/
-│   └── data/                # Corpus inventory, XML parsing, audit, and representation modules
+│   └── data/                # Corpus inventory, XML parser, audit, and representation modules
 ├── tests/                   # Unit and regression tests (pytest)
 ├── research_log.md          # Research protocol, decisions, and daily engineering log
-├── requirements.txt         # CPU baseline dependencies (training stack pinned on Day 02)
+├── requirements.txt         # CPU baseline dependencies
+├── requirements-train.txt   # Kaggle / Colab GPU training dependencies
 └── README.md
 ```
 
