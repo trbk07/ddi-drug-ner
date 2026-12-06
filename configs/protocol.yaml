@@ -1,0 +1,77 @@
+# Registered Research Protocol for DDI NER (SemEval-2013 Task 9.1)
+# Locked prior to model training (Day 02). Any post-registration changes must be
+# documented transparently in research_log.md before official test evaluation.
+
+protocol_version: "1.0"
+registered_date: "2026-12-08"
+
+task:
+  name: "SemEval-2013 Task 9.1 — Drug Named Entity Recognition"
+  entity_types: ["drug", "brand", "group", "drug_n"]
+  excluded_tasks: ["SemEval-2013 Task 9.2 (DDI Relation Extraction)"]
+  use_task_9_2_test_as_extra_train: false
+
+split_policy:
+  official_train_docs: 714  # 572 DrugBank + 142 MEDLINE
+  official_test_docs: 112   # 54 DrugBank + 58 MEDLINE (LOCKED until model freeze)
+  validation_fraction: 0.15
+  validation_unit: "document_id"  # Zero document overlap between train and validation
+  stratification_axes:
+    - "domain (DrugBank vs. MEDLINE)"
+    - "drug_n presence / count bucket (with fallback merge if any stratum has < 2 docs)"
+  split_seed: 42
+  selection_rule: "Select split strictly by class/domain support balance, NEVER by model F1."
+
+evaluation_policy:
+  primary_metric: "strict_entity_micro_f1"
+  strict_match_definition: "Exact (sentence_id, ordered canonical half-open spans, entity_type) one-to-one match"
+  secondary_metrics:
+    - "strict_precision"
+    - "strict_recall"
+    - "strict_macro_f1 (4 entity types)"
+    - "per_class_f1 (drug, brand, group, drug_n)"
+    - "per_domain_f1 (DrugBank, MEDLINE)"
+  gold_immutability: "Canonical gold spans are never modified or filtered; evaluator always scores against 100% of gold entities."
+
+model_selection_and_freeze:
+  screening_seed: 42
+  confirmation_seeds: [42, 123, 2026]
+  selection_criterion: "Highest validation strict_entity_micro_f1 among valid controlled runs"
+  test_gold_lock:
+    status: "LOCKED"
+    policy: "Official Task 9.1 test XML files are not opened, parsed, or evaluated until the project owner approves a freeze manifest."
+
+default_stack:
+  framework: "PyTorch + Hugging Face Transformers (token classification)"
+  training_platform: "Kaggle GPU (primary), Google Colab (fallback)"
+  testing: "pytest"
+  initial_shortlist:
+    - id: "M02"
+      role: "P0 general-domain baseline"
+      checkpoint: "google-bert/bert-base-cased"
+      revision_sha: "cd5ef92a9fb2f889e972770a36d4ed042daf221e"
+      license: "apache-2.0"
+      vocab_size: 28996
+      casing: "cased"
+    - id: "M03"
+      role: "P1 continual biomedical pretraining (cased)"
+      checkpoint: "dmis-lab/biobert-base-cased-v1.1"
+      revision_sha: "924f12e0c3db7f156a765ad53fb6b11e7afedbc8"
+      license: "unspecified-on-hf-card (Apache-2.0 upstream)"
+      vocab_size: 28996
+      casing: "cased"
+      loader_note: "config.json has model_type=null and pytorch_model.bin only; verify AutoModel loading on Kaggle/Colab."
+    - id: "M04"
+      role: "P0 from-scratch biomedical pretraining (uncased)"
+      checkpoint: "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract"
+      revision_sha: "d673b8835373c6fa116d6d8006b33d48734e305d"
+      license: "mit"
+      vocab_size: 30522
+      casing: "uncased"
+    - id: "M05"
+      role: "P2 optional biomedical candidate"
+      checkpoint: "michiyasunaga/BioLinkBERT-base"
+      revision_sha: "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe"
+      license: "apache-2.0"
+      vocab_size: 28895
+      casing: "uncased"

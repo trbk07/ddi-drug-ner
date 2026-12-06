@@ -1,0 +1,12 @@
+# Training and evaluation stack for Kaggle / Google Colab GPU environments.
+# Base CPU dependencies are in requirements.txt.
+-r requirements.txt
+
+torch>=2.1.0,<3.0
+transformers>=4.40.0,<5.0
+accelerate>=0.30.0,<2.0
+numpy>=1.26.0,<3.0
+pandas>=2.1.0,<3.0
+scikit-learn>=1.4.0,<2.0
+matplotlib>=3.8.0,<4.0
+tqdm>=4.66.0,<5.0
