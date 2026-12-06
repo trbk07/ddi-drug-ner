@@ -107,3 +107,36 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - D04.02: Tokenizer subword alignment (`offset_mapping` / `word_ids`), masking, and `max_length` verification across candidate tokenizers.
   - D04.03: Round-trip oracle evaluation on Train-sub and Validation (separating representation loss vs. tokenization alignment loss).
   - D04.04–D04.05: Begin strict entity-level span evaluator with hand-verified fixtures and review/refactor.
+
+---
+
+## 2026-12-10
+- **Completed task IDs / commits:** D04.01–D04.06 (deterministic 9-tag flat BIO encoder/decoder with longest-span conflict policy, shared fast-tokenizer loader with BioBERT v1.1 fallback, E00 round-trip oracle on Train-sub and Validation across BERT/BioBERT/PubMedBERT, custom strict entity-level span evaluator, and regression tests).
+- **Evidence files / notebook version:**
+  - `src/data/entity_representation.py` (9-tag BIO mapping, deterministic longest-span projection without cross-masking, `first_subword` masking and full-word span decoding)
+  - `src/data/tokenizer_utils.py` (shared `load_fast_tokenizer` with deterministic `BertTokenizerFast` fallback for `dmis-lab/biobert-base-cased-v1.1`)
+  - `src/evaluation/strict_span_evaluator.py` (`custom_strict_span_f1` with multiset one-to-one matching, micro/macro/per-class/per-domain metrics, duplicate tracking, zero-division handling)
+  - `scripts/run_oracle_audit.py` and `data/oracle_roundtrip_summary.json`
+  - `tests/test_entity_representation.py` and `tests/test_strict_span_evaluator.py` (27/27 total pytest tests passing)
+  - `reports/final_project_report.md` (added Section 3.4 Tokenization Alignment and BIO Round-Trip Oracle)
+- **Observations (numbers, support):**
+  - E00 Round-Trip Oracle at `max_length=512` (`first_subword` policy) on unmodified canonical gold spans:
+    - **BERT-base-cased & BioBERT v1.1:** Train-sub `max_len=383` (`p50=32`, `p95=75`, `>256`: 3), Val `max_len=123` (`p50=34`, `p95=76`). Oracle Strict Micro-F1 = **0.9972** (Train-sub, Macro 0.9969) and **0.9952** (Validation, Macro 0.9949).
+    - **PubMedBERT (BiomedBERT):** Train-sub `max_len=236` (`p50=24`, `p95=56`, `>256`: 0), Val `max_len=96` (`p50=26`, `p95=57`). Oracle Strict Micro-F1 = **0.9972** (Train-sub) and **0.9952** (Validation).
+  - Dropped-entity decomposition (identical across all 3 WordPiece tokenizers at `max_length=512`):
+    - Train-sub (12,481 gold): `discontinuous=30` (0.24%), `alignment_mismatch=39` (0.31%), `overlap=0`, `truncated=0`.
+    - Validation (2,284 gold): `discontinuous=8` (0.35%), `alignment_mismatch=14` (0.61%), `overlap=0`, `truncated=0`.
+  - Inspecting validation `alignment_mismatch` examples confirmed they are inflectional suffixes without apostrophes in DrugBank text (e.g., gold *Chlorpropamide* inside *Chlorpropamides*, *Tolbutamide* inside *Tolbutamides*, *cimetidine* inside *cimetidines*, *blood thinner* inside *blood thinners*).
+- **Research decisions:**
+  - *Observation:* At `max_length=256`, BERT/BioBERT silently truncated 26 Train-sub entities (`max_len=383`); at `max_length=512`, truncation is 0 across all 3 models.
+  - *Decision:* Lock **`max_length=512`** with dynamic per-batch padding for all Transformer models (zero silent truncation, no sliding-window complexity needed).
+  - *Decision:* Confirm flat 9-tag BIO (`first_subword` supervision) as the primary representation given **99.52% validation oracle strict micro-F1**; keep unified discontinuous NER as optional P2 only if post-baseline error analysis warrants it.
+- **Failed runs / limitations:**
+  - `AutoTokenizer.from_pretrained("dmis-lab/biobert-base-cased-v1.1", use_fast=True)` raised `ValueError` on `transformers 5.26.0` due to `model_type=null` in `config.json`. Resolved cleanly via `src/data/tokenizer_utils.py` (`BertTokenizerFast` fallback).
+  - Custom strict span evaluator is labeled `custom_strict_span_f1` until cross-checked against an official SemEval-2013 scorer if available.
+- **GPU budget used / remaining (measured):** 0.0 GPU-hours used / 30.0 GPU-hours planned.
+- **Refactor / regression evidence (commit, tests, notebook stage):** Extracted shared `load_fast_tokenizer` into `src/data/tokenizer_utils.py`, refactored `scripts/run_oracle_audit.py`, and verified `pytest -q` (27/27 passed in 0.09s) plus identical oracle golden outputs.
+- **Blockers and fallback:** None. Official Task 9.1 test gold remains locked and unopened.
+- **Tomorrow's P0 (Day 05 — 2026-12-11):**
+  - D05.01–D05.02: Finalize evaluator edge-case checks and end-to-end CPU integration test (XML → tokenized batch → decoded spans → strict metrics).
+  - D05.03–D05.05: Build shared PyTorch + Transformers training loop (`src/models/`, `src/training/`, `scripts/train.py`, `scripts/evaluate.py`), model configs (`configs/bert.yaml`, `configs/biobert.yaml`, `configs/pubmedbert.yaml`), and `01_eda_and_data_audit.ipynb` + `02_train_and_eval_kaggle.ipynb` ready for Kaggle/Colab GPU smoke/overfit/profile/resume!

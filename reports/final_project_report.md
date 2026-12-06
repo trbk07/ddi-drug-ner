@@ -98,6 +98,22 @@ Using `src/data/dataset_split.py` (`seed=42`, `val_fraction=0.15`), official Tra
 | **Validation (15.0%)** | 107 (86 / 21) | 1,014 (819 / 195) | 1,552 | 200 | 456 | 76 (22 / 54) | 2,284 |
 | **Official Train Total** | **714 (572 / 142)** | **6,976 (5,675 / 1,301)** | **9,425** | **1,437** | **3,399** | **504 (103 / 401)** | **14,765** |
 
+### 3.4 Tokenization Alignment and BIO Round-Trip Oracle (E00)
+
+Using `src/data/entity_representation.py`, `src/data/tokenizer_utils.py`, and `scripts/run_oracle_audit.py` (`data/oracle_roundtrip_summary.json`), we evaluated deterministic flat 9-tag BIO projection (`first_subword` supervision, longest-span conflict priority without cross-masking retained entities) across our three primary Hugging Face fast tokenizers on unmodified canonical gold spans (`max_length=512`):
+
+| Candidate Tokenizer | Train-sub Subword Len (`p50 / p95 / max`) | Val Subword Len (`p50 / p95 / max`) | Train-sub Oracle Micro-F1 (Macro-F1) | Val Oracle Micro-F1 (Macro-F1) | Dropped Breakdown (Train / Val) |
+|---|---|---|---:|---:|---|
+| **BERT-base-cased** (`google-bert/bert-base-cased`) | 32 / 75 / 383 (`>256`: 3) | 34 / 76 / 123 (`>256`: 0) | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
+| **BioBERT v1.1** (`dmis-lab/biobert-base-cased-v1.1`) | 32 / 75 / 383 (`>256`: 3) | 34 / 76 / 123 (`>256`: 0) | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
+| **PubMedBERT** (`microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract`) | **24 / 56 / 236** (`>256`: 0) | **26 / 57 / 96** (`>256`: 0) | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
+
+Key engineering findings from the E00 oracle audit:
+1. **Vocabulary fragmentation advantage:** PubMedBERT's biomedical WordPiece vocabulary produces ~25% shorter median sequences (`24` vs. `32` subwords) and a 38% shorter maximum sequence (`236` vs. `383` subwords) than general-domain BERT/BioBERT, confirming substantially less fragmentation of pharmacological compound names.
+2. **Zero-truncation sequence length:** Setting `max_length=256` silently truncated 26 Train-sub entities under BERT/BioBERT (`max_len=383`); setting **`max_length=512`** with dynamic per-batch padding eliminates truncation completely (`0` truncated entities across all three encoders) without requiring sliding-window chunking.
+3. **Representation vs. tokenization error separation:** Discontinuous spans account for only `0.24%` of Train-sub (`30/12,481`) and `0.35%` of Validation (`8/2,284`) entities. Tokenization alignment mismatches (`39` Train-sub, `14` Val) stem from inflectional suffixes attached directly to drug names without apostrophes in DrugBank text (e.g., gold *Chlorpropamide* inside *Chlorpropamides*, *cimetidine* inside *cimetidines*, *blood thinner* inside *blood thinners*). With **99.52% validation oracle micro-F1**, flat BIO token classification is confirmed as an appropriate primary representation.
+4. **BioBERT v1.1 fast-tokenizer compatibility:** Because `dmis-lab/biobert-base-cased-v1.1` ships `config.json` with `model_type=null` and `vocab.txt` only, `src/data/tokenizer_utils.py` provides a deterministic `BertTokenizerFast` fallback so all three encoders share identical offset-mapping behavior.
+
 ---
 
 ## 4. Proposed Methods
