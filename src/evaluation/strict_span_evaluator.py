@@ -1,0 +1,180 @@
+"""Custom strict entity-level span evaluator for SemEval-2013 Task 9.1 (Drug NER).
+
+Matching contract:
+- Primary key is ``(sentence_id, ordered_canonical_spans, entity_type)``, where
+  ``ordered_canonical_spans`` is a tuple of half-open ``(start, end)`` pairs
+  supporting both contiguous and discontinuous entities.
+- Evaluation uses exact one-to-one multiset matching: if a model emits duplicate
+  predictions for a single gold mention, one counts as TP and the extra copies
+  count as FP (duplicate count is also reported explicitly).
+- Gold spans are never filtered or modified.
+- Until cross-checked directly against the official SemEval-2013 Java/Perl
+  scorer, scores are explicitly labeled ``custom_strict_span_f1``.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from src.data.xml_parser import VALID_ENTITY_TYPES, VALID_SOURCES, CanonicalSentence
+
+SpanKey = tuple[str, tuple[tuple[int, int], ...], str]
+
+
+@dataclass(frozen=True)
+class EntitySpanRecord:
+    """Minimal evaluator input record for either a gold or predicted entity."""
+
+    sentence_id: str
+    spans: tuple[tuple[int, int], ...]
+    type: str
+    source: str | None = None
+
+    def key(self) -> SpanKey:
+        """Return canonical hashable matching key."""
+        normalized_spans = tuple((int(s), int(e)) for s, e in self.spans)
+        return (self.sentence_id, normalized_spans, self.type)
+
+
+def _safe_prf(tp: int, fp: int, fn: int) -> dict[str, Any]:
+    """Compute precision, recall, and F1 with explicit zero-division handling."""
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2.0 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+    return {
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "gold_count": tp + fn,
+        "pred_count": tp + fp,
+        "precision": round(precision, 6),
+        "recall": round(recall, 6),
+        "f1": round(f1, 6),
+    }
+
+
+def _score_key_counters(
+    gold_counter: Counter[SpanKey],
+    pred_counter: Counter[SpanKey],
+) -> dict[str, Any]:
+    """Compute global micro, per-class, and macro P/R/F1 from multiset key counters."""
+    tp_total = 0
+    fp_total = 0
+    fn_total = 0
+
+    tp_by_type: Counter[str] = Counter()
+    fp_by_type: Counter[str] = Counter()
+    fn_by_type: Counter[str] = Counter()
+
+    all_keys = set(gold_counter.keys()) | set(pred_counter.keys())
+    for key in all_keys:
+        g_cnt = gold_counter[key]
+        p_cnt = pred_counter[key]
+        etype = key[2]
+
+        matched = min(g_cnt, p_cnt)
+        fp = max(0, p_cnt - g_cnt)
+        fn = max(0, g_cnt - p_cnt)
+
+        tp_total += matched
+        fp_total += fp
+        fn_total += fn
+
+        tp_by_type[etype] += matched
+        fp_by_type[etype] += fp
+        fn_by_type[etype] += fn
+
+    per_class = {
+        etype: _safe_prf(tp_by_type[etype], fp_by_type[etype], fn_by_type[etype])
+        for etype in VALID_ENTITY_TYPES
+    }
+    macro_precision = sum(per_class[t]["precision"] for t in VALID_ENTITY_TYPES) / len(
+        VALID_ENTITY_TYPES
+    )
+    macro_recall = sum(per_class[t]["recall"] for t in VALID_ENTITY_TYPES) / len(
+        VALID_ENTITY_TYPES
+    )
+    macro_f1 = sum(per_class[t]["f1"] for t in VALID_ENTITY_TYPES) / len(VALID_ENTITY_TYPES)
+    supported_classes = sum(1 for t in VALID_ENTITY_TYPES if per_class[t]["gold_count"] > 0)
+
+    duplicate_pred_count = sum(max(0, c - 1) for c in pred_counter.values())
+
+    return {
+        "micro": _safe_prf(tp_total, fp_total, fn_total),
+        "macro": {
+            "precision": round(macro_precision, 6),
+            "recall": round(macro_recall, 6),
+            "f1": round(macro_f1, 6),
+            "num_classes": len(VALID_ENTITY_TYPES),
+            "supported_classes": supported_classes,
+            "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages.",
+        },
+        "per_class": per_class,
+        "duplicate_predictions_count": duplicate_pred_count,
+    }
+
+
+def evaluate_strict_spans(
+    gold_entities: Iterable[EntitySpanRecord],
+    pred_entities: Iterable[EntitySpanRecord],
+    sentence_sources: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Evaluate predicted entities against canonical gold entities under strict matching.
+
+    Args:
+        gold_entities: Iterable of canonical gold :class:`EntitySpanRecord` items.
+        pred_entities: Iterable of predicted :class:`EntitySpanRecord` items.
+        sentence_sources: Optional mapping ``sentence_id -> source`` (``DrugBank``
+            or ``MedLine``) to compute per-domain breakdowns.
+
+    Returns:
+        Structured dictionary with ``evaluator_name``, overall micro/macro/per-class
+        metrics, duplicate prediction count, and optional ``per_domain`` metrics.
+    """
+    gold_list = list(gold_entities)
+    pred_list = list(pred_entities)
+
+    gold_counter: Counter[SpanKey] = Counter(e.key() for e in gold_list)
+    pred_counter: Counter[SpanKey] = Counter(e.key() for e in pred_list)
+
+    result: dict[str, Any] = {
+        "evaluator_name": "custom_strict_span_f1",
+        **_score_key_counters(gold_counter, pred_counter),
+    }
+
+    if sentence_sources is not None:
+        per_domain: dict[str, Any] = {}
+        for domain in VALID_SOURCES:
+            g_dom = Counter(
+                e.key() for e in gold_list if sentence_sources.get(e.sentence_id) == domain
+            )
+            p_dom = Counter(
+                e.key() for e in pred_list if sentence_sources.get(e.sentence_id) == domain
+            )
+            per_domain[domain] = _score_key_counters(g_dom, p_dom)
+        result["per_domain"] = per_domain
+
+    return result
+
+
+def gold_records_from_sentences(
+    sentences: Sequence[CanonicalSentence],
+) -> tuple[list[EntitySpanRecord], dict[str, str]]:
+    """Extract evaluator gold records and sentence-to-domain mapping from canonical sentences."""
+    records: list[EntitySpanRecord] = []
+    sources: dict[str, str] = {}
+    for sent in sentences:
+        sources[sent.sentence_id] = sent.source
+        for ent in sent.entities:
+            records.append(
+                EntitySpanRecord(
+                    sentence_id=sent.sentence_id,
+                    spans=ent.spans,
+                    type=ent.type,
+                    source=sent.source,
+                )
+            )
+    return records, sources
