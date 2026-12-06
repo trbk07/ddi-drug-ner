@@ -17,9 +17,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import json
 from pathlib import Path
 from typing import Any
 import xml.etree.ElementTree as ET
+
+from src.data.corpus_inventory import enumerate_xml_directory
 
 VALID_ENTITY_TYPES: tuple[str, ...] = ("drug", "brand", "group", "drug_n")
 VALID_SOURCES: tuple[str, ...] = ("DrugBank", "MedLine")
@@ -238,4 +241,93 @@ def parse_xml_document(xml_path: Path, source: str) -> list[CanonicalSentence]:
             )
         )
 
+    return sentences
+
+
+def parse_corpus_split(
+    extract_root: Path,
+    split_spec: dict[str, Any],
+) -> list[CanonicalSentence]:
+    """Parse all XML documents in a configured corpus split into canonical sentences.
+
+    Args:
+        extract_root: Root directory of the extracted DDI Corpus archive.
+        split_spec: Split mapping from ``configs/data.yaml`` containing
+            ``drugbank`` and ``medline`` relative directory paths.
+
+    Returns:
+        List of all :class:`CanonicalSentence` records sorted deterministically
+        by domain and filename.
+
+    Raises:
+        ValueError: If duplicate document IDs or sentence IDs occur across files.
+    """
+    domain_map = (("DrugBank", split_spec["drugbank"]), ("MedLine", split_spec["medline"]))
+    all_sentences: list[CanonicalSentence] = []
+    seen_document_ids: set[str] = set()
+    seen_sentence_ids: set[str] = set()
+
+    for source_label, rel_dir in domain_map:
+        xml_files, _ = enumerate_xml_directory(extract_root / rel_dir)
+        for xml_path in xml_files:
+            doc_sentences = parse_xml_document(xml_path=xml_path, source=source_label)
+            if not doc_sentences:
+                continue
+
+            doc_id = doc_sentences[0].document_id
+            if doc_id in seen_document_ids:
+                raise ValueError(f"Duplicate document id '{doc_id}' encountered at {xml_path}")
+            seen_document_ids.add(doc_id)
+
+            for sentence in doc_sentences:
+                if sentence.sentence_id in seen_sentence_ids:
+                    raise ValueError(
+                        f"Duplicate sentence id '{sentence.sentence_id}' across corpus ({xml_path})"
+                    )
+                seen_sentence_ids.add(sentence.sentence_id)
+                all_sentences.append(sentence)
+
+    return all_sentences
+
+
+def write_canonical_jsonl(
+    sentences: Sequence[CanonicalSentence],
+    output_path: Path,
+) -> None:
+    """Write canonical sentences to a UTF-8 JSONL file."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as handle:
+        for sentence in sentences:
+            handle.write(json.dumps(sentence.to_dict(), ensure_ascii=False) + "\n")
+
+
+def read_canonical_jsonl(input_path: Path) -> list[CanonicalSentence]:
+    """Read canonical sentences back from a UTF-8 JSONL file."""
+    sentences: list[CanonicalSentence] = []
+    with input_path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            record = json.loads(line)
+            entities = tuple(
+                CanonicalEntity(
+                    id=ent["id"],
+                    type=ent["type"],
+                    text=ent["text"],
+                    spans=tuple((int(s), int(e)) for s, e in ent["spans"]),
+                    raw_char_offset=ent["raw_char_offset"],
+                )
+                for ent in record["entities"]
+            )
+            sentences.append(
+                CanonicalSentence(
+                    document_id=record["document_id"],
+                    sentence_id=record["sentence_id"],
+                    source=record["source"],
+                    source_file=record["source_file"],
+                    text=record["text"],
+                    entities=entities,
+                )
+            )
     return sentences

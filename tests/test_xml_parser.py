@@ -123,3 +123,36 @@ def test_parse_real_train_xml_samples_if_available() -> None:
         e for s in db_sentences for e in s.entities if e.is_discontinuous
     ]
     assert any(e.text == "loop diuretics" for e in discontinuous)
+
+
+def test_canonical_jsonl_round_trip(tmp_path: Path) -> None:
+    """Verify write_canonical_jsonl and read_canonical_jsonl preserve all fields exactly."""
+    from src.data.xml_parser import (
+        CanonicalEntity,
+        CanonicalSentence,
+        read_canonical_jsonl,
+        write_canonical_jsonl,
+    )
+
+    original = [
+        CanonicalSentence(
+            document_id="DDI-DrugBank.d10",
+            sentence_id="DDI-DrugBank.d10.s0",
+            source="DrugBank",
+            source_file="d10.xml",
+            text="Avoid loop, potassium-sparing and thiazide diuretics.\r\n",
+            entities=(
+                CanonicalEntity(
+                    id="DDI-DrugBank.d10.s0.e0",
+                    type="group",
+                    text="loop diuretics",
+                    spans=((6, 10), (43, 52)),
+                    raw_char_offset="6-9;43-51",
+                ),
+            ),
+        )
+    ]
+    jsonl_path = tmp_path / "canonical.jsonl"
+    write_canonical_jsonl(original, jsonl_path)
+    reloaded = read_canonical_jsonl(jsonl_path)
+    assert reloaded == original

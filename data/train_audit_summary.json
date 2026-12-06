@@ -1,0 +1,132 @@
+{
+  "counts": {
+    "documents_total": 714,
+    "documents_by_source": {
+      "DrugBank": 572,
+      "MedLine": 142
+    },
+    "sentences_total": 6976,
+    "sentences_by_source": {
+      "DrugBank": 5675,
+      "MedLine": 1301
+    },
+    "empty_entity_sentences_total": 1416,
+    "empty_entity_sentences_by_source": {
+      "DrugBank": 992,
+      "MedLine": 424
+    },
+    "entities_total": 14765,
+    "entities_by_type": {
+      "drug": 9425,
+      "brand": 1437,
+      "group": 3399,
+      "drug_n": 504
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 8197,
+        "brand": 1423,
+        "group": 3206,
+        "drug_n": 103
+      },
+      "MedLine": {
+        "drug": 1228,
+        "brand": 14,
+        "group": 193,
+        "drug_n": 401
+      }
+    },
+    "multi_word_entities_total": 2242,
+    "multi_word_entity_ratio": 0.1518
+  },
+  "complex_annotations": {
+    "discontinuous_entities_total": 38,
+    "discontinuous_by_type": {
+      "drug": 7,
+      "brand": 0,
+      "group": 30,
+      "drug_n": 1
+    },
+    "discontinuous_by_source": {
+      "DrugBank": 33,
+      "MedLine": 5
+    },
+    "sentences_with_discontinuous": 28,
+    "overlapping_pairs_total": 47,
+    "overlapping_unique_entities": 67,
+    "sentences_with_overlap": 28,
+    "nested_pairs_total": 0,
+    "nested_unique_entities": 0,
+    "sentences_with_nested": 0,
+    "adjacent_touching_pairs_total": 0,
+    "adjacent_one_char_pairs_total": 255
+  },
+  "text_reconstruction_audit": {
+    "exact_match_count": 14761,
+    "mismatch_count": 4,
+    "mismatches": [
+      {
+        "document_id": "DDI-DrugBank.d325",
+        "sentence_id": "DDI-DrugBank.d325.s6",
+        "source": "DrugBank",
+        "entity_id": "DDI-DrugBank.d325.s6.e1",
+        "entity_type": "group",
+        "raw_char_offset": "80-85;95-120",
+        "is_discontinuous": true,
+        "xml_text": "alpha-adrenergic blocking agents",
+        "reconstructed_text": "alpha- adrenergic blocking agents"
+      },
+      {
+        "document_id": "DDI-DrugBank.d216",
+        "sentence_id": "DDI-DrugBank.d216.s16",
+        "source": "DrugBank",
+        "entity_id": "DDI-DrugBank.d216.s16.e2",
+        "entity_type": "drug",
+        "raw_char_offset": "95-98;107-114",
+        "is_discontinuous": true,
+        "xml_text": "(R)-warfarin",
+        "reconstructed_text": " (R) -warfari"
+      },
+      {
+        "document_id": "DDI-MedLine.d75",
+        "sentence_id": "DDI-MedLine.d75.s3",
+        "source": "MedLine",
+        "entity_id": "DDI-MedLine.d75.s3.e0",
+        "entity_type": "group",
+        "raw_char_offset": "44-46;70-86",
+        "is_discontinuous": true,
+        "xml_text": "mu-selective opioids",
+        "reconstructed_text": "mu- selective opioids"
+      },
+      {
+        "document_id": "DDI-MedLine.d75",
+        "sentence_id": "DDI-MedLine.d75.s3",
+        "source": "MedLine",
+        "entity_id": "DDI-MedLine.d75.s3.e1",
+        "entity_type": "group",
+        "raw_char_offset": "49-57;70-86",
+        "is_discontinuous": true,
+        "xml_text": "delta(1)-selective opioids",
+        "reconstructed_text": "delta(1)- selective opioids"
+      }
+    ]
+  },
+  "sentence_length_stats": {
+    "char_length": {
+      "min": 0,
+      "p50": 124,
+      "p90": 230,
+      "p95": 271,
+      "p99": 364,
+      "max": 1010
+    },
+    "whitespace_word_length": {
+      "min": 0,
+      "p50": 17,
+      "p90": 33,
+      "p95": 38,
+      "p99": 51,
+      "max": 87
+    }
+  }
+}
