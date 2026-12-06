@@ -75,3 +75,35 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - D03.01–D03.02: Full corpus XML → canonical JSONL pipeline (`scripts/preprocess.py`), edge-case fixtures (discontinuous, nested, overlapping, adjacent), review/refactor parser.
   - D03.03: Corpus audit on all 714 Train XMLs + manual inspection of ≥20 real annotated samples across DrugBank & MEDLINE.
   - D03.04–D03.05: Document-level stratified train/validation split (seed 42, zero doc overlap, `drug_n` & domain balanced) + minimal EDA counts for Day 04 representation design.
+
+---
+
+## 2026-12-09
+- **Completed task IDs / commits:** D03.01–D03.06 (full Train XML → canonical JSONL pipeline, offset/complex-span annotation audit, manual inspection of 25 real Train samples, deterministic document-level stratified train/validation split, and minimal EDA).
+- **Evidence files / notebook version:**
+  - `src/data/xml_parser.py` (added `parse_corpus_split`, `write_canonical_jsonl`, `read_canonical_jsonl`)
+  - `src/data/annotation_audit.py` (span-relation classification, full Train audit, and deterministic manual-sample selector)
+  - `src/data/dataset_split.py` (document-level `(source, drug_n_bucket)` stratified splitter with disjointness & support assertions)
+  - `scripts/preprocess.py` (Train-only CLI pipeline; official Task 9.1 test XMLs untouched)
+  - `data/train_audit_summary.json` and `data/splits/train_val_split.json`
+  - `tests/test_xml_parser.py`, `tests/test_annotation_audit.py`, `tests/test_dataset_split.py` (20/20 tests passing)
+  - `reports/final_project_report.md` (populated Section 3.2 Audit/EDA and Section 3.3 Split Support Table)
+- **Observations (numbers, support):**
+  - Full official Train parse matches SemEval-2013 Task 9 Table 1 (Segura-Bedmar et al., 2013, p. 342) to the exact entity: **714** docs (572 DrugBank + 142 MEDLINE), **6,976** sentences (1,416 empty-entity sentences), **14,765** entities (`drug`: 9,425; `brand`: 1,437; `group`: 3,399; `drug_n`: 504; multi-word: 2,242 / 15.18%).
+  - Complex spans: **38** discontinuous entities (0.26%; 30 `group`, 7 `drug`, 1 `drug_n`, 0 `brand`), **47** overlapping pairs (all in the 28 discontinuous-coordinate sentences), **0** nested pairs, **0** touching pairs, **255** 1-char-gap adjacent pairs.
+  - Text reconstruction: **14,761 / 14,765 (99.97%)** exact matches; 4 mismatches audited manually: 3 hyphen-joined discontinuous prefixes (`DDI-DrugBank.d325.s6.e1`, `DDI-MedLine.d75.s3.e0`, `DDI-MedLine.d75.s3.e1`) and 1 genuine upstream 1-char gold XML offset quirk (`DDI-DrugBank.d216.s16.e2` slicing `" (R)"` + `"-warfari"` for `(R)-warfarin`).
+  - Manual inspection of **25 real Train samples** also surfaced occasional upstream label inconsistency (e.g., *beta-adrenergic blocking agents* tagged `drug` vs. *alpha-adrenergic blocking agents* tagged `group` in `DDI-DrugBank.d325.s6`; *antibiotics* tagged both `group` and `drug` in `DDI-MedLine.d78.s3`) and high lexical heterogeneity in `drug_n` (metabolites, herbal extracts, local abbreviations like `GL`, reagents, blood products).
+  - Sentence lengths: whitespace words `p50=17`, `p95=38`, `p99=51`, `max=87` (chars `max=1,010`).
+  - Document-level split (`seed=42`, `val_fraction=0.15`): Train-sub = **607** docs / 5,962 sents / 12,481 entities (`drug_n`: 428); Validation = **107** docs / 1,014 sents / 2,284 entities (`drug_n`: 76 = 22 DrugBank + 54 MEDLINE). Zero rare-stratum merges needed; zero document overlap verified.
+- **Research decisions:**
+  - *Observation:* Discontinuous entities are only 0.26% (38/14,765) and nested entities are 0%.
+  - *Decision:* Proceed with deterministic flat BIO token classification as primary representation on Day 04 (prioritizing longest continuous span, never cross-masking retained entity tokens, and evaluating exact round-trip oracle coverage on unmodified canonical gold spans). Preserve `DDI-DrugBank.d216.s16.e2` gold offsets verbatim without altering ground truth.
+- **Failed runs / limitations:** None.
+- **GPU budget used / remaining (measured):** 0.0 GPU-hours used / 30.0 GPU-hours planned.
+- **Refactor / regression evidence (commit, tests, notebook stage):** `pytest -q` passed 20/20 unit tests in 0.11s; `python scripts/preprocess.py` ran cleanly end-to-end on all 714 official Train XMLs.
+- **Blockers and fallback:** None. Official Task 9.1 test gold remains locked and unopened.
+- **Tomorrow's P0 (Day 04 — 2026-12-10):**
+  - D04.01: Implement deterministic flat BIO encoder/decoder with longest-span conflict policy (no cross-masking of retained entities) and unit fixtures.
+  - D04.02: Tokenizer subword alignment (`offset_mapping` / `word_ids`), masking, and `max_length` verification across candidate tokenizers.
+  - D04.03: Round-trip oracle evaluation on Train-sub and Validation (separating representation loss vs. tokenization alignment loss).
+  - D04.04–D04.05: Begin strict entity-level span evaluator with hand-verified fixtures and review/refactor.

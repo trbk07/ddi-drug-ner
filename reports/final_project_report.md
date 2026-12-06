@@ -68,13 +68,35 @@ Our experimental investigation is organized around five testable research questi
   - **Test Task 9.1 (Drug NER — locked until freeze):** 54 DrugBank + 58 MEDLINE = **112** XML documents.
   - **Test Task 9.2 (DDI Extraction — excluded by default):** 158 DrugBank + 33 MEDLINE = **191** XML documents.
 
-### 3.2 Planned EDA and Annotation Audit Questions (Day 03–04)
+### 3.2 Official Train Corpus Audit and Exploratory Data Analysis
 
-1. Verify exact sentence and entity counts across all 714 training documents and compare against SemEval-2013 Task 9 Table 1.
-2. Audit `charOffset` inclusive-to-exclusive conversion (`[start, end+1)`), verifying exact substring match against XML `text` attributes and inspecting any whitespace/punctuation mismatches.
-3. Quantify discontinuous, nested, overlapping, and adjacent entities by class and domain to assess whether flat BIO projection incurs significant oracle loss.
-4. Measure sentence token length distributions under candidate tokenizers (BERT, BioBERT, PubMedBERT) to choose `max_length` without silent entity truncation.
-5. Design a document-level validation split (10–15% of Train) stratified by domain and `drug_n` support with zero document overlap.
+We parsed all **714 official Train XML documents** (`572` DrugBank + `142` MEDLINE) into canonical half-open `[start, end)` JSONL records using `src/data/xml_parser.py` and `scripts/preprocess.py` without touching the locked Task 9.1 test set (`data/train_audit_summary.json`). Every count matches SemEval-2013 Task 9 Table 1 (Segura-Bedmar et al., 2013, p. 342) exactly:
+
+| Domain | Documents | Sentences | Empty-Entity Sentences | `drug` | `brand` | `group` | `drug_n` | Total Entities |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **DrugBank** | 572 | 5,675 | 992 (17.5%) | 8,197 | 1,423 | 3,206 | 103 | 12,929 |
+| **MEDLINE** | 142 | 1,301 | 424 (32.6%) | 1,228 | 14 | 193 | 401 | 1,836 |
+| **Official Train Total** | **714** | **6,976** | **1,416 (20.3%)** | **9,425 (63.8%)** | **1,437 (9.7%)** | **3,399 (23.0%)** | **504 (3.4%)** | **14,765** |
+
+#### Complex Spans, Offset Integrity, and Manual Inspection (25 Real Train Samples)
+
+- **Complex annotations:** Across 14,765 Train entities, **38 (0.26%)** are discontinuous (`30` `group`, `7` `drug`, `1` `drug_n`, `0` `brand`; `33` DrugBank, `5` MEDLINE across 28 sentences), **47** entity pairs overlap (all 28 overlapping sentences correspond to coordinate discontinuous mentions sharing a head word), **0** entities are strictly nested (confirming the unique outer-span guideline in *Annotation Issues in Pharmacological Texts*; Herrero-Zazo et al., 2013), **0** pairs directly touch (`gap = 0`), and **255** pairs are separated by a single character (`gap = 1`). Multi-word mentions account for **2,242 (15.18%)** of Train entities.
+- **Text reconstruction audit:** **14,761 / 14,765 (99.97%)** entities exactly match their XML `text` attribute when slicing canonical `[start, end)` spans with a space joiner. Inspecting all **4** mismatches revealed:
+  - **3 hyphen-joined discontinuous prefixes** (valid offsets; no space follows the prefix hyphen): `DDI-DrugBank.d325.s6.e1` (*alpha-adrenergic blocking agents*), `DDI-MedLine.d75.s3.e0` (*mu-selective opioids*), and `DDI-MedLine.d75.s3.e1` (*delta(1)-selective opioids*).
+  - **1 upstream gold XML 1-character offset quirk:** `DDI-DrugBank.d216.s16.e2` (`charOffset="95-98;107-114"` slices `" (R)"` + `"-warfari"` for `xml_text="(R)-warfarin"`). Per our gold-immutability protocol, canonical gold spans are preserved verbatim without silent alteration.
+- **Manual inspection findings (25 stratified Train samples):** Confirmed heterogeneous `drug_n` forms (metabolites like *6-beta-naltrexol*, herbal extracts like *Ganoderma lucidum extract* and its 2-letter local abbreviation *GL*, reagents like *copper sulfate*, blood products like *leukocyte transfusions*), strong capitalization cues for `brand` (*ORENCIA*, *Plenaxis*, *Survanta*), and occasional upstream label noise (e.g., *beta-adrenergic blocking agents* tagged `drug` alongside *alpha-adrenergic blocking agents* tagged `group` in `DDI-DrugBank.d325.s6`; *antibiotics* tagged both `group` and `drug` in `DDI-MedLine.d78.s3`).
+- **Sentence length distribution:** Character length `p50=124`, `p95=271`, `p99=364`, `max=1,010`; whitespace word length `p50=17`, `p95=38`, `p99=51`, `max=87`.
+- **Implication for representation design:** Because discontinuous/overlapping spans represent only 0.26% of Train entities and nested spans are 0%, flat BIO sequence tagging is a well-motivated primary representation (to be verified quantitatively via round-trip oracle coverage next).
+
+### 3.3 Document-Level Stratified Train/Validation Split
+
+Using `src/data/dataset_split.py` (`seed=42`, `val_fraction=0.15`), official Train documents were partitioned strictly at `document_id` granularity across all 6 `(domain, drug_n_bucket)` strata with zero rare-stratum merges and verified zero document overlap (`data/splits/train_val_split.json`):
+
+| Split | Docs (DB / ML) | Sentences (DB / ML) | `drug` | `brand` | `group` | `drug_n` (DB / ML) | Total Entities |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Train-sub (85.0%)** | 607 (486 / 121) | 5,962 (4,856 / 1,106) | 7,873 | 1,237 | 2,943 | 428 (81 / 347) | 12,481 |
+| **Validation (15.0%)** | 107 (86 / 21) | 1,014 (819 / 195) | 1,552 | 200 | 456 | 76 (22 / 54) | 2,284 |
+| **Official Train Total** | **714 (572 / 142)** | **6,976 (5,675 / 1,301)** | **9,425** | **1,437** | **3,399** | **504 (103 / 401)** | **14,765** |
 
 ---
 
