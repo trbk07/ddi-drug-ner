@@ -184,3 +184,29 @@ This log tracks the research protocol, evidence-based decisions, daily execution
 - **Runtime & VRAM Forecast:** Peak VRAM is ~2.1 GB (out of 15.3 GB per T4). Full 8-epoch run (5,962 Train-sub + 1,014 Val sentences) is projected at **~10–15 minutes (~0.20–0.25 GPU-hours)** per model/seed, leaving ample headroom in the 30 GPU-hour weekly Kaggle quota.
 - **Bug Caught & Fixed from Smoke Log:** Fixed `GradScaler` FP16 overflow warning in `src/training/trainer.py` (`Detected call of lr_scheduler.step() before optimizer.step()`) by guarding `scheduler.step()` when `scaler.get_scale() < scale_before`.
 - **GPU Budget Used / Remaining (Measured):** `0.05 GPU-hours` (`00:03 / 30:00` hrs on Kaggle) used / `29.95 GPU-hours` remaining.
+
+---
+
+## 2026-12-12
+- **Completed task IDs / commits:** D06.01–D06.06 (completed controlled Kaggle T4 GPU training for E01 PubMedBERT seed 42 and E02 BERT-base-cased seed 42 with persistent saved checkpoints, reviewed Zaikis & Vlahavas [2021] TP-DDI PubMed record, drafted Methods/Setup/Initial Screening in Final Project Report, initialized `experiments/registry.csv`, and synced both reports to Google Docs).
+- **Evidence files / notebook version:**
+  - Kaggle Kernel: `https://www.kaggle.com/code/truongbaokien/ddi-ner-e01-e02-training` (**Version #2**, Quick Save with 3.2 GiB persistent outputs including `E01_pubmedbert_seed42/best_model` and `E02_bert_base_cased_seed42/best_model`)
+  - `experiments/registry.csv`
+  - `reports/paper_review_report.md` + Google Docs (`1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8`)
+  - `reports/final_project_report.md` + Google Docs (`1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g`)
+- **Observations (numbers, support):**
+  - **E01 (`PubMedBERT`, M04, seed 42):** Best epoch 4 (early stopped at epoch 6, `2,238` steps); Val Strict Micro-F1 = **0.9162** (`P=0.9227`, `R=0.9098`), Macro-F1 = **0.7955**, DrugBank = **0.9406**, MEDLINE = **0.7651**; per-class F1: `drug=0.9417`, `brand=0.8978`, `group=0.9107`, `drug_n=0.4317`; `318.85s` (`0.0886` GPU-hours), peak VRAM `2,653.8 MB`.
+  - **E02 (`BERT-base-cased`, M02, seed 42):** Best epoch 8 (`2,984` steps); Val Strict Micro-F1 = **0.9114** (`P=0.9126`, `R=0.9102`), Macro-F1 = **0.7951**, DrugBank = **0.9358**, MEDLINE = **0.7650**; per-class F1: `drug=0.9379`, `brand=0.9117`, `group=0.8973`, `drug_n=0.4336`; `441.13s` (`0.1225` GPU-hours), peak VRAM `3,088.4 MB`.
+  - Verified PubMed metadata for *TP-DDI: Transformer-based pipeline for the extraction of Drug-Drug Interactions* (Zaikis & Vlahavas, 2021, *Artificial Intelligence in Medicine*, `PMID:34531012`).
+- **Research decisions:**
+  - *Observation:* PubMedBERT leads overall (`0.9162` vs. `0.9114`, `+1.34` on `group`, 28% faster), whereas cased BERT leads on `brand` (`0.9117` vs. `0.8978`, `+1.39`). Both models struggle on `drug_n` (`~0.43`) and MEDLINE (`~0.765`).
+  - *Decision:* Evaluate **E03 (`BioBERT v1.1`, M03, cased biomedical)** on Day 07 to test whether combining biomedical pretraining with cased WordPiece captures both `group`/`drug` and `brand` gains, while keeping E01 (`0.9162`) as current rolling best checkpoint.
+- **Failed runs / limitations:**
+  - Transient Kaggle `ConcurrencyViolation` on initial Quick Save resolved cleanly via editor page reload without losing backend outputs (Version #2 saved 3.2 GiB cleanly).
+  - Official Task 9.1 test remains locked and untouched.
+- **GPU budget used / remaining (measured):** `0.42 GPU-hours` cumulative (`00:25 / 30:00` hrs reported on Kaggle) / `29.58 GPU-hours` remaining.
+- **Refactor / regression evidence (commit, tests, notebook stage):** `pytest -q` passed 30/30 inside Kaggle pre-training cell; GPU session stopped cleanly immediately after saving Version #2.
+- **Blockers and fallback:** None. Gate **G3a** achieved!
+- **Tomorrow's P0 (Day 07 — 2026-12-13):**
+  - Launch **E03 (`BioBERT v1.1`, M03, seed 42)** on Kaggle T4 (~6 min) to complete 3-encoder screening (BERT vs. BioBERT vs. PubMedBERT) and satisfy Gate G3.
+  - Finalize `experiments/registry.csv` and polish draft Sections 1–5 of both reports.

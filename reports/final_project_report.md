@@ -118,27 +118,76 @@ Key engineering findings from the E00 oracle audit:
 
 ## 4. Proposed Methods
 
-*(To be completed during Day 04–12 once representation audit, stack selection, baseline/biomedical architectures, and targeted interventions are finalized.)*
+### 4.1 End-to-End Pipeline Architecture
+
+Our Drug NER system follows a modular, single-source-of-truth pipeline implemented in `src/` and invoked by `scripts/` and our Kaggle/Colab notebooks:
+
+1. **XML-to-Canonical Parsing (`src/data/xml_parser.py`):** Converts 0-based inclusive XML `charOffset` spans (`start-end`, semicolon-separated for discontinuous mentions) into 0-based half-open `[start, end)` intervals while preserving raw sentence text verbatim.
+2. **Deterministic Flat BIO Projection (`src/data/entity_representation.py`):** Projects contiguous, boundary-aligned gold spans onto fast WordPiece tokenizer offsets using a 9-tag BIO schema (`O`, `B/I-{drug, brand, group, drug_n}`). Conflicting spans are resolved deterministically by `(-char_length, start, end, entity_id)` without cross-masking retained entity tokens; non-representable spans (`discontinuous`, `alignment_mismatch`) are logged explicitly while canonical gold spans remain unmodified.
+3. **Contextual Transformer Encoder + Token Classification Head (`src/models/token_classifier.py`):** Maps input subword sequences of shape `(B, L)` into contextual hidden representations $H \in \mathbb{R}^{B \times L \times d}$ ($d = 768$), followed by dropout and a linear projection $W \in \mathbb{R}^{d \times C}$ ($C = 9$) producing token logits $Z \in \mathbb{R}^{B \times L \times 9}$.
+4. **First-Subword Masked Cross-Entropy Objective (`src/training/trainer.py`):** Supervises only the first subword of each word; continuation subwords, special tokens (`[CLS]`, `[SEP]`), and dynamic batch padding receive `IGNORE_INDEX = -100`.
+5. **Exact Character-Span Decoding & Strict Evaluation (`src/data/entity_representation.py`, `src/evaluation/strict_span_evaluator.py`):** Decodes predicted BIO tags at active first-subword positions back to full-word character intervals `[start, end)` across all continuation subwords sharing the same `word_id`, and evaluates against 100% unmodified canonical gold spans.
+
+### 4.2 Theoretical Foundations
+
+#### Multi-Head Scaled Dot-Product Self-Attention
+Each Transformer encoder layer (Devlin et al., 2019) computes bidirectional contextual token representations via multi-head self-attention. Given layer input $X \in \mathbb{R}^{L \times d}$, each head $h \in \{1, \dots, 12\}$ projects $X$ into queries $Q_h = X W_h^Q$, keys $K_h = X W_h^K$, and values $V_h = X W_h^V$ with $d_k = d / 12 = 64$, and computes:
+
+$$\text{Attention}(Q_h, K_h, V_h) = \text{softmax}\!\left(\frac{Q_h K_h^\top}{\sqrt{d_k}} + M\right) V_h$$
+
+where $M \in \{0, -\infty\}^{L \times L}$ masks padding positions (`attention_mask = 0`). Concatenating all 12 heads and applying a residual LayerNorm + position-wise feed-forward network allows every token to condition jointly on both left and right sentence context—essential for resolving contextual ambiguity in DDI NER (e.g., distinguishing exogenous drug *insulin* from endogenous *insulin secretion*, or *CNS depressants* as a drug group from *CNS depressant effect*).
+
+#### Masked First-Subword Token Classification Loss
+Let $\mathcal{A} = \{(b, t) : y_{b,t} \neq -100\}$ denote active first-subword positions in a dynamically padded mini-batch. The training objective minimizes mean token-level cross-entropy over $\mathcal{A}$:
+
+$$\mathcal{L} = -\frac{1}{|\mathcal{A}|} \sum_{(b,t) \in \mathcal{A}} \log \frac{\exp(Z_{b,t,y_{b,t}})}{\sum_{c=0}^{8} \exp(Z_{b,t,c})}$$
+
+#### Candidate Encoders and Methodological Rationale
+- **M02 — BERT-base-cased (`google-bert/bert-base-cased`, P0 baseline):** 12-layer general-domain Transformer pretrained on Wikipedia + BookCorpus with a 28,996 cased WordPiece vocabulary. Establishes our general-domain baseline and preserves capitalization cues for `brand` and acronyms.
+- **M03 — BioBERT v1.1 (`dmis-lab/biobert-base-cased-v1.1`, P1 candidate):** Continual MLM pretraining from BERT-base-cased on PubMed abstracts (1M steps; Lee et al., 2020), retaining cased WordPiece while adapting representations to biomedical prose. Loaded via a dedicated `BertConfig`/`BertForTokenClassification` fallback in `src/models/token_classifier.py` because its Hugging Face `config.json` sets `model_type=null`.
+- **M04 — PubMedBERT / BiomedBERT (`microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract`, P0 strong biomedical candidate):** Pretrained **from scratch** on PubMed abstracts with a domain-specific 30,522 uncased WordPiece vocabulary (Gu et al., 2021). Our E00 oracle audit already verified that PubMedBERT's biomedical vocabulary reduces maximum Train subword length by 38% (`236` vs. `383` tokens) relative to BERT/BioBERT. Comparing M02 (cased general) vs. M04 (uncased biomedical) evaluates full encoder+tokenizer systems rather than a pure pretraining ablation.
 
 ### Research-to-Implementation Matrix
 
 | Observed Problem & Evidence | Paper(s) Investigated | Hypothesis & Adaptation | Experiment / Control | Result & Cost | Decision & Limitation |
 |---|---|---|---|---|---|
-| *Pending Day 03–08 EDA and validation error analysis.* | — | — | — | — | — |
+| 38/14,765 (0.26%) discontinuous entities and 0 nested entities in Train (`data/train_audit_summary.json`); E00 validation oracle micro-F1 = 0.9952 (`data/oracle_roundtrip_summary.json`) | *Annotation Issues in Pharmacological Texts* (Herrero-Zazo et al., 2013); *BERT* (Devlin et al., 2019) | Flat 9-tag `first_subword` BIO with `max_length=512` captures >99.5% of validation gold with zero truncation and minimal engineering overhead | E00 round-trip oracle across BERT, BioBERT, PubMedBERT | Train oracle 0.9972; Val oracle 0.9952; 0 truncated; 0.0 GPU-h | **Accepted** as primary representation; discontinuous spans (0.26%) remain a documented ceiling |
+| `dmis-lab/biobert-base-cased-v1.1` has `model_type=null` and `vocab.txt` only, causing `AutoTokenizer`/`AutoConfig` errors on `transformers 5.x` | *BioBERT* (Lee et al., 2020) | Implement deterministic `BertTokenizerFast` / `BertForTokenClassification` fallback in `src/data/tokenizer_utils.py` and `src/models/token_classifier.py` | Kaggle T4 smoke run (`smoke_biobert_seed42`) | Loaded & trained cleanly (`loss=2.2497`, peak VRAM `2,081 MB`, `0.0011` GPU-h) | **Accepted**; ensures identical interface across all 3 backbones |
+| *Pending E01/E02/E03 validation results and Day 08 error analysis for targeted interventions.* | — | — | — | — | — |
 
 ---
 
 ## 5. Experimental Setup
 
-- **Evaluation Protocol (Verified Day 01):** Strict entity-level micro-averaged F1 on unmodified canonical gold spans `(sentence_id, ordered_canonical_spans, type)`, alongside precision, recall, macro-F1, and per-class/per-domain breakdowns.
-- **Test-Set Integrity Policy:** Official Task 9.1 test gold annotations (112 XML documents) remain unopened and locked until the project owner records a formal model freeze decision.
-- **Hardware, Software Stack, Splits, and Hyperparameters:** *To be finalized on Day 02–05 after Kaggle/Colab GPU verification and profiling.*
+- **Compute Platform & Software Environment (Verified on Kaggle):** Kaggle Interactive Notebook with `2 × NVIDIA Tesla T4` (15,360 MiB VRAM per GPU; single-GPU `cuda:0` execution for reproducibility; Driver `580.178.04`, CUDA `13.0`), `PyTorch 2.11.0+cu130`, `Transformers 5.20.2`.
+- **Pinned Pretrained Checkpoints:**
+  - M02 (`configs/bert.yaml`): `google-bert/bert-base-cased` (SHA `cd5ef92a9fb2f889e972770a36d4ed042daf221e`, Apache-2.0)
+  - M03 (`configs/biobert.yaml`): `dmis-lab/biobert-base-cased-v1.1` (SHA `924f12e0c3db7f156a765ad53fb6b11e7afedbc8`)
+  - M04 (`configs/pubmedbert.yaml`): `microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract` (SHA `d673b8835373c6fa116d6d8006b33d48734e305d`, MIT)
+- **Data Split & Holdout Policy:** Document-level stratified split (`seed=42`, `data/splits/train_val_split.json`): 607 Train-sub docs (5,962 sentences, 12,481 entities) and 107 Validation docs (1,014 sentences, 2,284 entities), strictly disjoint. Official Task 9.1 test (112 docs) is locked in code (`scripts/evaluate.py:assert_test_split_unlocked`) until an owner-approved freeze manifest exists.
+- **Matched Training Hyperparameters (Screening Seed = 42):** `max_length=512` with dynamic per-batch padding, `micro_batch_size=8`, `grad_accum_steps=2` (effective batch size 16), AdamW (`lr=2e-5`, `weight_decay=0.01`, no decay on biases/LayerNorm), linear warmup `10%` + linear decay, gradient clipping `1.0`, FP16 mixed precision with `GradScaler` (guarded against LR-scheduler drift on overflow skips), `epochs=8`, `early_stopping_patience=2`.
+- **Evaluation & Model Selection:** After each epoch, logits are decoded to canonical character spans and scored against 100% unmodified validation gold via `custom_strict_span_f1` (`src/evaluation/strict_span_evaluator.py`). `best_model/` is saved strictly by highest validation `strict_entity_micro_f1`; `last_checkpoint/trainer_state.pt` persists full optimizer/scheduler/scaler/RNG state for resumability (verified on Kaggle T4 via `--resume` epoch 2 → 3).
+- **Compute Budget:** 30.0 GPU-hours/week Kaggle quota (`0.05` GPU-hours consumed during Day 05 smoke/resume verification; `29.95` GPU-hours remaining prior to E01/E02).
 
 ---
 
 ## 6. Results & Discussion
 
-*(To be populated strictly from verified validation and post-freeze official test artifacts during Day 06–13.)*
+### 6.1 Initial Validation Screening (Seed 42, Matched Protocol)
+
+Experiments **E01** (PubMedBERT, `M04`) and **E02** (BERT-base-cased baseline, `M02`) were trained on Kaggle `NVIDIA Tesla T4` under identical split (`seed=42`, 607 Train-sub / 107 Validation docs), `max_length=512`, effective batch size 16, `lr=2e-5`, and strict entity-level scoring (`custom_strict_span_f1` on 2,284 unmodified validation gold entities; persistent checkpoints saved in Kaggle kernel `truongbaokien/ddi-ner-e01-e02-training` v2):
+
+| Run ID | Model (Casing) | Best Epoch | Val Micro-F1 | Val Macro-F1 | DrugBank F1 | MEDLINE F1 | `drug` F1 | `brand` F1 | `group` F1 | `drug_n` F1 | GPU-hrs | Peak VRAM |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **E01** | **PubMedBERT (uncased)** | 4 (early stop 6) | **0.9162** | **0.7955** | **0.9406** | **0.7651** | **0.9417** | 0.8978 | **0.9107** | 0.4317 | **0.0886** | **2,654 MB** |
+| **E02** | **BERT-base-cased** | 8 | 0.9114 | 0.7951 | 0.9358 | 0.7650 | 0.9379 | **0.9117** | 0.8973 | **0.4336** | 0.1225 | 3,088 MB |
+
+#### Key Validation Observations
+- **Biomedical pretraining & vocabulary advantage (RQ1–RQ2):** PubMedBERT outperforms general-domain BERT by **+0.48** strict micro-F1 (`0.9162` vs. `0.9114`), driven mainly by `group` (**+1.34** F1) and `drug` (**+0.38** F1), while training **28% faster** (`319s` vs. `441s`) and using **14% less VRAM** (`2.65 GB` vs. `3.09 GB`).
+- **Casing signal on `brand` entities:** General-domain **cased** BERT outperforms **uncased** PubMedBERT on `brand` (`0.9117` vs. `0.8978`, **+1.39** F1), confirming that capitalization cues (e.g., *ORENCIA*, *Plenaxis*) aid proprietary drug recognition. This directly motivates evaluating **BioBERT v1.1 (`M03`, cased biomedical)** next.
+- **Dominant bottlenecks (RQ3):** Both models show a **~17.5 F1-point domain gap** between DrugBank (`0.941`) and MEDLINE (`0.765`), and low performance on rare/heterogeneous `drug_n` (`0.432`–`0.434`, support = 76), which caps overall Macro-F1 at `0.795`.
+
+*(BioBERT v1.1 [E03], qualitative validation error analysis, targeted interventions, multi-seed confirmation, and post-freeze official test results will be added as completed.)*
 
 ---
 

@@ -1,0 +1,3 @@
+run_id,status,model_id,variant,seed,val_micro_f1,val_macro_f1,gpu_hours,artifact_path,config_path,decision
+E01_pubmedbert_seed42,completed,M04,baseline_first_subword_bio,42,0.916226,0.795481,0.0886,kaggle:truongbaokien/ddi-ner-e01-e02-training@v2/ddi_ner_runs/E01_pubmedbert_seed42,configs/pubmedbert.yaml,current_best_screening
+E02_bert_base_cased_seed42,completed,M02,baseline_first_subword_bio,42,0.911442,0.795111,0.1225,kaggle:truongbaokien/ddi-ner-e01-e02-training@v2/ddi_ner_runs/E02_bert_base_cased_seed42,configs/bert.yaml,baseline_control
