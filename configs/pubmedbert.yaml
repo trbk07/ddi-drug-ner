@@ -1,0 +1,33 @@
+# Experiment configuration: PubMedBERT / BiomedBERT (M04 — P0 strong biomedical candidate)
+experiment:
+  run_name: "pubmedbert_bio_token_classifier"
+  model_id: "M04"
+  variant: "baseline_first_subword_bio"
+
+model:
+  checkpoint: "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract"
+  revision_sha: "d673b8835373c6fa116d6d8006b33d48734e305d"
+  casing: "uncased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  dropout: 0.1
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2       # Effective batch size = 16 on 1 GPU
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 8
+  early_stopping_patience: 2
+  fp16: true
+  num_workers: 2
+  selection_metric: "strict_entity_micro_f1"

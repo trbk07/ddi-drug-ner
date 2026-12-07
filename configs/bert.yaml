@@ -1,0 +1,33 @@
+# Experiment configuration: BERT-base-cased (M02 — P0 general-domain baseline)
+experiment:
+  run_name: "bert_base_cased_bio_token_classifier"
+  model_id: "M02"
+  variant: "baseline_first_subword_bio"
+
+model:
+  checkpoint: "google-bert/bert-base-cased"
+  revision_sha: "cd5ef92a9fb2f889e972770a36d4ed042daf221e"
+  casing: "cased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  dropout: 0.1
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2       # Effective batch size = 16 on 1 GPU (matched with M04)
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 8
+  early_stopping_patience: 2
+  fp16: true
+  num_workers: 2
+  selection_metric: "strict_entity_micro_f1"
