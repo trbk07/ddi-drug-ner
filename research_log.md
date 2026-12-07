@@ -300,3 +300,22 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - Kaggle kernel `truongbaokien/ddi-ner-d09a-decoding-and-tuning` (v3, `E05a/E05b/Viterbi/E06`) remained `QUEUED` during evening peak GPU congestion.
   - Prepared Google Colab T4 fallback runner (`colab_d09a_runner.ipynb` in scratch, saving persistently to `/content/drive/MyDrive/ddi_ner_runs/d09a/`). All D09A–D GPU experiments remain **pending** until executed on Kaggle (once queue clears) or Google Colab T4.
 - **Official Task 9.1 test status:** Locked and untouched.
+
+
+---
+
+## 2026-12-07 (23:40 UTC+7) — D09A Controlled GPU Results (Google Colab T4): LR Lock, Constrained Viterbi & Linear-Chain CRF
+- **Platform & Persistence:** Google Colab (`Tesla T4`), persistent outputs saved to Google Drive `/content/drive/MyDrive/ddi_ner_runs/d09a/`; temporary `/content/ddi-drug-ner` cleaned; Colab runtime disconnected and deleted immediately after completion. Official Task 9.1 test split untouched.
+- **Controlled Validation Results (`seed = 42`, `n = 2,284` gold entities, `custom_strict_span_f1`):**
+  - **E03 Control (`BioBERT v1.1`, `LR=2e-5`, argmax):** Best ep 3/5, Micro-F1 **0.925242**, Macro-F1 **0.841992**, DrugBank **0.948201**, MEDLINE `0.782194`, `drug` `0.9435`, `brand` **0.9752**, `group` `0.8985`, `drug_n` **0.5507**, `0.0751` GPU-h.
+  - **E05a (`LR=1e-5`, argmax):** Best ep 4/6, Micro-F1 `0.918004` (`-0.72` vs. E03), Macro-F1 `0.809079`, `drug_n` `0.4409`, `20` invalid BIO transitions, `0.1458` GPU-h (`524.8s`). **Rejected** as control LR.
+  - **E05a + Constrained BIO Viterbi (decoder-only, same logits):** Micro-F1 **`0.923654`** (**+0.565** over argmax), Macro-F1 `0.818380` (**+0.930**), invalid BIO **`20 -> 0`** (`15` sentences changed), `0.0000` GPU-h.
+  - **E05b (`LR=3e-5`, argmax):** Best ep 3/5, Micro-F1 `0.920202` (`-0.50` vs. E03), Macro-F1 `0.822876`, `drug_n` `0.5037`, `12` invalid BIO transitions, `0.1183` GPU-h (`425.8s`). **Rejected** as control LR.
+  - **E05b + Constrained BIO Viterbi (decoder-only, same logits):** Micro-F1 **`0.921418`** (**+0.122** over argmax), Macro-F1 `0.824363` (**+0.149**), invalid BIO **`12 -> 0`** (`12` sentences changed), `0.0000` GPU-h.
+  - **E06 (`BioBERT v1.1 + word-level Linear-Chain CRF`, `LR=2e-5`, `crf_lr=1e-3`):** Best ep 3/5, Micro-F1 **`0.926065`** (**+0.082** vs. E03 — **new highest preliminary micro-F1**), Macro-F1 `0.816213` (`-2.58`), DrugBank `0.9447`, MEDLINE **`0.8096`** (**+2.74** vs. E03), `drug` **`0.9447`**, `brand` `0.9484` (`-2.68`), `group` **`0.9165`** (**+1.80** vs. E03), `drug_n` `0.4553` (`-9.54`), `0` invalid BIO, `0.1464` GPU-h (`527.1s`, peak VRAM `3,082.7 MB`).
+- **Decisions (Post-Run Gate §6.2):**
+  1. **Lock `LR=2e-5`** (`configs/biobert.yaml`) as the BioBERT v1.1 control (both `1e-5` and `3e-5` degraded micro and macro F1).
+  2. **Validate Constrained BIO Viterbi:** Eliminates 100% of illegal BIO transitions and improves both E05a (+0.57) and E05b (+0.12) at zero GPU cost.
+  3. **Promote `E06` (`BioBERT v1.1 + CRF`, `0.9261` micro-F1) to shortlist alongside `E03` (`0.9252` micro-F1, `0.8420` macro-F1):** CRF strongly validates our D08.08 hypothesis on `group` (+1.80) and MEDLINE (+2.74), but introduces a rare-class `drug_n` trade-off (-9.54). Both remain preliminary single-seed candidates pending D09B rare-class study and multi-seed/CV confirmation.
+- **GPU budget used (Colab T4 D09A batch):** `0.4105` GPU-hours (`E05a 0.1458 + E05b 0.1183 + E06 0.1464`; Kaggle cumulative remains `~0.50` GPU-hours).
+- **Next P0 (D09B–D GPU Batch on Colab T4):** Run `E07a` (weighted CE), `E07b` (Focal Loss), `E08` (Mention Replacement), and `E09` (`BioLinkBERT-base`) on Colab T4 (noting mandatory 3-fold document-grouped CV §6.0 for any `drug_n`-targeted finalist).

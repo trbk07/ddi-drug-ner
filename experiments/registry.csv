@@ -1,4 +1,9 @@
 run_id,status,model_id,variant,seed,val_micro_f1,val_macro_f1,gpu_hours,artifact_path,config_path,decision
 E01_pubmedbert_seed42,completed,M04,baseline_first_subword_bio,42,0.916226,0.795481,0.0886,kaggle:truongbaokien/ddi-ner-e01-e02-training@v2/ddi_ner_runs/E01_pubmedbert_seed42,configs/pubmedbert.yaml,strong_biomedical_uncased_control
 E02_bert_base_cased_seed42,completed,M02,baseline_first_subword_bio,42,0.911442,0.795111,0.1225,kaggle:truongbaokien/ddi-ner-e01-e02-training@v2/ddi_ner_runs/E02_bert_base_cased_seed42,configs/bert.yaml,baseline_control
-E03_biobert_v1_1_seed42,completed,M03,baseline_first_subword_bio,42,0.925242,0.841992,0.0751,kaggle:truongbaokien/ddi-ner-e03-biobert-training@v1/ddi_ner_runs/E03_biobert_v1_1_seed42,configs/biobert.yaml,current_best_screening
+E03_biobert_v1_1_seed42,completed,M03,baseline_first_subword_bio,42,0.925242,0.841992,0.0751,kaggle:truongbaokien/ddi-ner-e03-biobert-training@v1/ddi_ner_runs/E03_biobert_v1_1_seed42,configs/biobert.yaml,locked_linear_control
+E05a_biobert_v1_1_lr1e5_seed42,completed,M03,lr_1e-05_first_subword_bio,42,0.918004,0.809079,0.1458,colab:gdrive/ddi_ner_runs/d09a/E05a_biobert_v1_1_lr1e5_seed42,configs/biobert_lr1e5.yaml,rejected_below_control
+E05a_viterbi_decoder_only_seed42,completed,M03,lr_1e-05_constrained_viterbi_decoder_only,42,0.923654,0.818380,0.0000,colab:gdrive/ddi_ner_runs/d09a/E05a_biobert_v1_1_lr1e5_seed42,configs/biobert_lr1e5.yaml,supports_viterbi_constraint
+E05b_biobert_v1_1_lr3e5_seed42,completed,M03,lr_3e-05_first_subword_bio,42,0.920202,0.822876,0.1183,colab:gdrive/ddi_ner_runs/d09a/E05b_biobert_v1_1_lr3e5_seed42,configs/biobert_lr3e5.yaml,rejected_below_control
+E05b_viterbi_decoder_only_seed42,completed,M03,lr_3e-05_constrained_viterbi_decoder_only,42,0.921418,0.824363,0.0000,colab:gdrive/ddi_ner_runs/d09a/E05b_biobert_v1_1_lr3e5_seed42,configs/biobert_lr3e5.yaml,supports_viterbi_constraint
+E06_biobert_v1_1_crf_seed42,completed,M06,linear_chain_crf_first_subword_bio,42,0.926065,0.816213,0.1464,colab:gdrive/ddi_ner_runs/d09a/E06_biobert_v1_1_crf_seed42,configs/biobert_crf.yaml,current_best_micro_f1_preliminary
