@@ -71,6 +71,6 @@ python scripts/evaluate.py --config configs/pubmedbert.yaml --checkpoint runs/pu
 
 ## Reports
 
-- [Paper Review Report](reports/paper_review_report.md)
-- [Final Project Report](reports/final_project_report.md)
+- [Paper Review Report (Markdown)](reports/paper_review_report.md) · [Google Docs](https://docs.google.com/document/d/1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8/edit)
+- [Final Project Report (Markdown)](reports/final_project_report.md) · [Google Docs](https://docs.google.com/document/d/1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g/edit)
 - [Research Log](research_log.md)
