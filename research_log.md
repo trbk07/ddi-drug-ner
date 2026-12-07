@@ -319,3 +319,21 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   3. **Promote `E06` (`BioBERT v1.1 + CRF`, `0.9261` micro-F1) to shortlist alongside `E03` (`0.9252` micro-F1, `0.8420` macro-F1):** CRF strongly validates our D08.08 hypothesis on `group` (+1.80) and MEDLINE (+2.74), but introduces a rare-class `drug_n` trade-off (-9.54). Both remain preliminary single-seed candidates pending D09B rare-class study and multi-seed/CV confirmation.
 - **GPU budget used (Colab T4 D09A batch):** `0.4105` GPU-hours (`E05a 0.1458 + E05b 0.1183 + E06 0.1464`; Kaggle cumulative remains `~0.50` GPU-hours).
 - **Next P0 (D09B–D GPU Batch on Colab T4):** Run `E07a` (weighted CE), `E07b` (Focal Loss), `E08` (Mention Replacement), and `E09` (`BioLinkBERT-base`) on Colab T4 (noting mandatory 3-fold document-grouped CV §6.0 for any `drug_n`-targeted finalist).
+
+
+---
+
+## 2026-12-08 (00:28 UTC+7) — D09B, D09C & D09D Controlled GPU Results & Early Readiness (Gate G4-interventions PASSED)
+- **Platform & Persistence:** Google Colab (`Tesla T4`), persistent outputs saved to Google Drive `/content/drive/MyDrive/ddi_ner_runs/d09bcd/`; temporary `/content/ddi-drug-ner` removed; Colab runtime disconnected and deleted. Official Task 9.1 test split untouched.
+- **Controlled Validation Results (`seed = 42`, `n = 2,284` gold entities, `custom_strict_span_f1`):**
+  - **E07a (`BioBERT v1.1 + Weighted CE`, `p=0.5, max=5.0`):** Best ep 4/6, Argmax Micro-F1 `0.919295` / Viterbi `0.923782`, Macro `0.8088` / `0.8178`, `drug_n = 0.4412`, DrugBank `0.9419`, MEDLINE `0.7829`, `0.1084` GPU-h (`390.2s`). **Rejected (negative result).**
+  - **E07b (`BioBERT v1.1 + Focal Loss`, `gamma=2.0`):** Best ep 4/6, Argmax Micro-F1 `0.914074` / Viterbi `0.919179`, Macro `0.8075` / `0.8152`, `drug_n = 0.4559`, DrugBank `0.9372`, MEDLINE `0.7742`, `0.1065` GPU-h (`383.3s`). **Rejected (negative result).**
+  - **E08 (`BioBERT v1.1 + Train-only Mention Replacement`, `+2,507` aug sents):** Best ep 4/6, Argmax Micro-F1 `0.919073` / Viterbi `0.924092`, Macro `0.8139` / `0.8210`, `brand = 0.9802` (high), `drug_n = 0.4366`, DrugBank `0.9445`, MEDLINE `0.7632`, `0.1445` GPU-h (`520.3s`). **Rejected (negative result on overall/MEDLINE/drug_n).**
+  - **E09 (`BioLinkBERT-base`, uncased document-link pretraining):** Best ep 3/5, Argmax Micro-F1 **`0.925170`** / **Viterbi `0.925682`**, Macro `0.8286` / **`0.8301`**, **`drug = 0.9512`** (project high), `brand = 0.9144`, `group = 0.9055`, **`drug_n = 0.5430`**, DrugBank `0.9460`, **MEDLINE `0.7956`**, `0.0847` GPU-h (`304.8s`). **Shortlisted as complementary backbone.**
+- **Standalone Inference Smoke (Early Readiness P0 — PASS):** Verified end-to-end checkpoint reload and Viterbi decoding on 3 biomedical test sentences using `E09_biolinkbert_base_seed42/best_model` (`warfarin`, `fluconazole`, `Coumadin`, `non-steroidal anti-inflammatory agents`, `aspirin`, `oxcarbazepine`, `MHD -> drug_n`), 100% exact character offset assertions passed.
+- **Key Scientific Decisions:**
+  1. **Constrained BIO Viterbi** achieved **6/6 consistent micro-F1 and macro-F1 wins** (`+0.05` to `+0.57`) at zero GPU cost across every linear-head model tested (`E05a, E05b, E07a, E07b, E08, E09`).
+  2. **Reject E07a, E07b, E08** at screening (no GPU spent on 3-fold grouped CV for losing rare-class variants).
+  3. **Shortlist for D10 (Systematic Confirmation, BioLinkBERT+CRF, Multi-Seed & Span-Level Ensemble):** **E03** (`BioBERT v1.1` cased: best `brand` 0.9752, `drug_n` 0.5507, Macro 0.8420), **E06** (`BioBERT v1.1 + CRF`: best Micro 0.9261, `group` 0.9165, MEDLINE 0.8096), and **E09** (`BioLinkBERT-base + Viterbi`: `0.9257` Micro, best `drug` 0.9512, strong `drug_n` 0.5430 & MEDLINE 0.7956).
+- **GPU budget used (Colab T4 D09B–D batch):** `0.4441` GPU-hours (`0.1084 + 0.1065 + 0.1445 + 0.0847`; cumulative Colab T4 `0.8546` GPU-hours; Kaggle cumulative `~0.50` GPU-hours).
+- **Gate status:** **Gate G4-interventions PASSED** (early readiness verified; official Task 9.1 test remains locked).
