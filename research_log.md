@@ -140,3 +140,32 @@ This log tracks the research protocol, evidence-based decisions, daily execution
 - **Tomorrow's P0 (Day 05 — 2026-12-11):**
   - D05.01–D05.02: Finalize evaluator edge-case checks and end-to-end CPU integration test (XML → tokenized batch → decoded spans → strict metrics).
   - D05.03–D05.05: Build shared PyTorch + Transformers training loop (`src/models/`, `src/training/`, `scripts/train.py`, `scripts/evaluate.py`), model configs (`configs/bert.yaml`, `configs/biobert.yaml`, `configs/pubmedbert.yaml`), and `01_eda_and_data_audit.ipynb` + `02_train_and_eval_kaggle.ipynb` ready for Kaggle/Colab GPU smoke/overfit/profile/resume!
+
+---
+
+## 2026-12-11
+- **Completed task IDs / commits:** D05.01, D05.02, D05.03, D05.06 (finalized strict evaluator checks, end-to-end XML → tokenization → dynamic-padded batch → span decoding → strict metrics integration test + official test-holdout guard, shared resumable PyTorch training/evaluation engine, matched BERT/BioBERT/PubMedBERT configs, and core Kaggle/Colab notebooks). D05.04 & D05.05 (live GPU smoke/overfit, VRAM profiling, and persistent Kaggle/Colab resume) are prepared in `notebooks/02_train_and_eval_kaggle.ipynb` and pending interactive Kaggle/Colab GPU execution.
+- **Evidence files / notebook version:**
+  - `src/data/ner_dataset.py` (`DrugNERDataset`, `prepare_encoded_examples`, dynamic-padding `collate_ner_batch`)
+  - `src/models/token_classifier.py` (`load_token_classifier` with `BertConfig`/`BertForTokenClassification` fallback for `dmis-lab/biobert-base-cased-v1.1`)
+  - `src/training/trainer.py` (resumable PyTorch training loop with FP16/GradScaler, finite-loss guard, strict validation decoding/selection, `best_model/` + `last_checkpoint/trainer_state.pt`, and full run artifact contract)
+  - `scripts/train.py` and `scripts/evaluate.py` (enforcing `assert_test_split_unlocked` lock on `--split test`)
+  - `configs/pubmedbert.yaml`, `configs/bert.yaml`, `configs/biobert.yaml` (matched protocol: `max_length=512`, effective batch 16, `lr=2e-5`, `epochs=8`, `patience=2`, `seed=42`)
+  - `notebooks/01_eda_and_data_audit.ipynb` and `notebooks/02_train_and_eval_kaggle.ipynb`
+  - `tests/test_pipeline_integration.py` (30/30 total pytest tests passing)
+- **Observations (numbers, support):**
+  - End-to-end CPU integration test verified raw XML → canonical JSONL → PubMedBERT fast tokenizer → dynamically padded batches (`attention_mask=0` and `labels=-100` on padded tails) → `decode_bio_to_spans` → `evaluate_strict_spans` (`TP=5, FP=0, FN=1` for the 1 discontinuous mention, `DrugBank F1=1.0`, `MedLine TP=2/FN=1`).
+  - Verified `assert_test_split_unlocked` raises `PermissionError` whenever `--split test` is requested without both `--allow-test` and an existing `--freeze-manifest` file.
+  - Verified all three model configs share identical core training hyperparameters and protocol invariants.
+- **Research decisions:**
+  - *Decision:* Enforce `evaluate_model_on_sentences` inside the training loop so every epoch selects `best_model/` strictly by **validation `custom_strict_span_f1` micro-F1** on 100% unmodified canonical gold spans (never token accuracy or seqeval).
+  - *Decision:* Keep official Task 9.1 test evaluation locked in code (`assert_test_split_unlocked`) until an owner-approved freeze manifest is written.
+- **Failed runs / limitations:**
+  - Local machine is CPU-only without PyTorch/CUDA and without local Kaggle credentials; per project rules, model training and GPU profiling/resume must run on Kaggle (primary) or Google Colab (fallback). D05.04 and D05.05 remain explicitly open until executed on Kaggle/Colab GPU via `notebooks/02_train_and_eval_kaggle.ipynb`.
+- **GPU budget used / remaining (measured):** 0.0 GPU-hours used / 30.0 GPU-hours planned.
+- **Refactor / regression evidence (commit, tests, notebook stage):** `pytest -v` passed **30/30** tests; `py_compile` passed on all new modules/scripts; both core notebooks validated as clean nbformat v4.5 JSON.
+- **Blockers and fallback:** **Action required from project owner:** open `notebooks/02_train_and_eval_kaggle.ipynb` on Kaggle GPU (or Google Colab fallback) to run Section 3 (GPU smoke + `--resume` + VRAM/time profiling) and launch E01 (`PubMedBERT`, seed 42) + E02 (`BERT-base-cased`, seed 42).
+- **Tomorrow's P0 (Day 06 — 2026-12-12):**
+  - D06.01: Execute GPU smoke/overfit/resume verification cell on Kaggle/Colab and record actual VRAM and epoch wall-clock time.
+  - D06.02–D06.03: Launch E01 (PubMedBERT seed 42) and E02 (BERT-base-cased baseline seed 42) under the matched protocol.
+  - D06.04–D06.05: While GPU runs, draft Proposed Methods (Section 4) and Experimental Setup (Section 5) in `reports/final_project_report.md`.

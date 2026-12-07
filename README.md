@@ -23,28 +23,51 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 ```text
 .
-├── configs/                 # Data provenance (`data.yaml`) and research protocol (`protocol.yaml`)
-├── data/                    # Tracked provenance/split manifests (raw XML is gitignored)
+├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and model configs (`pubmedbert.yaml`, `bert.yaml`, `biobert.yaml`)
+├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
+├── notebooks/               # Core Kaggle/Colab notebooks (`01_eda_and_data_audit.ipynb`, `02_train_and_eval_kaggle.ipynb`)
 ├── reports/                 # Paper Review Report and Final Project Report (English)
-├── scripts/                 # CLI entry points for provenance, preprocessing, training, evaluation
+├── scripts/                 # CLI entry points (`enumerate_corpus.py`, `preprocess.py`, `run_oracle_audit.py`, `train.py`, `evaluate.py`)
 ├── src/
-│   └── data/                # Corpus inventory, XML parser, audit, and representation modules
-├── tests/                   # Unit and regression tests (pytest)
+│   ├── data/                # Corpus inventory, XML parser, audit, stratified split, BIO representation, tokenizer & dataset utilities
+│   ├── models/              # Token-classification model loader (with BioBERT v1.1 fallback)
+│   ├── training/            # Shared resumable PyTorch training and validation engine
+│   └── evaluation/          # Custom strict entity-level span evaluator
+├── tests/                   # Unit and end-to-end integration tests (pytest)
 ├── research_log.md          # Research protocol, decisions, and daily engineering log
 ├── requirements.txt         # CPU baseline dependencies
 ├── requirements-train.txt   # Kaggle / Colab GPU training dependencies
 └── README.md
 ```
 
-## Quickstart (CPU Verification)
+## Quickstart
+
+### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
 
 ```bash
 pip install -r requirements.txt
-pytest -q
 python scripts/enumerate_corpus.py --config configs/data.yaml
+python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
+python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
+pytest -q
 ```
 
-The `enumerate_corpus.py` script verifies the archive checksums and enumerates XML files across official directories without opening any Task 9.1 test gold XML contents.
+### 2. Kaggle / Google Colab GPU Training and Validation
+
+Open [notebooks/02_train_and_eval_kaggle.ipynb](notebooks/02_train_and_eval_kaggle.ipynb) on Kaggle GPU (primary) or Google Colab (fallback), or run the CLI directly after installing `requirements-train.txt`:
+
+```bash
+pip install -r requirements-train.txt
+# Smoke + resume verification
+python scripts/train.py --config configs/pubmedbert.yaml --seed 42 --smoke --epochs 2
+python scripts/train.py --config configs/pubmedbert.yaml --seed 42 --smoke --epochs 3 --resume
+# Full controlled runs (seed 42)
+python scripts/train.py --config configs/pubmedbert.yaml --seed 42
+python scripts/train.py --config configs/bert.yaml --seed 42
+python scripts/train.py --config configs/biobert.yaml --seed 42
+# Validation evaluation (official test is locked until model freeze)
+python scripts/evaluate.py --config configs/pubmedbert.yaml --checkpoint runs/pubmedbert_bio_token_classifier_seed42/best_model --split validation
+```
 
 ## Reports
 
