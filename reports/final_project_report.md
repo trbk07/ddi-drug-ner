@@ -165,7 +165,42 @@ Experiments **E01** (PubMedBERT) and **E02** (BERT-base-cased) completed under m
 - **Per-epoch efficiency vs. convergence speed:** Per-epoch wall time is comparable across all three encoders (**51.4 s** PubMedBERT, **52.3 s** BioBERT v1.1, **53.3 s** BERT-base-cased; PubMedBERT uses ~14% less peak VRAM due to shorter biomedical subword sequences). Total wall-time differences (270.3 s BioBERT, 318.9 s PubMedBERT, 441.1 s BERT) are driven primarily by **earlier convergence and early stopping** (best epoch 3 for BioBERT, epoch 4 for PubMedBERT, epoch 8 for BERT).
 - **Persistent bottlenecks (RQ3):** Even for the strongest preliminary model (BioBERT v1.1), a **16.6-point DrugBank-to-MEDLINE gap** (0.9482 vs. 0.7822) and modest `drug_n` performance (0.5507 overall; 0.5053 on MEDLINE, support = 54) remain the dominant error sources. A structured error categorization pipeline (`src/evaluation/error_analysis.py`, `scripts/analyze_errors.py`) is now verified on E03's validation predictions (2,104 TP, 246 categorized error records: 86 missed FN, 66 spurious FP, 48 type errors, 29 boundary errors, 17 boundary+type errors) to guide qualitative manual inspection and targeted interventions.
 
-*(Qualitative validation error analysis, controlled interventions, multi-seed confirmation across seeds 42/13/7, and post-freeze official test results remain pending.)*
+### 6.2 Fine-Grained Validation Error Analysis and Manual Audit
+
+To move beyond holistic F1, we apply one-to-one entity error categorization (`src/evaluation/error_analysis.py`) and fine-grained gold bucketing adapted from Fu, Liu, & Neubig (2020) and Fu, Liu, Zhang, & Huang (2020) across all three seed-42 validation prediction sets (`n = 2,284` gold entities; gold-defined buckets report recall and support only).
+
+| Diagnostic Dimension | Gold Support | E02 BERT-base-cased | E01 PubMedBERT (uncased) | E03 BioBERT v1.1 (cased) |
+|---|---:|---:|---:|---:|
+| Exact TP / Total Error Records | 2,284 | 2,079 / 294 | 2,078 / 258 | **2,104 / 246** |
+| Error Breakdown: `missed_fn` / `spurious_fp` / `type` / `boundary` / `b+t` | — | 95 / 89 / 71 / 27 / 12 | 84 / 52 / 77 / 38 / 7 | 86 / 66 / **48** / 29 / 17 |
+| Exposure: `seen_same_label` ($\rho = 1$) | 1,526 | 96.20% | **97.90%** | 96.99% |
+| Exposure: `seen_ambiguous_label` ($0 < \rho < 1$) | 172 | **92.44%** | 88.95% | 88.37% |
+| Exposure: `unseen` ($\rho = 0, C = 0$) | 580 | 77.76% | 74.14% | **81.03%** |
+| Entity Length: `1_word` / `2_words` / `3plus_words` | 1,956 / 248 / 80 | 92.3% / 83.1% / **83.8%** | 92.5% / 81.9% / 82.5% | **93.5%** / **84.7%** / 81.3% |
+| Morphology: `has_hyphen` / `has_digit` | 97 / 35 | 79.38% / 45.71% | 76.29% / 42.86% | **80.41%** / **45.71%** |
+| Domain × Rare Class: `DrugBank:brand` / `MedLine:drug_n` | 190 / 54 | 96.32% / **46.30%** | 83.68% / 27.78% | **98.42%** / 44.44% |
+
+![Figure 5: Cross-backbone entity-level error categories and fine-grained bucket recall on validation](figures/error_analysis_cross_backbone.png)
+
+*Figure 5 (`reports/figures/error_analysis_cross_backbone.png`): Cross-backbone comparison of one-to-one entity error categories and Fu et al. (2020) fine-grained gold recall buckets on the validation split (`n = 2,284` gold entities, seed 42).*
+
+Comparative error diagnosis clarifies the mechanism behind BioBERT v1.1's preliminary advantage. Uncased PubMedBERT commits **28 `brand -> drug`** type errors because lowercasing removes brand capitalization cues (`DrugBank:brand` recall 83.68%), whereas general-domain cased BERT-base commits **19 `drug -> brand`** errors by over-relying on capitalization without biomedical semantics. BioBERT v1.1 balances both signals (`2` `brand -> drug`, `5` `drug -> brand`), reducing total `type_error` to 48 and achieving the highest unseen-mention recall (81.03% vs. 74.14% for PubMedBERT).
+
+Manual inspection of **40 stratified validation errors** from E03 (`experiments/error_analysis/E03_biobert_v1_1_seed42/manual_error_audit_40.csv`, stratified across domain and error category with priority on `drug_n` and unseen mentions; sample counts are not extrapolated as unweighted corpus rates) separates three root causes:
+- **Model errors (`30 / 40`):** (a) *BIO span fragmentation inside punctuated/alphanumeric chemical names and multi-word groups*—e.g., independent token softmax splits `1-methyl-4-phenyl-1,2,5,6-tetrahydropyridine` into `"-methyl-4-phenyl"` and `"tetrahydropyridine"`, splits `1,25(OH)2D3` into `","` and `"(OH)2D3"`, and splits `short-acting nitrates` across the hyphen; (b) *rare-class `drug_n` prior bias and missed local metabolite codes*—unseen experimental substances (`bombesin`, `azoxymethane`, `Arecoline`, `MHD`) are systematically predicted as `drug` (`20` `drug_n -> drug` errors overall) or missed (`SN38`, `CMC-Cys`, `Clostridium difficile toxin A`).
+- **Upstream annotation noise or ambiguity (`7 / 40`):** Gold includes dosage (`"cimetidine 400 mg"`), omits valid interacting drugs (`"Eproxindine"`, `"EE"`, typo `"Therophylline"`), truncates `"1,"` in `"25-Dihydroxycholecalciferol D3"`, or tags `"Antiarrhythmic agents, class I"` as `drug` instead of `group`.
+- **Flat-BIO representation loss (`3 / 40`):** Two sub-token trailing-`s` alignment mismatches (`"altretamine"` in `"altretamines"`, `"magnesium salt"` in `"magnesium salts"`) and one discontinuous coordinate mention (`"thiazide diuretics"` in `"thiazide and loop diuretics"`).
+
+### 6.3 Research-to-Implementation Matrix
+
+| Observed Problem & Evidence | Paper(s) Investigated | Hypothesis & Adaptation | Experiment / Control | Result & Cost | Decision & Limitation |
+|---|---|---|---|---|---|
+| General cased BERT vs. uncased PubMedBERT confounded on casing and biomedical pretraining (`E01` 0.9162 vs. `E02` 0.9114; `brand` 0.8978 vs. 0.9117) | Lee et al. (2020) BioBERT; Gu et al. (2021) PubMedBERT | Continual biomedical pretraining with preserved cased WordPiece captures both biomedical semantics and capitalization cues | `E03` BioBERT v1.1 vs. `E02` BERT-base-cased (shared tokenizer) & `E01` PubMedBERT (`seed=42`) | `E03` **0.9252** micro-F1 (+1.38 vs. E02, +0.90 vs. E01), **0.8420** macro-F1; `0.0751` GPU-hrs | **Promoted as preliminary rolling best**; single-seed screening pending multi-seed confirmation |
+| Independent token softmax fragments hyphenated/alphanumeric chemical spans and truncates multi-word `group` mentions (`46` boundary/b+t errors; `len:3plus_words` 81.3%) | Lample et al. (2016) BiLSTM-CRF; Fu, Liu, & Neubig (2020) | Enforcing BIO transition constraints (Viterbi decoder-only control → linear-chain CRF head on BioBERT v1.1) reduces internal span splits | Matched control: `E03` BioBERT v1.1 (linear head, `seed=42`); search cap ≤4 trials | Pending | **Next priority (Rank 1)**; CRF cannot recover the 8 discontinuous validation spans |
+| BioBERT v1.1 peaks at epoch 3 (`0.9252`) and declines at epochs 4–5 (`0.9172 -> 0.9148`) | Devlin et al. (2019); Reimers & Gurevych (2017) | Lower LR (`1e-5`/`3e-5`) or higher dropout (`0.2`) reduces early overfitting and stabilizes convergence | Independent fine-tuning from pinned BioBERT v1.1 SHA (`seed=42`), max 3–4 trials vs. `E03` | Pending | **Next priority (Rank 2)**; locks stable control before rare-class interventions |
+| Severe `drug_n` recall bottleneck (`50.0%` overall, `44.4%` MEDLINE; `20` `drug_n -> drug` errors) and `16.6`-point MEDLINE gap | Lin et al. (2017) Focal Loss; Fu, Liu, Zhang, & Huang (2020) | Train-only class-weighted CE / Focal Loss or mild MEDLINE upsampling counteracts 18.7× `drug`/`drug_n` prior bias | Matched control + **mandatory 3-fold document-grouped CV** (official Train, 714 docs, fresh fold training, no outer-fold tuning) | Pending | **Conditional (Rank 3)**; rejected in favor of control if grouped CV confirmation fails |
+
+*(Controlled interventions, grouped 3-fold CV confirmation for any `drug_n`-targeted finalist, multi-seed confirmation across seeds 42/123/2026, and post-freeze official test results remain pending.)*
 
 ---
 
@@ -179,6 +214,8 @@ Experiments **E01** (PubMedBERT) and **E02** (BERT-base-cased) completed under m
 
 - Chalapathy, R., Borzeshi, E. Z., & Piccardi, M. (2016). An investigation of recurrent neural architectures for drug name recognition. In *Proceedings of the Seventh International Workshop on Health Text Mining and Information Analysis (LOUHI)* (pp. 1–5). Association for Computational Linguistics. https://aclanthology.org/W16-6101/
 - Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. In *Proceedings of NAACL-HLT 2019* (pp. 4171–4186). Association for Computational Linguistics. https://aclanthology.org/N19-1423/
+- Fu, J., Liu, P., & Neubig, G. (2020). Interpretable multi-dataset evaluation for named entity recognition. In *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)* (pp. 6058–6069). Association for Computational Linguistics. https://aclanthology.org/2020.emnlp-main.489/
+- Fu, J., Liu, P., Zhang, Q., & Huang, X. (2020). Rethinking generalization of neural models: A named entity recognition case study. *arXiv preprint arXiv:2001.03844*. https://arxiv.org/abs/2001.03844
 - Gu, Y., Tinn, R., Cheng, H., Lucas, M., Usuyama, N., Liu, X., Naumann, T., Gao, J., & Poon, H. (2021). Domain-specific language model pretraining for biomedical natural language processing. *ACM Transactions on Computing for Healthcare*, 3(1), 1–23. https://doi.org/10.1145/3458754
 - Herrero-Zazo, M., Segura-Bedmar, I., Martínez, P., & Declerck, T. (2013a). The DDI corpus: An annotated corpus with pharmacological substances and drug–drug interactions. *Journal of Biomedical Informatics*, 46(5), 914–920. https://doi.org/10.1016/j.jbi.2013.07.011
 - Herrero-Zazo, M., Segura-Bedmar, I., & Martínez, P. (2013b). Annotation issues in pharmacological texts. *Procedia - Social and Behavioral Sciences*, 95, 211–219. https://doi.org/10.1016/j.sbspro.2013.10.641

@@ -253,3 +253,32 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   5. **Google Docs & 20-Paper Status (PASS):** Both Google Docs verified readable and writable via `gdocs` CLI (`1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8`, 23,585 chars; `1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g`, 27,090 chars, **4/4 embedded EDA figures verified**). Official 20-paper target status: **8/20 substantively reviewed** (`5` full-text: P01, P02, P03, P04, P07; `3` focused: P10, P11, P12), **1** abstract-only screened/paywalled (`P06` TP-DDI — `needs follow-up` / does not count as reviewed), **11** planned per schedule (`P05, P08, P09, P13, P14, P16, P18, P20, P22, P24, P27`).
 - **Gate status:** **Gate G3-verified PASSED** (0 P0 data/parser/evaluator/leakage blockers). Official Task 9.1 test remains locked.
 - **Next P0 (Advanced Error Analysis & Hypotheses — Gate G4):** Read P14 (Fu et al., 2020) and P22 (Rethinking NER Generalization), finalize error buckets before aggregation, pull E01/E02 `val_predictions.jsonl` alongside E03, run full cross-backbone error analysis, manually inspect ≥40 stratified validation errors, and predeclare testable hypotheses, matched controls, and search/CV limits.
+
+
+---
+
+## 2026-12-07 (22:05 UTC+7) — Advanced Error Analysis & Predeclared Interventions (Gate G4)
+- **Completed work:** Full-text reviews of P14 (`Fu, Liu, & Neubig, EMNLP 2020`, pp. 6058–6069) and P22 (`Fu, Liu, Zhang, & Huang, 2020`, arXiv:2001.03844); pre-registered P14/P22 error-bucket protocol in `src/evaluation/error_analysis.py` (`33/33` pytest passing); cross-backbone validation error analysis across E03 (`BioBERT v1.1`), E01 (`PubMedBERT`), and E02 (`BERT-base-cased`); manual inspection of **40 stratified validation errors** (`manual_error_audit_40.csv`); predeclared search limits, grouped-CV confirmation protocol (§6.0), and ranked interventions; created and executed `notebooks/03_error_analysis_and_inference.ipynb`; updated both reports and synced to Google Docs.
+- **Evidence files / artifacts:**
+  - `experiments/error_analysis/E03_biobert_v1_1_seed42/{error_summary.json,validation_errors.csv,manual_review_sample.csv,manual_error_audit_40.csv}`
+  - `experiments/error_analysis/E01_pubmedbert_seed42/{error_summary.json,validation_errors.csv}`
+  - `experiments/error_analysis/E02_bert_base_cased_seed42/{error_summary.json,validation_errors.csv}`
+  - `reports/figures/error_analysis_cross_backbone.png`
+  - `notebooks/03_error_analysis_and_inference.ipynb` (11 cells, executed on CPU, validated `nbformat` & AST)
+  - `reports/paper_review_report.md` (10/20 papers substantively reviewed) & `reports/final_project_report.md` (§6.2 Error Analysis + §6.3 Research-to-Implementation Matrix)
+- **Observations (numbers, support, validation `n = 2,284` gold):**
+  - **Cross-backbone error categories (seed 42):** E03 BioBERT v1.1 (`2,104` TP, `246` errors: `86` missed FN, `66` spurious FP, `48` type, `29` boundary, `17` boundary+type) vs. E01 PubMedBERT (`2,078` TP, `258` errors: `84/52/77/38/7`) vs. E02 BERT-base-cased (`2,079` TP, `294` errors: `95/89/71/27/12`).
+  - **Comparative mechanism (type confusions):** Uncased PubMedBERT commits `28` `brand->drug` errors (`DrugBank:brand` recall `83.68%`), cased BERT-base commits `19` `drug->brand` errors, whereas BioBERT v1.1 reduces both (`2` `brand->drug`, `5` `drug->brand`; `DrugBank:brand` `98.42%`) and leads on `exposure:unseen` (`81.03%` vs. `74.14%` PubMedBERT / `77.76%` BERT, `n=580`).
+  - **40-case stratified manual audit of E03 (`manual_error_audit_40.csv`; stratified sample, not extrapolated as unweighted corpus rate):**
+    - `model_error`: **30 / 40** — dominated by (a) independent token softmax fragmenting punctuated/alphanumeric chemical spans (`1-methyl-4-phenyl-1,2,5,6-tetrahydropyridine`, `1,25(OH)2D3`, `short-acting nitrates`) and truncating multi-word `group` phrases, and (b) `drug_n -> drug` prior bias (`20` errors corpus-wide) and missed local metabolites (`MHD`, `SN38`, `CMC-Cys`, `Clostridium difficile toxin A`).
+    - `annotation_ambiguity_or_noise`: **7 / 40** (e.g., `"cimetidine 400 mg"`, omitted `"Eproxindine"`/`"EE"`/`"Therophylline"`, `"25-Dihydroxycholecalciferol D3"` missing `"1,"`, `"Antiarrhythmic agents, class I"` tagged `drug`).
+    - `representation_loss`: **3 / 40** (`altretamine` in `altretamines`, `magnesium salt` in `magnesium salts`, discontinuous `thiazide diuretics`).
+- **Predeclared Search Limits, Confirmation Protocol (§6.0) & Ranked Interventions (Pre-Run Gate §6.2):**
+  - **Search cap:** Max `3–5` configs per intervention family, max `2` adaptive rounds per hypothesis; primary metric = validation strict entity micro-F1 (`custom_strict_span_f1`).
+  - **Mandatory CV gate (§6.0):** Any finalist targeting `drug_n` (weighted CE, focal loss, domain sampling, mention replacement, or combined) MUST pass **matched 3-fold document-grouped CV** on official Train (`714` docs, fresh fold initialization, train-only stats/weights/augmentation, no outer-fold tuning); otherwise retain verified control.
+  - **Rank 1 (Decoder / Sequence Consistency):** Constrained BIO Viterbi (decoder-only on E03 logits) → linear-chain CRF head on BioBERT v1.1 (`P08` Lample et al., 2016) targeting BIO fragmentation and multi-word boundary truncation (`46` boundary/b+t errors). *Control:* E03 BioBERT v1.1 linear head (`seed=42`).
+  - **Rank 2 (Optimization / Regularization Control):** Independent fine-tuning from pinned BioBERT v1.1 SHA across `LR in {1e-5, 2e-5, 3e-5}` and `dropout in {0.1, 0.2}` (max 3–4 trials) targeting early overfitting after epoch 3 (`0.9252 -> 0.9172 -> 0.9148`).
+  - **Rank 3 (Rare-Class / Domain Learning — Mandatory CV Gate):** Train-only clipped class-weighted CE / Focal Loss (`P18`) or mild MEDLINE upsampling targeting `drug_n` recall (`50.0%` overall, `44.4%` MEDLINE) and `drug_n->drug` bias (`20` errors).
+  - **Rank 4 (Conditional Data-Centric):** Train-only mention replacement (`P20`) only if Ranks 1–3 leave unseen-mention errors dominant (subject to §6.0 CV gate if targeting `drug_n`).
+- **Gate status:** **Gate G4 PASSED.** Official Task 9.1 test remains locked.
+- **Next P0 (D09A — Boundary Alignment, Decoding & Control Tuning):** Read P08 (Lample et al., 2016) & P09 (Vaswani et al., 2017) for CRF/attention theory, test decoder-only constrained BIO Viterbi vs. linear-chain CRF on BioBERT v1.1, and lock the tuned BioBERT v1.1 control config.

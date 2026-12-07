@@ -149,6 +149,51 @@ def build_train_surface_lexicon(
     return exact_set, lower_set
 
 
+def build_train_surface_label_counts(
+    train_sentences: Sequence[CanonicalSentence],
+) -> dict[str, Counter[str]]:
+    """Map lowercased train-only entity surface forms to their observed label counts."""
+    surface_labels: dict[str, Counter[str]] = defaultdict(Counter)
+    for sentence in train_sentences:
+        for entity in sentence.entities:
+            surface = entity.text.strip().lower()
+            if surface:
+                surface_labels[surface][entity.type] += 1
+    return surface_labels
+
+
+def classify_train_exposure(
+    surface_lower: str,
+    gold_type: str,
+    train_surface_labels: dict[str, Counter[str]],
+) -> str:
+    """Classify a gold mention into Fu et al. (2020) train-exposure regimes (train-only).
+
+    - ``seen_same_label``: seen in train exclusively with ``gold_type``.
+    - ``seen_ambiguous_label``: seen in train with ``gold_type`` and >=1 other type.
+    - ``seen_different_label``: seen in train only under other type(s), never ``gold_type``.
+    - ``unseen``: surface form never observed in train under any entity type.
+    """
+    counts = train_surface_labels.get(surface_lower)
+    if not counts:
+        return "unseen"
+    if gold_type not in counts:
+        return "seen_different_label"
+    if len(counts) == 1:
+        return "seen_same_label"
+    return "seen_ambiguous_label"
+
+
+def classify_entity_length_bucket(text: str) -> str:
+    """Bucket entity mention by whitespace word length (Fu et al., 2020 eLen)."""
+    n_words = len(text.strip().split())
+    if n_words <= 1:
+        return "len:1_word"
+    if n_words == 2:
+        return "len:2_words"
+    return "len:3plus_words"
+
+
 def analyze_validation_errors(
     gold_sentences: Sequence[CanonicalSentence],
     predictions: Sequence[PredictionRecord],
@@ -169,6 +214,11 @@ def analyze_validation_errors(
         build_train_surface_lexicon(train_sentences)
         if train_sentences is not None
         else (set(), set())
+    )
+    train_surface_labels = (
+        build_train_surface_label_counts(train_sentences)
+        if train_sentences is not None
+        else {}
     )
 
     preds_by_sent: dict[str, list[PredictionRecord]] = defaultdict(list)
@@ -212,20 +262,31 @@ def analyze_validation_errors(
                     total_tp += 1
                     break
 
-        # Record bucket totals and TP for every gold entity
+        # Record bucket totals and TP for every gold entity (P14 & P22 protocol)
         for gi, gold in enumerate(sent_golds):
             surface = gold.text.strip()
-            is_seen_lower = surface.lower() in train_lower
+            surface_lower = surface.lower()
+            is_seen_lower = surface_lower in train_lower
             is_seen_exact = surface in train_exact
             is_discont = len(gold.spans) > 1
             is_mw = " " in surface
+            exposure = classify_train_exposure(surface_lower, gold.type, train_surface_labels)
+            len_bucket = classify_entity_length_bucket(surface)
+            has_hyphen = "-" in surface
+            has_digit = any(ch.isdigit() for ch in surface)
             buckets = [
                 "seen_lower" if is_seen_lower else "unseen_lower",
                 "seen_exact" if is_seen_exact else "unseen_exact",
+                f"exposure:{exposure}",
                 "discontinuous" if is_discont else "contiguous",
                 "multiword" if is_mw else "single_word",
+                len_bucket,
+                "morph:has_hyphen" if has_hyphen else "morph:no_hyphen",
+                "morph:has_digit" if has_digit else "morph:no_digit",
+                f"casing:{classify_casing_pattern(surface)}",
                 f"domain:{sentence.source}",
                 f"type:{gold.type}",
+                f"domain_type:{sentence.source}:{gold.type}",
             ]
             for b in buckets:
                 bucket_totals[b] += 1

@@ -94,6 +94,12 @@ def test_all_five_error_categories_and_exact_tp(tmp_path: Path) -> None:
     assert summary["gold_bucket_recall"]["seen_lower"]["gold_count"] == 2
     assert summary["gold_bucket_recall"]["unseen_lower"]["tp"] == 0
     assert summary["gold_bucket_recall"]["unseen_lower"]["gold_count"] == 2
+    assert summary["gold_bucket_recall"]["exposure:seen_same_label"]["gold_count"] == 2
+    assert summary["gold_bucket_recall"]["exposure:unseen"]["gold_count"] == 2
+    assert summary["gold_bucket_recall"]["len:1_word"]["gold_count"] == 3
+    assert summary["gold_bucket_recall"]["len:3plus_words"]["gold_count"] == 1
+    assert summary["gold_bucket_recall"]["morph:has_digit"]["gold_count"] == 1
+    assert summary["gold_bucket_recall"]["morph:has_hyphen"]["gold_count"] == 1
 
     out_csv = tmp_path / "validation_errors.csv"
     write_errors_csv(errors, out_csv)
