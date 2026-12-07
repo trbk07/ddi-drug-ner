@@ -1,0 +1,432 @@
+{
+  "domain_overview": {
+    "DrugBank": {
+      "sentences": 5675,
+      "empty_sentences": 992,
+      "empty_sentence_pct": 17.5,
+      "total_entities": 12929,
+      "mean_entities_per_sentence": 2.28,
+      "class_counts": {
+        "drug": 8197,
+        "brand": 1423,
+        "group": 3206,
+        "drug_n": 103
+      },
+      "class_pct": {
+        "drug": 63.4,
+        "brand": 11.0,
+        "group": 24.8,
+        "drug_n": 0.8
+      }
+    },
+    "MedLine": {
+      "sentences": 1301,
+      "empty_sentences": 424,
+      "empty_sentence_pct": 32.6,
+      "total_entities": 1836,
+      "mean_entities_per_sentence": 1.41,
+      "class_counts": {
+        "drug": 1228,
+        "brand": 14,
+        "group": 193,
+        "drug_n": 401
+      },
+      "class_pct": {
+        "drug": 66.9,
+        "brand": 0.8,
+        "group": 10.5,
+        "drug_n": 21.8
+      }
+    }
+  },
+  "class_lexical_profile": {
+    "drug": {
+      "total": 9425,
+      "unique_lower": 1130,
+      "type_token_ratio": 0.1199,
+      "multiword_count": 598,
+      "multiword_pct": 6.3,
+      "has_hyphen_pct": 1.1,
+      "has_digit_pct": 1.0,
+      "avg_words": 1.07,
+      "avg_chars": 10.6,
+      "casing_pct": {
+        "ALL_CAPS": 1.5,
+        "Title/Capitalized": 17.5,
+        "lowercase": 79.9,
+        "mixed_case": 1.0
+      },
+      "top_mentions": [
+        [
+          "digoxin",
+          209
+        ],
+        [
+          "warfarin",
+          188
+        ],
+        [
+          "phenytoin",
+          167
+        ],
+        [
+          "theophylline",
+          134
+        ],
+        [
+          "lithium",
+          120
+        ],
+        [
+          "ketoconazole",
+          107
+        ],
+        [
+          "alcohol",
+          93
+        ],
+        [
+          "cimetidine",
+          93
+        ]
+      ]
+    },
+    "brand": {
+      "total": 1437,
+      "unique_lower": 381,
+      "type_token_ratio": 0.2651,
+      "multiword_count": 52,
+      "multiword_pct": 3.6,
+      "has_hyphen_pct": 1.6,
+      "has_digit_pct": 0.6,
+      "avg_words": 1.04,
+      "avg_chars": 7.5,
+      "casing_pct": {
+        "ALL_CAPS": 55.3,
+        "Title/Capitalized": 38.6,
+        "lowercase": 6.1,
+        "mixed_case": 0.0
+      },
+      "top_mentions": [
+        [
+          "aspirin",
+          78
+        ],
+        [
+          "INDOCIN",
+          28
+        ],
+        [
+          "TAXOL",
+          25
+        ],
+        [
+          "SUSTIVA",
+          24
+        ],
+        [
+          "Felbatol",
+          24
+        ],
+        [
+          "Aspirin",
+          23
+        ],
+        [
+          "VIRACEPT",
+          23
+        ],
+        [
+          "PEGASYS",
+          23
+        ]
+      ]
+    },
+    "group": {
+      "total": 3399,
+      "unique_lower": 750,
+      "type_token_ratio": 0.2207,
+      "multiword_count": 1519,
+      "multiword_pct": 44.7,
+      "has_hyphen_pct": 10.7,
+      "has_digit_pct": 1.8,
+      "avg_words": 1.62,
+      "avg_chars": 16.2,
+      "casing_pct": {
+        "ALL_CAPS": 2.9,
+        "Title/Capitalized": 24.4,
+        "lowercase": 70.1,
+        "mixed_case": 2.7
+      },
+      "top_mentions": [
+        [
+          "tricyclic antidepressants",
+          69
+        ],
+        [
+          "NSAIDs",
+          68
+        ],
+        [
+          "corticosteroids",
+          55
+        ],
+        [
+          "anticoagulants",
+          53
+        ],
+        [
+          "diuretics",
+          49
+        ],
+        [
+          "contraceptives",
+          48
+        ],
+        [
+          "barbiturates",
+          45
+        ],
+        [
+          "antacids",
+          45
+        ]
+      ]
+    },
+    "drug_n": {
+      "total": 504,
+      "unique_lower": 169,
+      "type_token_ratio": 0.3353,
+      "multiword_count": 73,
+      "multiword_pct": 14.5,
+      "has_hyphen_pct": 26.0,
+      "has_digit_pct": 20.0,
+      "avg_words": 1.16,
+      "avg_chars": 10.9,
+      "casing_pct": {
+        "ALL_CAPS": 27.4,
+        "Title/Capitalized": 13.7,
+        "lowercase": 50.6,
+        "mixed_case": 8.3
+      },
+      "top_mentions": [
+        [
+          "PCP",
+          22
+        ],
+        [
+          "18-MC",
+          16
+        ],
+        [
+          "ibogaine",
+          14
+        ],
+        [
+          "MHD",
+          12
+        ],
+        [
+          "endotoxin",
+          11
+        ],
+        [
+          "dmPGE2",
+          10
+        ],
+        [
+          "toxin A",
+          9
+        ],
+        [
+          "beta-endorphin",
+          9
+        ]
+      ]
+    }
+  },
+  "validation_unseen_rate": {
+    "by_type": {
+      "drug": {
+        "val_total": 1552,
+        "unseen_in_train_any_type": 286,
+        "unseen_any_pct": 18.4,
+        "unseen_in_train_same_type": 292,
+        "unseen_same_type_pct": 18.8
+      },
+      "brand": {
+        "val_total": 200,
+        "unseen_in_train_any_type": 141,
+        "unseen_any_pct": 70.5,
+        "unseen_in_train_same_type": 141,
+        "unseen_same_type_pct": 70.5
+      },
+      "group": {
+        "val_total": 456,
+        "unseen_in_train_any_type": 77,
+        "unseen_any_pct": 16.9,
+        "unseen_in_train_same_type": 77,
+        "unseen_same_type_pct": 16.9
+      },
+      "drug_n": {
+        "val_total": 76,
+        "unseen_in_train_any_type": 76,
+        "unseen_any_pct": 100.0,
+        "unseen_in_train_same_type": 76,
+        "unseen_same_type_pct": 100.0
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "val_total": 1953,
+        "unseen_any_count": 446,
+        "unseen_any_pct": 22.8
+      },
+      "MedLine": {
+        "val_total": 331,
+        "unseen_any_count": 134,
+        "unseen_any_pct": 40.5
+      }
+    }
+  },
+  "cross_class_surface_ambiguity": {
+    "ambiguous_unique_surfaces_count": 66,
+    "top_15_ambiguous": [
+      {
+        "surface_lower": "aspirin",
+        "total": 103,
+        "types": {
+          "brand": 101,
+          "drug": 2
+        }
+      },
+      {
+        "surface_lower": "tricyclic antidepressants",
+        "total": 87,
+        "types": {
+          "group": 81,
+          "drug": 6
+        }
+      },
+      {
+        "surface_lower": "anticoagulants",
+        "total": 76,
+        "types": {
+          "group": 75,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "diuretics",
+        "total": 57,
+        "types": {
+          "group": 55,
+          "drug": 2
+        }
+      },
+      {
+        "surface_lower": "magnesium",
+        "total": 57,
+        "types": {
+          "drug": 56,
+          "group": 1
+        }
+      },
+      {
+        "surface_lower": "antihistamines",
+        "total": 54,
+        "types": {
+          "group": 51,
+          "drug": 3
+        }
+      },
+      {
+        "surface_lower": "barbiturates",
+        "total": 51,
+        "types": {
+          "group": 50,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "amphetamines",
+        "total": 45,
+        "types": {
+          "group": 43,
+          "drug": 2
+        }
+      },
+      {
+        "surface_lower": "benzodiazepines",
+        "total": 43,
+        "types": {
+          "group": 42,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "anticoagulant",
+        "total": 41,
+        "types": {
+          "group": 37,
+          "drug": 3,
+          "brand": 1
+        }
+      },
+      {
+        "surface_lower": "thiazide diuretics",
+        "total": 40,
+        "types": {
+          "group": 39,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "antibiotics",
+        "total": 40,
+        "types": {
+          "group": 38,
+          "drug": 2
+        }
+      },
+      {
+        "surface_lower": "digitalis",
+        "total": 37,
+        "types": {
+          "group": 36,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "anesthetics",
+        "total": 35,
+        "types": {
+          "group": 34,
+          "drug": 1
+        }
+      },
+      {
+        "surface_lower": "iron",
+        "total": 34,
+        "types": {
+          "drug": 29,
+          "drug_n": 5
+        }
+      }
+    ]
+  },
+  "subword_lengths_official_train": {
+    "bert_base_cased": {
+      "mean": 36.1,
+      "max": 383,
+      "gt_128": 23,
+      "gt_256": 3
+    },
+    "pubmedbert": {
+      "mean": 27.0,
+      "max": 236,
+      "gt_128": 9,
+      "gt_256": 0
+    }
+  }
+}
