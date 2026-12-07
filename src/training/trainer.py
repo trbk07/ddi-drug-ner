@@ -484,19 +484,25 @@ def run_training(
 
             is_update_step = (step_idx % grad_accum == 0) or (step_idx == len(train_loader))
             if is_update_step:
+                optimizer_stepped = True
                 if scaler is not None and use_fp16:
+                    scale_before = scaler.get_scale()
                     scaler.unscale_(optimizer)
                     torch.nn.utils.clip_grad_norm_(
                         model.parameters(), float(train_cfg.get("max_grad_norm", 1.0))
                     )
                     scaler.step(optimizer)
                     scaler.update()
+                    # If GradScaler skipped optimizer.step() due to FP16 overflow,
+                    # its scale decreases; skip scheduler.step() to keep LR aligned.
+                    optimizer_stepped = scaler.get_scale() >= scale_before
                 else:
                     torch.nn.utils.clip_grad_norm_(
                         model.parameters(), float(train_cfg.get("max_grad_norm", 1.0))
                     )
                     optimizer.step()
-                scheduler.step()
+                if optimizer_stepped:
+                    scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
                 global_step += 1
 

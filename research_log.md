@@ -169,3 +169,16 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - D06.01: Execute GPU smoke/overfit/resume verification cell on Kaggle/Colab and record actual VRAM and epoch wall-clock time.
   - D06.02–D06.03: Launch E01 (PubMedBERT seed 42) and E02 (BERT-base-cased baseline seed 42) under the matched protocol.
   - D06.04–D06.05: While GPU runs, draft Proposed Methods (Section 4) and Experimental Setup (Section 5) in `reports/final_project_report.md`.
+
+### 2026-12-11 — Kaggle GPU Smoke, Profiling & Resume Update (D05.04–D05.05 Complete)
+- **Platform & Hardware Verified:** Kaggle Interactive Notebook (`truongbaokien/ddi-ner-t4-smoke-verify`), `2 × NVIDIA Tesla T4` (15,360 MiB VRAM each; Driver `580.178.04`, CUDA `13.0`), `PyTorch 2.11.0+cu130`, `Transformers 5.20.2`, Repo HEAD `791887d`.
+- **Unit/Integration Suite on Kaggle:** `pytest -q` passed **30/30** in `10.77s`.
+- **PubMedBERT (M04) Smoke + Resume Results (64 Train / 32 Val subset, FP16):**
+  - Epoch 1: `loss=2.5266`, `val_micro_F1=0.0151`, `3.08s`, peak VRAM `2,100.9 MB`.
+  - Epoch 2: `loss=1.9831`, `val_micro_F1=0.0523`, `0.74s`, peak VRAM `2,102.9 MB`.
+  - `--resume` (Epoch 2 → Epoch 3): cleanly restored `global_step=8`, `best_val_f1=0.0523`; Epoch 3 reached `loss=1.6680`, `val_micro_F1=0.0642`, `1.44s`, peak VRAM `2,103.5 MB`.
+  - Independent `best_model/` reload via `scripts/evaluate.py --split validation` (full 1,014 Val sentences): `strict_micro_F1=0.0544` (`DrugBank=0.0630`, `MedLine=0.0264`).
+- **BioBERT v1.1 (M03) Compatibility Smoke:** Loaded cleanly via `BertConfig` / `BertForTokenClassification` fallback; Epoch 1 `loss=2.2497`, `val_micro_F1=0.1194`, peak VRAM `2,081.1 MB`.
+- **Runtime & VRAM Forecast:** Peak VRAM is ~2.1 GB (out of 15.3 GB per T4). Full 8-epoch run (5,962 Train-sub + 1,014 Val sentences) is projected at **~10–15 minutes (~0.20–0.25 GPU-hours)** per model/seed, leaving ample headroom in the 30 GPU-hour weekly Kaggle quota.
+- **Bug Caught & Fixed from Smoke Log:** Fixed `GradScaler` FP16 overflow warning in `src/training/trainer.py` (`Detected call of lr_scheduler.step() before optimizer.step()`) by guarding `scheduler.step()` when `scaler.get_scale() < scale_before`.
+- **GPU Budget Used / Remaining (Measured):** `0.05 GPU-hours` (`00:03 / 30:00` hrs on Kaggle) used / `29.95 GPU-hours` remaining.
