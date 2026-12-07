@@ -80,7 +80,9 @@ Parsing all 714 official Train XMLs reproduces SemEval-2013 Task 9 Table 1 count
 
 *Figure 1 (`reports/figures/eda_class_domain_distribution.png`): Entity class counts and within-domain proportion shift between DrugBank and MEDLINE.*
 
-- **Key Takeaway:** `brand` occurs almost exclusively in DrugBank (`99.0%` of all `brand` mentions), whereas `drug_n` represents `21.8%` of MEDLINE entities vs. only `0.8%` in DrugBank. MEDLINE also has nearly double the empty-sentence rate (`32.6%` vs. `17.5%`). A naive random sentence split would severely under-represent MEDLINE `drug_n` or leak document context across splits.
+- **What Figure 1 shows:** DrugBank dominates volume (`12,929` vs. `1,836` entities) and contains `99.0%` of all `brand` mentions (`11.0%` vs. `0.8%`), whereas MEDLINE is heavily skewed toward `drug_n` (`21.8%` vs. `0.8%`) and has nearly double the empty-sentence rate (`32.6%` vs. `17.5%`).
+- **Anomaly / skew assessment:** Severe **domain shift and rare-class imbalance** (`drug_n` is only `3.4%` overall and `0.8%` in DrugBank).
+- **Derived processing & modeling action:** (1) Split strictly at **document level** stratified by `(domain, drug_n_bucket)` so MEDLINE and `drug_n` are balanced without document leakage; (2) keep all `1,416` empty-entity sentences during training so models learn true negative contexts instead of over-predicting on MEDLINE.
 
 ### 3.3 Deep Lexical, Capitalization, Zero-Shot (Unseen), and Ambiguity Analysis
 
@@ -95,20 +97,27 @@ Inspecting surface morphology across official Train and lexical overlap between 
 
 *Figure 2 (`reports/figures/eda_lexical_unseen_and_casing.png`): Validation zero-shot (unseen) entity rate and surface capitalization profile by entity class.*
 
-- **100% Zero-Shot `drug_n` in Validation:** Every single `drug_n` mention in Validation (`76/76`) is completely unseen in Train-sub, and `drug_n` exhibits the highest lexical diversity (`TTR = 0.335`), heavy hyphenation (`26.0%`), and digits (`20.0%`). By domain, **MEDLINE has `40.5%` unseen validation entities** vs. `22.8%` in DrugBank.
-- **Capitalization Drives `brand` Generalization:** Despite `70.5%` of validation `brand` mentions being unseen, `93.9%` are capitalized (`55.3%` ALL_CAPS, `38.6%` Title Case). This directly predicts that **cased** tokenizers retain critical orthographic cues for `brand` that **uncased** models lose.
-- **Cross-Class Surface Ambiguity:** **66 unique surface strings** appear under ≥2 labels in Train (e.g., *aspirin*: 101 `brand` vs. 2 `drug`; *tricyclic antidepressants*: 81 `group` vs. 6 `drug`; *anticoagulant*: 37 `group`, 3 `drug`, 1 `brand`; *iron*: 29 `drug` vs. 5 `drug_n`), proving that contextualized bidirectional encoders are strictly required over static dictionaries.
+- **What Figure 2 shows:** `drug_n` has **100.0% unseen validation entities (`76/76`)**, highest lexical diversity (`TTR = 0.335`), and heavy hyphen/digit syntax (`26.0%` / `20.0%`). `brand` is `70.5%` unseen yet **93.9% capitalized** (`55.3%` ALL_CAPS). MEDLINE has `40.5%` unseen validation entities vs. `22.8%` in DrugBank.
+- **Anomaly / skew assessment:** High zero-shot generalization demand on `drug_n` and `brand`, plus **66 cross-class ambiguous surface strings** (e.g., *aspirin*: 101 `brand` vs. 2 `drug`; *tricyclic antidepressants*: 81 `group` vs. 6 `drug`; *iron*: 29 `drug` vs. 5 `drug_n`).
+- **Derived processing & modeling action:** (1) Never lowercase raw input text during preprocessing; (2) use bidirectional contextual Transformers instead of static dictionaries; (3) test both **uncased biomedical (`PubMedBERT`)** and **cased (`BERT-base-cased`, `BioBERT v1.1`)** encoders to directly measure capitalization vs. biomedical vocabulary trade-offs.
 
-### 3.4 Annotation Integrity Audit and Manual Inspection of 25 Real Samples
+### 3.4 Data Outliers, Annotation Integrity Audit & Real Sample Inspection
 
-We audited all 14,765 Train entities programmatically (`src/data/annotation_audit.py`) and manually inspected **25 stratified real sentences** across both domains, all four classes, discontinuous spans, and mismatches:
+We audited all 14,765 Train entities (`src/data/annotation_audit.py`) and manually inspected **25 stratified real sentences** to check for outliers, offset corruption, and annotation anomalies:
 
-- **Exact Offset Conversion (`src/data/xml_parser.py`):** DDI XML uses 0-based inclusive `charOffset` (`start-end`, semicolon-separated for discontinuous mentions). Converting each segment independently to half-open `[start, end + 1)` while preserving raw sentence text verbatim (including `\r\n` endings in MEDLINE XMLs) achieved **14,761 / 14,765 (99.97%)** exact text reconstruction.
-- **All 4 Text-Reconstruction Mismatches Audited:**
-  - **3 valid hyphen-joined discontinuous prefixes** (no space follows the prefix hyphen): `DDI-DrugBank.d325.s6.e1` (*alpha-adrenergic blocking agents*), `DDI-MedLine.d75.s3.e0` (*mu-selective opioids*), and `DDI-MedLine.d75.s3.e1` (*delta(1)-selective opioids*).
-  - **1 upstream gold XML 1-character offset quirk:** `DDI-DrugBank.d216.s16.e2` (`charOffset="95-98;107-114"` slices `" (R)"` + `"-warfari"` for `xml_text="(R)-warfarin"`). Per our gold-immutability policy, canonical gold spans are never altered or silently dropped.
-- **Complex Span Prevalence:** Only **38 / 14,765 (0.26%)** Train entities are discontinuous (`30` `group`, `7` `drug`, `1` `drug_n`, `0` `brand`), **0** are strictly nested, and all **47** overlapping pairs occur exclusively in the 28 discontinuous coordinate sentences (e.g., *loop, potassium-sparing and thiazide diuretics* sharing *diuretics*).
-- **Upstream Label Noise Observed Manually:** Occasional same-sentence inconsistency exists in the original corpus (e.g., *antibiotics* tagged both `group` and `drug` in `DDI-MedLine.d78.s3`; *beta-adrenergic blocking agents* tagged `drug` next to *alpha-adrenergic blocking agents* tagged `group` in `DDI-DrugBank.d325.s6`), establishing a realistic empirical ceiling.
+*Figure 3 (`reports/figures/eda_data_anomalies_and_structure.png`): Entity-density outliers (empty vs. 55-entity DrugBank lists) and complete annotation anomaly audit on official Train.*
+
+- **What Figure 3 shows:** Panel A exposes a long right tail in DrugBank (**up to 55 entities in a single sentence**, `83` sentences with ≥10 entities) alongside heavy empty-sentence mass (`32.6%` MEDLINE, `17.5%` DrugBank). Panel B confirms that structural anomalies are rare: `38` discontinuous entities (`0.26%`), `4` text-reconstruction mismatches (`0.03%`), `53` BIO possessive/plural alignment mismatches (`0.36%`), **`0` strictly nested spans**, and **`0` truncated entities at `max_length=512`**.
+- **Anomaly assessment (verified from 25 manually inspected real samples):**
+
+| Category | Real Sentence ID | What Appears in Raw Data | Root Cause & Handling Policy |
+|---|---|---|---|
+| **Discontinuous + Overlap** | `DDI-DrugBank.d356.s4` | *"...effects of **loop**, **potassium-sparing** and **thiazide diuretics**."* (`150-153;187-195`) | Coordinate shared head word (*diuretics*). **Policy:** Keep all segments in canonical JSONL; in flat BIO retain longest contiguous span without cross-masking its tokens. |
+| **Hyphen Discontinuous (3 cases)** | `DDI-DrugBank.d325.s6` | *"**alpha-** or **beta-adrenergic blocking agents**"* (`80-85;95-120`) | Valid offsets; no space follows trailing hyphen. **Policy:** Preserve verbatim. |
+| **Upstream XML Offset Quirk (1 case)** | `DDI-DrugBank.d216.s16` | `charOffset="95-98;107-114"` slices `" (R)"` + `"-warfari"` for `xml_text="(R)-warfarin"` | Genuine 1-char shift in original 2013 XML. **Policy:** Never silently edit gold spans; preserve verbatim and document transparently. |
+| **Upstream Label Noise** | `DDI-MedLine.d78.s3` | Same word *antibiotics* tagged `group` (`e0`) and `drug` (`e1`) in one sentence | Inherent annotator variance (matches DrugBank `drug_n` IAA $\kappa=0.4422$). **Policy:** Preserve gold; treat as realistic F1 ceiling. |
+
+- **Derived processing & modeling action:** (1) Preserve raw sentence strings byte-for-byte (including `\r\n` endings in MEDLINE XMLs) and convert 0-based inclusive `start-end` → half-open `[start, end + 1)` independently per segment; (2) keep canonical gold 100% immutable; (3) because discontinuous spans are only `0.26%` and nested spans are `0%`, flat BIO token classification is justified over complex unified-grid models.
 
 ### 3.5 Document-Level Split, Tokenization Fragmentation & BIO Oracle (E00)
 
@@ -122,15 +131,17 @@ We audited all 14,765 Train entities programmatically (`src/data/annotation_audi
 
 - **Subword Fragmentation & BIO Round-Trip Oracle (`scripts/run_oracle_audit.py`, `max_length=512`):**
 
-*Figure 3 (`reports/figures/eda_subword_length_comparison.png`): Subword sequence length distribution comparing general-domain BERT/BioBERT vs. biomedical PubMedBERT on official Train.*
+*Figure 4 (`reports/figures/eda_subword_length_comparison.png`): Subword sequence length distribution comparing general-domain BERT/BioBERT vs. biomedical PubMedBERT on official Train.*
+
+- **What Figure 4 shows:** General-domain WordPiece (BERT/BioBERT) fragments chemical names heavily (`mean = 36.1`, `max = 383`, `3` sentences `> 256`), whereas PubMedBERT's biomedical vocabulary is **25% shorter on average** (`mean = 27.0`, `max = 236`, `0` sentences `> 256`).
+- **Anomaly / truncation check:** A standard `max_length=256` cap would silently truncate **26 Train-sub entities** under BERT/BioBERT; at `max_length=512`, truncation drops to **0** across all three encoders. The remaining `39` Train / `14` Val alignment mismatches are apostrophe-free possessive/plural `-s` suffixes (e.g., gold *Chlorpropamide* inside *Chlorpropamides*).
+- **Derived processing & modeling action:** Lock **`max_length=512`** with **dynamic per-batch padding** (zero silent truncation without sliding-window overhead) and confirm `first_subword` 9-tag BIO (`0.9952` validation oracle micro-F1) as our primary representation:
 
 | Candidate Tokenizer | Train-sub Subwords (`mean / p95 / max`) | Val Subwords (`p50 / p95 / max`) | Train-sub Oracle Micro-F1 (Macro) | Val Oracle Micro-F1 (Macro) | Dropped Breakdown (Train / Val) |
 |---|---|---|---:|---:|---|
 | **BERT-base-cased** | 36.1 / 75 / 383 (`>256`: 3) | 34 / 76 / 123 | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
 | **BioBERT v1.1** | 36.1 / 75 / 383 (`>256`: 3) | 34 / 76 / 123 | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
 | **PubMedBERT** | **27.0 / 56 / 236** (`>256`: 0) | **26 / 57 / 96** | 0.9972 (0.9969) | 0.9952 (0.9949) | Discontinuous: 30 / 8; Alignment: 39 / 14; Overlap: 0 / 0; Truncated: 0 / 0 |
-
-- **Root Cause of `alignment_mismatch` (39 Train / 14 Val):** Inspecting mismatched spans confirmed apostrophe-free possessive/plural suffixes in DrugBank (e.g., gold *Chlorpropamide* inside *Chlorpropamides*, *cimetidine* inside *cimetidines*, *blood thinner* inside *blood thinners*).
 
 ### 3.6 Summary: How Data Analysis Drove Processing and Modeling Decisions
 
