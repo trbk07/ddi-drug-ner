@@ -138,10 +138,16 @@ From Segura-Bedmar et al. (2013), **Tables 3, 4, and 5 (p. 345)** — best run p
 4. **Protocol heterogeneity (Train-only vs. Train + Test 9.2):** Because SemEval-2013 Task 9 permitted using Task 9.2 test entities as extra Task 9.1 training data, published F1 scores cannot be compared blindly without verifying training-set composition.
 5. **Structural annotation challenges:** Herrero-Zazo et al. (2013, p. 917) and Segura-Bedmar et al. (2013, p. 342) confirm the presence of discontinuous entities (semicolon-separated offsets), nested entities (e.g., *thiazide diuretics*), and contextual endogenous/exogenous ambiguity—phenomena that standard flat BIO sequence taggers cannot fully represent without explicit auditing and deterministic projection policies.
 
-### Research Gaps and Implications for Our Project
-- **Gap 1 (Domain Shift & Contextual Disambiguation):** Classical CRF/dictionary systems dropped ~30 F1 points from DrugBank to MEDLINE and struggled with contextual endogenous vs. exogenous substances. Pretrained contextual biomedical encoders (e.g., PubMedBERT, BioBERT) trained on PubMed abstracts are directly motivated to bridge this gap.
-- **Gap 2 (Rare-Class `drug_n` Failure):** 2013 systems scored 0.000–0.264 on `drug_n`. Our validation split must stratify by domain and `drug_n` presence, and our Day 08 error analysis will explicitly diagnose `drug_n` boundary vs. type errors before selecting targeted interventions.
-- **Gap 3 (Representation Fidelity):** Before choosing a sequence-labeling head, we must audit discontinuous, nested, and overlapping spans in official Train (Day 03–04) and measure exact round-trip oracle coverage on unmodified canonical gold spans.
+### Research Gaps and Implications for Data Processing and Modeling
+
+Reading *The DDI corpus*, *SemEval-2013 Task 9*, and *Annotation Issues in Pharmacological Texts* alongside neural encoder papers directly dictates our data-processing and modeling design:
+
+| Corpus / Literature Finding | Implication for Data Processing & Modeling | Concrete Project Decision |
+|---|---|---|
+| **Domain Shift & Contextual Ambiguity** — 30-point DrugBank→MEDLINE F1 drop in 2013; identical strings (*insulin*, *CNS depressant*) can be positive or negative | Static dictionaries fail; deep bidirectional context pretrained on PubMed abstracts is essential | Prioritize contextual biomedical Transformers (**PubMedBERT**, **BioBERT v1.1**) against general-domain **BERT-base-cased** |
+| **Severe `drug_n` Scarcity & Low DrugBank IAA ($\kappa=0.4422$)** — 1% of DrugBank vs. 23% of MEDLINE; 2013 systems scored `0.000–0.264` | Random splits risk starving `drug_n` in validation; noisy rare labels require careful error analysis | Stratify document-level validation split by `(domain, drug_n_bucket)` (`seed=42`) and diagnose `drug_n` errors before selecting interventions |
+| **Offset Format & Complex Spans** — 0-based inclusive XML `charOffset`, semicolon-separated discontinuous coordinate mentions (*loop, potassium-sparing and thiazide diuretics*), hyphenated stereoisomers (*S-warfarin*) | Never mutate raw text or coerce offsets; verify discontinuous/nested prevalence before choosing a tagger | Preserve raw text verbatim, convert inclusive → half-open `[start, end)`, audit all 714 Train docs, and quantify BIO round-trip oracle on unmodified gold |
+| **Casing vs. Biomedical Vocabulary Trade-off** — `brand` relies on capitalization, while chemical names fragment heavily in general-domain WordPiece | Uncased biomedical vs. cased general/biomedical models offer complementary strengths | Compare **BERT-base-cased**, **BioBERT v1.1 (cased)**, and **PubMedBERT (uncased)** under an identical Train-only protocol (excluding Test 9.2) |
 
 ---
 
