@@ -1,0 +1,38 @@
+# Experiment configuration: BioBERT v1.1 + train-only clipped Weighted CE (E07a — D09B)
+# Subject to mandatory 3-fold document-grouped CV (§6.0) before acceptance.
+experiment:
+  run_name: "biobert_v1_1_weighted_ce_seed42"
+  model_id: "M06"
+  variant: "weighted_ce_p05_max5_first_subword_bio"
+
+model:
+  checkpoint: "dmis-lab/biobert-base-cased-v1.1"
+  revision_sha: "924f12e0c3db7f156a765ad53fb6b11e7afedbc8"
+  casing: "cased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  dropout: 0.1
+  use_crf: false
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 8
+  early_stopping_patience: 2
+  fp16: true
+  num_workers: 2
+  selection_metric: "strict_entity_micro_f1"
+  loss_type: "weighted_ce"
+  class_weight_power: 0.5
+  class_weight_max: 5.0

@@ -282,3 +282,21 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - **Rank 4 (Conditional Data-Centric):** Train-only mention replacement (`P20`) only if Ranks 1–3 leave unseen-mention errors dominant (subject to §6.0 CV gate if targeting `drug_n`).
 - **Gate status:** **Gate G4 PASSED.** Official Task 9.1 test remains locked.
 - **Next P0 (D09A — Boundary Alignment, Decoding & Control Tuning):** Read P08 (Lample et al., 2016) & P09 (Vaswani et al., 2017) for CRF/attention theory, test decoder-only constrained BIO Viterbi vs. linear-chain CRF on BioBERT v1.1, and lock the tuned BioBERT v1.1 control config.
+
+
+---
+
+## 2026-12-07 (22:55 UTC+7) — D09A–D Literature, Modular Interventions & Early Readiness (CPU Complete; GPU Runs Queued/Pending)
+- **Completed work (CPU / Literature / Engineering / Readiness):**
+  1. **Literature expansion (17 / 20 substantively reviewed):** Completed full-text PDF/PMC reviews of **P05** (`Ramos-Vargas et al., PeerJ CS 2021`, `PMC7959609`), **P08** (`Lample et al., NAACL-HLT 2016`), **P09** (`Vaswani et al., NeurIPS 2017`), **P13** (`Yasunaga et al., ACL 2022`, LinkBERT/BioLinkBERT), **P16** (`Li et al., AAAI 2022`, W2NER — rejected due to $O(n^2)$ cost vs. 0.26% discontinuous rate), **P18** (`Lin et al., ICCV 2017`, Focal Loss), and **P20** (`Dai & Adel, COLING 2020`, Mention Replacement), plus verified PubMed metadata/paywall status for **P27** (`TransformDDI, IEEE JBHI 2025`, `PMID:40030324`, `PMCID: None` — screened only). Updated `reports/paper_review_report.md` and synced to Google Docs.
+  2. **Modular D09A–D implementations & unit tests (`39/39` `pytest` passing):**
+     - `src/data/bio_decoder.py` + `tests/test_bio_decoder.py`: exact hard-constrained BIO Viterbi decoder + invalid BIO transition counter (D09A).
+     - `src/models/crf_token_classifier.py`: pure-PyTorch word-level contiguous `LinearChainCRF` implementing Lample et al. (2016) Eq. 1–2 without passing `-100` to CRF (D09A).
+     - `src/training/losses.py`: train-only clipped inverse-power class weighting + masked Focal Cross-Entropy Loss (D09B; subject to §6.0 3-fold grouped CV gate before acceptance).
+     - `src/data/mention_augmentation.py`: train-only Mention Replacement skipping complex spans with strict offset-conservation assertions (D09C; subject to §6.0 CV gate if targeting `drug_n`).
+     - `scripts/infer.py` + `README.md` update: standalone CLI inference supporting `argmax` and constrained `viterbi` decoding returning canonical half-open `[start, end)` spans (D09D early readiness P0).
+     - Controlled configs added: `configs/biobert_lr1e5.yaml`, `configs/biobert_lr3e5.yaml`, `configs/biobert_crf.yaml`, `configs/biobert_weighted_ce.yaml`, `configs/biobert_focal.yaml`, `configs/biobert_mention_aug.yaml`, `configs/biolinkbert.yaml`.
+- **GPU execution status (honest blocker/pending disclosure — NO GPU tasks marked done):**
+  - Kaggle kernel `truongbaokien/ddi-ner-d09a-decoding-and-tuning` (v3, `E05a/E05b/Viterbi/E06`) remained `QUEUED` during evening peak GPU congestion.
+  - Prepared Google Colab T4 fallback runner (`colab_d09a_runner.ipynb` in scratch, saving persistently to `/content/drive/MyDrive/ddi_ner_runs/d09a/`). All D09A–D GPU experiments remain **pending** until executed on Kaggle (once queue clears) or Google Colab T4.
+- **Official Task 9.1 test status:** Locked and untouched.

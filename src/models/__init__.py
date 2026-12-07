@@ -1,1 +1,1 @@
-"""Model architectures and checkpoint loaders for Drug NER."""
+"""Model components for DDI Named Entity Recognition."""

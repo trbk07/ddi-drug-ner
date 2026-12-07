@@ -66,8 +66,18 @@ python scripts/train.py --config configs/pubmedbert.yaml --seed 42
 python scripts/train.py --config configs/bert.yaml --seed 42
 python scripts/train.py --config configs/biobert.yaml --seed 42
 # Validation evaluation (official test is locked until model freeze)
-python scripts/evaluate.py --config configs/pubmedbert.yaml --checkpoint runs/pubmedbert_bio_token_classifier_seed42/best_model --split validation
+python scripts/evaluate.py --config configs/biobert.yaml --checkpoint runs/E03_biobert_v1_1_seed42/best_model --split validation
+# Fine-grained validation error analysis (Fu et al., 2020 protocol)
+python scripts/analyze_errors.py --predictions-jsonl runs/E03_biobert_v1_1_seed42/val_predictions.jsonl --output-dir experiments/error_analysis/E03_biobert_v1_1_seed42
+# Standalone inference from a saved checkpoint (argmax or constrained BIO Viterbi)
+python scripts/infer.py --checkpoint runs/E03_biobert_v1_1_seed42/best_model --text "Concomitant administration of warfarin and fluconazole increases bleeding risk." --decoding viterbi
 ```
+
+## Core Research Notebooks
+
+1. `notebooks/01_eda_and_data_audit.ipynb` — Corpus provenance, annotation audit, deep EDA, and BIO oracle verification.
+2. `notebooks/02_train_and_eval_kaggle.ipynb` — Controlled GPU fine-tuning, learning curves, and checkpoint resumption.
+3. `notebooks/03_error_analysis_and_inference.ipynb` — Cross-backbone validation error taxonomy, Fu et al. (2020) bucket recall, and 40-case manual audit.
 
 ## Reports
 
