@@ -3,7 +3,7 @@
 dataset:
   name: "DDI Corpus 2013 (SemEval-2013 Task 9.1 - Drug NER)"
   source_url: "https://zenodo.org/records/10560167"
-  download_url: "https://zenodo.org/records/10560167/files/DDICorpus-2013.zip/content"
+  download_url: "https://zenodo.org/api/records/10560167/files/DDICorpus-2013.zip/content"
   doi: "10.5281/zenodo.10560167"
   license: "CC BY-NC 4.0 (cc-by-nc-4.0)"
   archive_path: "data/raw/DDICorpus-2013.zip"
