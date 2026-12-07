@@ -210,3 +210,32 @@ This log tracks the research protocol, evidence-based decisions, daily execution
 - **Tomorrow's P0 (Day 07 — 2026-12-13):**
   - Launch **E03 (`BioBERT v1.1`, M03, seed 42)** on Kaggle T4 (~6 min) to complete 3-encoder screening (BERT vs. BioBERT vs. PubMedBERT) and satisfy Gate G3.
   - Finalize `experiments/registry.csv` and polish draft Sections 1–5 of both reports.
+
+
+---
+
+## 2026-12-13
+- **Completed work:** Executed controlled E03 (`BioBERT v1.1`, cased biomedical encoder, seed 42) end-to-end on Kaggle T4 GPU via `kaggle kernels push` (no browser required); verified full-text open-access review of Jin et al. (2022, *Multi-DTR*, `PMC9034928`) and PubMed metadata of Zaikis & Vlahavas (2021, *TP-DDI*, `PMID:34531012`, paywalled); built and tested the validation error-analysis pipeline (`src/evaluation/error_analysis.py`, `scripts/analyze_errors.py`, `tests/test_error_analysis.py`) ahead of manual error inspection; updated `experiments/registry.csv` and both reports; completed Week 1 review (**Gate G3 achieved**).
+- **Evidence files / artifacts:**
+  - Kaggle Kernel: `https://www.kaggle.com/code/truongbaokien/ddi-ner-e03-biobert-training` (**Version #1**, `COMPLETE`, persistent outputs including `E03_biobert_v1_1_seed42/best_model`, `run_summary.json`, `val_metrics.json`, `val_predictions.jsonl`, `train_log.csv`)
+  - `experiments/registry.csv` (unified E01/E02/E03 metrics, GPU cost, artifact paths, decisions)
+  - `src/evaluation/error_analysis.py`, `scripts/analyze_errors.py`, `tests/test_error_analysis.py` (33/33 `pytest` tests passing)
+  - `reports/paper_review_report.md` (added full-text review of Jin et al., 2022 + verified DOI/paywall status of Zaikis & Vlahavas, 2021)
+  - `reports/final_project_report.md` (updated Section 6 with 3-encoder controlled comparison: BioBERT v1.1 vs. PubMedBERT vs. BERT-base-cased)
+- **Observations (numbers, support):**
+  - **E03 (`BioBERT v1.1`, M03, cased biomedical, seed 42):** Best epoch 3 (early stopped at epoch 5, `1,865` steps); Val Strict Micro-F1 = **0.9252** (`P=0.9293`, `R=0.9212`, `TP=2,104`, `FP=160`, `FN=180`), Macro-F1 = **0.8420**, DrugBank = **0.9482**, MEDLINE = **0.7822**; per-class F1: `drug=0.9435`, `brand=0.9752`, `group=0.8985`, `drug_n=0.5507` (DrugBank `drug_n=0.6512`, MEDLINE `drug_n=0.5053`); `270.26s` (`0.0751` GPU-hours, `52.3 s/epoch`), peak VRAM `3,085.7 MB`.
+  - **Controlled isolation (E03 vs. E02, shared 28,996 cased WordPiece):** Biomedical continual pretraining yields **+1.38** micro-F1, **+4.69** macro-F1, **+6.35** `brand`, **+11.71** `drug_n`, **+1.24** DrugBank, and **+1.72** MEDLINE, while cutting total epochs from 8 to 5 (`0.0751` vs. `0.1225` GPU-hours).
+  - **E03 (cased) vs. E01 (uncased PubMedBERT):** BioBERT v1.1 leads by **+0.90** micro-F1 and **+4.65** macro-F1 (`brand` +7.74, `drug_n` +11.90, DrugBank +0.76, MEDLINE +1.71), whereas PubMedBERT retains a +1.22 lead on `group` (`0.9107` vs. `0.8985`). Single-seed evidence remains preliminary pending multi-seed confirmation.
+  - **Error-analysis smoke check on E03 predictions:** `2,104` exact TP and `246` categorized error records (`86` missed FN, `66` spurious FP, `48` type errors, `29` boundary errors, `17` boundary+type errors; `FP = 48+29+17+66 = 160`, `FN = 48+29+17+86 = 180`, exact match with `val_metrics.json`).
+  - **Jin et al. (2022, `PMC9034928`) full-text audit:** Reports DDI2013 83.45 micro-F1 with multitask DNER+DNEN (vs. 80.62 single-task), but Table 2 lists `Train = 18,502` (full DDI corpus total) alongside `Test = 686`, raising split-provenance/leakage concerns; not selected due to out-of-scope DNEN labels and unclear split provenance.
+- **Research decisions:**
+  - *Decision:* Promote **E03 (`BioBERT v1.1`, seed 42, Val Micro-F1 `0.9252`, Macro `0.8420`)** as current rolling best screening checkpoint while retaining **E01 (`PubMedBERT`, `0.9162`)** as secondary biomedical control (stronger on `group`) and **E02 (`BERT-base-cased`, `0.9114`)** as general-domain baseline.
+  - *Decision:* Adopt `kaggle kernels push` CLI workflow for all subsequent GPU experiments (automated execution, persistent versioned outputs, zero idle GPU waste).
+- **Failed runs / limitations:**
+  - Google Docs synchronization of the latest report revisions remains pending user re-authentication of the `gdocs` plugin (`gdocs/google` currently signed out).
+  - Official Task 9.1 test remains locked and untouched.
+- **GPU budget used / remaining (measured):** `~0.50 GPU-hours` cumulative (`0.42 + 0.0751` GPU-hrs) / `~29.50 GPU-hours` remaining.
+- **Refactor / regression evidence:** `pytest -q` passed **33/33** tests in `1.83s`; `scripts/analyze_errors.py` verified end-to-end on real E03 validation predictions.
+- **Blockers and fallback:** None for Week 2 modeling/error analysis. **Gate G3 PASSED.**
+- **Next P0 (Day 08 — 2026-12-14):**
+  - Run `scripts/analyze_errors.py` on E03 (BioBERT v1.1) and E01 (PubMedBERT) validation predictions, inspect 30–40 stratified validation errors manually, and select 1–2 evidence-backed interventions for Day 09 (e.g., CRF decoding, class-weighted/focal loss, or unseen-mention/domain adaptation) with explicit success criteria (Gate G4).
