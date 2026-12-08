@@ -23,22 +23,37 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 ```text
 .
-├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and model configs (`pubmedbert.yaml`, `bert.yaml`, `biobert.yaml`)
+├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and controlled model configs
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
-├── notebooks/               # Core Kaggle/Colab notebooks (`01_eda_and_data_audit.ipynb`, `02_train_and_eval_kaggle.ipynb`)
-├── reports/                 # Paper Review Report and Final Project Report (English)
-├── scripts/                 # CLI entry points (`enumerate_corpus.py`, `preprocess.py`, `run_oracle_audit.py`, `train.py`, `evaluate.py`)
+├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
+├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
+├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–7)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`)
 ├── src/
-│   ├── data/                # Corpus inventory, XML parser, audit, stratified split, BIO representation, tokenizer & dataset utilities
-│   ├── models/              # Token-classification model loader (with BioBERT v1.1 fallback)
-│   ├── training/            # Shared resumable PyTorch training and validation engine
-│   └── evaluation/          # Custom strict entity-level span evaluator
+│   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
+│   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
+│   ├── training/            # Shared resumable PyTorch training/validation engine and train-only weighted/focal losses
+│   └── evaluation/          # Custom strict entity-level span evaluator, Fu et al. (2020) error analysis, span ensemble & bootstrap CI
 ├── tests/                   # Unit and end-to-end integration tests (pytest)
-├── research_log.md          # Research protocol, decisions, and daily engineering log
+├── research_log.md          # Research protocol, decisions, and experiment log
 ├── requirements.txt         # CPU baseline dependencies
 ├── requirements-train.txt   # Kaggle / Colab GPU training dependencies
 └── README.md
 ```
+
+## Confirmed Validation Results (Document-Disjoint Validation: 107 Docs, 2,284 Entities)
+
+*(Official SemEval-2013 Task 9.1 test split remains locked until owner-approved model freeze.)*
+
+| Model / Ensemble | Seeds | Val Strict Micro-F1 | Val Macro-F1 | DrugBank F1 | MEDLINE F1 | `drug_n` F1 |
+|---|---|---:|---:|---:|---:|---:|
+| `BERT-base-cased` (control baseline) | 42 | 0.9114 | 0.7951 | 0.9358 | 0.7650 | 0.4336 |
+| `PubMedBERT` (uncased biomedical) | 42 | 0.9162 | 0.7955 | 0.9406 | 0.7651 | 0.4317 |
+| `BioBERT v1.1` (cased, Viterbi/argmax) | 42, 123, 2026 | 0.9214 ± 0.0033 | 0.8099 | 0.9452 | 0.7737 | 0.4341 |
+| `BioBERT v1.1 + Word-Level CRF` (cased) | 42, 123, 2026 | 0.9259 ± **0.0010** | **0.8312** | 0.9434 | **0.8173** | **0.5177** |
+| `BioLinkBERT-base` (uncased, Viterbi) | 42, 123, 2026 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | 0.4952 |
+| **3-Model Diverse Span Ensemble** (`>= 2/3` votes) | 123 | **0.9308** | 0.8260 | 0.9511 | 0.8026 | 0.4628 |
+| **6-Model Multi-Seed Span Ensemble** (`>= 4/6` votes) | 123 & 2026 | 0.9305 | 0.8232 | **0.9521** | 0.7955 | 0.4553 |
 
 ## Quickstart
 
@@ -52,25 +67,29 @@ python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length
 pytest -q
 ```
 
-### 2. Kaggle / Google Colab GPU Training and Validation
+### 2. Kaggle / Google Colab GPU Training, Evaluation, Ensembling, and Inference
 
 Open [notebooks/02_train_and_eval_kaggle.ipynb](notebooks/02_train_and_eval_kaggle.ipynb) on Kaggle GPU (primary) or Google Colab (fallback), or run the CLI directly after installing `requirements-train.txt`:
 
 ```bash
 pip install -r requirements-train.txt
-# Smoke + resume verification
-python scripts/train.py --config configs/pubmedbert.yaml --seed 42 --smoke --epochs 2
-python scripts/train.py --config configs/pubmedbert.yaml --seed 42 --smoke --epochs 3 --resume
-# Full controlled runs (seed 42)
-python scripts/train.py --config configs/pubmedbert.yaml --seed 42
-python scripts/train.py --config configs/bert.yaml --seed 42
-python scripts/train.py --config configs/biobert.yaml --seed 42
-# Validation evaluation (official test is locked until model freeze)
-python scripts/evaluate.py --config configs/biobert.yaml --checkpoint runs/E03_biobert_v1_1_seed42/best_model --split validation
+
+# Evaluate any saved linear or CRF checkpoint (auto-detects crf_state.pt vs. constrained BIO Viterbi)
+python scripts/evaluate.py --config configs/biobert_crf.yaml --checkpoint runs/E06_biobert_v1_1_crf_seed123/best_model --split validation --decoding auto
+python scripts/evaluate.py --config configs/biolinkbert.yaml --checkpoint runs/E09_biolinkbert_base_seed123/best_model --split validation --decoding viterbi
+
+# Evaluate canonical span-level majority-vote ensemble + document-level paired bootstrap 95% CI
+python scripts/ensemble_evaluate.py \
+    --predictions runs/E03_seed123/val_eval_predictions.jsonl runs/E06_seed123/val_eval_predictions.jsonl runs/E09_seed123/val_eval_predictions.jsonl \
+    --baseline-predictions runs/E06_seed123/val_eval_predictions.jsonl \
+    --split validation \
+    --output-dir runs/ensemble_val
+
 # Fine-grained validation error analysis (Fu et al., 2020 protocol)
 python scripts/analyze_errors.py --predictions-jsonl runs/E03_biobert_v1_1_seed42/val_predictions.jsonl --output-dir experiments/error_analysis/E03_biobert_v1_1_seed42
-# Standalone inference from a saved checkpoint (argmax or constrained BIO Viterbi)
-python scripts/infer.py --checkpoint runs/E03_biobert_v1_1_seed42/best_model --text "Concomitant administration of warfarin and fluconazole increases bleeding risk." --decoding viterbi
+
+# Standalone inference from a saved linear or CRF checkpoint (auto-detects CRF vs. constrained Viterbi)
+python scripts/infer.py --checkpoint runs/E06_biobert_v1_1_crf_seed123/best_model --text "Concomitant administration of warfarin and fluconazole increases bleeding risk." --decoding auto
 ```
 
 ## Core Research Notebooks

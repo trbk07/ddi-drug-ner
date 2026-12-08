@@ -28,6 +28,7 @@ from src.data.ner_dataset import (  # noqa: E402
 )
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
+from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
 from src.models.token_classifier import load_token_classifier  # noqa: E402
 from src.training.trainer import (  # noqa: E402
     evaluate_model_on_sentences,
@@ -61,6 +62,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
+    parser.add_argument(
+        "--decoding",
+        choices=("auto", "argmax", "viterbi", "crf"),
+        default="auto",
+        help="Decoding mode ('auto' uses CRF when crf_state.pt is present, else constrained Viterbi).",
+    )
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--allow-test", action="store_true")
     parser.add_argument("--freeze-manifest", type=Path, default=None)
@@ -111,12 +118,23 @@ def main() -> int:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = load_token_classifier(checkpoint=str(ckpt_dir))
     model.to(device)
+    crf = load_crf_state_if_present(ckpt_dir, device=device)
+
+    decoding = args.decoding
+    if decoding == "auto":
+        decoding = "crf" if crf is not None else "viterbi"
+    elif decoding == "crf" and crf is None:
+        raise FileNotFoundError(
+            f"--decoding crf requested, but no crf_state.pt or crf_head.pt found in {ckpt_dir}"
+        )
 
     metrics, predictions = evaluate_model_on_sentences(
         model=model,
         dataloader=dataloader,
         gold_sentences=sentences,
         device=device,
+        decoding=decoding,
+        crf=crf,
     )
 
     out_dir = args.output_dir if args.output_dir is not None else ckpt_dir.parent
@@ -130,11 +148,13 @@ def main() -> int:
     )
     write_predictions_jsonl(predictions, out_dir / f"{prefix}_eval_predictions.jsonl")
 
+    pc = {k: round(v["f1"], 4) for k, v in metrics["per_class"].items()}
     print(
-        f"[{args.split}] strict_micro_F1={metrics['micro']['f1']:.4f} | "
+        f"[{args.split} | {decoding}] strict_micro_F1={metrics['micro']['f1']:.4f} | "
         f"macro_F1={metrics['macro']['f1']:.4f} | "
         f"DrugBank={metrics['per_domain']['DrugBank']['micro']['f1']:.4f} | "
-        f"MedLine={metrics['per_domain']['MedLine']['micro']['f1']:.4f}"
+        f"MedLine={metrics['per_domain']['MedLine']['micro']['f1']:.4f} | "
+        f"per_class={pc}"
     )
     return 0
 

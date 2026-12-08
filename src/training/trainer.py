@@ -109,11 +109,31 @@ def evaluate_model_on_sentences(
     dataloader: Any,
     gold_sentences: list[CanonicalSentence],
     device: Any,
+    decoding: str = "argmax",
+    crf: Any | None = None,
 ) -> tuple[dict[str, Any], list[PredictedSpan]]:
-    """Run inference, decode BIO logits to canonical character spans, and score strictly."""
+    """Run inference, decode BIO logits to canonical character spans, and score strictly.
+
+    Args:
+        model: Token classification model returning ``outputs.logits`` of shape ``(B, L, C)``.
+        dataloader: Validation or test DataLoader yielding canonical offset/word_id batches.
+        gold_sentences: Unmodified canonical gold sentences for strict entity scoring.
+        device: Target torch device.
+        decoding: One of ``"argmax"``, ``"viterbi"`` (hard-constrained BIO Viterbi),
+            or ``"crf"`` (learned ``LinearChainCRF`` Viterbi over active word positions).
+        crf: Optional ``LinearChainCRF`` module required when ``decoding == "crf"``.
+    """
     import torch
+    from src.data.bio_decoder import viterbi_decode_constrained_bio
+    from src.data.entity_representation import BIO_LABELS
+    from src.models.crf_token_classifier import pack_active_sequences
+
+    if decoding == "crf" and crf is None:
+        raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
 
     model.eval()
+    if crf is not None:
+        crf.eval()
     all_predictions: list[PredictedSpan] = []
 
     with torch.no_grad():
@@ -121,27 +141,72 @@ def evaluate_model_on_sentences(
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
             outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-            pred_ids_batch = torch.argmax(outputs.logits, dim=-1).cpu().tolist()
+            logits = outputs.logits
 
-            for i in range(len(batch["sentence_ids"])):
-                offsets = batch["offset_mappings"][i]
-                word_ids = batch["word_ids"][i]
-                seq_len = len(offsets)
-                raw_preds = pred_ids_batch[i][:seq_len]
-                # Mask non-first subwords and special tokens identically to training
-                gold_labels = batch["labels"][i][:seq_len].tolist()
-                masked_preds = [
-                    IGNORE_INDEX if g_lbl == IGNORE_INDEX else p_lbl
-                    for p_lbl, g_lbl in zip(raw_preds, gold_labels)
-                ]
-                decoded = decode_bio_to_spans(
-                    sentence_id=batch["sentence_ids"][i],
-                    text=batch["texts"][i],
-                    label_ids=masked_preds,
-                    offsets=offsets,
-                    word_ids=word_ids,
+            if decoding == "crf":
+                labels_t = batch["labels"].to(device)
+                packed_emit, _packed_tags, packed_mask, active_positions = pack_active_sequences(
+                    logits, labels_t
                 )
-                all_predictions.extend(decoded)
+                crf_paths = crf.decode(packed_emit, packed_mask)
+                for i in range(len(batch["sentence_ids"])):
+                    offsets = batch["offset_mappings"][i]
+                    word_ids = batch["word_ids"][i]
+                    seq_len = len(offsets)
+                    masked_preds = [IGNORE_INDEX] * seq_len
+                    for pos, tag_id in zip(active_positions[i], crf_paths[i]):
+                        if pos < seq_len:
+                            masked_preds[pos] = int(tag_id)
+                    decoded = decode_bio_to_spans(
+                        sentence_id=batch["sentence_ids"][i],
+                        text=batch["texts"][i],
+                        label_ids=masked_preds,
+                        offsets=offsets,
+                        word_ids=word_ids,
+                    )
+                    all_predictions.extend(decoded)
+            elif decoding == "viterbi":
+                logits_cpu = logits.cpu().tolist()
+                for i in range(len(batch["sentence_ids"])):
+                    offsets = batch["offset_mappings"][i]
+                    word_ids = batch["word_ids"][i]
+                    seq_len = len(offsets)
+                    gold_labels = batch["labels"][i][:seq_len].tolist()
+                    active_idx = [p for p, g in enumerate(gold_labels) if g != IGNORE_INDEX]
+                    active_scores = [logits_cpu[i][p] for p in active_idx]
+                    active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
+                    masked_preds = [IGNORE_INDEX] * seq_len
+                    for p, tag_id in zip(active_idx, active_tags):
+                        masked_preds[p] = int(tag_id)
+                    decoded = decode_bio_to_spans(
+                        sentence_id=batch["sentence_ids"][i],
+                        text=batch["texts"][i],
+                        label_ids=masked_preds,
+                        offsets=offsets,
+                        word_ids=word_ids,
+                    )
+                    all_predictions.extend(decoded)
+            else:
+                pred_ids_batch = torch.argmax(logits, dim=-1).cpu().tolist()
+                for i in range(len(batch["sentence_ids"])):
+                    offsets = batch["offset_mappings"][i]
+                    word_ids = batch["word_ids"][i]
+                    seq_len = len(offsets)
+                    raw_preds = pred_ids_batch[i][:seq_len]
+                    # Mask non-first subwords and special tokens identically to training
+                    gold_labels = batch["labels"][i][:seq_len].tolist()
+                    masked_preds = [
+                        IGNORE_INDEX if g_lbl == IGNORE_INDEX else p_lbl
+                        for p_lbl, g_lbl in zip(raw_preds, gold_labels)
+                    ]
+                    decoded = decode_bio_to_spans(
+                        sentence_id=batch["sentence_ids"][i],
+                        text=batch["texts"][i],
+                        label_ids=masked_preds,
+                        offsets=offsets,
+                        word_ids=word_ids,
+                    )
+                    all_predictions.extend(decoded)
 
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)
     pred_records = [

@@ -36,6 +36,8 @@ from src.data.entity_representation import (  # noqa: E402
     decode_bio_to_spans,
 )
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
+from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
+from src.models.token_classifier import load_token_classifier  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -46,7 +48,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-jsonl", type=Path, help="Optional JSONL output path (defaults to stdout).")
     parser.add_argument("--casing", type=str, default="cased", choices=("cased", "uncased"))
     parser.add_argument("--max-length", type=int, default=512)
-    parser.add_argument("--decoding", type=str, default="argmax", choices=("argmax", "viterbi"))
+    parser.add_argument(
+        "--decoding",
+        type=str,
+        default="auto",
+        choices=("auto", "argmax", "viterbi", "crf"),
+        help="Decoding mode ('auto' uses CRF when crf_state.pt exists, else constrained BIO Viterbi).",
+    )
     return parser.parse_args()
 
 
@@ -57,6 +65,7 @@ def decode_logits_for_sentence(
     offsets: list[tuple[int, int]],
     word_ids: list[int | None],
     decoding: str = "argmax",
+    crf: Any | None = None,
 ) -> list[dict[str, Any]]:
     """Decode token logits into canonical character spans for a single sentence."""
     seq_len = len(offsets)
@@ -73,7 +82,19 @@ def decode_logits_for_sentence(
         active_idx.append(pos)
 
     active_scores = [logits_row[pos] for pos in active_idx]
-    if decoding == "viterbi":
+    if decoding == "crf":
+        if crf is None:
+            raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
+        if not active_scores:
+            active_tags: list[int] = []
+        else:
+            import torch
+
+            device = next(crf.parameters()).device
+            emissions = torch.tensor([active_scores], dtype=torch.float32, device=device)
+            mask = torch.ones((1, len(active_scores)), dtype=torch.bool, device=device)
+            active_tags = [int(t) for t in crf.decode(emissions, mask)[0]]
+    elif decoding == "viterbi":
         active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
     else:
         active_tags = [
@@ -107,7 +128,6 @@ def main() -> None:
         raise SystemExit("Provide either --text or --input-jsonl.")
 
     import torch
-    from transformers import AutoModelForTokenClassification
 
     inputs: list[tuple[str, str]] = []
     if args.text:
@@ -122,7 +142,16 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tokenizer = load_fast_tokenizer(checkpoint=str(args.checkpoint), casing=args.casing)
-    model = AutoModelForTokenClassification.from_pretrained(str(args.checkpoint)).to(device).eval()
+    model = load_token_classifier(checkpoint=str(args.checkpoint)).to(device).eval()
+    crf = load_crf_state_if_present(args.checkpoint, device=device)
+
+    decoding = args.decoding
+    if decoding == "auto":
+        decoding = "crf" if crf is not None else "viterbi"
+    elif decoding == "crf" and crf is None:
+        raise FileNotFoundError(
+            f"--decoding crf requested, but no crf_state.pt or crf_head.pt found in {args.checkpoint}"
+        )
 
     results: list[dict[str, Any]] = []
     with torch.no_grad():
@@ -146,7 +175,8 @@ def main() -> None:
                 logits_row=logits,
                 offsets=offsets,
                 word_ids=word_ids,
-                decoding=args.decoding,
+                decoding=decoding,
+                crf=crf,
             )
             results.append({"sentence_id": sid, "text": text, "entities": entities})
 

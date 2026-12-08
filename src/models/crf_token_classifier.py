@@ -218,3 +218,40 @@ def save_crf_checkpoint(
         json.dumps({"bio_labels": list(BIO_LABELS)}, indent=2) + "\n",
         encoding="utf-8",
     )
+
+
+def load_crf_state_if_present(
+    checkpoint_dir: Path,
+    device: Any | None = None,
+    num_tags: int = len(BIO_LABELS),
+) -> Any | None:
+    """Detect and load a saved ``LinearChainCRF`` head from a checkpoint directory.
+
+    Supports both ``crf_state.pt`` (direct ``state_dict`` saved alongside a
+    Hugging Face ``TokenClassification`` checkpoint) and ``crf_head.pt``
+    (structured dict saved by :func:`save_crf_checkpoint`).
+
+    Returns:
+        An eval-mode ``LinearChainCRF`` module on ``device``, or ``None`` if no
+        CRF weights exist in ``checkpoint_dir``.
+    """
+    import torch
+
+    ckpt = Path(checkpoint_dir)
+    state_file = ckpt / "crf_state.pt"
+    head_file = ckpt / "crf_head.pt"
+
+    if state_file.is_file():
+        state_dict = torch.load(state_file, map_location="cpu")
+    elif head_file.is_file():
+        payload = torch.load(head_file, map_location="cpu")
+        state_dict = payload["crf_state_dict"]
+    else:
+        return None
+
+    crf = build_crf_module(num_tags=num_tags, constrain_bio=True)
+    crf.load_state_dict(state_dict)
+    if device is not None:
+        crf = crf.to(device)
+    crf.eval()
+    return crf
