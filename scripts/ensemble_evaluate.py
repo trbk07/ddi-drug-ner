@@ -38,8 +38,8 @@ from src.evaluation.strict_span_evaluator import (  # noqa: E402
 )
 
 DEFAULT_SPLIT_GOLD = {
-    "validation": Path("data/processed/val.jsonl"),
-    "test": Path("data/processed/test_task9_1.jsonl"),
+    "validation": Path("data/processed/val_canonical.jsonl"),
+    "test": Path("data/processed/test_task_9_1_canonical.jsonl"),
 }
 
 

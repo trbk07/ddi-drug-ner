@@ -356,3 +356,24 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - **6-Model Multi-Seed Ensemble (`seeds 123 & 2026`, `>= 4/6` votes):** **`0.9305`** Micro-F1 (`+0.37` over CRF-123), Macro `0.8232`, DrugBank `0.9521`, MEDLINE `0.7955`, `group = 0.9254`. Bootstrap 95% CI: `[-0.0040, +0.0114]`, `P(ensemble > CRF) = 82.0%`.
 - **GPU budget used (Colab T4 confirmation batch):** `0.9794` GPU-hours (`E10 0.2331 + s123 0.3311 + s2026 0.4152`; cumulative Colab T4 `1.8340` GPU-hours; Kaggle cumulative `~0.50` GPU-hours).
 - **Gate status:** **Gate G4-confirm PASSED.** Both single-model finalists (`BioBERT v1.1 + CRF` and `BioLinkBERT-base + Viterbi`) and the Span-Level Diverse Ensemble are confirmed across multiple seeds; official Task 9.1 test remains locked.
+
+
+---
+
+## 2026-12-08 (12:00 UTC+7) — Fresh-Runtime Rehearsal & Pre-Freeze Readiness Verification (Gate G5-ready)
+- **Platform & Persistence:** Clean Google Colab `Tesla T4` session (fresh `git clone` of pinned commit `b655b01`, fresh `pip install -r requirements-train.txt`, fresh Zenodo archive extraction and `scripts/preprocess.py`, reloading persisted checkpoints from Google Drive `/content/drive/MyDrive/ddi_ner_runs/confirmation/`). Runtime disconnected and deleted immediately after verification (`~0.06` GPU-hours; cumulative Colab T4 `~1.89` GPU-hours, Kaggle `~0.50` GPU-hours). Official Task 9.1 test split remains strictly locked.
+- **Rehearsal Verification Results (0.00e+00 exact reproduction across all 4 evaluations):**
+  - `pytest -q` (with PyTorch installed): exit code `0` (all tests including `LinearChainCRF` reload test passed).
+  - `scripts/evaluate.py` (`--split validation --decoding viterbi`) on `E03_biobert_v1_1_seed123/best_model`: **`0.919702`** (`|diff| = 0.00e+00`).
+  - `scripts/evaluate.py` (`--split validation --decoding crf`) on `E06_biobert_v1_1_crf_seed123/best_model`: **`0.926775`** (`|diff| = 0.00e+00`).
+  - `scripts/evaluate.py` (`--split validation --decoding viterbi`) on `E09_biolinkbert_base_seed123/best_model`: **`0.928587`** (`|diff| = 0.00e+00`).
+  - `scripts/ensemble_evaluate.py` (`N=3`, `min_votes=2`, `B=1000` bootstrap vs. `E06_seed123`): **`0.930768`** (`|diff| = 0.00e+00`, Macro `0.8260`, DrugBank `0.9511`, MEDLINE `0.8026`, `diff = +0.0040`, `95% CI = [-0.0020, +0.0097]`, `P(ens>base) = 0.906`).
+  - `scripts/infer.py --decoding auto` verified on both `E06_biobert_v1_1_crf_seed123` (CRF) and `E09_biolinkbert_base_seed123` (Viterbi) across 3 biomedical sentences with 100% exact character offset assertions (`MHD -> drug_n`, `Coumadin -> brand`, `non-steroidal anti-inflammatory agents -> group`).
+- **Bug Caught & Fixed by Rehearsal:** `DEFAULT_SPLIT_GOLD` in `scripts/ensemble_evaluate.py` referenced `val.jsonl` / `test_task9_1.jsonl` instead of `val_canonical.jsonl` / `test_task_9_1_canonical.jsonl`; fixed immediately so default CLI invocation matches `scripts/preprocess.py` outputs.
+- **Draft Pre-Freeze Roster (for owner approval at model freeze — official test remains LOCKED):**
+  1. **General-domain Baseline:** `E02_bert_base_cased_seed42` (Kaggle `ddi-ner-e01-e02-training@v2`)
+  2. **Locked Linear Biomedical Control:** `E03_biobert_v1_1` (`seeds 42, 123, 2026`, Val 3-seed `0.9214 ± 0.0033`)
+  3. **Confirmed Single-Model Finalist A (Lowest Variance & Best Macro/MEDLINE/`drug_n`):** `E06_biobert_v1_1_crf` (`seeds 42, 123, 2026`, Val 3-seed `0.9259 ± 0.0010`)
+  4. **Confirmed Single-Model Finalist B (Highest Single-Model Mean & DrugBank):** `E09_biolinkbert_base + Viterbi` (`seeds 42, 123, 2026`, Val 3-seed `0.9260 ± 0.0024`)
+  5. **Primary Ensemble Candidate (Highest Overall Strict Micro-F1):** `3-Model Diverse Span Ensemble` (`E03 + E06 + E09`, Val `0.9308` on `s123` / `0.9287` on `s2026`) and `6-Model Multi-Seed Span Ensemble` (Val `0.9305`).
+- **Gate status:** **Gate G5-ready (pre-freeze) PASSED.** Official Task 9.1 test remains locked until explicit owner approval of the Freeze Record.
