@@ -337,3 +337,22 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   3. **Shortlist for D10 (Systematic Confirmation, BioLinkBERT+CRF, Multi-Seed & Span-Level Ensemble):** **E03** (`BioBERT v1.1` cased: best `brand` 0.9752, `drug_n` 0.5507, Macro 0.8420), **E06** (`BioBERT v1.1 + CRF`: best Micro 0.9261, `group` 0.9165, MEDLINE 0.8096), and **E09** (`BioLinkBERT-base + Viterbi`: `0.9257` Micro, best `drug` 0.9512, strong `drug_n` 0.5430 & MEDLINE 0.7956).
 - **GPU budget used (Colab T4 D09B–D batch):** `0.4441` GPU-hours (`0.1084 + 0.1065 + 0.1445 + 0.0847`; cumulative Colab T4 `0.8546` GPU-hours; Kaggle cumulative `~0.50` GPU-hours).
 - **Gate status:** **Gate G4-interventions PASSED** (early readiness verified; official Task 9.1 test remains locked).
+
+
+---
+
+## 2026-12-08 (09:40 UTC+7) — Multi-Seed Confirmation, BioLinkBERT+CRF Interaction, Span-Level Ensemble & Paired Bootstrap CI (Gate G4-confirm PASSED)
+- **Platform & Persistence:** Google Colab (`Tesla T4`), persistent outputs saved to Google Drive `/content/drive/MyDrive/ddi_ner_runs/confirmation/`; Colab runtime disconnected and deleted immediately after completion. Official Task 9.1 test split untouched.
+- **Interaction Experiment (`E10`, `BioLinkBERT-base + Word-Level CRF`, `seed = 42`):**
+  - Best ep 6/8, Strict Micro-F1 `0.925609` (vs. `BioLinkBERT-base + Viterbi = 0.925682`, `-0.01`), Macro-F1 `0.818376`, `drug = 0.9490`, `brand = 0.9330` (+1.86 vs. E09), `group = 0.9127`, `drug_n = 0.4789` (-6.41 vs. E09), DrugBank `0.9475`, MEDLINE `0.7899`, `0.2331` GPU-h (`839.3s`). **Decision:** Diminishing returns over `BioLinkBERT-base + Viterbi`; not promoted over E06/E09.
+- **Matched 3-Seed Confirmation (`seeds = 42, 123, 2026`, `n = 2,284` gold entities across 107 val docs):**
+  - **BioBERT v1.1 (cased, Viterbi/argmax):** `0.925242` (`s42`), `0.919702` (`s123`, argmax `0.9163`), `0.919238` (`s2026`, argmax `0.9160`) → **Mean ± SD = `0.9214 ± 0.0033`** (Macro Mean `0.8099`, MEDLINE Mean `0.7737`, `drug_n` Mean `0.4341`). Confirms `seed 42` was an optimistic outlier for the linear head (Reimers & Gurevych, 2017).
+  - **BioBERT v1.1 + Word-Level CRF (cased):** `0.926065` (`s42`), `0.926775` (`s123`, Macro `0.8396`, `drug_n` `0.5481`, MEDLINE `0.8304`), `0.924764` (`s2026`, Macro `0.8376`, `drug_n` `0.5496`, MEDLINE `0.8119`) → **Mean ± SD = `0.9259 ± 0.0010`** (**+0.45** Micro-F1 over linear control, **3.3x lower SD**, Macro Mean `0.8312`, MEDLINE Mean **`0.8173`**, `drug_n` Mean **`0.5177`**). Reverses the single-seed `drug_n` dip observed at `seed 42`.
+  - **BioLinkBERT-base (uncased, Viterbi):** `0.925682` (`s42`), **`0.928587`** (`s123`, argmax `0.9274`, DrugBank **`0.9541`**, `group` `0.9221`), `0.923853` (`s2026`, argmax `0.9212`) → **Mean ± SD = `0.9260 ± 0.0024`** (**+0.46** Micro-F1 over linear BioBERT, highest single-model 3-seed mean and highest single run `0.9286`).
+  - **Constrained BIO Viterbi:** Achieved **10/10 consistent micro-F1 gains** across all linear runs (`+0.05` to `+0.57` F1 at zero GPU cost).
+- **Span-Level Majority-Vote Ensemble & Document-Level Paired Bootstrap 95% CI (`1,000` resamples over `107` val docs):**
+  - **3-Model Diverse Ensemble (`seed 123`: `BioBERT + BioBERT-CRF + BioLinkBERT`, `>= 2/3` votes):** **`0.9308`** Micro-F1 (`+0.40` over CRF-123 `0.9268`), Macro `0.8260`, DrugBank `0.9511`, MEDLINE `0.8026`, `brand = 0.9728`, `group = 0.9221`. Bootstrap 95% CI: `[-0.0020, +0.0097]`, `P(ensemble > CRF) = 90.6%`.
+  - **3-Model Diverse Ensemble (`seed 2026`, `>= 2/3` votes):** **`0.9287`** Micro-F1 (`+0.39` over CRF-2026 `0.9248`), Macro `0.8189`, DrugBank `0.9518`, MEDLINE `0.7840`. Bootstrap 95% CI: `[-0.0032, +0.0120]`, `P(ensemble > CRF) = 86.2%`.
+  - **6-Model Multi-Seed Ensemble (`seeds 123 & 2026`, `>= 4/6` votes):** **`0.9305`** Micro-F1 (`+0.37` over CRF-123), Macro `0.8232`, DrugBank `0.9521`, MEDLINE `0.7955`, `group = 0.9254`. Bootstrap 95% CI: `[-0.0040, +0.0114]`, `P(ensemble > CRF) = 82.0%`.
+- **GPU budget used (Colab T4 confirmation batch):** `0.9794` GPU-hours (`E10 0.2331 + s123 0.3311 + s2026 0.4152`; cumulative Colab T4 `1.8340` GPU-hours; Kaggle cumulative `~0.50` GPU-hours).
+- **Gate status:** **Gate G4-confirm PASSED.** Both single-model finalists (`BioBERT v1.1 + CRF` and `BioLinkBERT-base + Viterbi`) and the Span-Level Diverse Ensemble are confirmed across multiple seeds; official Task 9.1 test remains locked.
