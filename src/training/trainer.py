@@ -294,7 +294,7 @@ def run_training(
         from src.training.losses import compute_train_only_class_weights
 
         class_weights, tag_counts = compute_train_only_class_weights(
-            [ex.labels for ex in train_examples],
+            [ex["labels"] for ex in train_examples],
             power=dispatch["class_weight_power"],
             max_weight=dispatch["class_weight_max"],
         )

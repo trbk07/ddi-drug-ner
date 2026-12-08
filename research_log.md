@@ -412,3 +412,26 @@ This log tracks the research protocol, evidence-based decisions, daily execution
 - **Administrative & Google Docs Access Verification (`2026-12-08 23:05 UTC+7` — Gate G-R1 PASS):**
   - Directly verified all 3 pages of `Đề bài.pdf` and `Đề bài DDI NER.pdf` (3 deliverables, 5 paper-review items, 7 final-report sections, 7 evaluation criteria, form window `00:00 18/12/2026 – 23:59 20/12/2026`, no fixed F1 ceiling or paper-count quota).
   - Verified live read/write access and permissions on both Google Docs via `gdocs readonly info/permissions`: Paper Review Report (`1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8`, `34,549` chars) and Final Project Report (`1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g`, `47,502` chars), owner `bkientrg@gmail.com` (advised owner to restrict `anyone:writer` to `reader` + explicit editor grant before final submission). **Gate G-R1 PASSED.**
+
+
+---
+
+## 2026-12-09 (00:10 UTC+7) — GPU CLI Dispatch Smoke (A10) & Post-Intervention Diagnostics (A01–A09)
+- **Platform & Artifact:** Google Colab `Tesla T4`, `gdrive/ddi_ner_runs/cli_dispatch_smoke/` and `gdrive/ddi_ner_runs/diagnostics/r02_r05_diagnostics_summary.json` (code commits `4eecb9d`, `7a391b9`, `2b0f1ba`; official Task 9.1 test split untouched).
+- **A10 — Unified CLI Training Dispatch Smoke (4/4 PASS on GPU):**
+  - `biobert_crf.yaml`: `dispatch.use_crf=True`, `loss_type="crf_nll"`, `eval_decoding="crf"`, `best_model/crf_state.pt` created, `global_steps=4`.
+  - `biobert_weighted_ce.yaml`: `loss_type="weighted_ce"`, `train_only_class_weights.json` created (after catching & fixing real dict-access bug `ex["labels"]` at `7a391b9`).
+  - `biobert_focal.yaml`: `loss_type="focal"`, `focal_gamma=2.0`, `train_only_class_weights.json` created.
+  - `biobert_mention_aug.yaml`: `mention_replacement_prob=0.3`, `augmented_sentences_added=32` (on 64-sent smoke), `global_steps=6`.
+- **A05 & A06 — Train-Only BIO Counts/Weights & Augmentation Step Exposure (`5,962` Train-sub sents):**
+  - Active BIO tokens (excluding `-100`): `133,063` (`O = 116,882`, **87.84%**; `B-drug = 7,856`, `I-drug = 710`, `B-brand = 1,236`, `I-brand = 129`, `B-group = 2,894`, `I-group = 2,439`, `B-drug_n = 426`, `I-drug_n = 491`).
+  - Unclipped inverse-sqrt weights (`p=0.5`): `O=1.0`, `B-drug=3.86`, `I-drug=12.83`, `B-brand=9.72`, `I-brand=30.10`, `B-group=6.36`, `I-group=6.92`, `B-drug_n=16.56`, `I-drug_n=15.43`. **Clipped (`max_weight=5.0`):** `O=1.0`, `B-drug=3.86`, and **all 7 other entity tags saturate at `5.0`** — mathematically explaining why `E07a/E07b` did not selectively boost `drug_n` vs. other entity classes and increased `spurious_fp` (`71`/`77` vs `48` CRF).
+  - `E08` Mention Replacement added `+2,507` sentences (`5,962 -> 8,469`), increasing optimizer steps/epoch from `373 -> 530` (**+42.1% exposure confound**); validation `unseen_recall = 80.34%` (no gain over `E06 CRF` `81.90%–82.24%`), `drug_n P=0.5082, R=0.4079` (`30` FP).
+- **A01, A03 — Raw Invalid BIO vs. Valid-BIO Fragmentation & Post-CRF Errors (`n = 23,918` active val tokens):**
+  - `E03_s123` raw argmax emitted **`22` invalid BIO transitions across `15` sentences** (`0.092%` of active tokens). Constrained Viterbi (`0.9163 -> 0.9197`, `+0.34` F1) eliminated `14` `spurious_fp` (`88 -> 74`) and `4` `boundary_and_type_error` (`14 -> 10`) with `net_tp = -1` (`+3` corrected, `-4` lost) — proving Viterbi's gain comes primarily from eliminating illegal-transition spurious fragments.
+  - `E06_s123_crf` vs. `E03_s123_viterbi` (`0.9268` vs `0.9197`, `+0.71` F1): further cut `spurious_fp` (`74 -> 48`), cut valid-BIO `boundary_error` (`36 -> 29`), lifted `unseen_recall` (`80.00% -> 82.24%`), cut `drug_n -> drug` confusions (`30 -> 22`), lifted `drug_n` (`0.3607 -> 0.5481`, `TP 22 -> 37`, `P=0.6271, R=0.4868`), with **`+33` corrected TP vs `-28` lost TP (`net +5 TP`)**.
+  - Note on `E03_s42_repro` (`0.9017` argmax / `0.9043` Viterbi, `13` raw invalid BIO, `brand=0.8079`, `114` `type_error`): reproduced Viterbi > argmax (`+0.26` F1, `spurious_fp 63 -> 53`, `+1` net TP) on identical weights, while showing lower overall F1 than historical Kaggle `E03_s42` (`0.9252`, `brand=0.9752`) — flagged for `R02.03`/`R03.02` investigation (casing/tokenizer check) rather than overwriting historical `E03_s42`.
+- **A07–A09 — Prediction-Level Ensemble Complementarity & Strongest-Single Bootstrap (`ENS3_s123`):**
+  - Pairwise prediction Jaccard: `E03 vs E06 = 0.9267`, `E03 vs E09 = 0.8850`, `E06 vs E09 = 0.8947`; unique TPs: `only_E03 = 10`, `only_E06_crf = 15`, `only_E09_biolink = 45`, `all_3_agree = 2,032`.
+  - **Bootstrap vs. ACTUAL strongest single model (`E09_s123_viterbi = 0.9286`):** `ENS3_s123 (0.9308)` yields **`Δ = +0.22 pts` (`95% CI = [-0.85, +1.37]` pts, `P(Ens > E09) = 65.7%`)**, with `+36` corrected TP vs `-45` lost TP (`net -9 TP`, precision-driven gain) and **drops `10` true `drug_n` TPs** found by `E06_s123_crf`.
+- **Gate Status:** `R02.02` (`A10`) PASS. Hard Gate **G-R0** remains **OPEN** pending `A04` learning curves, `E03_s42` casing/repro check, and **actual Owner Teach-back (`R02.04` & `R03.04`)**. No new model optimization (§6.4) started.

@@ -64,10 +64,13 @@ def test_dispatch_fails_fast_on_incompatible_or_unsupported_flags() -> None:
 def test_train_only_class_weights_hand_verified() -> None:
     # O count = 16, tag 1 count = 4 -> sqrt(16/4) = 2.0
     # tag 7 count = 1 -> sqrt(16/1) = 4.0, clipped at max_weight=3.0 -> 3.0
-    seqs = [
-        [0] * 16 + [1] * 4 + [7] * 1 + [IGNORE_INDEX] * 5,
+    # Match prepare_encoded_examples() output contract (list[dict[str, Any]])
+    encoded_examples = [
+        {"labels": [0] * 16 + [1] * 4 + [7] * 1 + [IGNORE_INDEX] * 5},
     ]
-    weights, counts = compute_train_only_class_weights(seqs, power=0.5, max_weight=3.0)
+    weights, counts = compute_train_only_class_weights(
+        [ex["labels"] for ex in encoded_examples], power=0.5, max_weight=3.0
+    )
     assert counts["O"] == 16
     assert counts["B-drug"] == 4
     assert counts["B-drug_n"] == 1
