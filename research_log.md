@@ -377,3 +377,38 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   4. **Confirmed Single-Model Finalist B (Highest Single-Model Mean & DrugBank):** `E09_biolinkbert_base + Viterbi` (`seeds 42, 123, 2026`, Val 3-seed `0.9260 ± 0.0024`)
   5. **Primary Ensemble Candidate (Highest Overall Strict Micro-F1):** `3-Model Diverse Span Ensemble` (`E03 + E06 + E09`, Val `0.9308` on `s123` / `0.9287` on `s2026`) and `6-Model Multi-Seed Span Ensemble` (Val `0.9305`).
 - **Gate status:** **Gate G5-ready (pre-freeze) PASSED.** Official Task 9.1 test remains locked until explicit owner approval of the Freeze Record.
+
+
+---
+
+## 2026-12-08 (20:15 UTC+7) — Execution Provenance Audit, Historical Runner Archive & Chronology Clarification (Gate G-R1)
+- **Audit Scope:** Verified repository state at snapshot `254af27` against reviewer continuity audit findings without altering historical records or Git history.
+- **Chronology Correction (factual record, zero backdating):**
+  - All Git commits from initial parsing (`95bb471`) through fresh-runtime rehearsal (`254af27`) occurred on actual wall-clock dates **2026-12-07 (`03:09 UTC+7`) through 2026-12-08 (`12:00 UTC+7`)**. Earlier section headers in `research_log.md` (`2026-12-08` through `2026-12-13`) and `registered_date: "2026-12-08"` in `configs/protocol.yaml` reflected planned milestone labels rather than actual wall-clock timestamps.
+  - Verified actual causal sequence in Git history: `configs/protocol.yaml` pre-registered both `BioBERT v1.1` and `BioLinkBERT-base` prior to GPU training; deep EDA (`6d297b7`, `11:01`) followed E01/E02 screening (`6b73c48`, `10:55`) and preceded E03 (`7b75927`, `15:49`); cross-backbone error analysis (`a55a6d0`, `21:58`) preceded intervention implementation (`9ba4079`, `22:55`), which preceded `E05a–E06` (`a4bbbd9`, `23:40`) and `E07a–E09` (`40306bc`, `00:29`).
+- **Historical Runners Preserved Read-Only (`experiments/historical_runners/`):**
+  - `colab_biobert_lr_viterbi_crf_runner.ipynb` (`sha256: 9331904b...`) — actual runner for `E05a/b`, `Viterbi`, `E06` (`seed 42`).
+  - `colab_loss_aug_biolinkbert_runner.ipynb` (`sha256: a7410c07...`) — actual runner for `E07a/b`, `E08`, `E09` (`seed 42`).
+  - `colab_multiseed_confirmation_runner.ipynb` (`sha256: 288493b4...`) — actual runner for `E10`, `E03/E06/E09` (`seeds 123, 2026`), and `ENS3/ENS6`.
+  - Linked all runs, source SHAs, artifacts, and eligibility statuses (`verified` for Kaggle `E01–E03`; `partial` for standalone Colab `E05–E10` & multi-seed runs pending unified `trainer.py` dispatch and post-intervention diagnostics) in `experiments/historical_runners/provenance_manifest.json`.
+- **Verified Gaps Queued for Immediate Remediation:**
+  1. `trainer.py` / `scripts/train.py` currently lacks training dispatch for `use_crf`, `loss.type`, and `augmentation.enabled` (P0 next: unified config-to-execution dispatch + integration/smoke tests).
+  2. `E03 seed 42` needs decoder-only Constrained BIO Viterbi evaluation for a symmetric 3-seed comparison (`A01/A02`).
+  3. Post-intervention error diagnostics (`A03–A09`), including prediction-level ensemble overlap and paired bootstrap vs. actual strongest single model (`E09_biolinkbert_base_seed123 = 0.9286`), are pending execution on preserved checkpoints/predictions.
+- **Test Lock & Freeze Status:** Official Task 9.1 test lock verified (`3/3` negative assertions raised `PermissionError`). Freeze remains withheld pending provenance, integration, and diagnostic gates.
+
+
+---
+
+## 2026-12-08 (20:25 UTC+7) — Unified Config-to-Execution Training Dispatch (CPU Integration Complete; GPU Smoke Pending)
+- **Root Cause Fixed:** Direct audit of `src/training/trainer.py` and `scripts/train.py` confirmed that `model.use_crf`, `training.loss_type` (`weighted_ce`/`focal`), and `training.mention_replacement_prob` were previously ignored by `run_training()` (historical runs `E05a–E10` ran via standalone Colab notebooks archived read-only in `experiments/historical_runners/`).
+- **Implementation (`src/training/trainer.py`):**
+  - Added `resolve_training_dispatch(config)` with fail-fast `ValueError` validation on unsupported `loss_type`, invalid `eval_decoding`, out-of-range augmentation/weighting parameters, and incompatible combinations (`use_crf=True` with non-CE token loss).
+  - Wired `model.use_crf` (differential AdamW LR `crf_learning_rate`, packed contiguous word sequences without `-100`, gradient clipping over encoder + CRF parameters, `best_model/crf_state.pt` saving, and `crf_state_dict` in `trainer_state.pt` for `--resume`).
+  - Wired `training.loss_type in ("weighted_ce", "focal")` with train-only BIO tag frequency weighting (`train_only_class_weights.json`) and `training.mention_replacement_prob > 0` with train-only Mention Replacement (`augmentation_stats.json`).
+  - Persisted resolved `dispatch` metadata in `config.yaml` and `run_summary.json`.
+- **Verification (CPU):** `python -m py_compile src/training/trainer.py` passed; `pytest -q` passed **55 passed, 2 skipped** (`tests/test_training_dispatch.py` verified all 10 real YAML configs in `configs/`, fail-fast error paths, and hand-calculated class weights; the 2 PyTorch-only tests are queued for Colab GPU smoke).
+- **Pending GPU Verification:** End-to-end `scripts/train.py --smoke` across `biobert_crf.yaml`, `biobert_weighted_ce.yaml`, `biobert_focal.yaml`, and `biobert_mention_aug.yaml` on Colab T4, plus `R03–R05` post-intervention diagnostics (`E03 s42` Viterbi, post-CRF/rare-class/unseen errors, prediction overlap, and bootstrap vs. strongest single model `E09 s123`). Historical metrics remain attributed strictly to their archived historical runners.
+- **Administrative & Google Docs Access Verification (`2026-12-08 23:05 UTC+7` — Gate G-R1 PASS):**
+  - Directly verified all 3 pages of `Đề bài.pdf` and `Đề bài DDI NER.pdf` (3 deliverables, 5 paper-review items, 7 final-report sections, 7 evaluation criteria, form window `00:00 18/12/2026 – 23:59 20/12/2026`, no fixed F1 ceiling or paper-count quota).
+  - Verified live read/write access and permissions on both Google Docs via `gdocs readonly info/permissions`: Paper Review Report (`1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8`, `34,549` chars) and Final Project Report (`1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g`, `47,502` chars), owner `bkientrg@gmail.com` (advised owner to restrict `anyone:writer` to `reader` + explicit editor grant before final submission). **Gate G-R1 PASSED.**

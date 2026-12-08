@@ -1,0 +1,91 @@
+{
+  "manifest_version": "1.0",
+  "audit_snapshot_sha": "254af27579add88629fd45ffbb88c2b428bfa4d7",
+  "audit_recorded_at": "2026-12-08T20:10:00+07:00",
+  "notes": [
+    "Historical Colab runner notebooks are preserved read-only without modification.",
+    "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-08).",
+    "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' until config-to-execution integration and targeted verification/diagnostics complete."
+  ],
+  "archived_runners": [
+    {
+      "id": "kaggle_e01_e02",
+      "platform": "Kaggle Tesla T4",
+      "actual_runner": "scripts/train.py (called from Kaggle kernel truongbaokien/ddi-ner-e01-e02-training@v2)",
+      "source_sha": "7f209f0",
+      "actual_date": "2026-12-07",
+      "runs": ["E01_pubmedbert_seed42", "E02_bert_base_cased_seed42"],
+      "status": "verified"
+    },
+    {
+      "id": "kaggle_e03",
+      "platform": "Kaggle Tesla T4",
+      "actual_runner": "scripts/train.py (called from Kaggle kernel truongbaokien/ddi-ner-e03-biobert-training@v1)",
+      "source_sha": "6b73c48",
+      "actual_date": "2026-12-07",
+      "runs": ["E03_biobert_v1_1_seed42"],
+      "status": "verified",
+      "open_diagnostics": ["A01: decoder-only constrained BIO Viterbi evaluation on E03 seed42 logits"]
+    },
+    {
+      "id": "colab_biobert_lr_viterbi_crf",
+      "platform": "Google Colab Tesla T4",
+      "actual_runner": "experiments/historical_runners/colab_biobert_lr_viterbi_crf_runner.ipynb",
+      "runner_sha256": "9331904b2f7295120939a9af61211b643ce4fdda7e28f1b5d80449d2f36e0c52",
+      "source_sha": "9ba4079",
+      "actual_date": "2026-12-07",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/d09a/",
+      "runs": [
+        "E05a_biobert_v1_1_lr1e5_seed42",
+        "E05a_viterbi_decoder_only_seed42",
+        "E05b_biobert_v1_1_lr3e5_seed42",
+        "E05b_viterbi_decoder_only_seed42",
+        "E06_biobert_v1_1_crf_seed42"
+      ],
+      "status": "partial",
+      "open_diagnostics": ["R02: canonical trainer.py dispatch integration", "A03: post-CRF error taxonomy & corrected/lost TP"]
+    },
+    {
+      "id": "colab_loss_aug_biolinkbert",
+      "platform": "Google Colab Tesla T4",
+      "actual_runner": "experiments/historical_runners/colab_loss_aug_biolinkbert_runner.ipynb",
+      "runner_sha256": "a7410c0701dc7d6e247c0175532ecb48453a24afd935c5966e60284692289252",
+      "source_sha": "a4bbbd9",
+      "actual_date": "2026-12-08",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/d09bcd/",
+      "runs": [
+        "E07a_biobert_v1_1_weighted_ce_seed42",
+        "E07b_biobert_v1_1_focal_seed42",
+        "E08_biobert_v1_1_mention_aug_seed42",
+        "E09_biolinkbert_base_seed42",
+        "E09_biolinkbert_base_viterbi_seed42"
+      ],
+      "status": "partial",
+      "open_diagnostics": ["R02: canonical trainer.py dispatch integration", "A05: train-only active BIO tag counts/weights & drug_n P/R", "A06: E08 seen/unseen recall & optimizer step exposure"]
+    },
+    {
+      "id": "colab_multiseed_confirmation",
+      "platform": "Google Colab Tesla T4",
+      "actual_runner": "experiments/historical_runners/colab_multiseed_confirmation_runner.ipynb",
+      "runner_sha256": "288493b4dd21691ed0376f950ae2b0e0e42c713b374877a6aff2922ee6532701",
+      "source_sha": "da357a6",
+      "actual_date": "2026-12-08",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/confirmation/",
+      "runs": [
+        "E10_biolinkbert_crf_seed42",
+        "E03_biobert_v1_1_seed123",
+        "E06_biobert_v1_1_crf_seed123",
+        "E09_biolinkbert_base_seed123",
+        "E03_biobert_v1_1_seed2026",
+        "E06_biobert_v1_1_crf_seed2026",
+        "E09_biolinkbert_base_seed2026",
+        "ENS3_diverse_seed123",
+        "ENS3_diverse_seed2026",
+        "ENS6_multiseed_123_2026"
+      ],
+      "status": "partial",
+      "inference_reload_verified": "2026-12-08 (fresh Colab T4 at b655b01: exact 0.00e+00 match on E03/E06/E09 s123 and ENS3 s123)",
+      "open_diagnostics": ["A02: standardized common-decoder 3-seed table", "A07-A09: prediction overlap, corrected/lost TP, and bootstrap vs strongest single model (E09 s123)"]
+    }
+  ]
+}

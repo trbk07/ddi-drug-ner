@@ -1,0 +1,126 @@
+"""Configuration dispatch validation, deterministic seeding, and runtime metadata."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import platform
+import random
+import subprocess
+from typing import Any
+
+SUPPORTED_LOSS_TYPES = ("ce", "weighted_ce", "focal")
+SUPPORTED_EVAL_DECODINGS = ("auto", "argmax", "viterbi", "crf")
+
+
+def seed_everything(seed: int) -> None:
+    """Seed Python, NumPy, and PyTorch RNGs deterministically."""
+    random.seed(seed)
+    try:
+        import numpy as np
+
+        np.random.seed(seed)
+    except ImportError:
+        pass
+    import torch
+
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _git_commit_sha(repo_root: Path) -> str:
+    """Return current Git HEAD SHA or 'unknown' if unavailable."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo_root,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def collect_environment_metadata(repo_root: Path) -> dict[str, Any]:
+    """Capture runtime, library versions, accelerator hardware, and Git commit."""
+    import torch
+    import transformers
+
+    cuda_available = torch.cuda.is_available()
+    gpu_info: dict[str, Any] = {"cuda_available": cuda_available, "device_count": 0}
+    if cuda_available:
+        gpu_info["device_count"] = torch.cuda.device_count()
+        gpu_info["device_name"] = torch.cuda.get_device_name(0)
+        props = torch.cuda.get_device_properties(0)
+        gpu_info["total_vram_gb"] = round(props.total_memory / (1024**3), 2)
+        gpu_info["cuda_version"] = torch.version.cuda
+
+    return {
+        "python_version": platform.python_version(),
+        "platform": platform.platform(),
+        "torch_version": torch.__version__,
+        "transformers_version": transformers.__version__,
+        "git_commit": _git_commit_sha(repo_root),
+        "gpu": gpu_info,
+    }
+
+
+def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
+    """Validate and resolve training objective, CRF, augmentation, and decoding flags.
+
+    Fails fast on unsupported or mutually incompatible configuration options so
+    no YAML experiment flag is ever silently ignored.
+    """
+    model_cfg = config.get("model", {})
+    train_cfg = config.get("training", {})
+
+    use_crf = bool(model_cfg.get("use_crf", False))
+    crf_lr = float(train_cfg.get("crf_learning_rate", 1.0e-3))
+    loss_type = str(train_cfg.get("loss_type", "ce"))
+    if loss_type not in SUPPORTED_LOSS_TYPES:
+        raise ValueError(
+            f"Unsupported training.loss_type '{loss_type}'. Expected one of {SUPPORTED_LOSS_TYPES}."
+        )
+    if use_crf and loss_type != "ce":
+        raise ValueError(
+            f"Incompatible config: model.use_crf=True cannot be combined with training.loss_type='{loss_type}'."
+        )
+
+    class_weight_power = float(train_cfg.get("class_weight_power", 0.5))
+    class_weight_max = float(train_cfg.get("class_weight_max", 5.0))
+    focal_gamma = float(train_cfg.get("focal_gamma", 2.0))
+    if class_weight_power < 0.0:
+        raise ValueError(f"class_weight_power must be >= 0, got {class_weight_power}")
+    if class_weight_max < 1.0:
+        raise ValueError(f"class_weight_max must be >= 1.0, got {class_weight_max}")
+    if focal_gamma < 0.0:
+        raise ValueError(f"focal_gamma must be >= 0, got {focal_gamma}")
+
+    mr_prob = float(train_cfg.get("mention_replacement_prob", 0.0))
+    mr_max_ratio = float(train_cfg.get("mention_replacement_max_ratio", 0.5))
+    if not (0.0 <= mr_prob <= 1.0):
+        raise ValueError(f"mention_replacement_prob must be in [0, 1], got {mr_prob}")
+    if mr_max_ratio < 0.0:
+        raise ValueError(f"mention_replacement_max_ratio must be >= 0, got {mr_max_ratio}")
+
+    raw_decoding = str(train_cfg.get("eval_decoding", "auto"))
+    if raw_decoding not in SUPPORTED_EVAL_DECODINGS:
+        raise ValueError(
+            f"Unsupported training.eval_decoding '{raw_decoding}'. Expected one of {SUPPORTED_EVAL_DECODINGS}."
+        )
+    if raw_decoding == "crf" and not use_crf:
+        raise ValueError("training.eval_decoding='crf' requires model.use_crf=True.")
+    resolved_decoding = ("crf" if use_crf else "argmax") if raw_decoding == "auto" else raw_decoding
+
+    return {
+        "use_crf": use_crf,
+        "crf_learning_rate": crf_lr,
+        "loss_type": "crf_nll" if use_crf else loss_type,
+        "raw_loss_type": loss_type,
+        "class_weight_power": class_weight_power,
+        "class_weight_max": class_weight_max,
+        "focal_gamma": focal_gamma,
+        "mention_replacement_prob": mr_prob,
+        "mention_replacement_max_ratio": mr_max_ratio,
+        "eval_decoding": resolved_decoding,
+    }
