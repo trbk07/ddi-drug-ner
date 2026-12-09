@@ -244,13 +244,17 @@ Combining `BioLinkBERT-base` with the word-level linear-chain CRF (`E10`, best e
 
 #### Matched 3-Seed Confirmation (`seeds = 42, 123, 2026`, `n = 2,284` Validation Entities)
 
-| Model Family (3 Seeds: 42, 123, 2026) | Seed 42 | Seed 123 | Seed 2026 | Micro-F1 Mean ± SD | Macro-F1 Mean | DrugBank Mean | MEDLINE Mean | `drug` Mean | `brand` Mean | `group` Mean | `drug_n` Mean |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **BioBERT v1.1** (cased, Viterbi/argmax) | 0.9252 | 0.9197 | 0.9192 | 0.9214 ± 0.0033 | 0.8099 | 0.9452 | 0.7737 | 0.9431 | **0.9629** | 0.8994 | 0.4341 |
-| **BioBERT v1.1 + CRF** (cased) | 0.9261 | 0.9268 | **0.9248** | 0.9259 ± **0.0010** | **0.8312** | 0.9434 | **0.8173** | 0.9432 | 0.9492 | **0.9146** | **0.5177** |
-| **BioLinkBERT-base** (uncased, Viterbi) | 0.9257 | **0.9286** | 0.9239 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | **0.9491** | 0.9274 | 0.9140 | 0.4952 |
+To ensure strict decoder symmetry (never conflating argmax and Viterbi scores in one comparison), we report **pure-argmax** and **constrained Viterbi / CRF** rows separately across all three seeds:
 
-*(Argmax micro-F1 on linear heads before Viterbi: BioBERT v1.1 `0.9163` [s123], `0.9160` [s2026]; BioLinkBERT-base `0.9274` [s123], `0.9212` [s2026]. Constrained BIO Viterbi achieved **10/10 consistent micro-F1 gains** across every linear run tested at zero GPU cost.)*
+| Model Family & Decoder (3 Seeds: 42, 123, 2026) | Seed 42 | Seed 123 | Seed 2026 | Micro-F1 Mean ± SD | Macro-F1 Mean | DrugBank Mean | MEDLINE Mean | `drug` Mean | `brand` Mean | `group` Mean | `drug_n` Mean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BioBERT v1.1** (cased, **pure argmax**) | 0.9252 | 0.9163 | 0.9160 | 0.9192 ± 0.0052 | 0.8099* | 0.9452* | 0.7737* | 0.9431* | **0.9629*** | 0.8994* | 0.4341* |
+| **BioBERT v1.1** (cased, **Viterbi**; s42 argmax*) | 0.9252* | 0.9197 | 0.9192 | 0.9214 ± 0.0033 | 0.8099 | 0.9452 | 0.7737 | 0.9431 | **0.9629** | 0.8994 | 0.4341 |
+| **BioBERT v1.1 + CRF** (cased, **CRF Viterbi**) | 0.9261 | 0.9268 | **0.9248** | 0.9259 ± **0.0010** | **0.8312** | 0.9434 | **0.8173** | 0.9432 | 0.9492 | **0.9146** | **0.5177** |
+| **BioLinkBERT-base** (uncased, **pure argmax**) | 0.9252 | 0.9274 | 0.9212 | 0.9246 ± 0.0031 | 0.8219* | 0.9493* | 0.7808* | 0.9491* | 0.9274* | 0.9140* | 0.4952* |
+| **BioLinkBERT-base** (uncased, **pure Viterbi**) | 0.9257 | **0.9286** | 0.9239 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | **0.9491** | 0.9274 | 0.9140 | 0.4952 |
+
+*(Note: `E03_biobert_v1_1_seed42` historical Kaggle checkpoint `0.9252` was evaluated with argmax; our Colab targeted reproduction `E03_s42_repro` confirmed same-checkpoint `Viterbi > argmax` [`0.9017 -> 0.9043`, `+0.26` F1], while historical `0.9252` is retained verbatim and flagged with `*`. Per-class/domain means marked `*` reflect the Viterbi/argmax rows shown immediately below. Constrained BIO Viterbi achieved **10/10 consistent micro-F1 gains** across every linear run tested at zero GPU cost.)*
 
 ![Figure 6: Controlled experimental progression, 3-seed stability, and per-class/per-domain complementarity](figures/multiseed_progression_and_tradeoffs.png)
 
@@ -277,7 +281,38 @@ Because the three model families differ in backbone pretraining, casing, and dec
 
 Span-level ensembling consistently pushes validation strict micro-F1 to **0.9287–0.9308** (`+0.37` to `+0.40` F1 above the matched `BioBERT + CRF` checkpoint and `+0.94` F1 above the 3-seed `BioBERT v1.1` linear mean), lifting `group` to **0.9254** and DrugBank to **0.9521** while preserving cased `brand` accuracy (**0.9728**). Transparent statistical reporting is essential: across 1,000 document-level bootstrap resamples, the ensemble outperforms the best single CRF model in **82.0%–90.6%** of resamples, while the 95% CI slightly crosses zero (`-0.20` to `+0.97` pts) because 107 validation documents provide moderate statistical power for a `+0.40`-point effect. Notably, majority voting also exhibits a modest precision-oriented conservatism on the rare `drug_n` class (`0.446–0.463` vs. `0.518` for single `BioBERT + CRF`), which we document explicitly when comparing single-model (`BioBERT + CRF` for macro/MEDLINE/`drug_n` balance) vs. ensemble (`3-Model` / `6-Model` for maximum strict micro-F1) deployment options.
 
-*(Fresh-runtime persistence rehearsal and post-freeze official SemEval-2013 Task 9.1 test evaluation remain pending owner-approved model freeze; the official test split remains strictly locked.)*
+### 6.6 Post-Intervention Diagnostics, Learning Curves, and Ensemble Complementarity
+
+To verify *why* each intervention succeeded or failed rather than relying on aggregate F1 alone, we conducted post-intervention diagnostics (`scripts/run_post_intervention_diagnostics.py`, saved in `ddi_ner_runs/diagnostics/r02_r05_diagnostics_summary.json`) and plotted epoch-by-epoch learning curves from archived training logs (`experiments/logs/`).
+
+![Figure 8: Screening learning curves for E01 PubMedBERT, E02 BERT-base-cased, and E03 BioBERT v1.1](figures/learning_curves_e01_e03.png)
+
+*Figure 8 (`reports/figures/learning_curves_e01_e03.png`): Training loss convergence (log scale, Panel A) and validation strict micro-F1 with early-stopping peaks (Panel B) across E01, E02, and E03 (`seed = 42`, 373 optimizer steps/epoch, patience = 2).*
+
+- **Convergence and early stopping (Figure 8):** Biomedical encoders converge markedly faster than general-domain `BERT-base-cased` (`E03` peaks at epoch 3 `0.9252` and stops at epoch 5; `E01` peaks at epoch 4 `0.9162` and stops at epoch 6; `E02` climbs gradually through epoch 8 `0.9114`), whereas training loss drops below `0.02` after epoch 4 across all three models.
+- **Raw invalid BIO vs. valid-BIO fragmentation (Viterbi vs. Word-Level CRF):** Across `23,918` active validation tokens, `E03_s123` raw argmax emits **22 invalid BIO transitions across 15 sentences** (`0.092%` of active tokens; `E03_s42_repro`: `13` across `11` sentences). Applying decoder-only Constrained BIO Viterbi (`0.9163 -> 0.9197`, `+0.34` F1) removes **14 `spurious_fp`** (`88 -> 74`) and **4 `boundary_and_type_error`** (`14 -> 10`) with `net_tp = -1` (`+3` corrected, `-4` lost), proving that Viterbi's gain comes primarily from eliminating illegal-transition fragment FPs rather than repairing valid-BIO boundary truncation (`boundary_error` `38 -> 36`). By contrast, **Word-Level CRF (`E06_s123`, `0.9268` vs. `0.9197`)** cuts `spurious_fp` further (`74 -> 48`), reduces valid-BIO `boundary_error` (`36 -> 29`), lifts `unseen_recall` (`80.00% -> 82.24%`), cuts `drug_n -> drug` confusions (`30 -> 22`), and raises `drug_n` F1 from `0.3607` to `0.5481` (`TP 22 -> 37`, `P = 0.6271`, `R = 0.4868`) with **`+33` corrected TP vs. `-28` lost TP (`net +5 TP`)**.
+- **Quantitative root cause of `E07a`/`E07b` and `E08` negative results:** Across `133,063` active Train-sub BIO tokens (`O = 116,882`, `87.84%`), unclipped inverse-sqrt weights (`p = 0.5`) span `3.86` (`B-drug`) to `16.56` (`B-drug_n`) and `30.10` (`I-brand`). Clipping at `max_weight = 5.0` saturates **all seven non-`B-drug` entity tags equally at `5.0`**, so `E07a`/`E07b` did not selectively up-weight `drug_n` relative to `group`/`brand` and instead elevated `spurious_fp` (`71`/`77` vs. `48` for CRF) while keeping `drug_n -> drug` confusions high (`34`/`30`). For `E08` (Mention Replacement), adding `+2,507` sentences increased optimizer steps per epoch from `373` to `530` (**+42.1% step exposure confound**), yet validation `unseen_recall` (`80.34%`) remained below `E06 CRF` (`81.90%–82.24%`) and `drug_n` precision fell to `0.5082` (`30` FP).
+- **Prediction-level ensemble complementarity and strongest-single bootstrap:** Pairwise prediction Jaccard on `seed = 123` confirms genuine cross-backbone diversity (`E03 vs. E06 = 0.9267`; `E03 vs. E09 = 0.8850`; `E06 vs. E09 = 0.8947`), with `2,032` TPs shared by all three members and `10` / `15` / `45` unique TPs found exclusively by `E03`, `E06_CRF`, and `E09_BioLinkBERT`, respectively. Crucially, when comparing `ENS3_s123 (0.9308)` against the **actual strongest single model on `seed = 123` (`E09_s123_viterbi = 0.9286`)**, the paired bootstrap difference narrows to **`Δ = +0.22 pts` (`95% CI = [-0.85, +1.37]` pts, `P(Ens > E09) = 65.7%`)**, driven by higher precision (`+36` corrected vs. `-45` lost TP, `net -9 TP`) at the cost of dropping **10 true `drug_n` TPs** found by `E06_s123_crf` and `3×` inference compute.
+
+### 6.7 Controlled Large-Encoder Scaling Ablation (`BioLinkBERT-large`, `E11`)
+
+Because `BioLinkBERT-base` (`110M`) achieved the strongest 3-seed single-model validation mean (`0.9260 ± 0.0024`) and contributed `45` unique true positives missed by both cased `BioBERT` variants, we tested a single predeclared encoder-scaling hypothesis: fine-tuning `michiyasunaga/BioLinkBERT-large` (`340M` parameters, 24 layers, uncased, pinned SHA `1eb6d81c5fc1c42d3a43c71956b0e526558ae053`) via our unified `scripts/train.py` CLI (`configs/biolinkbert_large.yaml`, effective batch size `16` via `micro_batch_size = 4` × `grad_accum_steps = 4`, `lr = 1.5e-5`, `fp16 = true`, `eval_decoding = viterbi`, `seed = 42`, `do_lower_case = true` verified) against the matched `BioLinkBERT-base` (`E09`, `seed = 42`) control.
+
+| Model (`seed = 42` unless noted) | Decoder | Micro-F1 | Macro-F1 | DrugBank | MEDLINE | `drug` | `brand` | `group` | `drug_n` | GPU-h (T4) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `E09` `BioLinkBERT-base` (110M, control) | Viterbi | **0.9257** | 0.8301 | **0.9467** | 0.7956 | **0.9491** | **0.9317** | 0.9163 | 0.5430 | 0.101 |
+| `E11` `BioLinkBERT-large` (340M) | Argmax | 0.9186 | 0.8270 | 0.9372 | 0.8038 | 0.9434 | 0.8682 | 0.9161 | 0.5802 | 0.533 |
+| `E11` `BioLinkBERT-large` (340M) | Viterbi | 0.9203 | **0.8328** | 0.9377 | **0.8121** | 0.9437 | 0.8682 | **0.9192** | **0.6000** | 0.533 |
+| `ENS3` (`E03_s123 + E06_s123 + E11_s42`) | Majority | **0.9315** | 0.8323 | **0.9503** | **0.8129** | 0.9476 | **0.9731** | **0.9202** | 0.4882 | 3× infer |
+
+**Mechanistic interpretation and stopping-rule decision:** Scaling `BioLinkBERT` from `110M` to `340M` parameters on a `5,962`-sentence training split yielded a **negative overall micro-F1 scaling result** (`0.9203` vs. `0.9257`, `Δ = -0.54` pts) at `5.3×` the T4 training cost (`0.5326` vs. `0.101` GPU-h; early-stopped at epoch 4/6, peak VRAM `6.67 GB`). Post-intervention error diagnostics (`error_diagnostics_viterbi.json`) isolate two opposing mechanisms:
+
+1. **Casing-sensitive degradation and unseen-mention over-parameterization:** Uncased tokenization paired with 24-layer capacity produced **`31` `brand -> drug` type errors** (`brand` recall dropped to `84.0%` with `0` missed FN, collapsing `brand` F1 to `0.8682`), degraded recall on uppercase/mixed-case mentions (`all_caps = 75.47%`, `mixed_case = 74.40%`), and reduced `unseen_lower` recall to **`76.90%` (`446/580`)** (vs. `81.9%–82.2%` for `BioBERT v1.1 + CRF`).
+2. **Rare-class and MEDLINE complementarity:** Conversely, `E11` achieved the lowest `drug_n -> drug` confusion (`12` errors vs. `22–30` for base models) and the **highest single-run `drug_n` F1 (`0.6000`; `P = 0.5714`, `R = 0.6316`) and MEDLINE F1 (`0.8121`)** of any uncased encoder. When combined with the two cased `BioBERT` models (`E03_s123 + E06_crf_s123 + E11_s42`), cased majority voting eliminated `E11`'s `brand` failure (`brand` recovered from `0.8682` to **`0.9731`**, `199/200`) while `E11` lifted ensemble MEDLINE (`0.8129`, `+1.03` pts over `ENS3_s123`) and `drug_n` (`0.4882`, `+2.54` pts), reaching **`0.9315`** micro-F1 (`+1.12` pts over `E11` alone; `P(Ens > E11) = 82.8%`).
+
+In accordance with our predeclared stopping rule, because `E11` did not outperform `E09` on standalone validation strict micro-F1, we **do not** promote `BioLinkBERT-large` to multi-seed confirmation as a standalone finalist; our verified 3-seed finalists (`BioBERT v1.1 + CRF` `0.9259 ± 0.0010`, `BioLinkBERT-base + Viterbi` `0.9260 ± 0.0024`, and `ENS3_s123` `0.9308` / `ENS6` `0.9305`) remain the primary candidates for owner-approved model freeze.
+
+*(Fresh-runtime persistence rehearsal passed with exact `0.00e+00` micro-F1 reproduction across `E03_s123`, `E06_s123`, `E09_s123`, and `ENS3_s123`; official SemEval-2013 Task 9.1 test evaluation remains strictly locked pending owner-approved model freeze.)*
 
 ---
 

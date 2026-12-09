@@ -35,7 +35,10 @@ def load_fast_tokenizer(
     if casing not in ("cased", "uncased"):
         raise ValueError(f"Invalid casing '{casing}'; expected 'cased' or 'uncased'.")
 
-    kwargs: dict[str, Any] = {"use_fast": True}
+    kwargs: dict[str, Any] = {
+        "use_fast": True,
+        "do_lower_case": (casing == "uncased"),
+    }
     if revision:
         kwargs["revision"] = revision
 

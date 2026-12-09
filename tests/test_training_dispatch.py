@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
         ("biobert_focal.yaml", False, "focal", 0.0, "argmax"),
         ("biobert_mention_aug.yaml", False, "ce", 0.3, "argmax"),
         ("biolinkbert.yaml", False, "ce", 0.0, "argmax"),
+        ("biolinkbert_large.yaml", False, "ce", 0.0, "viterbi"),
     ],
 )
 def test_all_real_configs_dispatch_correctly(
