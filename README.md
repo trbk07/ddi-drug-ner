@@ -49,11 +49,14 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 |---|---|---:|---:|---:|---:|---:|
 | `BERT-base-cased` (control baseline) | 42 | 0.9114 | 0.7951 | 0.9358 | 0.7650 | 0.4336 |
 | `PubMedBERT` (uncased biomedical) | 42 | 0.9162 | 0.7955 | 0.9406 | 0.7651 | 0.4317 |
-| `BioBERT v1.1` (cased, Viterbi/argmax) | 42, 123, 2026 | 0.9214 ± 0.0033 | 0.8099 | 0.9452 | 0.7737 | 0.4341 |
+| `BioBERT v1.1` (cased, pure argmax) | 42, 123, 2026 | 0.9192 ± 0.0052 | — | — | — | — |
+| `BioBERT v1.1` (cased, pure Viterbi) | 42, 123, 2026 | 0.9227 ± 0.0056 | 0.8113 | 0.9458 | 0.7790 | 0.4368 |
 | `BioBERT v1.1 + Word-Level CRF` (cased) | 42, 123, 2026 | 0.9259 ± **0.0010** | **0.8312** | 0.9434 | **0.8173** | **0.5177** |
-| `BioLinkBERT-base` (uncased, Viterbi) | 42, 123, 2026 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | 0.4952 |
+| `BioLinkBERT-base` (uncased, pure Viterbi) | 42, 123, 2026 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | 0.4952 |
 | **3-Model Diverse Span Ensemble** (`>= 2/3` votes) | 123 | **0.9308** | 0.8260 | 0.9511 | 0.8026 | 0.4628 |
 | **6-Model Multi-Seed Span Ensemble** (`>= 4/6` votes) | 123 & 2026 | 0.9305 | 0.8232 | **0.9521** | 0.7955 | 0.4553 |
+
+*(Single-seed exploratory ablations also documented in `reports/final_project_report.md` §§6.7–6.8: `E03_s42` original Kaggle weights + Viterbi `0.9292` / Macro `0.8460`, `E11 BioLinkBERT-large` `0.9203` Viterbi / `drug_n 0.6000`, and `E12 BioBERT+CRF + Cross-Sentence ±1` `0.9290` / exploratory mixed-seed `ENS3 0.9325` — none promoted to multi-seed finalist status without matched confirmation.)*
 
 ## Quickstart
 

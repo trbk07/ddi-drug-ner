@@ -36,22 +36,70 @@ from src.training.trainer import (  # noqa: E402
 )
 
 
+def _is_protected_test_path(path: Path | None) -> bool:
+    """Return True if a data path references an official SemEval-2013 test file."""
+    if path is None:
+        return False
+    norm = str(path).replace("\\", "/").lower()
+    name = path.name.lower()
+    return (
+        "test_task_9_1" in norm
+        or "test_task9_1" in norm
+        or "test_task_9_2" in norm
+        or "/test/" in norm
+        or name.startswith("test_")
+    )
+
+
+def _matches_frozen_entry(
+    entry: dict[str, object],
+    checkpoint: Path | None,
+    config_path: Path | None,
+) -> bool:
+    """Check whether CLI checkpoint and config match an approved frozen_models entry."""
+    if config_path is not None:
+        req_cfg = str(entry["config"]).replace("\\", "/").strip().lower()
+        actual_cfg = str(config_path).replace("\\", "/").strip().lower()
+        if not (actual_cfg.endswith(req_cfg) or config_path.name.lower() == Path(req_cfg).name):
+            return False
+    if checkpoint is not None:
+        req_ckpt = str(entry["checkpoint"]).replace("\\", "/").strip().lower()
+        req_run_id = str(entry["run_id"]).strip().lower()
+        actual_ckpt = str(checkpoint).replace("\\", "/").strip().lower()
+        if not (actual_ckpt.endswith(req_ckpt) or req_run_id in actual_ckpt):
+            return False
+    return True
+
+
 def assert_test_split_unlocked(
     split: str,
     allow_test: bool,
     freeze_manifest: Path | None,
+    checkpoint: Path | None = None,
+    config_path: Path | None = None,
+    data_path: Path | None = None,
 ) -> None:
     """Enforce the official Task 9.1 test holdout lock prior to owner-approved freeze.
 
-    Validates both the ``--allow-test`` flag and the JSON schema of
-    ``--freeze-manifest`` so arbitrary or unapproved files cannot unlock the
-    official SemEval-2013 Task 9.1 test split.
+    Validates:
+    1. Data-path guard: blocks official test data paths from being evaluated under
+       ``split != "test"``.
+    2. Manifest schema: requires ``--allow-test`` and a valid JSON freeze manifest
+       with boolean ``owner_approved: true``, ``owner_name``, ``approved_at``,
+       ``target_split == "official_test_task_9_1"``, ``evaluator == "custom_strict_span_f1"``,
+       and non-empty ``frozen_models``.
+    3. Approved roster binding: when ``checkpoint`` or ``config_path`` is supplied for
+       ``split == "test"``, requires an exact match against ``manifest["frozen_models"]``.
 
     Raises:
-        PermissionError: If ``split == "test"`` is requested without both
-            ``--allow-test`` and a schema-valid, owner-approved freeze manifest.
+        PermissionError: If any safeguard check fails.
     """
     if split != "test":
+        if _is_protected_test_path(data_path):
+            raise PermissionError(
+                f"Official test data path '{data_path}' is LOCKED and cannot be accessed "
+                f"under split='{split}'."
+            )
         return
     if not allow_test or freeze_manifest is None or not freeze_manifest.is_file():
         raise PermissionError(
@@ -107,6 +155,13 @@ def assert_test_split_unlocked(
                 f"Official test evaluation is LOCKED: frozen_models[{idx}] must include "
                 "non-empty string fields 'run_id', 'checkpoint', and 'config'."
             )
+    if checkpoint is not None or config_path is not None:
+        if not any(_matches_frozen_entry(e, checkpoint, config_path) for e in frozen_models):
+            raise PermissionError(
+                "Official test evaluation is LOCKED: requested checkpoint/config "
+                f"({checkpoint}, {config_path}) does not match any approved entry in "
+                f"{freeze_manifest}['frozen_models']."
+            )
 
 
 def parse_args() -> argparse.Namespace:
@@ -133,21 +188,25 @@ def main() -> int:
         if (args.freeze_manifest is None or args.freeze_manifest.is_absolute())
         else REPO_ROOT / args.freeze_manifest
     )
-    assert_test_split_unlocked(
-        split=args.split,
-        allow_test=args.allow_test,
-        freeze_manifest=freeze_path,
-    )
-
-    import torch
-    from torch.utils.data import DataLoader
-
     cfg_path = args.config if args.config.is_absolute() else REPO_ROOT / args.config
     config = load_yaml_config(cfg_path)
     ckpt_dir = args.checkpoint if args.checkpoint.is_absolute() else REPO_ROOT / args.checkpoint
 
     data_key = "val_jsonl" if args.split == "validation" else "test_jsonl"
-    sentences = read_canonical_jsonl(REPO_ROOT / config["data"][data_key])
+    data_path = REPO_ROOT / config["data"][data_key]
+    assert_test_split_unlocked(
+        split=args.split,
+        allow_test=args.allow_test,
+        freeze_manifest=freeze_path,
+        checkpoint=ckpt_dir,
+        config_path=cfg_path,
+        data_path=data_path,
+    )
+
+    import torch
+    from torch.utils.data import DataLoader
+
+    sentences = read_canonical_jsonl(data_path)
 
     tokenizer = load_fast_tokenizer(
         checkpoint=str(ckpt_dir),

@@ -107,20 +107,21 @@ def _resolve(path: Path) -> Path:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     freeze_path = _resolve(args.freeze_manifest) if args.freeze_manifest is not None else None
-    assert_test_split_unlocked(
-        split=args.split,
-        allow_test=args.allow_test,
-        freeze_manifest=freeze_path,
-    )
-
-    if len(args.predictions) < 2:
-        raise SystemExit("Provide at least two --predictions JSONL files to ensemble.")
-
     gold_path = (
         _resolve(args.gold_jsonl)
         if args.gold_jsonl is not None
         else _resolve(DEFAULT_SPLIT_GOLD[args.split])
     )
+    assert_test_split_unlocked(
+        split=args.split,
+        allow_test=args.allow_test,
+        freeze_manifest=freeze_path,
+        data_path=gold_path,
+    )
+
+    if len(args.predictions) < 2:
+        raise SystemExit("Provide at least two --predictions JSONL files to ensemble.")
+
     gold_sentences = read_canonical_jsonl(gold_path)
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)
 

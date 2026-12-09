@@ -39,7 +39,7 @@ def generate_figure6(output_path: Path) -> None:
         "E07a Weighted CE\n(Vit, s42)",
         "E08 Mention Aug\n(Vit, s42)",
         "E10 BioLink+CRF\n(s42)",
-        "E03 BioBERT v1.1\n(3-seed mean)",
+        "E03 BioBERT v1.1\n(Vit, 3-seed mean)",
         "E06 BioBERT+CRF\n(3-seed mean)",
         "E09 BioLinkBERT\n(Vit, 3-seed mean)",
     ]
@@ -52,11 +52,11 @@ def generate_figure6(output_path: Path) -> None:
         0.923782,
         0.924092,
         0.925609,
-        0.921394,
+        0.922698,
         0.925868,
         0.926041,
     ]
-    sds = [0, 0, 0, 0, 0, 0, 0, 0, 0.003341, 0.001020, 0.002387]
+    sds = [0, 0, 0, 0, 0, 0, 0, 0, 0.005596, 0.001020, 0.002387]
     colors = [
         "#64748B",  # E02 baseline
         "#475569",  # E01 baseline
@@ -76,7 +76,7 @@ def generate_figure6(output_path: Path) -> None:
 
     # Error bars and individual seed dots for the 3 multi-seed families
     seed_points = {
-        8: [0.925242, 0.919702, 0.919238],
+        8: [0.929155, 0.919702, 0.919238],
         9: [0.926065, 0.926775, 0.924764],
         10: [0.925682, 0.928587, 0.923853],
     }
@@ -112,18 +112,18 @@ def generate_figure6(output_path: Path) -> None:
     ax1.set_xlim(0.905, 0.9385)
     ax1.set_xlabel("Validation Strict Entity Micro-F1 (n = 2,284 gold entities)")
     ax1.set_title("A. Controlled Screening (s42) & 3-Seed Confirmation")
-    ax1.axvline(0.921394, color="#2563EB", linestyle=":", linewidth=1.2, alpha=0.75, label="BioBERT v1.1 3-seed mean (0.9214)")
+    ax1.axvline(0.922698, color="#2563EB", linestyle=":", linewidth=1.2, alpha=0.75, label="BioBERT v1.1 pure-Viterbi mean (0.9227)")
     ax1.legend(loc="lower right", fontsize=8, frameon=True, facecolor="white", framealpha=0.92)
 
     # --- Panel B: 3-Seed Mean ± SD Per-Class & Per-Domain Trade-Offs ---
-    # Exact verified values across seeds [42, 123, 2026]
+    # Exact verified pure-Viterbi / CRF values across seeds [42, 123, 2026]
     biobert_metrics = {
-        "drug": [0.9435, 0.942737, 0.942995],
-        "brand": [0.9752, 0.960591, 0.952854],
-        "group": [0.8985, 0.898829, 0.900862],
-        "drug_n": [0.5507, 0.360656, 0.390977],
-        "DrugBank": [0.948201, 0.941745, 0.945547],
-        "MEDLINE": [0.782194, 0.781499, 0.757433],
+        "drug": [0.947506, 0.942737, 0.942995],
+        "brand": [0.975248, 0.960591, 0.952854],
+        "group": [0.902597, 0.898829, 0.900862],
+        "drug_n": [0.558824, 0.360656, 0.390977],
+        "DrugBank": [0.949898, 0.941745, 0.945547],
+        "MEDLINE": [0.798061, 0.781499, 0.757433],
     }
     crf_metrics = {
         "drug": [0.9447, 0.944625, 0.940226],
@@ -197,8 +197,8 @@ def generate_figure7(output_path: Path) -> None:
         "6-Model Ens.\n(s123+2026)",
         "3-Model Ens.\n(seed 123)",
     ]
-    scores = [0.921394, 0.925868, 0.926041, 0.928697, 0.930519, 0.930768]
-    sds = [0.003341, 0.001020, 0.002387, 0.0, 0.0, 0.0]
+    scores = [0.922698, 0.925868, 0.926041, 0.928697, 0.930519, 0.930768]
+    sds = [0.005596, 0.001020, 0.002387, 0.0, 0.0, 0.0]
     bar_colors = ["#64748B", "#0D9488", "#0369A1", "#D97706", "#B45309", "#059669"]
 
     x = np.arange(len(models))

@@ -44,7 +44,8 @@
         "E06_biobert_v1_1_crf_seed42"
       ],
       "status": "partial",
-      "open_diagnostics": ["R02: canonical trainer.py dispatch integration", "A03: post-CRF error taxonomy & corrected/lost TP"]
+      "partial_reason": "Executed via standalone historical Colab notebook prior to canonical scripts/train.py dispatch unification (preserved read-only).",
+      "closed_diagnostics": ["R02: canonical trainer.py dispatch integration & 4/4 GPU smoke (35ebd1b)", "A03: post-CRF error taxonomy & corrected/lost TP (r02_r05_diagnostics_summary.json)"]
     },
     {
       "id": "colab_loss_aug_biolinkbert",
@@ -62,7 +63,8 @@
         "E09_biolinkbert_base_viterbi_seed42"
       ],
       "status": "partial",
-      "open_diagnostics": ["R02: canonical trainer.py dispatch integration", "A05: train-only active BIO tag counts/weights & drug_n P/R", "A06: E08 seen/unseen recall & optimizer step exposure"]
+      "partial_reason": "Executed via standalone historical Colab notebook prior to canonical scripts/train.py dispatch unification (preserved read-only).",
+      "closed_diagnostics": ["R02: canonical trainer.py dispatch integration & 4/4 GPU smoke (35ebd1b)", "A05: train-only active BIO tag counts/weights (133,063 tokens, max_weight=5.0 saturation)", "A06: E08 unseen recall (80.34%) & +42.1% step exposure (373->530)"]
     },
     {
       "id": "colab_multiseed_confirmation",
@@ -85,8 +87,9 @@
         "ENS6_multiseed_123_2026"
       ],
       "status": "partial",
+      "partial_reason": "Executed via standalone historical Colab notebook prior to canonical scripts/train.py dispatch unification; inference reload verified 0.00e+00 at b655b01.",
       "inference_reload_verified": "2026-12-08 (fresh Colab T4 at b655b01: exact 0.00e+00 match on E03/E06/E09 s123 and ENS3 s123)",
-      "closed_diagnostics": ["A01/A02: pure-Viterbi 3-seed BioBERT v1.1 standardized (0.9227 ± 0.0056) after original Kaggle E03_s42 Viterbi verification (0.929155)"]
+      "closed_diagnostics": ["A01/A02: pure-Viterbi 3-seed BioBERT v1.1 standardized (0.9227 ± 0.0056) after original Kaggle E03_s42 Viterbi verification (0.929155)", "A07-A09: prediction Jaccard (0.8850-0.9267), unique TPs (10/15/45), and paired bootstrap vs strongest single E09_s123 (Delta=+0.22, CI=[-0.85,+1.37], win=65.7%)"]
     },
     {
       "id": "colab_e11_biolinkbert_large",

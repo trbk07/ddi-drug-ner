@@ -233,3 +233,109 @@ def test_load_fast_tokenizer_passes_explicit_do_lower_case() -> None:
 
     assert captured[0]["do_lower_case"] is False
     assert captured[1]["do_lower_case"] is True
+
+
+def test_official_test_lock_enforces_roster_binding_and_blocks_test_data_under_validation(
+    tmp_path: Path,
+) -> None:
+    """Test lock must reject unapproved checkpoint/config and block test paths under validation."""
+    # Data-path guard blocks official test path even when split='validation'
+    with pytest.raises(PermissionError, match="LOCKED"):
+        assert_test_split_unlocked(
+            split="validation",
+            allow_test=False,
+            freeze_manifest=None,
+            data_path=Path("data/processed/test_task_9_1_canonical.jsonl"),
+        )
+
+    valid = tmp_path / "valid_roster.json"
+    valid.write_text(
+        json.dumps(
+            {
+                "owner_approved": True,
+                "owner_name": "Project Owner",
+                "approved_at": "2026-12-18T20:00:00+07:00",
+                "target_split": "official_test_task_9_1",
+                "evaluator": "custom_strict_span_f1",
+                "frozen_models": [
+                    {
+                        "run_id": "E06_biobert_v1_1_crf_seed123",
+                        "checkpoint": "E06_biobert_v1_1_crf_seed123/best_model",
+                        "config": "configs/biobert_crf.yaml",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Matching approved entry succeeds
+    assert_test_split_unlocked(
+        split="test",
+        allow_test=True,
+        freeze_manifest=valid,
+        checkpoint=Path("runs/E06_biobert_v1_1_crf_seed123/best_model"),
+        config_path=Path("configs/biobert_crf.yaml"),
+        data_path=Path("data/processed/test_task_9_1_canonical.jsonl"),
+    )
+
+    # Unapproved config or unapproved checkpoint must be rejected
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test",
+            allow_test=True,
+            freeze_manifest=valid,
+            checkpoint=Path("runs/E06_biobert_v1_1_crf_seed123/best_model"),
+            config_path=Path("configs/biolinkbert_large.yaml"),
+        )
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test",
+            allow_test=True,
+            freeze_manifest=valid,
+            checkpoint=Path("runs/E12_biobert_crf_ctx1_seed42/best_model"),
+            config_path=Path("configs/biobert_crf.yaml"),
+        )
+
+
+def test_context_mechanism_stratifies_corrected_and_lost_tps() -> None:
+    """compare_context_mechanism must separate useful_context vs no_useful_context gains."""
+    from scripts.analyze_context_mechanism import compare_context_mechanism
+    from src.evaluation.error_analysis import PredictionRecord
+
+    s0 = CanonicalSentence(
+        sentence_id="d1.s0",
+        document_id="d1",
+        source="DrugBank",
+        source_file="d1.xml",
+        text="Oxcarbazepine forms the active metabolite (MHD).",
+        entities=(),
+    )
+    s1 = CanonicalSentence(
+        sentence_id="d1.s1",
+        document_id="d1",
+        source="DrugBank",
+        source_file="d1.xml",
+        text="MHD altered clearance.",
+        entities=(
+            CanonicalEntity(id="e0", type="drug_n", text="MHD", spans=((0, 3),), raw_char_offset="0-2"),
+        ),
+    )
+    s_solo = CanonicalSentence(
+        sentence_id="d2.s0",
+        document_id="d2",
+        source="MedLine",
+        source_file="d2.xml",
+        text="Ibogaine was tested.",
+        entities=(
+            CanonicalEntity(id="e1", type="drug_n", text="Ibogaine", spans=((0, 8),), raw_char_offset="0-7"),
+        ),
+    )
+    base_preds = [PredictionRecord(sentence_id="d2.s0", spans=((0, 8),), type="drug_n", text="Ibogaine")]
+    ctx_preds = [PredictionRecord(sentence_id="d1.s1", spans=((0, 3),), type="drug_n", text="MHD")]
+
+    rep = compare_context_mechanism([s0, s1, s_solo], base_preds, ctx_preds, window=1)
+    assert rep["drug_n_by_context_stratum"]["useful_context"]["corrected_tp"] == 1
+    assert rep["drug_n_by_context_stratum"]["useful_context"]["net_tp"] == 1
+    assert rep["drug_n_by_context_stratum"]["no_neighbor"]["lost_tp"] == 1
+    assert rep["drug_n_by_context_stratum"]["no_neighbor"]["net_tp"] == -1
