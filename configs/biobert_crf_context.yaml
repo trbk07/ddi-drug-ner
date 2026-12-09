@@ -1,0 +1,39 @@
+# Experiment configuration: BioBERT v1.1 + Word-Level CRF + Cross-Sentence Context (E12)
+# Controlled single-variable ablation over E06 (configs/biobert_crf.yaml):
+# adds same-document +/-1 sentence self-attention context (Luoma & Pyysalo, COLING 2020)
+# with context tokens strictly masked (-100) from loss and CRF decoding.
+experiment:
+  run_name: "biobert_v1_1_crf_cross_sentence_ctx1"
+  model_id: "M09"
+  variant: "linear_chain_crf_cross_sentence_window1"
+
+model:
+  checkpoint: "dmis-lab/biobert-base-cased-v1.1"
+  revision_sha: "924f12e0c3db7f156a765ad53fb6b11e7afedbc8"
+  casing: "cased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  dropout: 0.1
+  use_crf: true
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+  cross_sentence_window: 1
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  crf_learning_rate: 1.0e-3
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 8
+  early_stopping_patience: 2
+  fp16: true
+  num_workers: 2
+  selection_metric: "strict_entity_micro_f1"

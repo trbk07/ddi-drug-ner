@@ -285,8 +285,13 @@ def run_training(
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     max_len = int(model_cfg["max_length"])
     policy = model_cfg.get("supervision_policy", "first_subword")
-    train_examples, train_dropped = prepare_encoded_examples(train_sents, tokenizer, max_len, policy)
-    val_examples, val_dropped = prepare_encoded_examples(val_sents, tokenizer, max_len, policy)
+    ctx_window = int(dispatch["cross_sentence_window"])
+    train_examples, train_dropped = prepare_encoded_examples(
+        train_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window
+    )
+    val_examples, val_dropped = prepare_encoded_examples(
+        val_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window
+    )
 
     class_weights: list[float] | None = None
     tag_counts: dict[str, int] | None = None

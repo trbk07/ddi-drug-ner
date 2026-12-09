@@ -7,6 +7,7 @@ character ``offset_mapping`` and ``word_ids`` metadata for strict span decoding.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,11 +19,73 @@ from src.data.entity_representation import (
 from src.data.xml_parser import CanonicalSentence
 
 
+def _build_context_window_text(
+    doc_sentences: Sequence[CanonicalSentence],
+    target_idx: int,
+    window: int,
+    tokenizer: Any,
+    max_length: int,
+) -> tuple[str, int, int]:
+    """Build a same-document cross-sentence window without truncating target_sent.
+
+    Following Luoma & Pyysalo (COLING 2020), adds up to ``window`` preceding and
+    following sentences from the exact same ``document_id`` within ``max_length``
+    subword budget, prioritizing full retention of the target sentence.
+
+    Returns:
+        ``(combined_text, target_char_start, target_char_end)``.
+    """
+    target = doc_sentences[target_idx]
+    target_ids = tokenizer(target.text, add_special_tokens=False)["input_ids"]
+    # Reserve room for [CLS], [SEP], and minor boundary merges around spaces.
+    budget = max(0, max_length - len(target_ids) - 4)
+
+    prev_candidates = [
+        doc_sentences[j].text
+        for j in range(target_idx - 1, max(-1, target_idx - window - 1), -1)
+    ]
+    next_candidates = [
+        doc_sentences[j].text
+        for j in range(target_idx + 1, min(len(doc_sentences), target_idx + window + 1))
+    ]
+
+    selected_prev: list[str] = []
+    selected_next: list[str] = []
+    prev_budget = budget // 2
+    used_prev = 0
+    for text in prev_candidates:
+        n_tok = len(tokenizer(text, add_special_tokens=False)["input_ids"]) + 1
+        if used_prev + n_tok <= prev_budget:
+            selected_prev.append(text)
+            used_prev += n_tok
+        else:
+            break
+    selected_prev.reverse()
+
+    remaining_budget = budget - used_prev
+    used_next = 0
+    for text in next_candidates:
+        n_tok = len(tokenizer(text, add_special_tokens=False)["input_ids"]) + 1
+        if used_next + n_tok <= remaining_budget:
+            selected_next.append(text)
+            used_next += n_tok
+        else:
+            break
+
+    prefix = (" ".join(selected_prev) + " ") if selected_prev else ""
+    suffix = (" " + " ".join(selected_next)) if selected_next else ""
+    combined = prefix + target.text + suffix
+    char_start = len(prefix)
+    char_end = char_start + len(target.text)
+    return combined, char_start, char_end
+
+
 def prepare_encoded_examples(
     sentences: Sequence[CanonicalSentence],
     tokenizer: Any,
     max_length: int = 512,
     supervision_policy: str = "first_subword",
+    cross_sentence_window: int = 0,
 ) -> tuple[list[dict[str, Any]], list[DroppedEntityRecord]]:
     """Tokenize and BIO-encode canonical sentences once for training or evaluation.
 
@@ -34,25 +97,70 @@ def prepare_encoded_examples(
         max_length: Maximum subword sequence length (default 512 yields zero
             truncation on official DDI Train/Validation).
         supervision_policy: ``"first_subword"`` or ``"all_subwords"``.
+        cross_sentence_window: Number of neighboring sentences on each side
+            within the same ``document_id`` to include as masked self-attention
+            context (Luoma & Pyysalo, COLING 2020). ``0`` disables context.
 
     Returns:
         Tuple of ``(examples, dropped_records)`` where each example dict holds
         ``input_ids``, ``attention_mask``, ``labels``, ``offset_mapping``,
         ``word_ids``, ``sentence_id``, ``document_id``, ``source``, and ``text``.
     """
+    if cross_sentence_window < 0:
+        raise ValueError(f"cross_sentence_window must be >= 0, got {cross_sentence_window}")
+
+    doc_groups: dict[str, list[CanonicalSentence]] = defaultdict(list)
+    sent_doc_pos: dict[str, tuple[str, int]] = {}
+    if cross_sentence_window > 0:
+        for sent in sentences:
+            pos = len(doc_groups[sent.document_id])
+            doc_groups[sent.document_id].append(sent)
+            sent_doc_pos[sent.sentence_id] = (sent.document_id, pos)
+
     examples: list[dict[str, Any]] = []
     all_dropped: list[DroppedEntityRecord] = []
 
     for sent in sentences:
+        if cross_sentence_window > 0:
+            doc_id, target_idx = sent_doc_pos[sent.sentence_id]
+            text_to_encode, char_start, char_end = _build_context_window_text(
+                doc_sentences=doc_groups[doc_id],
+                target_idx=target_idx,
+                window=cross_sentence_window,
+                tokenizer=tokenizer,
+                max_length=max_length,
+            )
+        else:
+            text_to_encode = sent.text
+            char_start = 0
+            char_end = len(sent.text)
+
         enc = tokenizer(
-            sent.text,
+            text_to_encode,
             add_special_tokens=True,
             truncation=True,
             max_length=max_length,
             return_offsets_mapping=True,
         )
-        offsets = [tuple(pair) for pair in enc["offset_mapping"]]
-        word_ids = enc.word_ids()
+        raw_offsets = [tuple(pair) for pair in enc["offset_mapping"]]
+        raw_word_ids = enc.word_ids()
+
+        if cross_sentence_window > 0:
+            offsets: list[tuple[int, int]] = []
+            word_ids: list[int | None] = []
+            for (tok_s, tok_e), wid in zip(raw_offsets, raw_word_ids):
+                # Mask special tokens and all tokens outside the target sentence span.
+                if (tok_s == 0 and tok_e == 0) or tok_e <= char_start or tok_s >= char_end:
+                    offsets.append((0, 0))
+                    word_ids.append(None)
+                else:
+                    offsets.append(
+                        (max(0, tok_s - char_start), min(len(sent.text), tok_e - char_start))
+                    )
+                    word_ids.append(wid)
+        else:
+            offsets = raw_offsets
+            word_ids = raw_word_ids
 
         encoded = encode_sentence_bio(
             sentence=sent,

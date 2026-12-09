@@ -107,6 +107,7 @@ def main() -> int:
         tokenizer=tokenizer,
         max_length=int(config["model"]["max_length"]),
         supervision_policy=config["model"].get("supervision_policy", "first_subword"),
+        cross_sentence_window=int(config.get("data", {}).get("cross_sentence_window", 0)),
     )
     dataloader = DataLoader(
         DrugNERDataset(examples),

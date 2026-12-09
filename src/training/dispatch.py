@@ -72,7 +72,14 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
     no YAML experiment flag is ever silently ignored.
     """
     model_cfg = config.get("model", {})
+    data_cfg = config.get("data", {})
     train_cfg = config.get("training", {})
+
+    cross_sentence_window = int(data_cfg.get("cross_sentence_window", 0))
+    if cross_sentence_window < 0:
+        raise ValueError(
+            f"data.cross_sentence_window must be >= 0, got {cross_sentence_window}"
+        )
 
     use_crf = bool(model_cfg.get("use_crf", False))
     crf_lr = float(train_cfg.get("crf_learning_rate", 1.0e-3))
@@ -122,5 +129,6 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
         "focal_gamma": focal_gamma,
         "mention_replacement_prob": mr_prob,
         "mention_replacement_max_ratio": mr_max_ratio,
+        "cross_sentence_window": cross_sentence_window,
         "eval_decoding": resolved_decoding,
     }
