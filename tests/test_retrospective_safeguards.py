@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
+from typing import Any
 from unittest.mock import patch
 
 import numpy as np
@@ -18,7 +20,45 @@ from src.data.xml_parser import CanonicalEntity, CanonicalSentence
 from src.models.crf_token_classifier import build_crf_module
 from src.training.checkpointing import load_resumable_checkpoint, save_resumable_checkpoint
 from src.training.evaluator_loop import _decode_batch_predictions
-from tests.test_cross_sentence_context import _WhitespaceFastTokenizer
+
+
+class _DummyEncoding(dict):
+    def __init__(self, data: dict[str, Any], word_ids: list[int | None]) -> None:
+        super().__init__(data)
+        self._word_ids = word_ids
+
+    def word_ids(self) -> list[int | None]:
+        return list(self._word_ids)
+
+
+class _WhitespaceFastTokenizer:
+    pad_token_id = 0
+
+    def __call__(
+        self,
+        text: str,
+        add_special_tokens: bool = True,
+        truncation: bool = True,
+        max_length: int = 512,
+        return_offsets_mapping: bool = False,
+    ) -> _DummyEncoding:
+        matches = list(re.finditer(r"\S+", text))
+        input_ids = [101] if add_special_tokens else []
+        offsets: list[tuple[int, int]] = [(0, 0)] if add_special_tokens else []
+        word_ids: list[int | None] = [None] if add_special_tokens else []
+        limit = max_length - (2 if add_special_tokens else 0) if truncation else len(matches)
+        for wid, m in enumerate(matches[: max(0, limit)]):
+            input_ids.append(1000 + wid)
+            offsets.append((m.start(), m.end()))
+            word_ids.append(wid)
+        if add_special_tokens:
+            input_ids.append(102)
+            offsets.append((0, 0))
+            word_ids.append(None)
+        payload: dict[str, Any] = {"input_ids": input_ids, "attention_mask": [1] * len(input_ids)}
+        if return_offsets_mapping:
+            payload["offset_mapping"] = offsets
+        return _DummyEncoding(payload, word_ids)
 
 
 @pytest.mark.parametrize("decoding", ["argmax", "viterbi", "crf"])
