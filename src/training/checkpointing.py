@@ -64,22 +64,37 @@ def save_resumable_checkpoint(
     best_val_f1: float,
     patience_counter: int,
     crf: Any | None = None,
+    best_epoch: int = 0,
+    best_val_metrics: dict[str, Any] | None = None,
+    config_signature: dict[str, Any] | None = None,
 ) -> None:
-    """Persist full resumable training state (model, optional CRF, optimizer, scheduler, scaler, RNG)."""
+    """Persist full resumable training state (model, CRF, optimizer, scheduler, scaler, metrics, RNG)."""
     import torch
+
+    numpy_rng_state = None
+    try:
+        import numpy as np
+
+        numpy_rng_state = np.random.get_state()
+    except ImportError:
+        pass
 
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     state: dict[str, Any] = {
         "epoch": epoch,
         "global_step": global_step,
         "best_val_f1": best_val_f1,
+        "best_epoch": best_epoch,
+        "best_val_metrics": best_val_metrics or {},
         "patience_counter": patience_counter,
+        "config_signature": config_signature,
         "model_state_dict": model.state_dict(),
         "crf_state_dict": crf.state_dict() if crf is not None else None,
         "optimizer_state_dict": optimizer.state_dict(),
         "scheduler_state_dict": scheduler.state_dict(),
         "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
         "python_rng_state": random.getstate(),
+        "numpy_rng_state": numpy_rng_state,
         "torch_rng_state": torch.get_rng_state(),
         "cuda_rng_state_all": (
             torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
@@ -96,6 +111,7 @@ def load_resumable_checkpoint(
     scaler: Any,
     device: Any,
     crf: Any | None = None,
+    expected_config_signature: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Restore full resumable training state from ``last_checkpoint/trainer_state.pt``."""
     import torch
@@ -105,6 +121,17 @@ def load_resumable_checkpoint(
         raise FileNotFoundError(f"Resumable checkpoint not found: {state_path}")
 
     state = torch.load(state_path, map_location=device, weights_only=False)
+    saved_sig = state.get("config_signature")
+    if (
+        expected_config_signature is not None
+        and saved_sig is not None
+        and saved_sig != expected_config_signature
+    ):
+        raise ValueError(
+            "Resumable checkpoint config mismatch: "
+            f"saved={saved_sig} vs expected={expected_config_signature}"
+        )
+
     model.load_state_dict(state["model_state_dict"])
     if crf is not None and state.get("crf_state_dict") is not None:
         crf.load_state_dict(state["crf_state_dict"])
@@ -113,6 +140,13 @@ def load_resumable_checkpoint(
     if scaler is not None and state.get("scaler_state_dict") is not None:
         scaler.load_state_dict(state["scaler_state_dict"])
     random.setstate(state["python_rng_state"])
+    if state.get("numpy_rng_state") is not None:
+        try:
+            import numpy as np
+
+            np.random.set_state(state["numpy_rng_state"])
+        except ImportError:
+            pass
     torch.set_rng_state(state["torch_rng_state"].cpu())
     if torch.cuda.is_available() and state.get("cuda_rng_state_all") is not None:
         torch.cuda.set_rng_state_all([t.cpu() for t in state["cuda_rng_state_all"]])
@@ -121,5 +155,7 @@ def load_resumable_checkpoint(
         "start_epoch": int(state["epoch"]) + 1,
         "global_step": int(state["global_step"]),
         "best_val_f1": float(state["best_val_f1"]),
+        "best_epoch": int(state.get("best_epoch", 0)),
+        "best_val_metrics": dict(state.get("best_val_metrics", {})),
         "patience_counter": int(state["patience_counter"]),
     }

@@ -17,7 +17,37 @@ from src.evaluation.strict_span_evaluator import (
     evaluate_strict_spans,
     gold_records_from_sentences,
 )
-from src.models.crf_token_classifier import pack_active_sequences
+from src.models.crf_token_classifier import pack_emissions_by_positions
+
+
+def structural_active_positions(
+    offsets: list[tuple[int, int]],
+    word_ids: list[int | None],
+    supervision_policy: str = "first_subword",
+) -> list[int]:
+    """Derive active decoding token indices purely from tokenizer structure.
+
+    Depends ONLY on ``offset_mapping``, ``word_ids``, and ``supervision_policy``
+    — never on gold ``labels`` — guaranteeing zero label coupling at inference.
+    Special tokens, padding, and masked cross-sentence context tokens have
+    ``offset == (0, 0)`` or ``word_id is None`` and are excluded.
+    """
+    if supervision_policy not in ("first_subword", "all_subwords"):
+        raise ValueError(
+            f"Unsupported supervision_policy '{supervision_policy}'. "
+            "Expected 'first_subword' or 'all_subwords'."
+        )
+    active: list[int] = []
+    seen_words: set[int] = set()
+    for pos, ((tok_s, tok_e), wid) in enumerate(zip(offsets, word_ids)):
+        if wid is None or (tok_s == 0 and tok_e == 0):
+            continue
+        if supervision_policy == "first_subword":
+            if wid in seen_words:
+                continue
+            seen_words.add(wid)
+        active.append(pos)
+    return active
 
 
 def _decode_batch_predictions(
@@ -26,18 +56,24 @@ def _decode_batch_predictions(
     device: Any,
     decoding: str,
     crf: Any | None,
+    supervision_policy: str = "first_subword",
 ) -> list[PredictedSpan]:
     """Decode a single forward-pass batch into canonical character-span predictions."""
     import torch
 
     batch_spans: list[PredictedSpan] = []
     n_items = len(batch["sentence_ids"])
+    active_positions = [
+        structural_active_positions(
+            offsets=batch["offset_mappings"][i],
+            word_ids=batch["word_ids"][i],
+            supervision_policy=supervision_policy,
+        )
+        for i in range(n_items)
+    ]
 
     if decoding == "crf":
-        labels_t = batch["labels"].to(device)
-        packed_emit, _packed_tags, packed_mask, active_positions = pack_active_sequences(
-            logits, labels_t
-        )
+        packed_emit, packed_mask = pack_emissions_by_positions(logits, active_positions)
         crf_paths = crf.decode(packed_emit, packed_mask)
         for i in range(n_items):
             offsets = batch["offset_mappings"][i]
@@ -62,8 +98,7 @@ def _decode_batch_predictions(
         for i in range(n_items):
             offsets = batch["offset_mappings"][i]
             seq_len = len(offsets)
-            gold_labels = batch["labels"][i][:seq_len].tolist()
-            active_idx = [p for p, g in enumerate(gold_labels) if g != IGNORE_INDEX]
+            active_idx = active_positions[i]
             active_scores = [logits_cpu[i][p] for p in active_idx]
             active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
             masked_preds = [IGNORE_INDEX] * seq_len
@@ -84,11 +119,11 @@ def _decode_batch_predictions(
     for i in range(n_items):
         offsets = batch["offset_mappings"][i]
         seq_len = len(offsets)
+        active_set = set(active_positions[i])
         raw_preds = pred_ids_batch[i][:seq_len]
-        gold_labels = batch["labels"][i][:seq_len].tolist()
         masked_preds = [
-            IGNORE_INDEX if g_lbl == IGNORE_INDEX else p_lbl
-            for p_lbl, g_lbl in zip(raw_preds, gold_labels)
+            raw_preds[p] if p in active_set else IGNORE_INDEX
+            for p in range(seq_len)
         ]
         batch_spans.extend(
             decode_bio_to_spans(
@@ -109,6 +144,7 @@ def evaluate_model_on_sentences(
     device: Any,
     decoding: str = "argmax",
     crf: Any | None = None,
+    supervision_policy: str = "first_subword",
 ) -> tuple[dict[str, Any], list[PredictedSpan]]:
     """Run inference, decode BIO logits/CRF to canonical spans, and score strictly."""
     import torch
@@ -128,7 +164,14 @@ def evaluate_model_on_sentences(
                 attention_mask=batch["attention_mask"].to(device),
             )
             all_predictions.extend(
-                _decode_batch_predictions(outputs.logits, batch, device, decoding, crf)
+                _decode_batch_predictions(
+                    outputs.logits,
+                    batch,
+                    device,
+                    decoding,
+                    crf,
+                    supervision_policy=supervision_policy,
+                )
             )
 
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)

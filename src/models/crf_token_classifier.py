@@ -67,6 +67,43 @@ def pack_active_sequences(
     return packed_emissions, packed_tags, packed_mask, active_positions
 
 
+def pack_emissions_by_positions(
+    logits: Any,
+    active_positions: Sequence[Sequence[int]],
+) -> tuple[Any, Any]:
+    """Pack emission logits at structural active positions without reading gold labels.
+
+    Args:
+        logits: Tensor of shape ``(B, L, C)``.
+        active_positions: Per-example list of active subword indices derived
+            purely from tokenizer ``offset_mapping`` and ``word_ids``.
+
+    Returns:
+        ``(packed_emissions, packed_mask)`` with shapes ``(B, W_max, C)`` and
+        ``(B, W_max)``.
+    """
+    import torch
+
+    batch_size, _seq_len, num_tags = logits.shape
+    device = logits.device
+    max_words = max((len(pos) for pos in active_positions), default=1)
+    max_words = max(1, max_words)
+
+    packed_emissions = torch.zeros(
+        (batch_size, max_words, num_tags), dtype=logits.dtype, device=device
+    )
+    packed_mask = torch.zeros((batch_size, max_words), dtype=torch.bool, device=device)
+
+    for b, pos in enumerate(active_positions):
+        n = len(pos)
+        if n > 0:
+            idx = torch.tensor(list(pos), dtype=torch.long, device=device)
+            packed_emissions[b, :n] = logits[b, idx]
+            packed_mask[b, :n] = True
+
+    return packed_emissions, packed_mask
+
+
 def build_crf_module(num_tags: int = len(BIO_LABELS), constrain_bio: bool = True) -> Any:
     """Construct a pure-PyTorch ``LinearChainCRF`` nn.Module."""
     import torch

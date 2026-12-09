@@ -340,11 +340,34 @@ def run_training(
     patience = int(train_cfg.get("early_stopping_patience", 2))
     last_ckpt_dir, best_model_dir = output_dir / "last_checkpoint", output_dir / "best_model"
 
+    config_signature = {
+        "checkpoint": model_cfg["checkpoint"],
+        "casing": model_cfg.get("casing", "cased"),
+        "use_crf": dispatch["use_crf"],
+        "loss_type": dispatch["loss_type"],
+        "cross_sentence_window": dispatch["cross_sentence_window"],
+        "supervision_policy": policy,
+    }
     if resume and (last_ckpt_dir / "trainer_state.pt").is_file():
-        restored = load_resumable_checkpoint(last_ckpt_dir, model, optimizer, scheduler, scaler, device, crf=crf)
+        restored = load_resumable_checkpoint(
+            last_ckpt_dir,
+            model,
+            optimizer,
+            scheduler,
+            scaler,
+            device,
+            crf=crf,
+            expected_config_signature=config_signature,
+        )
         start_epoch, global_step = restored["start_epoch"], restored["global_step"]
-        best_val_f1, patience_counter = restored["best_val_f1"], restored["patience_counter"]
-        print(f"Resumed from epoch {start_epoch - 1} (global_step={global_step}, best_val_f1={best_val_f1:.4f})")
+        best_val_f1 = restored["best_val_f1"]
+        best_epoch = restored["best_epoch"]
+        best_val_metrics = restored["best_val_metrics"]
+        patience_counter = restored["patience_counter"]
+        print(
+            f"Resumed from epoch {start_epoch - 1} (global_step={global_step}, "
+            f"best_val_f1={best_val_f1:.4f}, best_epoch={best_epoch})"
+        )
 
     log_csv_path = output_dir / "train_log.csv"
     if not (resume and log_csv_path.is_file()):
@@ -366,7 +389,13 @@ def run_training(
             dispatch, class_weights, epoch, global_step,
         )
         val_metrics, val_preds = evaluate_model_on_sentences(
-            model, val_loader, val_sents, device, decoding=dispatch["eval_decoding"], crf=crf
+            model,
+            val_loader,
+            val_sents,
+            device,
+            decoding=dispatch["eval_decoding"],
+            crf=crf,
+            supervision_policy=policy,
         )
         val_f1 = float(val_metrics["micro"]["f1"])
         val_macro = float(val_metrics["macro"]["f1"])
@@ -391,7 +420,19 @@ def run_training(
             patience_counter += 1
 
         save_resumable_checkpoint(
-            last_ckpt_dir, model, optimizer, scheduler, scaler, epoch, global_step, best_val_f1, patience_counter, crf=crf
+            last_ckpt_dir,
+            model,
+            optimizer,
+            scheduler,
+            scaler,
+            epoch,
+            global_step,
+            best_val_f1,
+            patience_counter,
+            crf=crf,
+            best_epoch=best_epoch,
+            best_val_metrics=best_val_metrics,
+            config_signature=config_signature,
         )
         if patience_counter >= patience:
             print(f"Early stopping triggered at epoch {epoch} (patience={patience}).")

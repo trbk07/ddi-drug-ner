@@ -1,11 +1,12 @@
 {
-  "manifest_version": "1.0",
-  "audit_snapshot_sha": "254af27579add88629fd45ffbb88c2b428bfa4d7",
-  "audit_recorded_at": "2026-12-08T20:10:00+07:00",
+  "manifest_version": "1.1",
+  "audit_snapshot_sha": "254af272d174aa17ae9523cd9ea47e9dda5e9a35",
+  "audit_recorded_at": "2026-12-09T20:30:00+07:00",
   "notes": [
     "Historical Colab runner notebooks are preserved read-only without modification.",
-    "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-08).",
-    "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' until config-to-execution integration and targeted verification/diagnostics complete."
+    "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-09).",
+    "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' until config-to-execution integration and targeted verification/diagnostics complete.",
+    "Root cause of E03_s42_repro discrepancy (0.9017 vs historical Kaggle E03 0.9252, brand 0.8079 vs 0.9752) confirmed on 2026-12-09: dmis-lab/biobert-base-cased-v1.1 omits tokenizer_config.json on HuggingFace Hub, causing BertTokenizerFast.from_pretrained() at commit 35ebd1b to silently default to do_lower_case=True. Fixed in commit 08449c4 by passing explicit do_lower_case=(casing=='uncased'). Historical Kaggle E03_s42 original-checkpoint Viterbi evaluation (A01) remains open until original Kaggle weights are reloaded."
   ],
   "archived_runners": [
     {
@@ -85,7 +86,37 @@
       ],
       "status": "partial",
       "inference_reload_verified": "2026-12-08 (fresh Colab T4 at b655b01: exact 0.00e+00 match on E03/E06/E09 s123 and ENS3 s123)",
-      "open_diagnostics": ["A02: standardized common-decoder 3-seed table", "A07-A09: prediction overlap, corrected/lost TP, and bootstrap vs strongest single model (E09 s123)"]
+      "open_diagnostics": ["A01: decoder-only constrained BIO Viterbi on original Kaggle E03_s42 checkpoint weights (still open; E03_s42_repro at 35ebd1b suffered silent do_lower_case=True)"]
+    },
+    {
+      "id": "colab_e11_biolinkbert_large",
+      "platform": "Google Colab Tesla T4",
+      "actual_runner": "scripts/train.py (called from colab_biolinkbert_large_experiment.ipynb; configs/biolinkbert_large.yaml synthesized at runtime prior to commit 08449c4)",
+      "source_sha": "35ebd1b",
+      "actual_date": "2026-12-09",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/e11_biolinkbert_large/E11_biolinkbert_large_seed42/",
+      "runs": [
+        "E11_biolinkbert_large_seed42",
+        "E11_biolinkbert_large_viterbi_seed42",
+        "ENS3_E03_E06_E11_s42"
+      ],
+      "tokenizer_verified": "best_model/tokenizer_config.json confirmed do_lower_case=true",
+      "status": "partial",
+      "notes": "Classified 'partial' because configs/biolinkbert_large.yaml was synthesized at runtime on 35ebd1b before being committed at 08449c4; saved config.yaml and run_summary.json match committed config."
+    },
+    {
+      "id": "colab_e12_cross_sentence_crf",
+      "platform": "Google Colab Tesla T4",
+      "actual_runner": "scripts/train.py --config configs/biobert_crf_context.yaml --seed 42 (called from colab_e12_cross_sentence_crf.ipynb)",
+      "source_sha": "c7acad1",
+      "actual_date": "2026-12-09",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/e12_cross_sentence_crf/E12_biobert_crf_ctx1_seed42/",
+      "runs": [
+        "E12_biobert_crf_ctx1_seed42",
+        "ENS3_E03_E12_E09"
+      ],
+      "status": "verified",
+      "notes": "Single-seed (seed=42) preliminary evidence executed via canonical scripts/train.py with explicit do_lower_case=False guard and verified cross-sentence masking."
     }
   ]
 }

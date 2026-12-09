@@ -41,11 +41,15 @@ def assert_test_split_unlocked(
     allow_test: bool,
     freeze_manifest: Path | None,
 ) -> None:
-    """Enforce the official Task 9.1 test holdout lock prior to model freeze.
+    """Enforce the official Task 9.1 test holdout lock prior to owner-approved freeze.
+
+    Validates both the ``--allow-test`` flag and the JSON schema of
+    ``--freeze-manifest`` so arbitrary or unapproved files cannot unlock the
+    official SemEval-2013 Task 9.1 test split.
 
     Raises:
         PermissionError: If ``split == "test"`` is requested without both
-            ``--allow-test`` and an existing ``--freeze-manifest`` file.
+            ``--allow-test`` and a schema-valid, owner-approved freeze manifest.
     """
     if split != "test":
         return
@@ -55,6 +59,54 @@ def assert_test_split_unlocked(
             "Pass --allow-test and a valid --freeze-manifest JSON approved by "
             "the project owner before evaluating on official test."
         )
+    try:
+        manifest = json.loads(freeze_manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PermissionError(
+            f"Official test evaluation is LOCKED: freeze manifest {freeze_manifest} "
+            f"is not valid JSON ({exc})."
+        ) from exc
+
+    if not isinstance(manifest, dict):
+        raise PermissionError(
+            "Official test evaluation is LOCKED: freeze manifest must be a JSON object."
+        )
+    if manifest.get("owner_approved") is not True:
+        raise PermissionError(
+            "Official test evaluation is LOCKED: freeze manifest requires boolean "
+            "'owner_approved': true."
+        )
+    for req_str in ("owner_name", "approved_at"):
+        val = manifest.get(req_str)
+        if not isinstance(val, str) or not val.strip():
+            raise PermissionError(
+                f"Official test evaluation is LOCKED: freeze manifest missing non-empty '{req_str}'."
+            )
+    if manifest.get("target_split") != "official_test_task_9_1":
+        raise PermissionError(
+            "Official test evaluation is LOCKED: freeze manifest 'target_split' must be "
+            "'official_test_task_9_1'."
+        )
+    if manifest.get("evaluator") != "custom_strict_span_f1":
+        raise PermissionError(
+            "Official test evaluation is LOCKED: freeze manifest 'evaluator' must be "
+            "'custom_strict_span_f1'."
+        )
+    frozen_models = manifest.get("frozen_models")
+    if not isinstance(frozen_models, list) or not frozen_models:
+        raise PermissionError(
+            "Official test evaluation is LOCKED: freeze manifest must declare a non-empty "
+            "'frozen_models' list."
+        )
+    for idx, entry in enumerate(frozen_models):
+        if not isinstance(entry, dict) or not all(
+            isinstance(entry.get(k), str) and entry[k].strip()
+            for k in ("run_id", "checkpoint", "config")
+        ):
+            raise PermissionError(
+                f"Official test evaluation is LOCKED: frozen_models[{idx}] must include "
+                "non-empty string fields 'run_id', 'checkpoint', and 'config'."
+            )
 
 
 def parse_args() -> argparse.Namespace:
@@ -136,6 +188,7 @@ def main() -> int:
         device=device,
         decoding=decoding,
         crf=crf,
+        supervision_policy=config["model"].get("supervision_policy", "first_subword"),
     )
 
     out_dir = args.output_dir if args.output_dir is not None else ckpt_dir.parent

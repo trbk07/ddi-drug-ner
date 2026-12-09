@@ -148,9 +148,20 @@ def test_official_test_holdout_lock_guard(tmp_path: Path) -> None:
             split="test", allow_test=True, freeze_manifest=tmp_path / "missing.json"
         )
 
-    # Only unlocked when both --allow-test and an existing freeze manifest are provided
+    # Arbitrary JSON without strict owner-approved freeze schema must be rejected
+    weak_manifest = tmp_path / "weak_manifest.json"
+    weak_manifest.write_text('{"approved": true}\n', encoding="utf-8")
+    with pytest.raises(PermissionError, match="LOCKED"):
+        assert_test_split_unlocked(split="test", allow_test=True, freeze_manifest=weak_manifest)
+
+    # Only unlocked when both --allow-test and a schema-valid owner-approved manifest are provided
     manifest = tmp_path / "freeze_manifest.json"
-    manifest.write_text('{"approved": true}\n', encoding="utf-8")
+    manifest.write_text(
+        '{"owner_approved": true, "owner_name": "Owner", "approved_at": "2026-12-18", '
+        '"target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", '
+        '"frozen_models": [{"run_id": "E06", "checkpoint": "best_model", "config": "configs/biobert_crf.yaml"}]}\n',
+        encoding="utf-8",
+    )
     assert_test_split_unlocked(split="test", allow_test=True, freeze_manifest=manifest)
 
 
