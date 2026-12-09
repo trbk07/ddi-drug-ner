@@ -6,7 +6,7 @@
     "Historical Colab runner notebooks are preserved read-only without modification.",
     "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-09).",
     "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' until config-to-execution integration and targeted verification/diagnostics complete.",
-    "Root cause of E03_s42_repro discrepancy (0.9017 vs historical Kaggle E03 0.9252, brand 0.8079 vs 0.9752) confirmed on 2026-12-09: dmis-lab/biobert-base-cased-v1.1 omits tokenizer_config.json on HuggingFace Hub, causing BertTokenizerFast.from_pretrained() at commit 35ebd1b to silently default to do_lower_case=True. Fixed in commit 08449c4 by passing explicit do_lower_case=(casing=='uncased'). Historical Kaggle E03_s42 original-checkpoint Viterbi evaluation (A01) remains open until original Kaggle weights are reloaded."
+    "Root cause of E03_s42_repro discrepancy (0.9017 vs historical Kaggle E03 0.9252, brand 0.8079 vs 0.9752) confirmed on 2026-12-09: dmis-lab/biobert-base-cased-v1.1 omits tokenizer_config.json on HuggingFace Hub, causing BertTokenizerFast.from_pretrained() at commit 35ebd1b to silently default to do_lower_case=True. Fixed in commit 08449c4 by passing explicit do_lower_case=(casing=='uncased'). Historical Kaggle E03_s42 original-checkpoint Viterbi evaluation (A01) CLOSED on 2026-12-09 at commit 3081968: 0.929155 micro-F1 (+0.391 over argmax 0.925242), 0.846044 macro-F1, DrugBank 0.949898, MEDLINE 0.798061, drug_n 0.558824."
   ],
   "archived_runners": [
     {
@@ -24,9 +24,9 @@
       "actual_runner": "scripts/train.py (called from Kaggle kernel truongbaokien/ddi-ner-e03-biobert-training@v1)",
       "source_sha": "6b73c48",
       "actual_date": "2026-12-07",
-      "runs": ["E03_biobert_v1_1_seed42"],
+      "runs": ["E03_biobert_v1_1_seed42", "E03_biobert_v1_1_viterbi_seed42"],
       "status": "verified",
-      "open_diagnostics": ["A01: decoder-only constrained BIO Viterbi evaluation on E03 seed42 logits"]
+      "closed_diagnostics": ["A01: decoder-only constrained BIO Viterbi on original Kaggle E03_s42 weights verified on 2026-12-09 (commit 3081968): 0.929155 micro-F1 (+0.391 over argmax), 0.846044 macro-F1"]
     },
     {
       "id": "colab_biobert_lr_viterbi_crf",
@@ -86,7 +86,7 @@
       ],
       "status": "partial",
       "inference_reload_verified": "2026-12-08 (fresh Colab T4 at b655b01: exact 0.00e+00 match on E03/E06/E09 s123 and ENS3 s123)",
-      "open_diagnostics": ["A01: decoder-only constrained BIO Viterbi on original Kaggle E03_s42 checkpoint weights (still open; E03_s42_repro at 35ebd1b suffered silent do_lower_case=True)"]
+      "closed_diagnostics": ["A01/A02: pure-Viterbi 3-seed BioBERT v1.1 standardized (0.9227 ± 0.0056) after original Kaggle E03_s42 Viterbi verification (0.929155)"]
     },
     {
       "id": "colab_e11_biolinkbert_large",

@@ -499,3 +499,17 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   7. **Provenance Manifest & Registry Reconciled:** Fixed truncated `audit_snapshot_sha` (`254af272d174aa17ae9523cd9ea47e9dda5e9a35`) in `experiments/historical_runners/provenance_manifest.json`, added `E11` (`partial` due to runtime-synthesized YAML on `35ebd1b`) and `E12` (`verified` single-seed preliminary on `c7acad1`), and synced `experiments/registry.csv`.
   8. **`E12` Context Availability & Zero-Truncation Audit:** Verified on canonical `val_canonical.jsonl` (`76` `drug_n`: `75/76` have `±1` neighbor, `48/76` surface repeated, `40/76` cue word, `5/76` parenthetical definition e.g. `DDI-DrugBank.d307.s3->s4`; counter-example `DDI-DrugBank.d312.s5`) and verified **zero target truncation** (`max_len = 443` Train / `242` Val `<= 512`, dropped counts identical `69` / `22`).
 - **Verification:** `pytest -q` passed **68/68** tests (including 6 new safeguard regression tests in `tests/test_retrospective_safeguards.py`). Official Task 9.1 test split remains strictly locked.
+
+
+---
+
+## 2026-12-09 (20:55 UTC+7) — Historical Original `E03_s42` Decoder-Only Viterbi Verification (`A01` CLOSED)
+- **Platform & Provenance:** Kaggle CPU (`0.0000` GPU-h, zero retraining), `git commit 3081968`, reloading original historical checkpoint `/kaggle/input/.../E03_biobert_v1_1_seed42/best_model` (`kaggle:truongbaokien/ddi-ner-e03-biobert-training@v1`) with `scripts/evaluate.py --config configs/biobert.yaml --split validation --decoding viterbi` (explicit `do_lower_case=False` and gold-label-independent structural masks).
+- **Exact Verbatim Result (`E03_biobert_v1_1_viterbi_seed42`, `n = 2,284` gold entities):**
+  - Strict Micro-F1: **`0.929155`** (`+0.391` pts over identical-weights argmax `0.925242`; `TP = 2,105`, `FP = 142`, `FN = 179`, `P = 0.936805`, `R = 0.921629`).
+  - Macro-F1: **`0.846044`** (`+0.405` pts — highest single-run Macro-F1 across all experiments).
+  - Per-domain: DrugBank **`0.949898`** (`+0.17`), MEDLINE **`0.798061`** (`+1.59`).
+  - Per-class: `drug = 0.947506` (`+0.40`), `brand = 0.975248` (`+0.00`), `group = 0.902597` (`+0.41`), `drug_n = 0.558824` (`+0.81`).
+- **Standardized Pure-Viterbi 3-Seed Recalculation (`BioBERT v1.1`, `seeds 42, 123, 2026`):**
+  - `0.9292`, `0.9197`, `0.9192` → **Mean ± SD = `0.9227 ± 0.0056`** (Macro `0.8113`, DrugBank `0.9458`, MEDLINE `0.7790`, `drug 0.9444`, `brand 0.9629`, `group 0.9008`, `drug_n 0.4368`).
+  - Confirms `BioBERT v1.1 + Word-Level CRF` (`0.9259 ± 0.0010`) still delivers **`+0.32` higher 3-seed mean and `5.6×` lower seed SD** than pure-Viterbi linear `BioBERT v1.1`, and `BioLinkBERT-base + Viterbi` (`0.9260 ± 0.0024`) delivers **`+0.33` higher mean and `2.3×` lower SD**. **A01 / R03.02 CLOSED 100%.**
