@@ -275,3 +275,114 @@ def test_prepare_grouped_cv_blocks_official_test_path(tmp_path: Path) -> None:
                 str(tmp_path / "splits"),
             ]
         )
+
+
+def test_aggregate_grouped_cv_cli_end_to_end_and_safeguards(tmp_path: Path) -> None:
+    """aggregate_grouped_cv CLI must compute pooled OOF + ENS3_CV and reject smoke/manifest mismatch."""
+    import json
+    from scripts.aggregate_grouped_cv import aggregate_cv_directory, main as agg_cv_main
+    from src.data.xml_parser import write_canonical_jsonl
+
+    sents = _synthetic_corpus()
+    train_jsonl = tmp_path / "official_train_canonical.jsonl"
+    write_canonical_jsonl(sents, train_jsonl)
+
+    manifest = build_document_grouped_cv_folds(sents, n_folds=3, seed=42, inner_val_fraction=0.2)
+    write_grouped_cv_splits(sents, manifest, tmp_path / "splits")
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    output_root = tmp_path / "cv_runs"
+    models = ["ctrl_model", "cand_crf", "cand_link"]
+    fake_sha = "a" * 64
+
+    sents_by_doc: dict[str, list[CanonicalSentence]] = {}
+    for s in sents:
+        sents_by_doc.setdefault(s.document_id, []).append(s)
+
+    for m_idx, prefix in enumerate(models):
+        for f_info in manifest["folds"]:
+            f_idx = int(f_info["fold"])
+            rdir = output_root / f"{prefix}_cv_fold{f_idx}_seed42"
+            rdir.mkdir(parents=True, exist_ok=True)
+            lines = []
+            for did in f_info["outer_val_doc_ids"]:
+                for s in sents_by_doc[did]:
+                    for e in s.entities:
+                        # Drop drug_n on control model so candidates/ensemble beat control
+                        if m_idx == 0 and e.type == "drug_n":
+                            continue
+                        lines.append(
+                            json.dumps(
+                                {
+                                    "sentence_id": s.sentence_id,
+                                    "spans": [[a, b] for a, b in e.spans],
+                                    "type": e.type,
+                                    "text": e.text,
+                                }
+                            )
+                        )
+            (rdir / "outer_val_predictions.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            (rdir / "fold_summary.json").write_text(
+                json.dumps(
+                    {
+                        "fold": f_idx,
+                        "seed": 42,
+                        "smoke": False,
+                        "eligible_for_oof_confirmation": True,
+                        "manifest_sha256": fake_sha,
+                        "gpu_hours": 0.1,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+    out_json = tmp_path / "oof_out.json"
+    rc = agg_cv_main(
+        [
+            "--output-root", str(output_root),
+            "--manifest", str(manifest_path),
+            "--official-train-jsonl", str(train_jsonl),
+            "--seed", "42",
+            "--control", "ctrl_model",
+            "--models", *models,
+            "--ensemble-min-votes", "2",
+            "--output-json", str(out_json),
+        ]
+    )
+    assert rc == 0
+    payload = json.loads(out_json.read_text(encoding="utf-8"))
+    assert payload["manifest_sha256"] == fake_sha
+    assert payload["total_roster_gpu_hours"] == pytest.approx(0.9)
+    assert payload["results"]["cand_crf"]["pooled_oof_metrics"]["micro"]["f1"] == pytest.approx(1.0)
+    assert payload["results"]["ENS3_CV_min2of3"]["pooled_oof_metrics"]["micro"]["f1"] == pytest.approx(1.0)
+    assert payload["results"]["ENS3_CV_min2of3"]["pooled_oof_delta_micro_f1"] > 0.0
+
+    # Manifest SHA mismatch across runs must fail closed
+    tampered = output_root / "cand_link_cv_fold2_seed42" / "fold_summary.json"
+    bad_summary = json.loads(tampered.read_text(encoding="utf-8"))
+    bad_summary["manifest_sha256"] = "b" * 64
+    tampered.write_text(json.dumps(bad_summary), encoding="utf-8")
+    with pytest.raises(ValueError, match="Incompatible manifest_sha256"):
+        aggregate_cv_directory(
+            output_root=output_root,
+            manifest_path=manifest_path,
+            official_train_jsonl=train_jsonl,
+            seed=42,
+            control_prefix="ctrl_model",
+            model_prefixes=models,
+        )
+
+    # Smoke fold artifact must fail closed
+    bad_summary["manifest_sha256"] = fake_sha
+    bad_summary["smoke"] = True
+    tampered.write_text(json.dumps(bad_summary), encoding="utf-8")
+    with pytest.raises(ValueError, match="ineligible or smoke"):
+        aggregate_cv_directory(
+            output_root=output_root,
+            manifest_path=manifest_path,
+            official_train_jsonl=train_jsonl,
+            seed=42,
+            control_prefix="ctrl_model",
+            model_prefixes=models,
+        )
