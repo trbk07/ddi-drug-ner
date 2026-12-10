@@ -118,55 +118,60 @@ def _matches_frozen_entry(
     config_path: Path | None,
     decoding: str | None = None,
 ) -> bool:
-    """Check whether CLI checkpoint, config, artifact hashes, and decoding match an approved entry."""
+    """Check whether CLI checkpoint, config, complete artifact hashes, and decoding match an entry."""
     if config_path is not None:
         req_cfg = _normalize_repo_path(str(entry["config"]))
         actual_cfg = _normalize_repo_path(config_path)
         if actual_cfg != req_cfg:
             return False
         req_cfg_sha = entry.get("config_sha256")
-        if isinstance(req_cfg_sha, str) and req_cfg_sha.strip():
-            if not config_path.is_file():
-                return False
-            if _file_sha256(config_path).lower() != req_cfg_sha.strip().lower():
-                return False
+        if not isinstance(req_cfg_sha, str) or not req_cfg_sha.strip() or not config_path.is_file():
+            return False
+        if _file_sha256(config_path).lower() != req_cfg_sha.strip().lower():
+            return False
 
     if checkpoint is not None:
         req_ckpt = _normalize_repo_path(str(entry["checkpoint"]))
         actual_ckpt = _normalize_repo_path(checkpoint)
         if actual_ckpt != req_ckpt:
             return False
+        if not checkpoint.is_dir():
+            return False
+
+        req_art_hashes = entry.get("checkpoint_artifact_hashes")
+        if not isinstance(req_art_hashes, dict) or not req_art_hashes:
+            return False
+        actual_artifacts = compute_checkpoint_artifact_hashes(checkpoint)
+        if set(req_art_hashes.keys()) != set(actual_artifacts.keys()):
+            return False
+        for fname, expected_sha in req_art_hashes.items():
+            if (
+                not isinstance(fname, str)
+                or not isinstance(expected_sha, str)
+                or not expected_sha.strip()
+            ):
+                return False
+            if actual_artifacts[fname].lower() != expected_sha.strip().lower():
+                return False
+
         req_ckpt_sha = entry.get("checkpoint_sha256")
         if isinstance(req_ckpt_sha, str) and req_ckpt_sha.strip():
             target_file = checkpoint
-            if checkpoint.is_dir():
-                for fname in ("model.safetensors", "pytorch_model.bin", "config.json"):
-                    if (checkpoint / fname).is_file():
-                        target_file = checkpoint / fname
-                        break
+            for fname in ("model.safetensors", "pytorch_model.bin", "config.json"):
+                if (checkpoint / fname).is_file():
+                    target_file = checkpoint / fname
+                    break
             if not target_file.is_file():
                 return False
             if _file_sha256(target_file).lower() != req_ckpt_sha.strip().lower():
                 return False
 
-        req_art_hashes = entry.get("checkpoint_artifact_hashes")
-        if req_art_hashes is not None:
-            if not isinstance(req_art_hashes, dict) or not req_art_hashes or not checkpoint.is_dir():
-                return False
-            for fname, expected_sha in req_art_hashes.items():
-                if not isinstance(fname, str) or not isinstance(expected_sha, str) or not expected_sha.strip():
-                    return False
-                fpath = checkpoint / fname
-                if not fpath.is_file():
-                    return False
-                if _file_sha256(fpath).lower() != expected_sha.strip().lower():
-                    return False
-
     if decoding is not None:
         req_dec = entry.get("decoding")
-        if isinstance(req_dec, str) and req_dec.strip():
-            if decoding.strip().lower() != req_dec.strip().lower():
-                return False
+        if not isinstance(req_dec, str) or not req_dec.strip():
+            return False
+        if decoding.strip().lower() != req_dec.strip().lower():
+            return False
 
     return True
 
@@ -257,26 +262,26 @@ def assert_test_split_unlocked(
     for idx, entry in enumerate(frozen_models):
         if not isinstance(entry, dict) or not all(
             isinstance(entry.get(k), str) and entry[k].strip()
-            for k in ("run_id", "checkpoint", "config")
+            for k in ("run_id", "checkpoint", "config", "config_sha256", "decoding")
         ):
             raise PermissionError(
                 f"Official test evaluation is LOCKED: frozen_models[{idx}] must include "
-                "non-empty string fields 'run_id', 'checkpoint', and 'config'."
+                "non-empty string fields 'run_id', 'checkpoint', 'config', 'config_sha256', "
+                "and 'decoding'."
             )
         art_hashes = entry.get("checkpoint_artifact_hashes")
-        if art_hashes is not None:
-            if (
-                not isinstance(art_hashes, dict)
-                or not art_hashes
-                or not all(
-                    isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
-                    for k, v in art_hashes.items()
-                )
-            ):
-                raise PermissionError(
-                    f"Official test evaluation is LOCKED: frozen_models[{idx}]['checkpoint_artifact_hashes'] "
-                    "must be a non-empty mapping of filename -> sha256."
-                )
+        if (
+            not isinstance(art_hashes, dict)
+            or not art_hashes
+            or not all(
+                isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+                for k, v in art_hashes.items()
+            )
+        ):
+            raise PermissionError(
+                f"Official test evaluation is LOCKED: frozen_models[{idx}]['checkpoint_artifact_hashes'] "
+                "must be a non-empty mapping of filename -> sha256."
+            )
     if checkpoint is not None or config_path is not None:
         if not any(
             _matches_frozen_entry(e, checkpoint, config_path, decoding=decoding)

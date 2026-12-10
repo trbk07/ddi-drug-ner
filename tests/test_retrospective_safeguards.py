@@ -178,13 +178,25 @@ def test_official_test_lock_rejects_unapproved_or_malformed_manifests(tmp_path: 
     with pytest.raises(PermissionError):
         assert_test_split_unlocked("test", True, empty)
 
-    # Unapproved boolean / string-coerced boolean / missing fields
+    # Unapproved boolean / string-coerced boolean / missing required hash or decoding fields
+    base_entry = {
+        "run_id": "E06",
+        "checkpoint": "x",
+        "config": "y",
+        "config_sha256": "abc",
+        "decoding": "crf",
+        "checkpoint_artifact_hashes": {"pytorch_model.bin": "def"},
+    }
     invalid_payloads = [
-        {"owner_approved": False, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y"}]},
-        {"owner_approved": "true", "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y"}]},
-        {"owner_approved": True, "owner_name": "", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y"}]},
-        {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "validation", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y"}]},
+        {"owner_approved": False, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [base_entry]},
+        {"owner_approved": "true", "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [base_entry]},
+        {"owner_approved": True, "owner_name": "", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [base_entry]},
+        {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "validation", "evaluator": "custom_strict_span_f1", "frozen_models": [base_entry]},
         {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": []},
+        # Missing checkpoint_artifact_hashes, config_sha256, or decoding must fail closed
+        {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y", "config_sha256": "abc", "decoding": "crf"}]},
+        {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y", "decoding": "crf", "checkpoint_artifact_hashes": {"pytorch_model.bin": "def"}}]},
+        {"owner_approved": True, "owner_name": "Owner", "approved_at": "2026-12-18", "target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", "frozen_models": [{"run_id": "E06", "checkpoint": "x", "config": "y", "config_sha256": "abc", "checkpoint_artifact_hashes": {"pytorch_model.bin": "def"}}]},
     ]
     for idx, payload in enumerate(invalid_payloads):
         p = tmp_path / f"bad_{idx}.json"
@@ -202,13 +214,7 @@ def test_official_test_lock_rejects_unapproved_or_malformed_manifests(tmp_path: 
                 "approved_at": "2026-12-18T20:00:00+07:00",
                 "target_split": "official_test_task_9_1",
                 "evaluator": "custom_strict_span_f1",
-                "frozen_models": [
-                    {
-                        "run_id": "E06_biobert_v1_1_crf_seed123",
-                        "checkpoint": "best_model",
-                        "config": "configs/biobert_crf.yaml",
-                    }
-                ],
+                "frozen_models": [base_entry],
             }
         ),
         encoding="utf-8",
@@ -274,6 +280,7 @@ def test_official_test_lock_enforces_roster_binding_and_blocks_test_data_under_v
                         "run_id": "E06_biobert_v1_1_crf_seed123",
                         "checkpoint": str(ckpt_dir),
                         "checkpoint_sha256": ckpt_sha,
+                        "checkpoint_artifact_hashes": {"pytorch_model.bin": ckpt_sha},
                         "config": str(cfg_file),
                         "config_sha256": cfg_sha,
                         "decoding": "crf",
@@ -572,11 +579,13 @@ def test_gradient_diagnostic_artifact_and_missing_resume_fails_fast(tmp_path: Pa
 
 
 def test_freeze_manifest_enforces_multifile_artifact_hashes_fail_closed(tmp_path: Path) -> None:
-    """Freeze lock must fail closed if CRF, tokenizer, or label_mapping artifacts change or go missing."""
+    """Freeze lock must fail closed if CRF, tokenizer, or label_mapping artifacts change, omit, or go missing."""
+    import hashlib
     from scripts.evaluate import compute_checkpoint_artifact_hashes
 
     cfg_file = tmp_path / "biobert_crf.yaml"
     cfg_file.write_text("model:\n  use_crf: true\n", encoding="utf-8")
+    cfg_sha = hashlib.sha256(cfg_file.read_bytes()).hexdigest()
 
     ckpt_dir = tmp_path / "frozen_model" / "best_model"
     ckpt_dir.mkdir(parents=True)
@@ -607,6 +616,7 @@ def test_freeze_manifest_enforces_multifile_artifact_hashes_fail_closed(tmp_path
                         "run_id": "E06_crf",
                         "checkpoint": str(ckpt_dir),
                         "config": str(cfg_file),
+                        "config_sha256": cfg_sha,
                         "checkpoint_artifact_hashes": art_hashes,
                         "decoding": "crf",
                     }
@@ -615,6 +625,35 @@ def test_freeze_manifest_enforces_multifile_artifact_hashes_fail_closed(tmp_path
         ),
         encoding="utf-8",
     )
+
+    # Partial hash dict omitting crf_state.pt / tokenizer_config.json must fail closed
+    partial_manifest = tmp_path / "partial_freeze.json"
+    partial_manifest.write_text(
+        json.dumps(
+            {
+                "owner_approved": True,
+                "owner_name": "Project Owner",
+                "approved_at": "2026-12-18T20:00:00+07:00",
+                "target_split": "official_test_task_9_1",
+                "evaluator": "custom_strict_span_f1",
+                "frozen_models": [
+                    {
+                        "run_id": "E06_crf",
+                        "checkpoint": str(ckpt_dir),
+                        "config": str(cfg_file),
+                        "config_sha256": cfg_sha,
+                        "checkpoint_artifact_hashes": {"pytorch_model.bin": art_hashes["pytorch_model.bin"]},
+                        "decoding": "crf",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test", allow_test=True, freeze_manifest=partial_manifest, checkpoint=ckpt_dir, config_path=cfg_file, decoding="crf"
+        )
 
     # Exact match passes
     assert_test_split_unlocked(

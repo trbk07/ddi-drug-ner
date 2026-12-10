@@ -59,7 +59,7 @@ def _synthetic_corpus() -> list[CanonicalSentence]:
                 document_id=did,
                 source=source,
                 source_file=f"{did}.xml",
-                text="Aspirin and MHD and SN38 were tested.",
+                text=f"Aspirin and MHD and SN38 were tested in study {i:02d}.",
                 entities=tuple(ents),
             )
         )
@@ -97,8 +97,28 @@ def test_grouped_cv_enforces_strict_outer_and_inner_document_disjointness(tmp_pa
     written = write_grouped_cv_splits(sents, manifest, tmp_path / "cv_3fold")
     assert len(written) == 3
     for f_idx in range(3):
-        ov_sents = read_canonical_jsonl(tmp_path / "cv_3fold" / f"fold_{f_idx}" / "outer_val.jsonl")
+        ov_path = tmp_path / "cv_3fold" / f"fold_{f_idx}" / "outer_val.jsonl"
+        ov_sents = read_canonical_jsonl(ov_path)
         assert {s.document_id for s in ov_sents} == set(manifest["folds"][f_idx]["outer_val_doc_ids"])
+        assert written[f"fold_{f_idx}"]["outer_val"]["sentence_count"] == len(ov_sents)
+        assert len(written[f"fold_{f_idx}"]["outer_val"]["sha256"]) == 64
+
+    # Exact duplicate documents must remain together in the same fold (0 cross-fold dup groups)
+    dup_sents = _synthetic_corpus()
+    # Make doc_DrugBank_00 and doc_DrugBank_01 identical normalized text
+    dup_sents[1] = CanonicalSentence(
+        sentence_id=dup_sents[1].sentence_id,
+        document_id=dup_sents[1].document_id,
+        source=dup_sents[1].source,
+        source_file=dup_sents[1].source_file,
+        text=dup_sents[0].text,
+        entities=dup_sents[1].entities,
+    )
+    dup_manifest = build_document_grouped_cv_folds(dup_sents, n_folds=3, seed=42, inner_val_fraction=0.2)
+    assert dup_manifest["leakage_checks"]["exact_duplicate_doc_groups_count"] == 1
+    assert dup_manifest["leakage_checks"]["cross_fold_duplicate_doc_groups"] == 0
+    doc_to_fold = {d: f["fold"] for f in dup_manifest["folds"] for d in f["outer_val_doc_ids"]}
+    assert doc_to_fold["doc_DrugBank_00"] == doc_to_fold["doc_DrugBank_01"]
 
 
 def test_build_fold_config_isolates_smoke_and_overrides_decoder() -> None:
@@ -126,25 +146,53 @@ def test_build_fold_config_isolates_smoke_and_overrides_decoder() -> None:
 
 
 def test_validate_fold_files_against_manifest_rejects_mismatch(tmp_path: Path) -> None:
-    """validate_fold_files_against_manifest must accept exact matches and reject tampered splits."""
+    """validate_fold_files_against_manifest must verify doc IDs, counts, sentence IDs, and SHA256."""
     sents = _synthetic_corpus()
     manifest = build_document_grouped_cv_folds(sents, n_folds=3, seed=42, inner_val_fraction=0.2)
     write_grouped_cv_splits(sents, manifest, tmp_path / "cv")
 
-    it = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "inner_train.jsonl")
-    iv = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "inner_val.jsonl")
-    ov = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "outer_val.jsonl")
+    it_path = tmp_path / "cv" / "fold_0" / "inner_train.jsonl"
+    iv_path = tmp_path / "cv" / "fold_0" / "inner_val.jsonl"
+    ov_path = tmp_path / "cv" / "fold_0" / "outer_val.jsonl"
+    it = read_canonical_jsonl(it_path)
+    iv = read_canonical_jsonl(iv_path)
+    ov = read_canonical_jsonl(ov_path)
 
-    counts = validate_fold_files_against_manifest(0, manifest, it, iv, ov)
+    counts = validate_fold_files_against_manifest(
+        0, manifest, it, iv, ov,
+        inner_train_path=it_path, inner_val_path=iv_path, outer_val_path=ov_path,
+    )
     assert counts["outer_val_docs"] == len(manifest["folds"][0]["outer_val_doc_ids"])
+    assert len(counts["split_file_sha256"]["outer_val"]) == 64
 
-    # Tamper inner_train by dropping 1 sentence/doc -> must raise ValueError
-    with pytest.raises(ValueError, match="mismatch manifest"):
-        validate_fold_files_against_manifest(0, manifest, it[1:], iv, ov)
+    # Tampering file bytes while keeping document IDs identical must fail SHA256 verification
+    orig_bytes = ov_path.read_bytes()
+    ov_path.write_bytes(orig_bytes + b"\n")
+    with pytest.raises(ValueError, match="SHA256 mismatch"):
+        validate_fold_files_against_manifest(
+            0, manifest, it, iv, ov,
+            inner_train_path=it_path, inner_val_path=iv_path, outer_val_path=ov_path,
+        )
+    ov_path.write_bytes(orig_bytes)
+
+    # Tamper entity count while keeping document IDs identical must fail
+    tampered_ov = [
+        CanonicalSentence(
+            sentence_id=ov[0].sentence_id,
+            document_id=ov[0].document_id,
+            source=ov[0].source,
+            source_file=ov[0].source_file,
+            text=ov[0].text,
+            entities=(),
+        ),
+        *ov[1:],
+    ]
+    with pytest.raises(ValueError, match="entity_count mismatch"):
+        validate_fold_files_against_manifest(0, manifest, it, iv, tampered_ov)
 
 
 def test_aggregate_oof_cv_results_and_mean_sd() -> None:
-    """Pooled OOF aggregation must compute exact metrics/deltas and reject smoke or incomplete folds."""
+    """Pooled OOF aggregation must enforce mandatory args, exact outer-fold membership, and non-smoke."""
     sents = _synthetic_corpus()[:6]
     fold_docs = [
         [sents[0].document_id, sents[1].document_id],
@@ -176,17 +224,34 @@ def test_aggregate_oof_cv_results_and_mean_sd() -> None:
     assert agg["fold_summary_stats"]["micro_f1_sample_sd"] == pytest.approx(0.0)
     assert len(agg["paired_fold_deltas"]) == 3
 
+    # Omitting mandatory safeguard kwargs must raise TypeError
+    with pytest.raises(TypeError):
+        aggregate_oof_cv_results(sents, cand_folds)  # type: ignore[call-arg]
+
     # Smoke folds must be rejected
     with pytest.raises(ValueError, match="smoke"):
-        aggregate_oof_cv_results(sents, cand_folds, fold_is_smoke=[False, True, False])
+        aggregate_oof_cv_results(
+            sents, cand_folds, fold_outer_doc_ids=fold_docs, fold_is_smoke=[False, True, False]
+        )
 
     # Incomplete outer-fold coverage must be rejected
     with pytest.raises(ValueError, match="Incomplete or mismatched"):
-        aggregate_oof_cv_results(sents, cand_folds[:2], fold_outer_doc_ids=fold_docs[:2])
+        aggregate_oof_cv_results(
+            sents, cand_folds[:2], fold_outer_doc_ids=fold_docs[:2], fold_is_smoke=[False, False]
+        )
+
+    # Prediction placed in wrong outer fold must be rejected even if total docs are disjoint
+    swapped_folds = [cand_folds[1], cand_folds[0], cand_folds[2]]
+    with pytest.raises(ValueError, match="does not belong to fold 0 outer_val_doc_ids"):
+        aggregate_oof_cv_results(
+            sents, swapped_folds, fold_outer_doc_ids=fold_docs, fold_is_smoke=[False, False, False]
+        )
 
     bad_folds = [[EntitySpanRecord(sentence_id="unknown.s99", spans=((0, 3),), type="drug")]]
     with pytest.raises(ValueError, match="Unknown sentence_id"):
-        aggregate_oof_cv_results(sents, bad_folds)
+        aggregate_oof_cv_results(
+            sents[:2], bad_folds, fold_outer_doc_ids=[fold_docs[0]], fold_is_smoke=[False]
+        )
 
     m, sd = compute_mean_sd([0.92, 0.94, 0.96])
     assert m == pytest.approx(0.94)

@@ -159,7 +159,8 @@ def test_official_test_holdout_lock_guard(tmp_path: Path) -> None:
     manifest.write_text(
         '{"owner_approved": true, "owner_name": "Owner", "approved_at": "2026-12-18", '
         '"target_split": "official_test_task_9_1", "evaluator": "custom_strict_span_f1", '
-        '"frozen_models": [{"run_id": "E06", "checkpoint": "best_model", "config": "configs/biobert_crf.yaml"}]}\n',
+        '"frozen_models": [{"run_id": "E06", "checkpoint": "best_model", "config": "configs/biobert_crf.yaml", '
+        '"config_sha256": "abc123", "decoding": "crf", "checkpoint_artifact_hashes": {"pytorch_model.bin": "def456"}}]}\n',
         encoding="utf-8",
     )
     assert_test_split_unlocked(split="test", allow_test=True, freeze_manifest=manifest)

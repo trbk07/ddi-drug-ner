@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
 from src.data.grouped_cv import (  # noqa: E402
+    _file_sha256,
     build_document_grouped_cv_folds,
     write_grouped_cv_splits,
 )
@@ -80,13 +81,15 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         inner_val_fraction=args.inner_val_fraction,
     )
+    manifest["corpus_jsonl"] = args.official_train_jsonl.as_posix()
+    manifest["corpus_sha256"] = _file_sha256(train_path)
+
+    splits_dir = _resolve(args.splits_dir)
+    write_grouped_cv_splits(sentences=sentences, manifest=manifest, output_dir=splits_dir)
 
     manifest_path = _resolve(args.manifest_out)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-
-    splits_dir = _resolve(args.splits_dir)
-    write_grouped_cv_splits(sentences=sentences, manifest=manifest, output_dir=splits_dir)
 
     print(
         f"Prepared {args.n_folds}-fold document-grouped CV manifest ({manifest['total_documents']} docs, "

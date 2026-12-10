@@ -1,0 +1,126 @@
+{
+  "audit_name": "train_val_and_cv_duplicate_content_sensitivity",
+  "train_val_duplication": {
+    "train_sub_sentences": 5962,
+    "val_sentences": 1014,
+    "duplicated_val_sentences": 21,
+    "duplicated_val_sentence_pct": 2.07,
+    "duplicated_val_entities": 31,
+    "unseen_entities_in_duplicated_val": 0,
+    "cross_split_exact_full_document_duplicates": [
+      "DDI-DrugBank.d25"
+    ],
+    "within_train_sub_exact_full_document_duplicates": 10
+  },
+  "model_sensitivity": {
+    "E03_biobert_v1_1_seed42": {
+      "full_val": {
+        "gold_entities": 2284,
+        "tp": 2104,
+        "fp": 160,
+        "fn": 180,
+        "precision": 0.929329,
+        "recall": 0.921191,
+        "f1": 0.925242
+      },
+      "non_dup_val": {
+        "gold_entities": 2253,
+        "tp": 2074,
+        "fp": 157,
+        "fn": 179,
+        "precision": 0.929628,
+        "recall": 0.92055,
+        "f1": 0.925067
+      },
+      "dup_only_val": {
+        "gold_entities": 31,
+        "tp": 30,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.909091,
+        "recall": 0.967742,
+        "f1": 0.9375
+      },
+      "delta_non_dup_minus_full_f1": -0.000175
+    },
+    "E01_pubmedbert_seed42": {
+      "full_val": {
+        "gold_entities": 2284,
+        "tp": 2078,
+        "fp": 174,
+        "fn": 206,
+        "precision": 0.922735,
+        "recall": 0.909807,
+        "f1": 0.916226
+      },
+      "non_dup_val": {
+        "gold_entities": 2253,
+        "tp": 2048,
+        "fp": 171,
+        "fn": 205,
+        "precision": 0.922938,
+        "recall": 0.90901,
+        "f1": 0.915921
+      },
+      "dup_only_val": {
+        "gold_entities": 31,
+        "tp": 30,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.909091,
+        "recall": 0.967742,
+        "f1": 0.9375
+      },
+      "delta_non_dup_minus_full_f1": -0.000305
+    },
+    "E02_bert_base_cased_seed42": {
+      "full_val": {
+        "gold_entities": 2284,
+        "tp": 2079,
+        "fp": 199,
+        "fn": 205,
+        "precision": 0.912643,
+        "recall": 0.910245,
+        "f1": 0.911442
+      },
+      "non_dup_val": {
+        "gold_entities": 2253,
+        "tp": 2049,
+        "fp": 196,
+        "fn": 204,
+        "precision": 0.912695,
+        "recall": 0.909454,
+        "f1": 0.911072
+      },
+      "dup_only_val": {
+        "gold_entities": 31,
+        "tp": 30,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.909091,
+        "recall": 0.967742,
+        "f1": 0.9375
+      },
+      "delta_non_dup_minus_full_f1": -0.00037
+    }
+  },
+  "full_val_ranking": [
+    "E03_biobert_v1_1_seed42",
+    "E01_pubmedbert_seed42",
+    "E02_bert_base_cased_seed42"
+  ],
+  "non_dup_val_ranking": [
+    "E03_biobert_v1_1_seed42",
+    "E01_pubmedbert_seed42",
+    "E02_bert_base_cased_seed42"
+  ],
+  "ranking_preserved": true,
+  "grouped_cv_leakage_checks": {
+    "outer_folds_pairwise_disjoint": true,
+    "outer_folds_cover_all_train_docs": true,
+    "inner_splits_disjoint_from_outer_val": true,
+    "exact_duplicate_doc_groups_count": 9,
+    "cross_fold_duplicate_doc_groups": 0,
+    "official_test_excluded": true
+  }
+}

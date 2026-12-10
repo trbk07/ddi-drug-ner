@@ -32,7 +32,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
-from src.data.grouped_cv import validate_fold_files_against_manifest  # noqa: E402
+from src.data.grouped_cv import _file_sha256, validate_fold_files_against_manifest  # noqa: E402
 from src.data.ner_dataset import DrugNERDataset, collate_ner_batch, prepare_encoded_examples  # noqa: E402
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
@@ -127,15 +127,19 @@ def main(argv: list[str] | None = None) -> int:
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Locked CV manifest not found: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_sha256 = _file_sha256(manifest_path)
     inner_train_sents = read_canonical_jsonl(inner_train_path)
     inner_val_sents = read_canonical_jsonl(inner_val_path)
     outer_sents_all = read_canonical_jsonl(outer_val_path)
-    fold_doc_counts = validate_fold_files_against_manifest(
+    fold_integrity = validate_fold_files_against_manifest(
         fold_idx=args.fold,
         manifest=manifest,
         inner_train_sents=inner_train_sents,
         inner_val_sents=inner_val_sents,
         outer_val_sents=outer_sents_all,
+        inner_train_path=inner_train_path,
+        inner_val_path=inner_val_path,
+        outer_val_path=outer_val_path,
     )
 
     base_config = load_yaml_config(cfg_path)
@@ -226,7 +230,8 @@ def main(argv: list[str] | None = None) -> int:
         "eligible_for_oof_confirmation": not bool(args.smoke),
         "config_path": cfg_path.as_posix(),
         "manifest_path": manifest_path.as_posix(),
-        "fold_doc_counts": fold_doc_counts,
+        "manifest_sha256": manifest_sha256,
+        "fold_integrity": fold_integrity,
         "run_name": fold_config["experiment"]["run_name"],
         "inner_decoding": inner_decoding,
         "outer_decoding": outer_decoding,
