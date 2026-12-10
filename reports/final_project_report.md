@@ -354,6 +354,10 @@ To evaluate generalization beyond the single `107`-document development split an
 | `biolinkbert_viterbi` | 0.9100 | 0.8051 | `0.9100 ± 0.0151` | 0.9454 | 0.8697 | 0.8792 | **0.5260** | 0.9267 | 0.7920 | `-0.0019` | 0.3237 |
 | **`ENS3_CV_min2of3`** | **0.9223** | **0.8253** | `0.9223 ± 0.0163` | **0.9494** | **0.9388** | **0.8893** | 0.5235 | **0.9397** | 0.7971 | **`+0.0104`** | 0.0000 |
 
+![Figure 9: Document-grouped 3-fold CV pooled OOF and per-fold confirmation](figures/grouped_cv_3fold_oof.png)
+
+*Figure 9 (`reports/figures/grouped_cv_3fold_oof.png`): Panel A plots pooled OOF strict micro-F1 (derived from `experiments/registry.csv`) with individual fold markers (`Fold 0`, `Fold 1`, `Fold 2`) across all `714` official Train documents (`0/9` cross-fold duplicate-document leakage). Panel B decomposes pooled OOF strict F1 across all four entity classes and both domains.*
+
 **Per-Fold Outer Micro-F1 and Paired Deltas vs. Matched `biobert_viterbi` Control (`Fold 0 / Fold 1 / Fold 2`):**
 - `biobert_viterbi` (control): `0.8934 / 0.9115 / 0.9309` (`drug_n`: `0.2724 / 0.5714 / 0.5338`).
 - `biobert_crf`: `0.9055 / 0.9127 / 0.9368` → ΔmicroF1 **`+0.0121 / +0.0012 / +0.0059`** (**3/3 fold wins**), ΔmacroF1 **`+0.0567 / +0.0003 / +0.0067`** (**3/3 wins**), Δ`drug_n` `+0.1922 / -0.0018 / +0.0061`.

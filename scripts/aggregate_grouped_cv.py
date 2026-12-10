@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -33,7 +34,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.ensemble_evaluate import load_predictions_jsonl  # noqa: E402
 from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
-from src.data.grouped_cv import aggregate_oof_cv_results  # noqa: E402
+from src.data.grouped_cv import _file_sha256, aggregate_oof_cv_results  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
 from src.evaluation.span_ensemble import span_level_majority_ensemble  # noqa: E402
 from src.evaluation.strict_span_evaluator import gold_records_from_sentences  # noqa: E402
@@ -96,6 +97,11 @@ def _resolve(path: Path) -> Path:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
+def _lf_sha256(path: Path) -> str:
+    """Compute SHA-256 after normalizing CRLF line endings to LF for cross-OS manifest checks."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def aggregate_cv_directory(
     *,
     output_root: Path,
@@ -115,8 +121,20 @@ def aggregate_cv_directory(
     )
     if control_prefix not in model_prefixes:
         raise ValueError(f"Control prefix '{control_prefix}' must be included in model_prefixes.")
+    if len(set(model_prefixes)) != len(model_prefixes):
+        raise ValueError(f"Duplicate model prefixes in roster: {list(model_prefixes)}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    allowed_manifest_shas = {_file_sha256(manifest_path), _lf_sha256(manifest_path)}
+    expected_corpus_sha = manifest.get("corpus_sha256")
+    if isinstance(expected_corpus_sha, str) and len(expected_corpus_sha) == 64:
+        actual_corpus_sha = _file_sha256(official_train_jsonl)
+        if actual_corpus_sha != expected_corpus_sha:
+            raise ValueError(
+                f"official_train_jsonl SHA256 mismatch against locked manifest: "
+                f"{actual_corpus_sha} != {expected_corpus_sha}"
+            )
+
     folds_sorted = sorted(manifest["folds"], key=lambda f: int(f["fold"]))
     n_folds = len(folds_sorted)
     fold_outer_doc_ids = [sorted(f["outer_val_doc_ids"]) for f in folds_sorted]
@@ -132,6 +150,7 @@ def aggregate_cv_directory(
     for prefix in model_prefixes:
         model_preds: list[list[Any]] = []
         model_smoke: list[bool] = []
+        decoders_seen: set[tuple[str | None, str | None]] = set()
         total_gpu_h = 0.0
         for f_idx in range(n_folds):
             run_dir = output_root / f"{prefix}_cv_fold{f_idx}_seed{seed}"
@@ -152,11 +171,33 @@ def aggregate_cv_directory(
             m_sha = summary.get("manifest_sha256")
             if not isinstance(m_sha, str) or len(m_sha) != 64:
                 raise ValueError(f"Missing or invalid manifest_sha256 in {summary_path}")
+            if m_sha not in allowed_manifest_shas:
+                raise ValueError(
+                    f"Manifest SHA256 mismatch in {summary_path}: "
+                    f"run recorded {m_sha}, expected one of {sorted(allowed_manifest_shas)}"
+                )
             manifest_shas.add(m_sha)
 
+            # Verify recorded per-split SHA256 digests against locked manifest when present
+            fold_spec = folds_sorted[f_idx]
+            recorded_split_shas = (summary.get("fold_integrity") or {}).get("split_file_sha256")
+            expected_split_files = fold_spec.get("split_files")
+            if isinstance(recorded_split_shas, dict) and isinstance(expected_split_files, dict):
+                for sname in ("inner_train", "inner_val", "outer_val"):
+                    if sname in recorded_split_shas and sname in expected_split_files:
+                        if recorded_split_shas[sname] != expected_split_files[sname].get("sha256"):
+                            raise ValueError(
+                                f"Split SHA256 mismatch for fold {f_idx} {sname} in {summary_path}: "
+                                f"{recorded_split_shas[sname]} != {expected_split_files[sname].get('sha256')}"
+                            )
+
+            decoders_seen.add((summary.get("inner_decoding"), summary.get("outer_decoding")))
             model_smoke.append(bool(summary["smoke"]))
             total_gpu_h += float(summary.get("gpu_hours", 0.0))
             model_preds.append(load_predictions_jsonl(pred_path, sentence_sources=sentence_sources))
+
+        if len(decoders_seen) != 1:
+            raise ValueError(f"Inconsistent inner/outer decoding across folds for '{prefix}': {decoders_seen}")
 
         preds_by_model[prefix] = model_preds
         smoke_by_model[prefix] = model_smoke

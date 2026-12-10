@@ -1,7 +1,7 @@
 {
-  "manifest_version": "1.3",
-  "audit_snapshot_sha": "18b0864",
-  "audit_recorded_at": "2026-12-10T08:05:00+07:00",
+  "manifest_version": "1.4",
+  "audit_snapshot_sha": "8432fb5",
+  "audit_recorded_at": "2026-12-10T22:01:00+07:00",
   "notes": [
     "Historical Colab runner notebooks are preserved read-only without modification.",
     "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-09).",
@@ -123,10 +123,41 @@
       ],
       "status": "verified",
       "eligibility_note": "Single-seed (seed=42) preliminary/exploratory evidence executed via canonical scripts/train.py (c7acad1) prior to G-R0 owner teach-back closure; cross-runner confounded vs historical Colab E06_s42. Decision: keep preliminary/excluded from primary ranking rather than launching a matched E06 window-zero GPU control."
+    },
+    {
+      "id": "colab_cv_3fold_confirmation",
+      "platform": "Google Colab Tesla T4 (Python 3.13.18, PyTorch 2.14.1+cu130, CUDA 13.0, transformers 5.24.1, tokenizers 0.23.3, numpy 2.4.6)",
+      "actual_runner": "scripts/run_grouped_cv_fold.py + scripts/aggregate_grouped_cv.py",
+      "source_sha": "5a0c78d",
+      "manifest_sha256": "f459b3a4750852c4780ded7e5806a7a38d1d70f443a25ece6de8e8f714441a70",
+      "actual_date": "2026-12-10",
+      "artifact_root": "colab:gdrive/ddi_ner_runs/cv_3fold/",
+      "environment_artifact": "colab:gdrive/ddi_ner_runs/cv_3fold/environment_info.json",
+      "oof_aggregate_artifact": "colab:gdrive/ddi_ner_runs/cv_3fold/cv_oof_aggregate_seed42.json",
+      "runs": [
+        "CV3_biobert_viterbi_oof_seed42",
+        "CV3_biobert_crf_oof_seed42",
+        "CV3_biolinkbert_viterbi_oof_seed42",
+        "CV3_ENS3_min2of3_oof_seed42"
+      ],
+      "total_gpu_hours": 1.1038,
+      "status": "verified",
+      "notes": "All 9/9 locked runs (3 folds x 3 models, seed=42) completed across all 714 official Train documents (0/9 cross-fold duplicate groups; smoke=false; eligible_for_oof_confirmation=true; identical manifest_sha256)."
     }
   ],
   "candidate_eligibility_matrix": {
-    "policy": "Per Plan §6.3, checkpoint reload proves inference reproducibility only and does NOT substitute for full-training provenance.",
+    "policy": "Per Plan §6.3, checkpoint reload proves inference reproducibility only and does NOT substitute for full-training provenance. Verified canonical grouped-CV finalists require full end-to-end canonical execution across all 3 document-grouped folds.",
+    "verified_canonical_grouped_cv_finalists": {
+      "runs": [
+        "CV3_biobert_crf_oof_seed42",
+        "CV3_ENS3_min2of3_oof_seed42"
+      ],
+      "matched_control": "CV3_biobert_viterbi_oof_seed42",
+      "rejected_standalone_in_cv": [
+        "CV3_biolinkbert_viterbi_oof_seed42"
+      ],
+      "summary": "BioBERT v1.1 + CRF (0.9183 OOF micro-F1, +0.65 vs control, wins 3/3 folds) is confirmed as the strongest single model; fold-specific ENS3_CV_min2of3 (0.9223 OOF, +1.04 vs control, +0.40 vs CRF, wins 3/3 folds) leads overall at 3x inference cost; BioLinkBERT-base + Viterbi (0.9100, -0.19) is rejected standalone due to uncased brand degradation (0.8697) while contributing rare-class/MEDLINE complementarity inside ENS3_CV."
+    },
     "verified_full_training_and_eval_fallback": [
       "E01_pubmedbert_seed42",
       "E02_bert_base_cased_seed42",

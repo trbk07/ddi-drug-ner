@@ -27,8 +27,8 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
 ├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
 ├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
-├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–8)
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`)
+├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–9)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`)
 ├── src/
 │   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
 │   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
@@ -57,6 +57,17 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 | **6-Model Multi-Seed Span Ensemble** (`>= 3/6` at-least-half votes; historical runner `min_votes=3`) | 123 & 2026 | 0.9305 | 0.8232 | **0.9521** | 0.7955 | 0.4553 |
 
 *(Provenance note per `experiments/historical_runners/provenance_manifest.json`: Kaggle `E01–E03` including `E03_s42` Viterbi `0.9292` are `verified` full-training fallback runs; standalone Colab confirmation runs `E06`/`E09`/`ENS3`/`ENS6` are `partial` historical evidence with `0.00e+00` fresh-runtime inference reload verified at `b655b01`, not full-training reproductions. Single-seed exploratory ablations also documented in `reports/final_project_report.md` §§6.7–6.8: `E03_s42` original Kaggle weights + Viterbi `0.9292` / Macro `0.8460`, `E11 BioLinkBERT-large` `0.9203` Viterbi / `drug_n 0.6000`, and `E12 BioBERT+CRF + Cross-Sentence ±1` `0.9290` / exploratory mixed-seed `ENS3 0.9325` — none promoted to multi-seed finalist status without matched confirmation.)*
+
+## Confirmed Document-Grouped 3-Fold CV Results (All 714 Official Train Docs, 14,765 Entities)
+
+All `9/9` pre-registered CV runs (`seed = 42`, `3` folds × `3` models, `0/9` cross-fold exact duplicate-document groups, canonical `scripts/run_grouped_cv_fold.py` + `scripts/aggregate_grouped_cv.py` at `5a0c78d`, `1.1038` GPU-h total on Colab T4) confirm `BioBERT v1.1 + CRF` as the strongest single model and fold-specific `ENS3_CV_min2of3` as the highest-scoring system overall:
+
+| System (`seed = 42`, 3 folds) | Pooled OOF Micro-F1 | Pooled Macro-F1 | Per-Fold Mean ± SD | `drug_n` F1 | `brand` F1 | DrugBank F1 | MEDLINE F1 | ΔF1 vs. Control (Fold Wins) |
+|---|---:|---:|:---:|---:|---:|---:|---:|---|
+| `biobert_viterbi` (matched control) | 0.9119 | 0.8021 | 0.9119 ± 0.0187 | 0.4631 | 0.9273 | 0.9313 | 0.7734 | — |
+| **`biobert_crf`** (confirmed single finalist) | **0.9183** | **0.8227** | 0.9183 ± 0.0164 | 0.5255 | 0.9344 | 0.9354 | **0.7972** | **`+0.0065` (3/3 folds)** |
+| `biolinkbert_viterbi` (rejected standalone) | 0.9100 | 0.8051 | 0.9100 ± 0.0151 | **0.5260** | 0.8697 | 0.9267 | 0.7920 | `-0.0019` (1/3 folds) |
+| **`ENS3_CV_min2of3`** (confirmed ensemble finalist) | **0.9223** | **0.8253** | 0.9223 ± 0.0163 | 0.5235 | **0.9388** | **0.9397** | 0.7971 | **`+0.0104` (3/3 vs. ctrl & CRF)** |
 
 ## Quickstart
 
@@ -93,6 +104,12 @@ python scripts/analyze_errors.py --predictions-jsonl runs/E03_biobert_v1_1_seed4
 
 # Standalone inference from a saved linear or CRF checkpoint (auto-detects CRF vs. constrained Viterbi)
 python scripts/infer.py --checkpoint runs/E06_biobert_v1_1_crf_seed123/best_model --text "Concomitant administration of warfarin and fluconazole increases bleeding risk." --decoding auto
+
+# Document-grouped 3-fold CV preparation, fold execution, OOF aggregation, and OOF diagnostics
+python scripts/prepare_grouped_cv.py --official-train-jsonl data/processed/official_train_canonical.jsonl --manifest-out /tmp/cv_manifest_check.json --splits-dir data/processed/cv_3fold
+python scripts/run_grouped_cv_fold.py --config configs/biobert_crf.yaml --fold 0 --seed 42 --output-root runs/cv_3fold
+python scripts/aggregate_grouped_cv.py --output-root runs/cv_3fold --seed 42
+python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
 ```
 
 ## Core Research Notebooks
