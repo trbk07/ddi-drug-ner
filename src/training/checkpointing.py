@@ -18,7 +18,7 @@ from src.data.entity_representation import (
 def write_predictions_jsonl(predictions: list[PredictedSpan], output_path: Path) -> None:
     """Serialize decoded character-level span predictions to JSONL."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8") as handle:
+    with output_path.open("w", encoding="utf-8", newline="\n") as handle:
         for pred in predictions:
             record = {
                 "sentence_id": pred.sentence_id,

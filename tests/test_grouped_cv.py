@@ -164,6 +164,9 @@ def test_validate_fold_files_against_manifest_rejects_mismatch(tmp_path: Path) -
     )
     assert counts["outer_val_docs"] == len(manifest["folds"][0]["outer_val_doc_ids"])
     assert len(counts["split_file_sha256"]["outer_val"]) == 64
+    assert b"\r\n" not in it_path.read_bytes()
+    assert b"\r\n" not in iv_path.read_bytes()
+    assert b"\r\n" not in ov_path.read_bytes()
 
     # Tampering file bytes while keeping document IDs identical must fail SHA256 verification
     orig_bytes = ov_path.read_bytes()

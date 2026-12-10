@@ -296,7 +296,7 @@ def write_canonical_jsonl(
 ) -> None:
     """Write canonical sentences to a UTF-8 JSONL file."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8") as handle:
+    with output_path.open("w", encoding="utf-8", newline="\n") as handle:
         for sentence in sentences:
             handle.write(json.dumps(sentence.to_dict(), ensure_ascii=False) + "\n")
 
