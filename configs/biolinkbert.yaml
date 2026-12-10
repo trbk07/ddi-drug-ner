@@ -1,4 +1,4 @@
-# Experiment configuration: BioLinkBERT-base (M05 — D09D architecture evidence gate)
+# Experiment configuration: BioLinkBERT-base (M05 — document-link biomedical encoder)
 experiment:
   run_name: "biolinkbert_base_uncased_bio_token_classifier"
   model_id: "M05"

@@ -569,3 +569,131 @@ def test_gradient_diagnostic_artifact_and_missing_resume_fails_fast(tmp_path: Pa
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=lambda _s: 1.0)
     with pytest.raises(FileNotFoundError, match="Resumable checkpoint not found"):
         load_resumable_checkpoint(tmp_path / "missing_ckpt", model, opt, sched, None, torch.device("cpu"))
+
+
+def test_freeze_manifest_enforces_multifile_artifact_hashes_fail_closed(tmp_path: Path) -> None:
+    """Freeze lock must fail closed if CRF, tokenizer, or label_mapping artifacts change or go missing."""
+    from scripts.evaluate import compute_checkpoint_artifact_hashes
+
+    cfg_file = tmp_path / "biobert_crf.yaml"
+    cfg_file.write_text("model:\n  use_crf: true\n", encoding="utf-8")
+
+    ckpt_dir = tmp_path / "frozen_model" / "best_model"
+    ckpt_dir.mkdir(parents=True)
+    (ckpt_dir / "pytorch_model.bin").write_bytes(b"weights-v1")
+    (ckpt_dir / "crf_state.pt").write_bytes(b"crf-v1")
+    (ckpt_dir / "tokenizer_config.json").write_text('{"do_lower_case": false}', encoding="utf-8")
+    (ckpt_dir / "label_mapping.json").write_text('{"bio_labels": ["O"]}', encoding="utf-8")
+
+    art_hashes = compute_checkpoint_artifact_hashes(ckpt_dir)
+    assert set(art_hashes.keys()) == {
+        "pytorch_model.bin",
+        "crf_state.pt",
+        "tokenizer_config.json",
+        "label_mapping.json",
+    }
+
+    manifest = tmp_path / "freeze.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "owner_approved": True,
+                "owner_name": "Project Owner",
+                "approved_at": "2026-12-18T20:00:00+07:00",
+                "target_split": "official_test_task_9_1",
+                "evaluator": "custom_strict_span_f1",
+                "frozen_models": [
+                    {
+                        "run_id": "E06_crf",
+                        "checkpoint": str(ckpt_dir),
+                        "config": str(cfg_file),
+                        "checkpoint_artifact_hashes": art_hashes,
+                        "decoding": "crf",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Exact match passes
+    assert_test_split_unlocked(
+        split="test",
+        allow_test=True,
+        freeze_manifest=manifest,
+        checkpoint=ckpt_dir,
+        config_path=cfg_file,
+        decoding="crf",
+    )
+
+    # Tampering tokenizer_config.json fails closed
+    (ckpt_dir / "tokenizer_config.json").write_text('{"do_lower_case": true}', encoding="utf-8")
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test", allow_test=True, freeze_manifest=manifest, checkpoint=ckpt_dir, config_path=cfg_file, decoding="crf"
+        )
+    (ckpt_dir / "tokenizer_config.json").write_text('{"do_lower_case": false}', encoding="utf-8")
+
+    # Tampering crf_state.pt fails closed
+    (ckpt_dir / "crf_state.pt").write_bytes(b"crf-tampered")
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test", allow_test=True, freeze_manifest=manifest, checkpoint=ckpt_dir, config_path=cfg_file, decoding="crf"
+        )
+    (ckpt_dir / "crf_state.pt").write_bytes(b"crf-v1")
+
+    # Deleting label_mapping.json fails closed
+    (ckpt_dir / "label_mapping.json").unlink()
+    with pytest.raises(PermissionError, match="does not match"):
+        assert_test_split_unlocked(
+            split="test", allow_test=True, freeze_manifest=manifest, checkpoint=ckpt_dir, config_path=cfg_file, decoding="crf"
+        )
+
+
+def test_crf_log_partition_and_viterbi_match_exhaustive_enumeration() -> None:
+    """Verify LinearChainCRF log_Z, NLL, and Viterbi path against brute-force 9^3=729 enumeration."""
+    import itertools
+    import math
+
+    torch.manual_seed(17)
+    crf = build_crf_module(num_tags=len(BIO_LABELS), constrain_bio=True)
+    with torch.no_grad():
+        crf.start_transitions.uniform_(-0.5, 0.5)
+        crf.end_transitions.uniform_(-0.5, 0.5)
+        crf.transitions.uniform_(-0.5, 0.5)
+
+    emissions = torch.randn(1, 3, len(BIO_LABELS))
+    gold_tags = torch.tensor([[0, 1, 2]], dtype=torch.long)  # O -> B-drug -> I-drug (valid BIO)
+    mask = torch.ones(1, 3, dtype=torch.bool)
+
+    start_t, end_t, trans = crf._effective_transitions()
+    emit_np = emissions[0].detach().numpy()
+    start_np = start_t.detach().numpy()
+    end_np = end_t.detach().numpy()
+    trans_np = trans.detach().numpy()
+
+    path_scores: list[tuple[float, tuple[int, int, int]]] = []
+    for y0, y1, y2 in itertools.product(range(len(BIO_LABELS)), repeat=3):
+        sc = float(
+            start_np[y0]
+            + emit_np[0, y0]
+            + trans_np[y0, y1]
+            + emit_np[1, y1]
+            + trans_np[y1, y2]
+            + emit_np[2, y2]
+            + end_np[y2]
+        )
+        path_scores.append((sc, (y0, y1, y2)))
+
+    max_sc, best_path = max(path_scores, key=lambda x: x[0])
+    brute_log_z = max_sc + math.log(sum(math.exp(sc - max_sc) for sc, _ in path_scores))
+    brute_gold_sc = next(sc for sc, p in path_scores if p == (0, 1, 2))
+    brute_nll = brute_log_z - brute_gold_sc
+
+    crf_log_z = float(crf._compute_log_partition(emissions, mask)[0].item())
+    crf_nll = float(crf(emissions, gold_tags, mask).item())
+    crf_best = tuple(crf.decode(emissions, mask)[0])
+
+    assert crf_log_z == pytest.approx(brute_log_z, abs=1e-4)
+    assert crf_nll == pytest.approx(brute_nll, abs=1e-4)
+    assert crf_best == best_path

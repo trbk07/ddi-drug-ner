@@ -27,8 +27,8 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
 ├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
 ├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
-├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–7)
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`)
+├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–8)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`)
 ├── src/
 │   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
 │   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
@@ -54,9 +54,9 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 | `BioBERT v1.1 + Word-Level CRF` (cased) | 42, 123, 2026 | 0.9259 ± **0.0010** | **0.8312** | 0.9434 | **0.8173** | **0.5177** |
 | `BioLinkBERT-base` (uncased, pure Viterbi) | 42, 123, 2026 | **0.9260** ± 0.0024 | 0.8219 | **0.9493** | 0.7808 | 0.4952 |
 | **3-Model Diverse Span Ensemble** (`>= 2/3` votes) | 123 | **0.9308** | 0.8260 | 0.9511 | 0.8026 | 0.4628 |
-| **6-Model Multi-Seed Span Ensemble** (`>= 4/6` votes) | 123 & 2026 | 0.9305 | 0.8232 | **0.9521** | 0.7955 | 0.4553 |
+| **6-Model Multi-Seed Span Ensemble** (`>= 3/6` at-least-half votes; historical runner `min_votes=3`) | 123 & 2026 | 0.9305 | 0.8232 | **0.9521** | 0.7955 | 0.4553 |
 
-*(Single-seed exploratory ablations also documented in `reports/final_project_report.md` §§6.7–6.8: `E03_s42` original Kaggle weights + Viterbi `0.9292` / Macro `0.8460`, `E11 BioLinkBERT-large` `0.9203` Viterbi / `drug_n 0.6000`, and `E12 BioBERT+CRF + Cross-Sentence ±1` `0.9290` / exploratory mixed-seed `ENS3 0.9325` — none promoted to multi-seed finalist status without matched confirmation.)*
+*(Provenance note per `experiments/historical_runners/provenance_manifest.json`: Kaggle `E01–E03` including `E03_s42` Viterbi `0.9292` are `verified` full-training fallback runs; standalone Colab confirmation runs `E06`/`E09`/`ENS3`/`ENS6` are `partial` historical evidence with `0.00e+00` fresh-runtime inference reload verified at `b655b01`, not full-training reproductions. Single-seed exploratory ablations also documented in `reports/final_project_report.md` §§6.7–6.8: `E03_s42` original Kaggle weights + Viterbi `0.9292` / Macro `0.8460`, `E11 BioLinkBERT-large` `0.9203` Viterbi / `drug_n 0.6000`, and `E12 BioBERT+CRF + Cross-Sentence ±1` `0.9290` / exploratory mixed-seed `ENS3 0.9325` — none promoted to multi-seed finalist status without matched confirmation.)*
 
 ## Quickstart
 

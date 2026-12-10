@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
         ("bert.yaml", False, "ce", 0.0, "argmax"),
         ("pubmedbert.yaml", False, "ce", 0.0, "argmax"),
         ("biobert.yaml", False, "ce", 0.0, "argmax"),
+        ("biobert_viterbi.yaml", False, "ce", 0.0, "viterbi"),
         ("biobert_lr1e5.yaml", False, "ce", 0.0, "argmax"),
         ("biobert_lr3e5.yaml", False, "ce", 0.0, "argmax"),
         ("biobert_crf.yaml", True, "crf_nll", 0.0, "crf"),
@@ -26,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
         ("biobert_focal.yaml", False, "focal", 0.0, "argmax"),
         ("biobert_mention_aug.yaml", False, "ce", 0.3, "argmax"),
         ("biolinkbert.yaml", False, "ce", 0.0, "argmax"),
+        ("biolinkbert_viterbi.yaml", False, "ce", 0.0, "viterbi"),
         ("biolinkbert_large.yaml", False, "ce", 0.0, "viterbi"),
     ],
 )

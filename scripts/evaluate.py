@@ -79,20 +79,55 @@ def _is_protected_test_path(path: Path | None) -> bool:
     return name.startswith("test_")
 
 
+INFERENCE_CRITICAL_FILENAMES: tuple[str, ...] = (
+    "model.safetensors",
+    "pytorch_model.bin",
+    "model.safetensors.index.json",
+    "pytorch_model.bin.index.json",
+    "config.json",
+    "crf_state.pt",
+    "crf_head.pt",
+    "label_mapping.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.txt",
+    "special_tokens_map.json",
+)
+
+
+def compute_checkpoint_artifact_hashes(checkpoint_dir: Path) -> dict[str, str]:
+    """Compute SHA-256 digests for all inference-critical files in a checkpoint directory."""
+    if not checkpoint_dir.is_dir():
+        return {}
+    hashes: dict[str, str] = {}
+    for fname in INFERENCE_CRITICAL_FILENAMES:
+        f = checkpoint_dir / fname
+        if f.is_file():
+            hashes[fname] = _file_sha256(f)
+    # Also include any sharded weight files (model-00001-of-00002.safetensors / pytorch_model-*.bin)
+    for pattern in ("model-*.safetensors", "pytorch_model-*.bin"):
+        for shard in sorted(checkpoint_dir.glob(pattern)):
+            if shard.is_file():
+                hashes[shard.name] = _file_sha256(shard)
+    return hashes
+
+
 def _matches_frozen_entry(
     entry: dict[str, object],
     checkpoint: Path | None,
     config_path: Path | None,
     decoding: str | None = None,
 ) -> bool:
-    """Check whether CLI checkpoint, config, hashes, and decoding match an approved entry."""
+    """Check whether CLI checkpoint, config, artifact hashes, and decoding match an approved entry."""
     if config_path is not None:
         req_cfg = _normalize_repo_path(str(entry["config"]))
         actual_cfg = _normalize_repo_path(config_path)
         if actual_cfg != req_cfg:
             return False
         req_cfg_sha = entry.get("config_sha256")
-        if isinstance(req_cfg_sha, str) and req_cfg_sha.strip() and config_path.is_file():
+        if isinstance(req_cfg_sha, str) and req_cfg_sha.strip():
+            if not config_path.is_file():
+                return False
             if _file_sha256(config_path).lower() != req_cfg_sha.strip().lower():
                 return False
 
@@ -109,8 +144,22 @@ def _matches_frozen_entry(
                     if (checkpoint / fname).is_file():
                         target_file = checkpoint / fname
                         break
-            if target_file.is_file():
-                if _file_sha256(target_file).lower() != req_ckpt_sha.strip().lower():
+            if not target_file.is_file():
+                return False
+            if _file_sha256(target_file).lower() != req_ckpt_sha.strip().lower():
+                return False
+
+        req_art_hashes = entry.get("checkpoint_artifact_hashes")
+        if req_art_hashes is not None:
+            if not isinstance(req_art_hashes, dict) or not req_art_hashes or not checkpoint.is_dir():
+                return False
+            for fname, expected_sha in req_art_hashes.items():
+                if not isinstance(fname, str) or not isinstance(expected_sha, str) or not expected_sha.strip():
+                    return False
+                fpath = checkpoint / fname
+                if not fpath.is_file():
+                    return False
+                if _file_sha256(fpath).lower() != expected_sha.strip().lower():
                     return False
 
     if decoding is not None:
@@ -214,6 +263,20 @@ def assert_test_split_unlocked(
                 f"Official test evaluation is LOCKED: frozen_models[{idx}] must include "
                 "non-empty string fields 'run_id', 'checkpoint', and 'config'."
             )
+        art_hashes = entry.get("checkpoint_artifact_hashes")
+        if art_hashes is not None:
+            if (
+                not isinstance(art_hashes, dict)
+                or not art_hashes
+                or not all(
+                    isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+                    for k, v in art_hashes.items()
+                )
+            ):
+                raise PermissionError(
+                    f"Official test evaluation is LOCKED: frozen_models[{idx}]['checkpoint_artifact_hashes'] "
+                    "must be a non-empty mapping of filename -> sha256."
+                )
     if checkpoint is not None or config_path is not None:
         if not any(
             _matches_frozen_entry(e, checkpoint, config_path, decoding=decoding)

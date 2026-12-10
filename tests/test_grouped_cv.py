@@ -11,6 +11,7 @@ from src.data.grouped_cv import (
     aggregate_oof_cv_results,
     build_document_grouped_cv_folds,
     compute_mean_sd,
+    validate_fold_files_against_manifest,
     write_grouped_cv_splits,
 )
 from src.data.xml_parser import CanonicalEntity, CanonicalSentence, read_canonical_jsonl
@@ -100,8 +101,8 @@ def test_grouped_cv_enforces_strict_outer_and_inner_document_disjointness(tmp_pa
         assert {s.document_id for s in ov_sents} == set(manifest["folds"][f_idx]["outer_val_doc_ids"])
 
 
-def test_build_fold_config_isolates_inner_splits_and_does_not_mutate_base() -> None:
-    """build_fold_config must deep-copy base config and target inner_train/inner_val only."""
+def test_build_fold_config_isolates_smoke_and_overrides_decoder() -> None:
+    """build_fold_config must isolate smoke runs and preserve base config immutability."""
     base = {
         "experiment": {"run_name": "E06_biobert_crf"},
         "data": {"train_jsonl": "data/processed/train_canonical.jsonl", "val_jsonl": "data/processed/val_canonical.jsonl"},
@@ -113,17 +114,43 @@ def test_build_fold_config_isolates_inner_splits_and_does_not_mutate_base() -> N
         seed=123,
         inner_train_path=Path("cv/fold_1/inner_train.jsonl"),
         inner_val_path=Path("cv/fold_1/inner_val.jsonl"),
+        smoke=True,
+        inner_decoding="viterbi",
     )
-    assert fold_cfg["experiment"]["run_name"] == "E06_biobert_crf_cv_fold1_seed123"
+    assert fold_cfg["experiment"]["run_name"] == "E06_biobert_crf_cv_fold1_seed123_smoke"
+    assert fold_cfg["training"]["eval_decoding"] == "viterbi"
     assert "inner_train.jsonl" in fold_cfg["data"]["train_jsonl"]
     assert "inner_val.jsonl" in fold_cfg["data"]["val_jsonl"]
     assert base["data"]["train_jsonl"] == "data/processed/train_canonical.jsonl"
+    assert "eval_decoding" not in base["training"]
+
+
+def test_validate_fold_files_against_manifest_rejects_mismatch(tmp_path: Path) -> None:
+    """validate_fold_files_against_manifest must accept exact matches and reject tampered splits."""
+    sents = _synthetic_corpus()
+    manifest = build_document_grouped_cv_folds(sents, n_folds=3, seed=42, inner_val_fraction=0.2)
+    write_grouped_cv_splits(sents, manifest, tmp_path / "cv")
+
+    it = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "inner_train.jsonl")
+    iv = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "inner_val.jsonl")
+    ov = read_canonical_jsonl(tmp_path / "cv" / "fold_0" / "outer_val.jsonl")
+
+    counts = validate_fold_files_against_manifest(0, manifest, it, iv, ov)
+    assert counts["outer_val_docs"] == len(manifest["folds"][0]["outer_val_doc_ids"])
+
+    # Tamper inner_train by dropping 1 sentence/doc -> must raise ValueError
+    with pytest.raises(ValueError, match="mismatch manifest"):
+        validate_fold_files_against_manifest(0, manifest, it[1:], iv, ov)
 
 
 def test_aggregate_oof_cv_results_and_mean_sd() -> None:
-    """Pooled OOF aggregation must compute exact micro/delta metrics and reject unknown IDs."""
+    """Pooled OOF aggregation must compute exact metrics/deltas and reject smoke or incomplete folds."""
     sents = _synthetic_corpus()[:6]
-    # Perfect candidate on all 6 docs split across 3 folds
+    fold_docs = [
+        [sents[0].document_id, sents[1].document_id],
+        [sents[2].document_id, sents[3].document_id],
+        [sents[4].document_id, sents[5].document_id],
+    ]
     cand_folds = [
         [
             EntitySpanRecord(sentence_id=s.sentence_id, spans=e.spans, type=e.type, source=s.source)
@@ -132,19 +159,33 @@ def test_aggregate_oof_cv_results_and_mean_sd() -> None:
         ]
         for k in range(3)
     ]
-    # Control misses drug_n entities
-    ctrl_folds = [
-        [r for r in fp if r.type != "drug_n"]
-        for fp in cand_folds
-    ]
+    ctrl_folds = [[r for r in fp if r.type != "drug_n"] for fp in cand_folds]
 
-    agg = aggregate_oof_cv_results(sents, cand_folds, control_fold_predictions=ctrl_folds)
+    agg = aggregate_oof_cv_results(
+        sents,
+        cand_folds,
+        control_fold_predictions=ctrl_folds,
+        fold_outer_doc_ids=fold_docs,
+        fold_is_smoke=[False, False, False],
+    )
     assert agg["pooled_oof_metrics"]["micro"]["f1"] == pytest.approx(1.0)
     assert agg["pooled_oof_delta_drug_n_f1"] == pytest.approx(1.0)
     assert agg["pooled_oof_delta_micro_f1"] > 0.0
+    assert len(agg["per_fold_metrics"]) == 3
+    assert agg["fold_summary_stats"]["micro_f1_mean"] == pytest.approx(1.0)
+    assert agg["fold_summary_stats"]["micro_f1_sample_sd"] == pytest.approx(0.0)
+    assert len(agg["paired_fold_deltas"]) == 3
+
+    # Smoke folds must be rejected
+    with pytest.raises(ValueError, match="smoke"):
+        aggregate_oof_cv_results(sents, cand_folds, fold_is_smoke=[False, True, False])
+
+    # Incomplete outer-fold coverage must be rejected
+    with pytest.raises(ValueError, match="Incomplete or mismatched"):
+        aggregate_oof_cv_results(sents, cand_folds[:2], fold_outer_doc_ids=fold_docs[:2])
 
     bad_folds = [[EntitySpanRecord(sentence_id="unknown.s99", spans=((0, 3),), type="drug")]]
-    with pytest.raises(ValueError, match="unknown sentence_id"):
+    with pytest.raises(ValueError, match="Unknown sentence_id"):
         aggregate_oof_cv_results(sents, bad_folds)
 
     m, sd = compute_mean_sd([0.92, 0.94, 0.96])

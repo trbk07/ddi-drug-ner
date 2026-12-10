@@ -289,14 +289,107 @@ def write_grouped_cv_splits(
     return written
 
 
+def validate_fold_files_against_manifest(
+    fold_idx: int,
+    manifest: dict[str, Any],
+    inner_train_sents: Sequence[CanonicalSentence],
+    inner_val_sents: Sequence[CanonicalSentence],
+    outer_val_sents: Sequence[CanonicalSentence],
+) -> dict[str, int]:
+    """Verify actual fold JSONL document IDs and disjointness against the locked manifest."""
+    matching = [f for f in manifest.get("folds", []) if int(f["fold"]) == int(fold_idx)]
+    if len(matching) != 1:
+        raise ValueError(f"Fold {fold_idx} not found uniquely in CV manifest.")
+    fold_spec = matching[0]
+
+    actual_it = {s.document_id for s in inner_train_sents}
+    actual_iv = {s.document_id for s in inner_val_sents}
+    actual_ov = {s.document_id for s in outer_val_sents}
+
+    expected_it = set(fold_spec["inner_train_doc_ids"])
+    expected_iv = set(fold_spec["inner_val_doc_ids"])
+    expected_ov = set(fold_spec["outer_val_doc_ids"])
+
+    if actual_it != expected_it:
+        raise ValueError(
+            f"Fold {fold_idx} inner_train document IDs mismatch manifest "
+            f"(actual={len(actual_it)} vs expected={len(expected_it)})."
+        )
+    if actual_iv != expected_iv:
+        raise ValueError(
+            f"Fold {fold_idx} inner_val document IDs mismatch manifest "
+            f"(actual={len(actual_iv)} vs expected={len(expected_iv)})."
+        )
+    if actual_ov != expected_ov:
+        raise ValueError(
+            f"Fold {fold_idx} outer_val document IDs mismatch manifest "
+            f"(actual={len(actual_ov)} vs expected={len(expected_ov)})."
+        )
+    if (actual_it & actual_iv) or (actual_it & actual_ov) or (actual_iv & actual_ov):
+        raise ValueError(f"Fold {fold_idx} split files have overlapping document IDs.")
+
+    return {
+        "inner_train_docs": len(actual_it),
+        "inner_val_docs": len(actual_iv),
+        "outer_val_docs": len(actual_ov),
+    }
+
+
 def aggregate_oof_cv_results(
     gold_sentences: Sequence[CanonicalSentence],
     fold_predictions: Sequence[Sequence[EntitySpanRecord]],
     control_fold_predictions: Sequence[Sequence[EntitySpanRecord]] | None = None,
+    *,
+    fold_outer_doc_ids: Sequence[Sequence[str]] | None = None,
+    fold_is_smoke: Sequence[bool] | None = None,
 ) -> dict[str, Any]:
-    """Compute pooled out-of-fold strict entity metrics and per-fold mean ± sample SD."""
+    """Compute pooled out-of-fold strict entity metrics, per-fold mean ± SD, and paired deltas.
+
+    Explicitly separates pooled OOF strict micro-F1 (computed over pooled TP/FP/FN
+    across all outer folds) from per-fold mean ± sample SD, and rejects smoke runs,
+    duplicate outer documents, or incomplete outer-fold coverage.
+    """
     if not fold_predictions:
         raise ValueError("fold_predictions must be non-empty.")
+
+    if fold_is_smoke is not None:
+        if len(fold_is_smoke) != len(fold_predictions):
+            raise ValueError("fold_is_smoke length must match fold_predictions.")
+        if any(fold_is_smoke):
+            raise ValueError("Refusing to aggregate smoke CV fold(s) into confirmatory OOF results.")
+
+    sents_by_id = {s.sentence_id: s for s in gold_sentences}
+    all_gold_doc_ids = {s.document_id for s in gold_sentences}
+
+    seen_pred_docs: set[str] = set()
+    for f_idx, fp in enumerate(fold_predictions):
+        fold_sids = {r.sentence_id for r in fp}
+        unknown = fold_sids - set(sents_by_id.keys())
+        if unknown:
+            raise ValueError(f"Unknown sentence_id(s) in fold {f_idx} predictions: {sorted(unknown)[:5]}")
+        pred_docs = {sents_by_id[sid].document_id for sid in fold_sids}
+        if seen_pred_docs & pred_docs:
+            raise ValueError(
+                f"Fold {f_idx} predictions overlap outer documents from an earlier fold: "
+                f"{sorted(seen_pred_docs & pred_docs)[:5]}"
+            )
+        seen_pred_docs |= pred_docs
+
+    if fold_outer_doc_ids is not None:
+        if len(fold_outer_doc_ids) != len(fold_predictions):
+            raise ValueError("fold_outer_doc_ids length must match fold_predictions.")
+        covered_docs: set[str] = set()
+        for f_idx, doc_list in enumerate(fold_outer_doc_ids):
+            dset = set(doc_list)
+            if covered_docs & dset:
+                raise ValueError(f"Duplicate outer document IDs detected in fold {f_idx}.")
+            covered_docs |= dset
+        if covered_docs != all_gold_doc_ids:
+            missing = sorted(all_gold_doc_ids - covered_docs)[:5]
+            extra = sorted(covered_docs - all_gold_doc_ids)[:5]
+            raise ValueError(
+                f"Incomplete or mismatched outer-fold coverage: missing={missing}, extra={extra}."
+            )
 
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)
     pooled_preds: list[EntitySpanRecord] = [rec for fp in fold_predictions for rec in fp]
@@ -307,19 +400,41 @@ def aggregate_oof_cv_results(
         strict_sentence_ids=True,
     )
 
-    sents_by_id = {s.sentence_id: s for s in gold_sentences}
-    per_fold_micro: list[float] = []
-    per_fold_drug_n: list[float] = []
-    for fp in fold_predictions:
-        fold_sids = {r.sentence_id for r in fp}
-        unknown = fold_sids - set(sents_by_id.keys())
-        if unknown:
-            raise ValueError(f"Unknown sentence_id(s) in fold predictions: {sorted(unknown)[:5]}")
+    per_fold_metrics: list[dict[str, Any]] = []
+    if fold_outer_doc_ids is not None:
+        sents_by_doc: dict[str, list[CanonicalSentence]] = defaultdict(list)
+        for s in gold_sentences:
+            sents_by_doc[s.document_id].append(s)
+        for f_idx, (doc_list, fp) in enumerate(zip(fold_outer_doc_ids, fold_predictions)):
+            f_sents = [s for did in doc_list for s in sents_by_doc[did]]
+            f_gold, f_src = gold_records_from_sentences(f_sents)
+            fm = evaluate_strict_spans(f_gold, fp, sentence_sources=f_src, strict_sentence_ids=True)
+            per_fold_metrics.append(
+                {
+                    "fold": f_idx,
+                    "micro_f1": fm["micro"]["f1"],
+                    "macro_f1": fm["macro"]["f1"],
+                    "drug_n_f1": fm["per_class"]["drug_n"]["f1"],
+                }
+            )
 
     result: dict[str, Any] = {
         "n_folds": len(fold_predictions),
         "pooled_oof_metrics": pooled_metrics,
     }
+    if per_fold_metrics:
+        m_micro, sd_micro = compute_mean_sd([m["micro_f1"] for m in per_fold_metrics])
+        m_macro, sd_macro = compute_mean_sd([m["macro_f1"] for m in per_fold_metrics])
+        m_dn, sd_dn = compute_mean_sd([m["drug_n_f1"] for m in per_fold_metrics])
+        result["per_fold_metrics"] = per_fold_metrics
+        result["fold_summary_stats"] = {
+            "micro_f1_mean": m_micro,
+            "micro_f1_sample_sd": sd_micro,
+            "macro_f1_mean": m_macro,
+            "macro_f1_sample_sd": sd_macro,
+            "drug_n_f1_mean": m_dn,
+            "drug_n_f1_sample_sd": sd_dn,
+        }
 
     if control_fold_predictions is not None:
         if len(control_fold_predictions) != len(fold_predictions):
@@ -343,6 +458,28 @@ def aggregate_oof_cv_results(
             - float(ctrl_metrics["per_class"]["drug_n"]["f1"]),
             6,
         )
+        if fold_outer_doc_ids is not None:
+            sents_by_doc_c: dict[str, list[CanonicalSentence]] = defaultdict(list)
+            for s in gold_sentences:
+                sents_by_doc_c[s.document_id].append(s)
+            paired_deltas: list[dict[str, Any]] = []
+            for f_idx, (doc_list, c_fp, cand_m) in enumerate(
+                zip(fold_outer_doc_ids, control_fold_predictions, per_fold_metrics)
+            ):
+                f_sents = [s for did in doc_list for s in sents_by_doc_c[did]]
+                f_gold, f_src = gold_records_from_sentences(f_sents)
+                cm = evaluate_strict_spans(f_gold, c_fp, sentence_sources=f_src, strict_sentence_ids=True)
+                paired_deltas.append(
+                    {
+                        "fold": f_idx,
+                        "delta_micro_f1": round(cand_m["micro_f1"] - cm["micro"]["f1"], 6),
+                        "delta_macro_f1": round(cand_m["macro_f1"] - cm["macro"]["f1"], 6),
+                        "delta_drug_n_f1": round(
+                            cand_m["drug_n_f1"] - cm["per_class"]["drug_n"]["f1"], 6
+                        ),
+                    }
+                )
+            result["paired_fold_deltas"] = paired_deltas
     return result
 
 
