@@ -22,7 +22,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.ensemble_evaluate import load_predictions_jsonl  # noqa: E402
 from src.data.bio_decoder import count_invalid_bio_transitions  # noqa: E402
-from src.data.entity_representation import BIO_LABELS, IGNORE_INDEX  # noqa: E402
+from src.data.entity_representation import BIO_LABELS  # noqa: E402
 from src.data.ner_dataset import DrugNERDataset, collate_ner_batch, prepare_encoded_examples  # noqa: E402
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import CanonicalSentence, read_canonical_jsonl  # noqa: E402
@@ -30,6 +30,7 @@ from src.evaluation.error_analysis import analyze_validation_errors, read_predic
 from src.evaluation.span_ensemble import document_level_paired_bootstrap, span_level_majority_ensemble  # noqa: E402
 from src.evaluation.strict_span_evaluator import EntitySpanRecord, gold_records_from_sentences  # noqa: E402
 from src.models.token_classifier import load_token_classifier  # noqa: E402
+from src.training.evaluator_loop import structural_active_positions  # noqa: E402
 
 
 def count_raw_invalid_bio_for_checkpoint(
@@ -60,9 +61,12 @@ def count_raw_invalid_bio_for_checkpoint(
                 attention_mask=batch["attention_mask"].to(device),
             ).logits.argmax(-1).cpu().tolist()
             for i in range(len(batch["sentence_ids"])):
-                sl = len(batch["offset_mappings"][i])
-                gl = batch["labels"][i][:sl].tolist()
-                active_preds = [pred_ids[i][p] for p, g in enumerate(gl) if g != IGNORE_INDEX]
+                active_idx = structural_active_positions(
+                    offsets=batch["offset_mappings"][i],
+                    word_ids=batch["word_ids"][i],
+                    supervision_policy="first_subword",
+                )
+                active_preds = [pred_ids[i][p] for p in active_idx]
                 inv = count_invalid_bio_transitions(active_preds, BIO_LABELS)
                 n_inv += inv
                 if inv > 0:

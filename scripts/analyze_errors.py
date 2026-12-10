@@ -23,6 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
 from src.evaluation.error_analysis import (  # noqa: E402
     analyze_validation_errors,
@@ -71,11 +72,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    if "test" in args.val_jsonl.name.lower():
-        raise PermissionError(
-            f"Refusing to run validation error analysis on test file '{args.val_jsonl}'. "
-            "Use official validation split only before model freeze."
-        )
+    assert_test_split_unlocked(
+        split="validation",
+        allow_test=False,
+        freeze_manifest=None,
+        data_path=args.val_jsonl,
+    )
 
     val_sentences = read_canonical_jsonl(args.val_jsonl)
     train_sentences = (

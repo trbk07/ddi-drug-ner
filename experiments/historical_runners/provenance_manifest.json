@@ -1,12 +1,14 @@
 {
-  "manifest_version": "1.1",
-  "audit_snapshot_sha": "254af272d174aa17ae9523cd9ea47e9dda5e9a35",
-  "audit_recorded_at": "2026-12-09T20:30:00+07:00",
+  "manifest_version": "1.2",
+  "audit_snapshot_sha": "bdbbafe",
+  "audit_recorded_at": "2026-12-10T02:00:00+07:00",
   "notes": [
     "Historical Colab runner notebooks are preserved read-only without modification.",
     "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-09).",
-    "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' until config-to-execution integration and targeted verification/diagnostics complete.",
-    "Root cause of E03_s42_repro discrepancy (0.9017 vs historical Kaggle E03 0.9252, brand 0.8079 vs 0.9752) confirmed on 2026-12-09: dmis-lab/biobert-base-cased-v1.1 omits tokenizer_config.json on HuggingFace Hub, causing BertTokenizerFast.from_pretrained() at commit 35ebd1b to silently default to do_lower_case=True. Fixed in commit 08449c4 by passing explicit do_lower_case=(casing=='uncased'). Historical Kaggle E03_s42 original-checkpoint Viterbi evaluation (A01) CLOSED on 2026-12-09 at commit 3081968: 0.929155 micro-F1 (+0.391 over argmax 0.925242), 0.846044 macro-F1, DrugBank 0.949898, MEDLINE 0.798061, drug_n 0.558824."
+    "Runs executed via standalone Colab notebooks prior to full scripts/train.py dispatch integration are classified as 'partial' (inference reload at b655b01 confirms inference reproducibility only, not full-training provenance).",
+    "Tokenizer casing defect confirmed for E03_s42_repro (0.9017 vs historical Kaggle E03 0.9252, brand 0.8079 vs 0.9752): dmis-lab/biobert-base-cased-v1.1 omits tokenizer_config.json on HuggingFace Hub, causing BertTokenizerFast.from_pretrained() at commit 35ebd1b to default to do_lower_case=True. Fixed in commit 08449c4 via explicit do_lower_case=(casing=='uncased'). This defect is consistent with and plausibly explains the brand collapse, though an independent full-training reproduction under the fixed tokenizer has not been executed; historical Kaggle E03_s42 original-checkpoint Viterbi evaluation (A01) was verified on 2026-12-09 at commit 3081968: 0.929155 micro-F1 (+0.391 over argmax 0.925242), 0.846044 macro-F1, DrugBank 0.949898, MEDLINE 0.798061, drug_n 0.558824.",
+    "Source SHA da357a6 (colab_multiseed_confirmation) verified in local Git object store as commit da357a61866a6294cf7502a73c3b788b5e44e6a4 (2026-12-08 08:20:09 +0700, 'feat: Add canonical span-level ensemble voting, paired bootstrap CI, and P24 review'), which was superseded into main commit 6786e55 before push; diff is limited to confirmation plotting and report/notebook docs (no change to span_ensemble.py or training logic).",
+    "Chronology disclosure: E11 (2026-12-09 01:29 UTC+7) and E12 seed-42 (2026-12-09 10:50 UTC+7) were executed prior to owner teach-back closure of R02.04/R03.04/R04.04 (G-R2/G-R0). Original artifacts and results are preserved verbatim and classified as exploratory/preliminary."
   ],
   "archived_runners": [
     {
@@ -71,7 +73,8 @@
       "platform": "Google Colab Tesla T4",
       "actual_runner": "experiments/historical_runners/colab_multiseed_confirmation_runner.ipynb",
       "runner_sha256": "288493b4dd21691ed0376f950ae2b0e0e42c713b374877a6aff2922ee6532701",
-      "source_sha": "da357a6",
+      "source_sha": "da357a61866a6294cf7502a73c3b788b5e44e6a4",
+      "source_sha_resolution": "Present in local Git object store (2026-12-08 08:20:09 +0700); superseded into main commit 6786e55 before remote push with identical span_ensemble.py.",
       "actual_date": "2026-12-08",
       "artifact_root": "colab:gdrive/ddi_ner_runs/confirmation/",
       "runs": [
@@ -119,7 +122,7 @@
         "ENS3_E03_E12_E09"
       ],
       "status": "verified",
-      "notes": "Single-seed (seed=42) preliminary evidence executed via canonical scripts/train.py with explicit do_lower_case=False guard and verified cross-sentence masking."
+      "eligibility_note": "Single-seed (seed=42) preliminary/exploratory evidence executed via canonical scripts/train.py (c7acad1) prior to G-R0 owner teach-back closure; cross-runner confounded vs historical Colab E06_s42."
     }
   ]
 }

@@ -1,10 +1,24 @@
-"""Generate publication-quality confirmation, multi-seed, and ensemble figures."""
+"""Generate publication-quality confirmation, multi-seed, and ensemble figures.
+
+Derives aggregate run metrics directly from ``experiments/registry.csv`` to
+eliminate manual transcription drift between the registry and figures.
+"""
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+
+
+def load_registry_micro_f1(registry_path: Path = Path("experiments/registry.csv")) -> dict[str, float]:
+    """Load verified validation strict micro-F1 scores keyed by run_id from registry.csv."""
+    scores: dict[str, float] = {}
+    with registry_path.open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            scores[row["run_id"].strip()] = float(row["val_micro_f1"])
+    return scores
 
 
 def setup_style() -> None:
@@ -25,46 +39,67 @@ def setup_style() -> None:
     )
 
 
-def generate_figure6(output_path: Path) -> None:
+def generate_figure6(output_path: Path, registry_scores: dict[str, float]) -> None:
     """Figure 6: Controlled progression (E01-E10) + 3-seed mean/SD class & domain trade-offs."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8), gridspec_kw={"width_ratios": [1.15, 1.0]})
 
-    # --- Panel A: Controlled Experimental Progression & 3-Seed Stability ---
+    # --- Panel A: Controlled Experimental Progression & 3-Seed Stability (from registry.csv) ---
+    e03_seeds = [
+        registry_scores["E03_biobert_v1_1_viterbi_seed42"],
+        registry_scores["E03_biobert_v1_1_seed123"],
+        registry_scores["E03_biobert_v1_1_seed2026"],
+    ]
+    e06_seeds = [
+        registry_scores["E06_biobert_v1_1_crf_seed42"],
+        registry_scores["E06_biobert_v1_1_crf_seed123"],
+        registry_scores["E06_biobert_v1_1_crf_seed2026"],
+    ]
+    e09_seeds = [
+        registry_scores["E09_biolinkbert_base_viterbi_seed42"],
+        registry_scores["E09_biolinkbert_base_seed123"],
+        registry_scores["E09_biolinkbert_base_seed2026"],
+    ]
+
     labels = [
         "E02 BERT-base\n(cased, s42)",
         "E01 PubMedBERT\n(uncased, s42)",
-        "E07b Focal Loss\n(Vit, s42)",
+        "E07b Focal Loss\n(argmax, s42)",
+        "E08 Mention Aug\n(argmax, s42)",
+        "E07a Weighted CE\n(argmax, s42)",
         "E05b LR=3e-5\n(Vit, s42)",
         "E05a LR=1e-5\n(Vit, s42)",
-        "E07a Weighted CE\n(Vit, s42)",
-        "E08 Mention Aug\n(Vit, s42)",
         "E10 BioLink+CRF\n(s42)",
         "E03 BioBERT v1.1\n(Vit, 3-seed mean)",
         "E06 BioBERT+CRF\n(3-seed mean)",
         "E09 BioLinkBERT\n(Vit, 3-seed mean)",
     ]
     means = [
-        0.911442,
-        0.916226,
-        0.919179,
-        0.921418,
-        0.923654,
-        0.923782,
-        0.924092,
-        0.925609,
-        0.922698,
-        0.925868,
-        0.926041,
+        registry_scores["E02_bert_base_cased_seed42"],
+        registry_scores["E01_pubmedbert_seed42"],
+        registry_scores["E07b_biobert_v1_1_focal_seed42"],
+        registry_scores["E08_biobert_v1_1_mention_aug_seed42"],
+        registry_scores["E07a_biobert_v1_1_weighted_ce_seed42"],
+        registry_scores["E05b_viterbi_decoder_only_seed42"],
+        registry_scores["E05a_viterbi_decoder_only_seed42"],
+        registry_scores["E10_biolinkbert_crf_seed42"],
+        float(np.mean(e03_seeds)),
+        float(np.mean(e06_seeds)),
+        float(np.mean(e09_seeds)),
     ]
-    sds = [0, 0, 0, 0, 0, 0, 0, 0, 0.005596, 0.001020, 0.002387]
+    sds = [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        float(np.std(e03_seeds, ddof=1)),
+        float(np.std(e06_seeds, ddof=1)),
+        float(np.std(e09_seeds, ddof=1)),
+    ]
     colors = [
         "#64748B",  # E02 baseline
         "#475569",  # E01 baseline
         "#DC2626",  # E07b rejected
+        "#DC2626",  # E08 rejected
+        "#DC2626",  # E07a rejected
         "#EA580C",  # E05b rejected
         "#EA580C",  # E05a rejected
-        "#DC2626",  # E07a rejected
-        "#DC2626",  # E08 rejected
         "#7C3AED",  # E10 interaction
         "#2563EB",  # E03 3-seed control
         "#0D9488",  # E06 3-seed CRF finalist
@@ -72,14 +107,10 @@ def generate_figure6(output_path: Path) -> None:
     ]
 
     y = np.arange(len(labels))
-    bars = ax1.barh(y, means, color=colors, height=0.66, alpha=0.90, edgecolor="#1E293B", linewidth=0.5)
+    ax1.barh(y, means, color=colors, height=0.66, alpha=0.90, edgecolor="#1E293B", linewidth=0.5)
 
     # Error bars and individual seed dots for the 3 multi-seed families
-    seed_points = {
-        8: [0.929155, 0.919702, 0.919238],
-        9: [0.926065, 0.926775, 0.924764],
-        10: [0.925682, 0.928587, 0.923853],
-    }
+    seed_points = {8: e03_seeds, 9: e06_seeds, 10: e09_seeds}
     for idx, pts in seed_points.items():
         ax1.errorbar(
             means[idx],
@@ -153,7 +184,7 @@ def generate_figure6(output_path: Path) -> None:
     m_bl = [np.mean(biolink_metrics[c]) for c in cats]
     s_bl = [np.std(biolink_metrics[c], ddof=1) for c in cats]
 
-    ax2.bar(x - width, m_bb, width, yerr=s_bb, capsize=3, color="#2563EB", alpha=0.88, edgecolor="#1E293B", linewidth=0.5, label="BioBERT v1.1 (Linear)")
+    ax2.bar(x - width, m_bb, width, yerr=s_bb, capsize=3, color="#2563EB", alpha=0.88, edgecolor="#1E293B", linewidth=0.5, label="BioBERT v1.1 (Viterbi)")
     ax2.bar(x, m_crf, width, yerr=s_crf, capsize=3, color="#0D9488", alpha=0.90, edgecolor="#1E293B", linewidth=0.5, label="BioBERT v1.1 + CRF")
     ax2.bar(x + width, m_bl, width, yerr=s_bl, capsize=3, color="#0369A1", alpha=0.90, edgecolor="#1E293B", linewidth=0.5, label="BioLinkBERT-base (Viterbi)")
 
@@ -184,21 +215,51 @@ def generate_figure6(output_path: Path) -> None:
     plt.close(fig)
 
 
-def generate_figure7(output_path: Path) -> None:
+def generate_figure7(output_path: Path, registry_scores: dict[str, float]) -> None:
     """Figure 7: Span-Level Majority-Vote Ensemble vs. Single Models + Paired Bootstrap 95% CI."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 5.2), gridspec_kw={"width_ratios": [1.15, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 5.4), gridspec_kw={"width_ratios": [1.1, 1.05]})
 
-    # --- Panel A: Single Models vs. Span-Level Majority-Vote Ensembles ---
+    e03_seeds = [
+        registry_scores["E03_biobert_v1_1_viterbi_seed42"],
+        registry_scores["E03_biobert_v1_1_seed123"],
+        registry_scores["E03_biobert_v1_1_seed2026"],
+    ]
+    e06_seeds = [
+        registry_scores["E06_biobert_v1_1_crf_seed42"],
+        registry_scores["E06_biobert_v1_1_crf_seed123"],
+        registry_scores["E06_biobert_v1_1_crf_seed2026"],
+    ]
+    e09_seeds = [
+        registry_scores["E09_biolinkbert_base_viterbi_seed42"],
+        registry_scores["E09_biolinkbert_base_seed123"],
+        registry_scores["E09_biolinkbert_base_seed2026"],
+    ]
+
+    # --- Panel A: Single Models vs. Span-Level Majority-Vote Ensembles (from registry.csv) ---
     models = [
-        "BioBERT v1.1\n(3-seed)",
+        "BioBERT v1.1\n(Vit, 3-seed)",
         "BioBERT+CRF\n(3-seed)",
-        "BioLinkBERT\n(3-seed)",
+        "BioLinkBERT\n(Vit, 3-seed)",
         "3-Model Ens.\n(seed 2026)",
         "6-Model Ens.\n(s123+2026)",
         "3-Model Ens.\n(seed 123)",
     ]
-    scores = [0.922698, 0.925868, 0.926041, 0.928697, 0.930519, 0.930768]
-    sds = [0.005596, 0.001020, 0.002387, 0.0, 0.0, 0.0]
+    scores = [
+        float(np.mean(e03_seeds)),
+        float(np.mean(e06_seeds)),
+        float(np.mean(e09_seeds)),
+        registry_scores["ENS3_diverse_seed2026"],
+        registry_scores["ENS6_multiseed_123_2026"],
+        registry_scores["ENS3_diverse_seed123"],
+    ]
+    sds = [
+        float(np.std(e03_seeds, ddof=1)),
+        float(np.std(e06_seeds, ddof=1)),
+        float(np.std(e09_seeds, ddof=1)),
+        0.0,
+        0.0,
+        0.0,
+    ]
     bar_colors = ["#64748B", "#0D9488", "#0369A1", "#D97706", "#B45309", "#059669"]
 
     x = np.arange(len(models))
@@ -230,14 +291,15 @@ def generate_figure7(output_path: Path) -> None:
 
     # --- Panel B: Document-Level Paired Bootstrap 95% CI (1,000 resamples, 107 val docs) ---
     comparisons = [
+        "3-Model Ensemble (s123)\nvs. Strongest Single (E09 s123)",
         "6-Model Ensemble\nvs. BioBERT+CRF (s123)",
         "3-Model Ensemble (s2026)\nvs. BioBERT+CRF (s2026)",
         "3-Model Ensemble (s123)\nvs. BioBERT+CRF (s123)",
     ]
-    deltas = np.array([0.003743, 0.003933, 0.003992]) * 100.0  # percentage points
-    ci_lows = np.array([-0.004006, -0.003232, -0.001957]) * 100.0
-    ci_highs = np.array([0.011355, 0.012039, 0.009655]) * 100.0
-    p_wins = [82.0, 86.2, 90.6]
+    deltas = np.array([0.002181, 0.003743, 0.003933, 0.003992]) * 100.0  # percentage points
+    ci_lows = np.array([-0.008500, -0.004006, -0.003232, -0.001957]) * 100.0
+    ci_highs = np.array([0.013700, 0.011355, 0.012039, 0.009655]) * 100.0
+    win_props = [65.7, 82.0, 86.2, 90.6]
 
     y = np.arange(len(comparisons))
     err_low = deltas - ci_lows
@@ -258,23 +320,23 @@ def generate_figure7(output_path: Path) -> None:
         label="Point ΔF1 & 95% Bootstrap CI",
     )
 
-    for i, (d, lo, hi, pw) in enumerate(zip(deltas, ci_lows, ci_highs, p_wins)):
+    for i, (d, lo, hi, wp) in enumerate(zip(deltas, ci_lows, ci_highs, win_props)):
         ax2.text(
             d,
-            i + 0.16,
-            f"Δ = +{d:.2f} pts  |  95% CI [{lo:+.2f}, {hi:+.2f}]  |  P(Ens > CRF) = {pw:.1f}%",
+            i + 0.18,
+            f"Δ = +{d:.2f} pts  |  95% CI [{lo:+.2f}, {hi:+.2f}]  |  Win prop. = {wp:.1f}%",
             ha="center",
             va="bottom",
-            fontsize=8.3,
+            fontsize=8.0,
             fontweight="bold",
             color="#0F172A",
             bbox=dict(boxstyle="round,pad=0.22", facecolor="#F8FAFC", edgecolor="#CBD5E1", alpha=0.95),
         )
 
     ax2.set_yticks(y)
-    ax2.set_yticklabels(comparisons, fontsize=8.8)
-    ax2.set_ylim(-0.55, 2.75)
-    ax2.set_xlim(-0.65, 1.45)
+    ax2.set_yticklabels(comparisons, fontsize=8.5)
+    ax2.set_ylim(-0.55, 3.75)
+    ax2.set_xlim(-1.05, 1.60)
     ax2.set_xlabel("Validation Strict Micro-F1 Gain (percentage points)")
     ax2.set_title("B. Document-Level Paired Bootstrap 95% CI (n = 107 docs, B = 1,000)")
     ax2.legend(loc="lower right", fontsize=8.2, frameon=True, facecolor="white", framealpha=0.92)
@@ -293,12 +355,13 @@ def generate_figure7(output_path: Path) -> None:
 
 def main() -> None:
     setup_style()
+    registry_scores = load_registry_micro_f1()
     figures_dir = Path("reports/figures")
     fig6 = figures_dir / "multiseed_progression_and_tradeoffs.png"
     fig7 = figures_dir / "ensemble_and_bootstrap_ci.png"
-    generate_figure6(fig6)
-    generate_figure7(fig7)
-    print(f"Generated {fig6} and {fig7}")
+    generate_figure6(fig6, registry_scores)
+    generate_figure7(fig7, registry_scores)
+    print(f"Generated {fig6} and {fig7} from experiments/registry.csv")
 
 
 if __name__ == "__main__":

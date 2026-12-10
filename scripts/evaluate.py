@@ -11,7 +11,9 @@ Usage (official Task 9.1 test — strictly locked until model freeze):
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from functools import partial
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -36,38 +38,87 @@ from src.training.trainer import (  # noqa: E402
 )
 
 
+def _file_sha256(path: Path) -> str:
+    """Compute SHA-256 hex digest of a file."""
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _normalize_repo_path(path: Path | str) -> str:
+    """Normalize a path to a lowercase POSIX repo-relative (or resolved) string."""
+    p = Path(path)
+    try:
+        rel = p.resolve().relative_to(REPO_ROOT.resolve())
+        return rel.as_posix().lower()
+    except ValueError:
+        return str(p).replace("\\", "/").strip().lower().lstrip("./")
+
+
 def _is_protected_test_path(path: Path | None) -> bool:
     """Return True if a data path references an official SemEval-2013 test file."""
     if path is None:
         return False
     norm = str(path).replace("\\", "/").lower()
+    try:
+        resolved_norm = str(path.resolve()).replace("\\", "/").lower()
+    except OSError:
+        resolved_norm = norm
     name = path.name.lower()
-    return (
-        "test_task_9_1" in norm
-        or "test_task9_1" in norm
-        or "test_task_9_2" in norm
-        or "/test/" in norm
-        or name.startswith("test_")
-    )
+    for candidate in (norm, resolved_norm):
+        if (
+            "test_task_9_1" in candidate
+            or "test_task9_1" in candidate
+            or "test_task_9_2" in candidate
+            or "/test/" in candidate
+            or "ddicorpus/test" in candidate
+        ):
+            return True
+    return name.startswith("test_")
 
 
 def _matches_frozen_entry(
     entry: dict[str, object],
     checkpoint: Path | None,
     config_path: Path | None,
+    decoding: str | None = None,
 ) -> bool:
-    """Check whether CLI checkpoint and config match an approved frozen_models entry."""
+    """Check whether CLI checkpoint, config, hashes, and decoding match an approved entry."""
     if config_path is not None:
-        req_cfg = str(entry["config"]).replace("\\", "/").strip().lower()
-        actual_cfg = str(config_path).replace("\\", "/").strip().lower()
-        if not (actual_cfg.endswith(req_cfg) or config_path.name.lower() == Path(req_cfg).name):
+        req_cfg = _normalize_repo_path(str(entry["config"]))
+        actual_cfg = _normalize_repo_path(config_path)
+        if actual_cfg != req_cfg:
             return False
+        req_cfg_sha = entry.get("config_sha256")
+        if isinstance(req_cfg_sha, str) and req_cfg_sha.strip() and config_path.is_file():
+            if _file_sha256(config_path).lower() != req_cfg_sha.strip().lower():
+                return False
+
     if checkpoint is not None:
-        req_ckpt = str(entry["checkpoint"]).replace("\\", "/").strip().lower()
-        req_run_id = str(entry["run_id"]).strip().lower()
-        actual_ckpt = str(checkpoint).replace("\\", "/").strip().lower()
-        if not (actual_ckpt.endswith(req_ckpt) or req_run_id in actual_ckpt):
+        req_ckpt = _normalize_repo_path(str(entry["checkpoint"]))
+        actual_ckpt = _normalize_repo_path(checkpoint)
+        if actual_ckpt != req_ckpt:
             return False
+        req_ckpt_sha = entry.get("checkpoint_sha256")
+        if isinstance(req_ckpt_sha, str) and req_ckpt_sha.strip():
+            target_file = checkpoint
+            if checkpoint.is_dir():
+                for fname in ("model.safetensors", "pytorch_model.bin", "config.json"):
+                    if (checkpoint / fname).is_file():
+                        target_file = checkpoint / fname
+                        break
+            if target_file.is_file():
+                if _file_sha256(target_file).lower() != req_ckpt_sha.strip().lower():
+                    return False
+
+    if decoding is not None:
+        req_dec = entry.get("decoding")
+        if isinstance(req_dec, str) and req_dec.strip():
+            if decoding.strip().lower() != req_dec.strip().lower():
+                return False
+
     return True
 
 
@@ -78,6 +129,9 @@ def assert_test_split_unlocked(
     checkpoint: Path | None = None,
     config_path: Path | None = None,
     data_path: Path | None = None,
+    decoding: str | None = None,
+    ensemble_members: Sequence[Path] | None = None,
+    ensemble_min_votes: int | None = None,
 ) -> None:
     """Enforce the official Task 9.1 test holdout lock prior to owner-approved freeze.
 
@@ -89,7 +143,12 @@ def assert_test_split_unlocked(
        ``target_split == "official_test_task_9_1"``, ``evaluator == "custom_strict_span_f1"``,
        and non-empty ``frozen_models``.
     3. Approved roster binding: when ``checkpoint`` or ``config_path`` is supplied for
-       ``split == "test"``, requires an exact match against ``manifest["frozen_models"]``.
+       ``split == "test"``, requires an exact normalized path match (plus optional
+       ``config_sha256``, ``checkpoint_sha256``, and ``decoding`` policy) against
+       ``manifest["frozen_models"]``.
+    4. Ensemble roster binding: when ``ensemble_members`` is supplied for
+       ``split == "test"``, requires an exact match against ``manifest["frozen_ensemble"]``
+       (member paths and ``min_votes``).
 
     Raises:
         PermissionError: If any safeguard check fails.
@@ -156,11 +215,45 @@ def assert_test_split_unlocked(
                 "non-empty string fields 'run_id', 'checkpoint', and 'config'."
             )
     if checkpoint is not None or config_path is not None:
-        if not any(_matches_frozen_entry(e, checkpoint, config_path) for e in frozen_models):
+        if not any(
+            _matches_frozen_entry(e, checkpoint, config_path, decoding=decoding)
+            for e in frozen_models
+        ):
             raise PermissionError(
-                "Official test evaluation is LOCKED: requested checkpoint/config "
-                f"({checkpoint}, {config_path}) does not match any approved entry in "
-                f"{freeze_manifest}['frozen_models']."
+                "Official test evaluation is LOCKED: requested checkpoint/config/decoding "
+                f"({checkpoint}, {config_path}, decoding={decoding}) does not match any "
+                f"approved entry in {freeze_manifest}['frozen_models']."
+            )
+    if ensemble_members is not None:
+        frozen_ens = manifest.get("frozen_ensemble")
+        if not isinstance(frozen_ens, dict):
+            raise PermissionError(
+                "Official test evaluation is LOCKED: ensemble evaluation requires a "
+                "'frozen_ensemble' block in the freeze manifest."
+            )
+        req_members = frozen_ens.get("members")
+        req_votes = frozen_ens.get("min_votes")
+        if (
+            not isinstance(req_members, list)
+            or len(req_members) < 2
+            or not all(isinstance(m, str) and m.strip() for m in req_members)
+            or not isinstance(req_votes, int)
+        ):
+            raise PermissionError(
+                "Official test evaluation is LOCKED: 'frozen_ensemble' must specify "
+                "at least 2 string 'members' and integer 'min_votes'."
+            )
+        norm_req = sorted(_normalize_repo_path(m) for m in req_members)
+        norm_actual = sorted(_normalize_repo_path(m) for m in ensemble_members)
+        if norm_actual != norm_req:
+            raise PermissionError(
+                "Official test evaluation is LOCKED: requested ensemble members "
+                f"{norm_actual} do not match approved frozen_ensemble.members {norm_req}."
+            )
+        if ensemble_min_votes is not None and ensemble_min_votes != req_votes:
+            raise PermissionError(
+                "Official test evaluation is LOCKED: requested min_votes="
+                f"{ensemble_min_votes} does not match approved frozen_ensemble.min_votes={req_votes}."
             )
 
 
@@ -201,6 +294,7 @@ def main() -> int:
         checkpoint=ckpt_dir,
         config_path=cfg_path,
         data_path=data_path,
+        decoding=None if args.decoding == "auto" else args.decoding,
     )
 
     import torch

@@ -188,5 +188,6 @@ def evaluate_model_on_sentences(
         gold_entities=gold_records,
         pred_entities=pred_records,
         sentence_sources=sentence_sources,
+        strict_sentence_ids=True,
     )
     return metrics, all_predictions

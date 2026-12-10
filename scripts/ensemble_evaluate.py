@@ -77,7 +77,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--gold-jsonl",
         type=Path,
         default=None,
-        help="Optional explicit gold JSONL path (defaults to data/processed/val.jsonl for validation).",
+        help="Optional explicit gold JSONL path (defaults to data/processed/val_canonical.jsonl for validation).",
     )
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
     parser.add_argument(
@@ -112,20 +112,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.gold_jsonl is not None
         else _resolve(DEFAULT_SPLIT_GOLD[args.split])
     )
+    if len(args.predictions) < 2:
+        raise SystemExit("Provide at least two --predictions JSONL files to ensemble.")
+
+    min_votes = args.min_votes if args.min_votes is not None else (len(args.predictions) // 2 + 1)
     assert_test_split_unlocked(
         split=args.split,
         allow_test=args.allow_test,
         freeze_manifest=freeze_path,
         data_path=gold_path,
+        ensemble_members=[_resolve(p) for p in args.predictions],
+        ensemble_min_votes=min_votes,
     )
-
-    if len(args.predictions) < 2:
-        raise SystemExit("Provide at least two --predictions JSONL files to ensemble.")
 
     gold_sentences = read_canonical_jsonl(gold_path)
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)
-
-    min_votes = args.min_votes if args.min_votes is not None else (len(args.predictions) // 2 + 1)
     model_preds = [
         load_predictions_jsonl(_resolve(p), sentence_sources=sentence_sources)
         for p in args.predictions
@@ -139,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         gold_entities=gold_records,
         pred_entities=ens_records,
         sentence_sources=sentence_sources,
+        strict_sentence_ids=True,
     )
 
     bootstrap = None

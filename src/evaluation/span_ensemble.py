@@ -122,16 +122,27 @@ def document_level_paired_bootstrap(
         for s in sents:
             sent_to_doc[s.sentence_id] = did
 
-    def _group_preds(preds: Sequence[EntitySpanRecord]) -> dict[str, list[EntitySpanRecord]]:
+    def _group_preds(
+        preds: Sequence[EntitySpanRecord], label: str
+    ) -> dict[str, list[EntitySpanRecord]]:
         grouped: dict[str, list[EntitySpanRecord]] = defaultdict(list)
+        unknown_sids: list[str] = []
         for p in preds:
             did = sent_to_doc.get(p.sentence_id)
-            if did is not None:
+            if did is None:
+                unknown_sids.append(p.sentence_id)
+            else:
                 grouped[did].append(p)
+        if unknown_sids:
+            sample = sorted(set(unknown_sids))[:5]
+            raise ValueError(
+                f"Paired bootstrap received {len(unknown_sids)} prediction(s) in '{label}' "
+                f"with unknown sentence_id not in gold_sentences, e.g. {sample}."
+            )
         return grouped
 
-    pa_by_doc = _group_preds(preds_a)
-    pb_by_doc = _group_preds(preds_b)
+    pa_by_doc = _group_preds(preds_a, "preds_a")
+    pb_by_doc = _group_preds(preds_b, "preds_b")
 
     # Precompute per-document TP, FP, FN for O(n_docs) bootstrap speed
     def _doc_counts(p_by_doc: dict[str, list[EntitySpanRecord]]) -> dict[str, tuple[int, int, int]]:

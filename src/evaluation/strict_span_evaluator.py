@@ -121,6 +121,8 @@ def evaluate_strict_spans(
     gold_entities: Iterable[EntitySpanRecord],
     pred_entities: Iterable[EntitySpanRecord],
     sentence_sources: Mapping[str, str] | None = None,
+    *,
+    strict_sentence_ids: bool = False,
 ) -> dict[str, Any]:
     """Evaluate predicted entities against canonical gold entities under strict matching.
 
@@ -129,6 +131,8 @@ def evaluate_strict_spans(
         pred_entities: Iterable of predicted :class:`EntitySpanRecord` items.
         sentence_sources: Optional mapping ``sentence_id -> source`` (``DrugBank``
             or ``MedLine``) to compute per-domain breakdowns.
+        strict_sentence_ids: When True and ``sentence_sources`` is supplied, raise
+            ``ValueError`` if any prediction references an unknown ``sentence_id``.
 
     Returns:
         Structured dictionary with ``evaluator_name``, overall micro/macro/per-class
@@ -136,6 +140,17 @@ def evaluate_strict_spans(
     """
     gold_list = list(gold_entities)
     pred_list = list(pred_entities)
+
+    unknown_pred_count = 0
+    if sentence_sources is not None:
+        unknown_preds = [e for e in pred_list if e.sentence_id not in sentence_sources]
+        unknown_pred_count = len(unknown_preds)
+        if strict_sentence_ids and unknown_pred_count > 0:
+            sample_ids = sorted({e.sentence_id for e in unknown_preds})[:5]
+            raise ValueError(
+                f"Found {unknown_pred_count} prediction(s) with unknown sentence_id "
+                f"(not present in gold split), e.g. {sample_ids}."
+            )
 
     gold_counter: Counter[SpanKey] = Counter(e.key() for e in gold_list)
     pred_counter: Counter[SpanKey] = Counter(e.key() for e in pred_list)
@@ -156,6 +171,7 @@ def evaluate_strict_spans(
             )
             per_domain[domain] = _score_key_counters(g_dom, p_dom)
         result["per_domain"] = per_domain
+        result["unknown_sentence_predictions_count"] = unknown_pred_count
 
     return result
 

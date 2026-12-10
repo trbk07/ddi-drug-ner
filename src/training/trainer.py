@@ -160,6 +160,7 @@ def _train_one_epoch(
     running_loss = 0.0
     num_batches = 0
 
+    total_batches = len(train_loader)
     for step_idx, batch in enumerate(train_loader, start=1):
         input_ids = batch["input_ids"].to(device)
         attention_mask = batch["attention_mask"].to(device)
@@ -176,7 +177,11 @@ def _train_one_epoch(
                 f"fp16={use_fp16}, input_shape={tuple(input_ids.shape)}"
             )
 
-        scaled_loss = loss / grad_accum
+        # Normalize each accumulation window by its true batch count so a final
+        # incomplete window at the end of an epoch is not under-weighted.
+        window_start = ((step_idx - 1) // grad_accum) * grad_accum
+        window_size = min(grad_accum, total_batches - window_start)
+        scaled_loss = loss / window_size
         if scaler is not None and use_fp16:
             scaler.scale(scaled_loss).backward()
         else:
@@ -185,7 +190,7 @@ def _train_one_epoch(
         running_loss += float(loss.item())
         num_batches += 1
 
-        if (step_idx % grad_accum == 0) or (step_idx == len(train_loader)):
+        if (step_idx % grad_accum == 0) or (step_idx == total_batches):
             optimizer_stepped = True
             if scaler is not None and use_fp16:
                 scale_before = scaler.get_scale()
@@ -199,8 +204,8 @@ def _train_one_epoch(
                 optimizer.step()
             if optimizer_stepped:
                 scheduler.step()
+                global_step += 1
             optimizer.zero_grad(set_to_none=True)
-            global_step += 1
 
     return running_loss / max(1, num_batches), global_step
 
@@ -347,8 +352,12 @@ def run_training(
         "loss_type": dispatch["loss_type"],
         "cross_sentence_window": dispatch["cross_sentence_window"],
         "supervision_policy": policy,
+        "seed": seed,
+        "learning_rate": float(train_cfg["learning_rate"]),
     }
-    if resume and (last_ckpt_dir / "trainer_state.pt").is_file():
+    if resume:
+        # Fail fast if --resume is requested but no resumable checkpoint exists
+        # (never silently restart training from scratch).
         restored = load_resumable_checkpoint(
             last_ckpt_dir,
             model,
