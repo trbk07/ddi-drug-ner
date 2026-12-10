@@ -1,0 +1,73 @@
+{
+  "val_sentences": 1014,
+  "batch_size": 16,
+  "crf_regression": {
+    "checkpoint": "/content/drive/MyDrive/ddi_ner_runs/confirmation/E06_biobert_v1_1_crf_seed123/best_model",
+    "config": "/content/ddi-drug-ner/configs/biobert_crf.yaml",
+    "device": "cpu",
+    "hard_masked_micro_f1": 0.926775,
+    "unmasked_micro_f1": 0.926775,
+    "abs_diff_hard_vs_unmasked": 0.0,
+    "identical_predictions": true,
+    "expected_historical_f1": 0.926775,
+    "abs_diff_vs_historical": 0.0,
+    "hard_masked_macro_f1": 0.839643,
+    "hard_masked_per_class_f1": {
+      "drug": 0.944625,
+      "brand": 0.956311,
+      "group": 0.909487,
+      "drug_n": 0.548148
+    }
+  },
+  "member_benchmarks": [
+    {
+      "name": "E03",
+      "decoding": "viterbi",
+      "device": "cpu",
+      "batch_size": 16,
+      "n_sentences": 1014,
+      "checkpoint_disk_mb": 411.61,
+      "model_load_seconds": 7.974,
+      "inference_seconds": 261.7546,
+      "ms_per_sentence": 258.141,
+      "sentences_per_second": 3.87,
+      "peak_vram_mb": 0.0,
+      "val_micro_f1": 0.919702
+    },
+    {
+      "name": "E06",
+      "decoding": "crf",
+      "device": "cpu",
+      "batch_size": 16,
+      "n_sentences": 1014,
+      "checkpoint_disk_mb": 411.61,
+      "model_load_seconds": 0.728,
+      "inference_seconds": 261.1263,
+      "ms_per_sentence": 257.521,
+      "sentences_per_second": 3.88,
+      "peak_vram_mb": 0.0,
+      "val_micro_f1": 0.926775
+    },
+    {
+      "name": "E09",
+      "decoding": "viterbi",
+      "device": "cpu",
+      "batch_size": 16,
+      "n_sentences": 1014,
+      "checkpoint_disk_mb": 411.32,
+      "model_load_seconds": 8.134,
+      "inference_seconds": 194.5469,
+      "ms_per_sentence": 191.861,
+      "sentences_per_second": 5.21,
+      "peak_vram_mb": 0.0,
+      "val_micro_f1": 0.928587
+    }
+  ],
+  "ensemble_sequential_totals": {
+    "num_members": 3,
+    "total_checkpoint_disk_mb": 1234.54,
+    "total_load_seconds": 16.836,
+    "total_inference_seconds": 717.4278,
+    "max_member_peak_vram_mb": 0.0
+  }
+}
