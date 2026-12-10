@@ -1,6 +1,4 @@
-# Core CPU dependencies (Day 01 scaffold).
-# Training and modeling stack (e.g., PyTorch, Transformers) will be finalized
-# and pinned at the end of Day 02 after Kaggle/Colab environment verification.
+# Core CPU dependencies for corpus preprocessing, auditing, evaluation, and testing.
 PyYAML>=6.0.1,<7.0
 requests>=2.31.0,<3.0
 pytest>=8.0.0,<10.0

@@ -1,7 +1,7 @@
 {
-  "manifest_version": "1.2",
-  "audit_snapshot_sha": "bdbbafe",
-  "audit_recorded_at": "2026-12-10T02:00:00+07:00",
+  "manifest_version": "1.3",
+  "audit_snapshot_sha": "18b0864",
+  "audit_recorded_at": "2026-12-10T08:05:00+07:00",
   "notes": [
     "Historical Colab runner notebooks are preserved read-only without modification.",
     "Planned schedule labels in early research_log.md headers do not equal actual wall-clock execution dates (actual execution occurred 2026-12-07 through 2026-12-09).",
@@ -122,7 +122,55 @@
         "ENS3_E03_E12_E09"
       ],
       "status": "verified",
-      "eligibility_note": "Single-seed (seed=42) preliminary/exploratory evidence executed via canonical scripts/train.py (c7acad1) prior to G-R0 owner teach-back closure; cross-runner confounded vs historical Colab E06_s42."
+      "eligibility_note": "Single-seed (seed=42) preliminary/exploratory evidence executed via canonical scripts/train.py (c7acad1) prior to G-R0 owner teach-back closure; cross-runner confounded vs historical Colab E06_s42. Decision: keep preliminary/excluded from primary ranking rather than launching a matched E06 window-zero GPU control."
     }
-  ]
+  ],
+  "candidate_eligibility_matrix": {
+    "policy": "Per Plan §6.3, checkpoint reload proves inference reproducibility only and does NOT substitute for full-training provenance.",
+    "verified_full_training_and_eval_fallback": [
+      "E01_pubmedbert_seed42",
+      "E02_bert_base_cased_seed42",
+      "E03_biobert_v1_1_seed42",
+      "E03_biobert_v1_1_viterbi_seed42"
+    ],
+    "partial_historical_inference_verified_only": {
+      "runs": [
+        "E03_biobert_v1_1_seed123",
+        "E03_biobert_v1_1_seed2026",
+        "E06_biobert_v1_1_crf_seed42",
+        "E06_biobert_v1_1_crf_seed123",
+        "E06_biobert_v1_1_crf_seed2026",
+        "E09_biolinkbert_base_seed42",
+        "E09_biolinkbert_base_viterbi_seed42",
+        "E09_biolinkbert_base_seed123",
+        "E09_biolinkbert_base_seed2026",
+        "ENS3_diverse_seed123",
+        "ENS3_diverse_seed2026",
+        "ENS6_multiseed_123_2026"
+      ],
+      "limitation": "Trained via archived read-only standalone Colab runners prior to scripts/train.py dispatch unification. Fresh-runtime reload at b655b01 verified exact 0.00e+00 inference reproduction on s123 checkpoints, NOT full-training reproduction. Requires either canonical reproduction via scripts/train.py before freeze or fallback to verified Kaggle E03_biobert_v1_1_viterbi_seed42 (0.929155).",
+      "historical_ensemble_audit": {
+        "seed42_ensemble_absent_reason": "colab_multiseed_confirmation_runner.ipynb only held in-memory predictions for newly trained seed=123 and seed=2026 runs; seed=42 checkpoints resided across separate prior runs/platforms (Kaggle E03_s42, Colab d09a E06_s42, Colab d09bcd E09_s42) and were never co-loaded.",
+        "ens6_actual_min_votes": 3,
+        "ens6_correction_note": "Verified from colab_multiseed_confirmation_runner.ipynb cell 14: ens_6 used min_votes=3 (>= 3/6), not >= 4/6."
+      }
+    },
+    "preliminary_exploratory_excluded_from_primary_ranking": [
+      "E12_biobert_crf_ctx1_seed42",
+      "ENS3_E03_E12_E09",
+      "ENS3_E03_E06_E11_s42"
+    ],
+    "rejected_negative_evidence_preserved": [
+      "E05a_biobert_v1_1_lr1e5_seed42",
+      "E05a_viterbi_decoder_only_seed42",
+      "E05b_biobert_v1_1_lr3e5_seed42",
+      "E05b_viterbi_decoder_only_seed42",
+      "E07a_biobert_v1_1_weighted_ce_seed42",
+      "E07b_biobert_v1_1_focal_seed42",
+      "E08_biobert_v1_1_mention_aug_seed42",
+      "E10_biolinkbert_crf_seed42",
+      "E11_biolinkbert_large_seed42",
+      "E11_biolinkbert_large_viterbi_seed42"
+    ]
+  }
 }

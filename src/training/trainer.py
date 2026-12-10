@@ -347,13 +347,28 @@ def run_training(
 
     config_signature = {
         "checkpoint": model_cfg["checkpoint"],
+        "revision_sha": model_cfg.get("revision_sha"),
         "casing": model_cfg.get("casing", "cased"),
-        "use_crf": dispatch["use_crf"],
-        "loss_type": dispatch["loss_type"],
-        "cross_sentence_window": dispatch["cross_sentence_window"],
+        "max_length": max_len,
         "supervision_policy": policy,
+        "dropout": model_cfg.get("dropout"),
+        "use_crf": dispatch["use_crf"],
+        "crf_learning_rate": float(dispatch["crf_learning_rate"]) if dispatch["use_crf"] else None,
+        "loss_type": dispatch["loss_type"],
+        "class_weight_power": dispatch["class_weight_power"],
+        "class_weight_max": dispatch["class_weight_max"],
+        "focal_gamma": dispatch["focal_gamma"],
+        "mention_replacement_prob": dispatch["mention_replacement_prob"],
+        "mention_replacement_max_ratio": dispatch["mention_replacement_max_ratio"],
+        "cross_sentence_window": dispatch["cross_sentence_window"],
+        "eval_decoding": dispatch["eval_decoding"],
         "seed": seed,
         "learning_rate": float(train_cfg["learning_rate"]),
+        "weight_decay": float(train_cfg.get("weight_decay", 0.01)),
+        "warmup_ratio": float(train_cfg.get("warmup_ratio", 0.1)),
+        "micro_batch_size": int(train_cfg["micro_batch_size"]),
+        "grad_accum_steps": grad_accum,
+        "fp16": bool(train_cfg.get("fp16", False)),
     }
     if resume:
         # Fail fast if --resume is requested but no resumable checkpoint exists

@@ -1,12 +1,15 @@
-# Training and evaluation stack for Kaggle / Google Colab GPU environments.
+# Training and evaluation stack for Kaggle / Google Colab GPU and local CPU environments.
 # Base CPU dependencies are in requirements.txt.
+# Verified environments:
+#   - Kaggle Tesla T4: torch 2.11.0+cu130, transformers 5.20.2
+#   - Local CPU (.venv): torch 2.15.0+cpu, transformers 5.27.0, numpy 2.5.5, pandas 3.1.2
 -r requirements.txt
 
 torch>=2.1.0,<3.0
-transformers>=4.40.0,<5.0
+transformers>=4.40.0,<6.0
 accelerate>=0.30.0,<2.0
 numpy>=1.26.0,<3.0
-pandas>=2.1.0,<3.0
+pandas>=2.1.0,<4.0
 scikit-learn>=1.4.0,<2.0
 matplotlib>=3.8.0,<4.0
 tqdm>=4.66.0,<5.0

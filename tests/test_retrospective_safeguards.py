@@ -551,3 +551,21 @@ def test_incomplete_grad_accum_window_matches_true_mean_gradient() -> None:
     assert steps == 2
     # Start w=2.0 -> after window 1 (grad=2.0, lr=0.1): w=1.8 -> after window 2 (grad=4.0, lr=0.1): w=1.4
     assert float(model.w.item()) == pytest.approx(1.4, abs=1e-5)
+
+
+def test_gradient_diagnostic_artifact_and_missing_resume_fails_fast(tmp_path: Path) -> None:
+    """Gradient diagnostic must report exact saturation ratios; missing resume checkpoint must fail fast."""
+    from scripts.run_loss_gradient_diagnostic import run_gradient_diagnostic
+
+    diag = run_gradient_diagnostic()
+    assert diag["total_active_tokens"] == 133063
+    assert diag["results"]["weighted_ce_clipped5"]["b_drug_n_to_b_group_grad_ratio"] == pytest.approx(1.0, abs=1e-5)
+    assert diag["results"]["focal_g2_clipped5"]["b_drug_n_to_b_group_grad_ratio"] == pytest.approx(1.0, abs=1e-5)
+    assert diag["results"]["weighted_ce_unclipped"]["b_drug_n_to_b_group_grad_ratio"] > 2.5
+
+    # Missing trainer_state.pt must raise FileNotFoundError (never silently restart)
+    model = torch.nn.Linear(4, len(BIO_LABELS))
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=lambda _s: 1.0)
+    with pytest.raises(FileNotFoundError, match="Resumable checkpoint not found"):
+        load_resumable_checkpoint(tmp_path / "missing_ckpt", model, opt, sched, None, torch.device("cpu"))
