@@ -107,11 +107,115 @@ def generate_figure9(output_path: Path, registry_scores: dict[str, float]) -> No
     plt.close(fig)
 
 
+def generate_figure10(output_path: Path, registry_scores: dict[str, float]) -> None:
+    """Plot 2-panel Round-1 vs. Round-2 CV comparison (714-doc paired bootstrap & bottleneck metrics)."""
+    setup_style()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.0, 6.2), gridspec_kw={"width_ratios": [1.15, 1.05]})
+
+    # Panel A: 714-doc paired bootstrap delta (Micro-F1) vs BioBERT+CRF (0.9183)
+    crf_ref = registry_scores["CV3_biobert_crf_oof_seed42"]
+    comparisons = [
+        ("SciBERT-cased + CRF (E13)", "CV3_E13_scibert_cased_crf_oof_seed42", -0.0169, -0.0235, -0.0108, "#dc2626"),
+        ("BioMed-RoBERTa + CRF (E14)", "CV3_E14_biomed_roberta_crf_oof_seed42", -0.0091, -0.0149, -0.0040, "#ea580c"),
+        ("BioLinkBERT + Viterbi (R1)", "CV3_biolinkbert_viterbi_oof_seed42", -0.0084, -0.0143, -0.0021, "#d97706"),
+        ("BioBERT + Viterbi (R1 ctrl)", "CV3_biobert_viterbi_oof_seed42", -0.0065, -0.0105, -0.0030, "#64748b"),
+        ("BioBERT + CRF ±1 Ctx (E12)", "CV3_E12_biobert_crf_ctx1_oof_seed42", +0.0012, -0.0025, +0.0051, "#2563eb"),
+        ("ENS3_R2 (CRF+E13+E14)", "CV3_ENS3_R2_cased_crf_oof_seed42", +0.0015, -0.0029, +0.0053, "#7c3aed"),
+        ("ENS3_R2_diverse (E12+13+14)", "CV3_ENS3_R2_diverse_oof_seed42", +0.0016, -0.0031, +0.0059, "#9333ea"),
+        ("ENS3_CV_R1 (Vit+CRF+Link)", "CV3_ENS3_min2of3_oof_seed42", +0.0039, +0.0016, +0.0062, "#0d9488"),
+        ("ENS5_CV_R2 (>=3/5 votes)", "CV3_ENS5_R2_min3of5_oof_seed42", +0.0067, +0.0040, +0.0096, "#059669"),
+    ]
+    y = np.arange(len(comparisons))
+    ax1.axvline(0.0, color="#1e293b", linestyle="--", linewidth=1.1, label=f"BioBERT + CRF baseline ({crf_ref:.4f})")
+
+    for yi, (label, reg_id, diff, ci_lo, ci_hi, col) in enumerate(comparisons):
+        oof_val = registry_scores[reg_id]
+        ax1.errorbar(
+            diff * 100.0,
+            yi,
+            xerr=[[(diff - ci_lo) * 100.0], [(ci_hi - diff) * 100.0]],
+            fmt="o",
+            color=col,
+            ecolor=col,
+            elinewidth=2.0,
+            capsize=4,
+            markersize=7.0,
+            zorder=4,
+        )
+        ax1.text(
+            max(ci_hi * 100.0, 0.0) + 0.08,
+            yi,
+            f"OOF {oof_val:.4f} ({diff*100:+.2f})",
+            va="center",
+            ha="left",
+            fontsize=8.2,
+            fontweight="bold" if reg_id in ("CV3_ENS5_R2_min3of5_oof_seed42", "CV3_E12_biobert_crf_ctx1_oof_seed42") else "normal",
+            color="#0f172a",
+        )
+
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([c[0] for c in comparisons], fontsize=8.8)
+    ax1.set_xlim(-2.6, 2.05)
+    ax1.set_xlabel("Pooled OOF Micro-F1 Difference vs. BioBERT + CRF (percentage points, 95% CI)")
+    ax1.set_title("A. 714-Doc Paired Bootstrap vs. Round-1 BioBERT + CRF (B = 1,000)")
+    ax1.grid(axis="x", alpha=0.25)
+    ax1.legend(loc="upper left", fontsize=8.2, frameon=True, framealpha=0.95)
+
+    # Panel B: Target bottleneck profile across key Round-1 vs. Round-2 systems
+    metrics = ["Macro-F1", "brand F1", "drug_n F1", "MEDLINE F1"]
+    series = [
+        ("BioBERT + CRF (R1 single)", [0.8227, 0.9344, 0.5255, 0.7972], "#64748b"),
+        ("ENS3_CV_R1 (>=2/3)", [0.8253, 0.9388, 0.5235, 0.7971], "#0d9488"),
+        ("E12 BioBERT+CRF ±1 Ctx", [0.8301, 0.9324, 0.5570, 0.8121], "#2563eb"),
+        ("E14 BioMed-RoBERTa+CRF", [0.8039, 0.9205, 0.4815, 0.7746], "#ea580c"),
+        ("ENS5_CV_R2 (>=3/5)", [0.8319, 0.9506, 0.5362, 0.8077], "#059669"),
+    ]
+    xm = np.arange(len(metrics))
+    width = 0.155
+    for idx, (label, vals, col) in enumerate(series):
+        offset = (idx - 2.0) * width
+        b2 = ax2.bar(xm + offset, vals, width=width, label=label, color=col, alpha=0.9, edgecolor="#1e293b", linewidth=0.5)
+        if idx in (2, 4):  # Annotate E12 and ENS5_CV_R2 peaks
+            for bi in range(len(metrics)):
+                ax2.text(
+                    b2[bi].get_x() + b2[bi].get_width() / 2,
+                    vals[bi] + 0.008,
+                    f"{vals[bi]:.3f}",
+                    ha="center",
+                    va="bottom",
+                    fontsize=7.3,
+                    rotation=90,
+                    color="#0f172a",
+                )
+
+    ax2.set_xticks(xm)
+    ax2.set_xticklabels(metrics, fontsize=9.2)
+    ax2.set_ylim(0.42, 1.07)
+    ax2.set_ylabel("Pooled OOF Strict F1")
+    ax2.set_title("B. Target Bottleneck Comparison (714 Docs, 504 drug_n)")
+    ax2.legend(loc="upper right", fontsize=7.9, frameon=True, framealpha=0.95)
+    ax2.grid(axis="y", alpha=0.25)
+
+    fig.suptitle(
+        "Round-1 vs. Round-2 Grouped 3-Fold CV Extension (18/18 Runs Complete, Seed=42, +0.28 pts over ENS3_CV_R1)",
+        fontsize=12.0,
+        fontweight="bold",
+        y=0.99,
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=220)
+    plt.close(fig)
+
+
 def main() -> int:
     scores = load_registry_micro_f1(REPO_ROOT / "experiments" / "registry.csv")
-    out_path = REPO_ROOT / "reports" / "figures" / "grouped_cv_3fold_oof.png"
-    generate_figure9(out_path, scores)
-    print(f"Generated Figure 9 -> {out_path}")
+    out9 = REPO_ROOT / "reports" / "figures" / "grouped_cv_3fold_oof.png"
+    generate_figure9(out9, scores)
+    print(f"Generated Figure 9 -> {out9}")
+    out10 = REPO_ROOT / "reports" / "figures" / "grouped_cv_round1_vs_round2.png"
+    generate_figure10(out10, scores)
+    print(f"Generated Figure 10 -> {out10}")
     return 0
 
 
