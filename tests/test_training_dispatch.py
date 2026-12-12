@@ -118,3 +118,41 @@ def test_torch_crf_and_losses_finite_backward() -> None:
     assert crf.transitions.grad is not None and torch.isfinite(crf.transitions.grad).all()
     decoded = crf.decode(packed_emit, packed_mask)
     assert [len(p) for p in decoded] == [4, 3]
+
+
+def test_round2_cv_configs_dispatch_and_unique_fold_run_names() -> None:
+    """Round-2 cased/context CRF configs must validate strictly and build distinct CV fold names."""
+    from pathlib import Path
+    from scripts.run_grouped_cv_fold import build_fold_config
+    from src.data.corpus_inventory import load_yaml_config
+
+    repo_root = Path(__file__).resolve().parents[1]
+    round2_cfgs = (
+        repo_root / "configs" / "biobert_crf_context.yaml",
+        repo_root / "configs" / "scibert_cased_crf.yaml",
+        repo_root / "configs" / "biomed_roberta_crf.yaml",
+    )
+    fold_run_names: set[str] = set()
+    for cfg_path in round2_cfgs:
+        cfg = load_yaml_config(cfg_path)
+        assert cfg["model"]["casing"] == "cased"
+        assert len(cfg["model"]["revision_sha"]) == 40
+        dispatch = resolve_training_dispatch(cfg)
+        assert dispatch["use_crf"] is True
+        assert dispatch["eval_decoding"] == "crf"
+        assert dispatch["raw_loss_type"] == "ce"
+        if cfg_path.name == "biobert_crf_context.yaml":
+            assert dispatch["cross_sentence_window"] == 1
+        else:
+            assert dispatch["cross_sentence_window"] == 0
+
+        fold_cfg = build_fold_config(
+            cfg,
+            fold_idx=0,
+            seed=42,
+            inner_train_path=Path("it.jsonl"),
+            inner_val_path=Path("iv.jsonl"),
+        )
+        fold_run_names.add(fold_cfg["experiment"]["run_name"])
+
+    assert len(fold_run_names) == len(round2_cfgs)

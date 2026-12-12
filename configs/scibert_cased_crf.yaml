@@ -1,0 +1,39 @@
+# Experiment configuration: SciBERT-cased + Linear-Chain CRF head (E13)
+# Controlled cross-family cased biomedical encoder matched 1-to-1 with configs/biobert_crf.yaml:
+# replaces BioBERT general-domain cased WordPiece with scientific/biomedical cased scivocab (31,116 tokens)
+# to reduce subword chemical fragmentation while preserving capitalization for brand recognition.
+experiment:
+  run_name: "scibert_scivocab_cased_crf_bio_token_classifier"
+  model_id: "M10"
+  variant: "linear_chain_crf_first_subword_bio"
+
+model:
+  checkpoint: "allenai/scibert_scivocab_cased"
+  revision_sha: "ddf0be025f8e432a1870e34811997ba6725bf04a"
+  casing: "cased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  dropout: 0.1
+  use_crf: true
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  crf_learning_rate: 1.0e-3
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 8
+  early_stopping_patience: 2
+  fp16: true
+  num_workers: 2
+  eval_decoding: "crf"
+  selection_metric: "strict_entity_micro_f1"
