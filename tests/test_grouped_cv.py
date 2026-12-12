@@ -546,3 +546,165 @@ def test_evaluate_round2_cv_end_to_end(tmp_path: Path) -> None:
         assert f"{ens_name}__minus__{CRF}" in report["ensemble_paired_bootstrap"]
         if ens_name != "ENS3_CV_R1":
             assert f"{ens_name}__minus__ENS3_CV_R1" in report["ensemble_paired_bootstrap"]
+
+
+def test_prepare_grouped_cv_materialize_only_preserves_manifest(tmp_path: Path) -> None:
+    """--materialize-only must recreate identical fold JSONLs without altering the locked manifest."""
+    import json
+    from src.data.grouped_cv import _file_sha256
+    from src.data.xml_parser import write_canonical_jsonl
+
+    sents = _synthetic_corpus()
+    train_jsonl = tmp_path / "official_train_canonical.jsonl"
+    write_canonical_jsonl(sents, train_jsonl)
+
+    manifest_path = tmp_path / "locked_manifest.json"
+    splits_a = tmp_path / "splits_a"
+    assert (
+        prepare_cv_main(
+            [
+                "--official-train-jsonl", str(train_jsonl),
+                "--manifest-out", str(manifest_path),
+                "--splits-dir", str(splits_a),
+                "--n-folds", "3",
+                "--seed", "42",
+                "--inner-val-fraction", "0.2",
+            ]
+        )
+        == 0
+    )
+    orig_manifest_bytes = manifest_path.read_bytes()
+    orig_fold0_sha = _file_sha256(splits_a / "fold_0" / "outer_val.jsonl")
+
+    splits_b = tmp_path / "splits_b"
+    assert (
+        prepare_cv_main(
+            [
+                "--official-train-jsonl", str(train_jsonl),
+                "--manifest-out", str(manifest_path),
+                "--splits-dir", str(splits_b),
+                "--materialize-only",
+            ]
+        )
+        == 0
+    )
+    assert manifest_path.read_bytes() == orig_manifest_bytes
+    assert _file_sha256(splits_b / "fold_0" / "outer_val.jsonl") == orig_fold0_sha
+
+
+def test_aggregate_grouped_cv_host_equivalent_manifest_safeguard(tmp_path: Path) -> None:
+    """Host-rewritten manifest SHA is accepted ONLY when config_path and all 3 split SHA256s match."""
+    import json
+    from scripts.aggregate_grouped_cv import (
+        _compute_host_equivalent_manifest_sha,
+        aggregate_cv_directory,
+    )
+    from src.data.grouped_cv import _file_sha256
+    from src.data.xml_parser import write_canonical_jsonl
+
+    sents = _synthetic_corpus()
+    train_jsonl = tmp_path / "official_train_canonical.jsonl"
+    write_canonical_jsonl(sents, train_jsonl)
+
+    manifest = build_document_grouped_cv_folds(sents, n_folds=3, seed=42, inner_val_fraction=0.2)
+    write_grouped_cv_splits(sents, manifest, tmp_path / "splits")
+    for f_info in manifest["folds"]:
+        f_idx = int(f_info["fold"])
+        for sname in ("inner_train", "inner_val", "outer_val"):
+            f_info["split_files"][sname]["path"] = f"D:/DDI NER/data/processed/cv_3fold/fold_{f_idx}/{sname}.jsonl"
+    manifest["corpus_sha256"] = _file_sha256(train_jsonl)
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    canon_sha = _file_sha256(manifest_path)
+    colab_sha = _compute_host_equivalent_manifest_sha(manifest, "/content/ddi-drug-ner")
+    assert colab_sha != canon_sha
+
+    output_root = tmp_path / "cv_runs"
+    models = ["ctrl_model", "cand_crf"]
+    sents_by_doc: dict[str, list[CanonicalSentence]] = {}
+    for s in sents:
+        sents_by_doc.setdefault(s.document_id, []).append(s)
+
+    for m_idx, prefix in enumerate(models):
+        decoding = "crf" if "crf" in prefix else "viterbi"
+        is_colab = m_idx == 1
+        for f_info in manifest["folds"]:
+            f_idx = int(f_info["fold"])
+            rdir = output_root / f"{prefix}_cv_fold{f_idx}_seed42"
+            rdir.mkdir(parents=True, exist_ok=True)
+            lines = [
+                json.dumps(
+                    {
+                        "sentence_id": s.sentence_id,
+                        "spans": [[a, b] for a, b in e.spans],
+                        "type": e.type,
+                        "text": e.text,
+                    }
+                )
+                for did in f_info["outer_val_doc_ids"]
+                for s in sents_by_doc[did]
+                for e in s.entities
+            ]
+            (rdir / "outer_val_predictions.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            summary_payload = {
+                "fold": f_idx,
+                "seed": 42,
+                "smoke": False,
+                "eligible_for_oof_confirmation": True,
+                "manifest_sha256": colab_sha if is_colab else canon_sha,
+                "config_path": "/content/ddi-drug-ner/configs/biobert_crf.yaml" if is_colab else "D:/DDI NER/configs/biobert.yaml",
+                "fold_integrity": {
+                    "split_file_sha256": {
+                        s_name: f_info["split_files"][s_name]["sha256"]
+                        for s_name in ("inner_train", "inner_val", "outer_val")
+                    }
+                },
+                "inner_decoding": decoding,
+                "outer_decoding": decoding,
+                "gpu_hours": 0.1,
+            }
+            (rdir / "fold_summary.json").write_text(json.dumps(summary_payload), encoding="utf-8")
+
+    payload = aggregate_cv_directory(
+        output_root=output_root,
+        manifest_path=manifest_path,
+        official_train_jsonl=train_jsonl,
+        seed=42,
+        control_prefix="ctrl_model",
+        model_prefixes=models,
+        ensemble_min_votes=0,
+    )
+    assert payload["manifest_sha256"] == canon_sha
+    assert payload["observed_manifest_sha256s"] == sorted([canon_sha, colab_sha])
+
+    # Missing split_file_sha256 on host-equivalent manifest must fail closed
+    tampered_path = output_root / "cand_crf_cv_fold0_seed42" / "fold_summary.json"
+    tampered = json.loads(tampered_path.read_text(encoding="utf-8"))
+    del tampered["fold_integrity"]["split_file_sha256"]["outer_val"]
+    tampered_path.write_text(json.dumps(tampered), encoding="utf-8")
+    with pytest.raises(ValueError, match="Manifest SHA256 mismatch"):
+        aggregate_cv_directory(
+            output_root=output_root,
+            manifest_path=manifest_path,
+            official_train_jsonl=train_jsonl,
+            seed=42,
+            control_prefix="ctrl_model",
+            model_prefixes=models,
+            ensemble_min_votes=0,
+        )
+
+    # Arbitrary unknown manifest SHA must still fail closed even when splits match
+    tampered["fold_integrity"]["split_file_sha256"]["outer_val"] = manifest["folds"][0]["split_files"]["outer_val"]["sha256"]
+    tampered["manifest_sha256"] = "c" * 64
+    tampered_path.write_text(json.dumps(tampered), encoding="utf-8")
+    with pytest.raises(ValueError, match="Manifest SHA256 mismatch"):
+        aggregate_cv_directory(
+            output_root=output_root,
+            manifest_path=manifest_path,
+            official_train_jsonl=train_jsonl,
+            seed=42,
+            control_prefix="ctrl_model",
+            model_prefixes=models,
+            ensemble_min_votes=0,
+        )

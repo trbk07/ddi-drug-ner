@@ -91,6 +91,8 @@ INFERENCE_CRITICAL_FILENAMES: tuple[str, ...] = (
     "tokenizer.json",
     "tokenizer_config.json",
     "vocab.txt",
+    "vocab.json",
+    "merges.txt",
     "special_tokens_map.json",
 )
 

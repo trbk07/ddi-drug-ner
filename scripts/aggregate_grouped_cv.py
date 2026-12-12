@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -102,6 +103,35 @@ def _lf_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
+def _compute_host_equivalent_manifest_sha(manifest: dict[str, Any], host_root: str) -> str:
+    """Compute the SHA-256 of ``manifest`` with split_files paths rewritten to ``host_root``."""
+    rewritten = deepcopy(manifest)
+    clean_root = host_root.rstrip("/")
+    for fold_spec in rewritten.get("folds", []):
+        split_files = fold_spec.get("split_files")
+        if not isinstance(split_files, dict):
+            continue
+        for entry in split_files.values():
+            if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+                continue
+            orig_path = entry["path"]
+            marker = "/data/processed/"
+            idx = orig_path.find(marker)
+            if idx != -1:
+                entry["path"] = f"{clean_root}{orig_path[idx:]}"
+    payload_bytes = (json.dumps(rewritten, indent=2) + "\n").encode("utf-8")
+    return hashlib.sha256(payload_bytes).hexdigest()
+
+
+def _extract_host_root_from_config(config_path: Any) -> str | None:
+    """Extract repo root prefix before '/configs/' from a recorded config_path."""
+    if not isinstance(config_path, str):
+        return None
+    norm = config_path.replace("\\", "/")
+    idx = norm.find("/configs/")
+    return norm[:idx] if idx > 0 else None
+
+
 def aggregate_cv_directory(
     *,
     output_root: Path,
@@ -125,7 +155,9 @@ def aggregate_cv_directory(
         raise ValueError(f"Duplicate model prefixes in roster: {list(model_prefixes)}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    allowed_manifest_shas = {_file_sha256(manifest_path), _lf_sha256(manifest_path)}
+    raw_manifest_sha = _file_sha256(manifest_path)
+    lf_manifest_sha = _lf_sha256(manifest_path)
+    allowed_manifest_shas = {raw_manifest_sha, lf_manifest_sha}
     expected_corpus_sha = manifest.get("corpus_sha256")
     if isinstance(expected_corpus_sha, str) and len(expected_corpus_sha) == 64:
         actual_corpus_sha = _file_sha256(official_train_jsonl)
@@ -145,7 +177,8 @@ def aggregate_cv_directory(
     preds_by_model: dict[str, list[list[Any]]] = {}
     smoke_by_model: dict[str, list[bool]] = {}
     gpu_hours_by_model: dict[str, float] = {}
-    manifest_shas: set[str] = set()
+    canonical_manifest_shas: set[str] = set()
+    observed_manifest_shas: set[str] = set()
 
     for prefix in model_prefixes:
         model_preds: list[list[Any]] = []
@@ -171,17 +204,40 @@ def aggregate_cv_directory(
             m_sha = summary.get("manifest_sha256")
             if not isinstance(m_sha, str) or len(m_sha) != 64:
                 raise ValueError(f"Missing or invalid manifest_sha256 in {summary_path}")
-            if m_sha not in allowed_manifest_shas:
-                raise ValueError(
-                    f"Manifest SHA256 mismatch in {summary_path}: "
-                    f"run recorded {m_sha}, expected one of {sorted(allowed_manifest_shas)}"
-                )
-            manifest_shas.add(m_sha)
 
-            # Verify recorded per-split SHA256 digests against locked manifest when present
             fold_spec = folds_sorted[f_idx]
             recorded_split_shas = (summary.get("fold_integrity") or {}).get("split_file_sha256")
             expected_split_files = fold_spec.get("split_files")
+
+            if m_sha in allowed_manifest_shas:
+                canonical_manifest_shas.add(lf_manifest_sha)
+            else:
+                host_root = _extract_host_root_from_config(summary.get("config_path"))
+                host_equiv_sha = (
+                    _compute_host_equivalent_manifest_sha(manifest, host_root)
+                    if host_root is not None
+                    else None
+                )
+                all_three_splits_match = (
+                    isinstance(recorded_split_shas, dict)
+                    and isinstance(expected_split_files, dict)
+                    and all(
+                        isinstance(recorded_split_shas.get(sname), str)
+                        and isinstance(expected_split_files.get(sname), dict)
+                        and recorded_split_shas[sname] == expected_split_files[sname].get("sha256")
+                        for sname in ("inner_train", "inner_val", "outer_val")
+                    )
+                )
+                if host_equiv_sha is not None and m_sha == host_equiv_sha and all_three_splits_match:
+                    canonical_manifest_shas.add(lf_manifest_sha)
+                else:
+                    raise ValueError(
+                        f"Manifest SHA256 mismatch in {summary_path}: "
+                        f"run recorded {m_sha}, expected one of {sorted(allowed_manifest_shas)}"
+                    )
+            observed_manifest_shas.add(m_sha)
+
+            # Verify recorded per-split SHA256 digests against locked manifest when present
             if isinstance(recorded_split_shas, dict) and isinstance(expected_split_files, dict):
                 for sname in ("inner_train", "inner_val", "outer_val"):
                     if sname in recorded_split_shas and sname in expected_split_files:
@@ -203,8 +259,10 @@ def aggregate_cv_directory(
         smoke_by_model[prefix] = model_smoke
         gpu_hours_by_model[prefix] = round(total_gpu_h, 4)
 
-    if len(manifest_shas) != 1:
-        raise ValueError(f"Incompatible manifest_sha256 values across CV runs: {sorted(manifest_shas)}")
+    if len(canonical_manifest_shas) != 1:
+        raise ValueError(f"Incompatible manifest_sha256 values across CV runs: {sorted(canonical_manifest_shas)}")
+
+    reported_manifest_sha = raw_manifest_sha if raw_manifest_sha in observed_manifest_shas else lf_manifest_sha
 
     results: dict[str, Any] = {}
     for prefix in model_prefixes:
@@ -239,7 +297,8 @@ def aggregate_cv_directory(
         "seed": int(seed),
         "n_folds": n_folds,
         "manifest_path": manifest_path.as_posix(),
-        "manifest_sha256": next(iter(manifest_shas)),
+        "manifest_sha256": reported_manifest_sha,
+        "observed_manifest_sha256s": sorted(observed_manifest_shas),
         "control": control_prefix,
         "models": list(model_prefixes),
         "ensemble_min_votes": int(ensemble_min_votes),
