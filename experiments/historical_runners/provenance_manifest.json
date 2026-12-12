@@ -154,6 +154,9 @@
       "actual_date": "2026-12-12/2026-12-13",
       "artifact_root": "colab:gdrive/ddi_ner_runs/cv_3fold/",
       "oof_diagnostics_artifact": "colab:gdrive/ddi_ner_runs/cv_3fold/cv_3fold_round2_diagnostics.json",
+      "local_diagnostics_artifact": "experiments/diagnostics/cv_3fold_round2_diagnostics.json",
+      "drive_file_id": "1v9IhPp7ll6Rq6-Iur_7PBMHatoe6AAqR",
+      "checkpoint_hashes_verified_runs": "18/18 (6 files each)",
       "runs": [
         "CV3_E12_biobert_crf_ctx1_oof_seed42",
         "CV3_E13_scibert_cased_crf_oof_seed42",
@@ -163,8 +166,8 @@
         "CV3_ENS5_R2_min3of5_oof_seed42"
       ],
       "total_gpu_hours": 1.35,
-      "status": "verified_stdout_pending_json_archival",
-      "notes": "All 9/9 Round-2 runs (3 folds x 3 cased CRF models, seed=42) verified across all 714 official Train docs alongside all 9 Round-1 runs via host-equivalent manifest verification (e4072ad); granular per-fold metrics, Jaccard, and checkpoint hashes reside on Drive pending local JSON import."
+      "status": "verified",
+      "notes": "All 9/9 Round-2 runs (3 folds x 3 cased CRF models, seed=42) plus all 9 Round-1 runs (18/18 total, all carrying 6-file best_model/ SHA-256 digests) verified and archived in experiments/diagnostics/cv_3fold_round2_diagnostics.json; manifest_sha256 f459b3a4... matches with Colab host-rewritten 84dfda14... verified against byte-for-byte split SHA-256 digests."
     }
   ],
   "candidate_eligibility_matrix": {
@@ -192,7 +195,7 @@
         "CV3_ENS3_R2_cased_crf_oof_seed42",
         "CV3_ENS3_R2_diverse_oof_seed42"
       ],
-      "summary": "Round-2 OOF across 714 docs (seed=42, 18/18 total runs): E12 cross-sentence (+/-1) CRF reaches 0.9195 Micro-F1 (+0.12 pts vs BioBERT+CRF, 95% CI [-0.25, +0.51], win_prop 73.4%), lifting Macro-F1 to 0.8301 (+0.74), drug_n to 0.5570 (+3.15 pts), and MEDLINE to 0.8121 (+1.49 pts). SciBERT-cased+CRF (0.9015) and BioMed-RoBERTa-cased+CRF (0.9093, brand=0.9205) lose standalone (CI < 0) and 3-member Round-2 ensembles (0.9198 / 0.9199) fail to beat ENS3_CV_R1 (0.9223). However, combining two cased BioBERT+CRF anchors with all three diverse encoders in ENS5_CV_R2 (>= 3/5) reaches 0.9250 Micro-F1 (Macro 0.8319, brand 0.9506, drug_n 0.5362, DrugBank 0.9414, MEDLINE 0.8077), beating BioBERT+CRF (+0.67 pts, 95% CI [+0.40, +0.96], win_prop 100.0%) and ENS3_CV_R1 (+0.28 pts, 95% CI [+0.02, +0.54], win_prop 98.6%)."
+      "summary": "Round-2 OOF across 714 docs (seed=42, 18/18 total runs archived in cv_3fold_round2_diagnostics.json): E12 cross-sentence (+/-1) CRF reaches 0.9195 pooled OOF Micro-F1 (fold mean 0.9196 +/- 0.0141, lowest SD; wins 2/3 folds vs BioBERT+CRF; 95% CI [-0.25, +0.51]), lifting drug_n to 0.5570 via span recall (85.32% -> 90.28%), FP reduction (147 -> 110, P=68.30%), and MEDLINE drug_n recall (47.63% -> 52.12%, while DrugBank drug_n drops 39.81% -> 27.18%). SciBERT-cased+CRF (0.9015, fold mean 0.9017 +/- 0.0346, Fold 0 premature stop best_ep=1 -> 0.8618 vs Fold 1 -> 0.9191) and BioMed-RoBERTa-cased+CRF (0.9093, fold mean 0.9093 +/- 0.0171, brand=0.9205, wins 0/3) lose standalone, and 3-member Round-2 ensembles (0.9198 / 0.9199, net -73/-79 TPs vs CRF) fail to beat ENS3_CV_R1 (0.9223). Combining both BioBERT+CRF anchors with all three diverse encoders in ENS5_CV_R2 (>= 3/5) reaches 0.9250 pooled OOF (fold mean 0.9251 +/- 0.0144, wins 3/3 folds vs CRF and 2/3 vs ENS3_CV_R1; Macro 0.8319, brand 0.9506 [+30 TPs vs ENS3_CV_R1], drug_n 0.5362 via Precision 66.77% -> 72.15% [-25 FPs vs ENS3_CV_R1] rather than recall [-17 net drug_n TPs vs CRF]), beating BioBERT+CRF (+0.67 pts, 95% CI [+0.40, +0.96], win_prop 100.0%) and ENS3_CV_R1 (+0.28 pts, 95% CI [+0.02, +0.54], win_prop 98.6%)."
     },
     "verified_full_training_and_eval_fallback": [
       "E01_pubmedbert_seed42",
