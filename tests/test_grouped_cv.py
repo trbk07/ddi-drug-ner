@@ -454,3 +454,95 @@ def test_aggregate_grouped_cv_cli_end_to_end_and_safeguards(tmp_path: Path) -> N
             control_prefix="ctrl_model",
             model_prefixes=models,
         )
+
+
+def test_evaluate_round2_cv_end_to_end(tmp_path: Path) -> None:
+    """evaluate_round2_cv must validate 6x3 fold outputs, build 4 ensembles, and run bootstrap."""
+    import json
+    from scripts.evaluate_round2_cv import (
+        CRF,
+        ROUND2_ALL_MODELS,
+        ROUND2_ENSEMBLE_SPECS,
+        VIT,
+        main as r2_main,
+    )
+    from src.data.grouped_cv import _file_sha256
+    from src.data.xml_parser import write_canonical_jsonl
+
+    sents = _synthetic_corpus()
+    train_jsonl = tmp_path / "official_train_canonical.jsonl"
+    write_canonical_jsonl(sents, train_jsonl)
+
+    manifest = build_document_grouped_cv_folds(sents, n_folds=3, seed=42, inner_val_fraction=0.2)
+    write_grouped_cv_splits(sents, manifest, tmp_path / "splits")
+    manifest["corpus_sha256"] = _file_sha256(train_jsonl)
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    actual_manifest_sha = _file_sha256(manifest_path)
+
+    output_root = tmp_path / "cv_runs"
+    sents_by_doc: dict[str, list[CanonicalSentence]] = {}
+    for s in sents:
+        sents_by_doc.setdefault(s.document_id, []).append(s)
+
+    for prefix in ROUND2_ALL_MODELS:
+        decoding = "crf" if "crf" in prefix else "viterbi"
+        for f_info in manifest["folds"]:
+            f_idx = int(f_info["fold"])
+            rdir = output_root / f"{prefix}_cv_fold{f_idx}_seed42"
+            rdir.mkdir(parents=True, exist_ok=True)
+            lines = []
+            for did in f_info["outer_val_doc_ids"]:
+                for s in sents_by_doc[did]:
+                    for e in s.entities:
+                        # Control Viterbi omits drug_n; CRF keeps all; E13/E14 keep all so Round-2 outperforms VIT
+                        if prefix == VIT and e.type == "drug_n":
+                            continue
+                        lines.append(
+                            json.dumps(
+                                {
+                                    "sentence_id": s.sentence_id,
+                                    "spans": [[a, b] for a, b in e.spans],
+                                    "type": e.type,
+                                    "text": e.text,
+                                }
+                            )
+                        )
+            (rdir / "outer_val_predictions.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            (rdir / "fold_summary.json").write_text(
+                json.dumps(
+                    {
+                        "fold": f_idx,
+                        "seed": 42,
+                        "smoke": False,
+                        "eligible_for_oof_confirmation": True,
+                        "manifest_sha256": actual_manifest_sha,
+                        "inner_decoding": decoding,
+                        "outer_decoding": decoding,
+                        "gpu_hours": 0.1,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+    out_json = tmp_path / "round2_diag.json"
+    rc = r2_main(
+        [
+            "--output-root", str(output_root),
+            "--manifest", str(manifest_path),
+            "--official-train-jsonl", str(train_jsonl),
+            "--seed", "42",
+            "--bootstrap-samples", "20",
+            "--output-json", str(out_json),
+        ]
+    )
+    assert rc == 0
+    report = json.loads(out_json.read_text(encoding="utf-8"))
+    assert len(report["base_diagnostics"]["provenance_runs"]) == len(ROUND2_ALL_MODELS) * 3
+    assert len(report["comparison_table"]) == len(ROUND2_ALL_MODELS) + len(ROUND2_ENSEMBLE_SPECS)
+    for ens_name in ROUND2_ENSEMBLE_SPECS:
+        assert ens_name in report["ensembles"]
+        assert report["ensembles"][ens_name]["oof"]["pooled_oof_metrics"]["micro"]["f1"] == pytest.approx(1.0)
+        assert f"{ens_name}__minus__{CRF}" in report["ensemble_paired_bootstrap"]
+        if ens_name != "ENS3_CV_R1":
+            assert f"{ens_name}__minus__ENS3_CV_R1" in report["ensemble_paired_bootstrap"]
