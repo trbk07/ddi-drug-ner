@@ -1,0 +1,223 @@
+{
+  "per_fold_exposure": [
+    {
+      "fold": 0,
+      "outer_val_entities": 4989,
+      "outer_val_unseen_count": 1611,
+      "outer_val_unseen_pct": 32.29,
+      "by_type": {
+        "drug": {
+          "total": 3211,
+          "unseen": 856,
+          "unseen_pct": 26.66
+        },
+        "brand": {
+          "total": 450,
+          "unseen": 384,
+          "unseen_pct": 85.33
+        },
+        "group": {
+          "total": 1160,
+          "unseen": 213,
+          "unseen_pct": 18.36
+        },
+        "drug_n": {
+          "total": 168,
+          "unseen": 158,
+          "unseen_pct": 94.05
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "total": 4390,
+          "unseen": 1314,
+          "unseen_pct": 29.93
+        },
+        "MedLine": {
+          "total": 599,
+          "unseen": 297,
+          "unseen_pct": 49.58
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "outer_val_entities": 4856,
+      "outer_val_unseen_count": 1640,
+      "outer_val_unseen_pct": 33.77,
+      "by_type": {
+        "drug": {
+          "total": 3033,
+          "unseen": 787,
+          "unseen_pct": 25.95
+        },
+        "brand": {
+          "total": 604,
+          "unseen": 469,
+          "unseen_pct": 77.65
+        },
+        "group": {
+          "total": 1051,
+          "unseen": 240,
+          "unseen_pct": 22.84
+        },
+        "drug_n": {
+          "total": 168,
+          "unseen": 144,
+          "unseen_pct": 85.71
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "total": 4230,
+          "unseen": 1379,
+          "unseen_pct": 32.6
+        },
+        "MedLine": {
+          "total": 626,
+          "unseen": 261,
+          "unseen_pct": 41.69
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "outer_val_entities": 4920,
+      "outer_val_unseen_count": 1438,
+      "outer_val_unseen_pct": 29.23,
+      "by_type": {
+        "drug": {
+          "total": 3181,
+          "unseen": 732,
+          "unseen_pct": 23.01
+        },
+        "brand": {
+          "total": 383,
+          "unseen": 310,
+          "unseen_pct": 80.94
+        },
+        "group": {
+          "total": 1188,
+          "unseen": 234,
+          "unseen_pct": 19.7
+        },
+        "drug_n": {
+          "total": 168,
+          "unseen": 162,
+          "unseen_pct": 96.43
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "total": 4309,
+          "unseen": 1157,
+          "unseen_pct": 26.85
+        },
+        "MedLine": {
+          "total": 611,
+          "unseen": 281,
+          "unseen_pct": 45.99
+        }
+      }
+    }
+  ],
+  "drug_n_neighbor_context_profile": {
+    "DrugBank": {
+      "drug_n_total": 103,
+      "pct_with_neighbor_sentence": 96.12,
+      "pct_neighbor_has_drug_n": 34.95,
+      "pct_neighbor_has_drug_without_drug_n": 51.46,
+      "mean_same_sent_drug_count": 1.97,
+      "mean_neighbor_drug_count": 2.95,
+      "mean_neighbor_drug_n_count": 0.49,
+      "neighbor_drug_n_share_of_entities_pct": 10.57,
+      "neighbor_drug_share_of_entities_pct": 64.27,
+      "neighbor_entity_counts": {
+        "drug": 304,
+        "group": 78,
+        "brand": 41,
+        "drug_n": 50
+      }
+    },
+    "MedLine": {
+      "drug_n_total": 401,
+      "pct_with_neighbor_sentence": 100.0,
+      "pct_neighbor_has_drug_n": 86.03,
+      "pct_neighbor_has_drug_without_drug_n": 7.98,
+      "mean_same_sent_drug_count": 0.77,
+      "mean_neighbor_drug_count": 1.12,
+      "mean_neighbor_drug_n_count": 2.4,
+      "neighbor_drug_n_share_of_entities_pct": 65.36,
+      "neighbor_drug_share_of_entities_pct": 30.44,
+      "neighbor_entity_counts": {
+        "drug_n": 964,
+        "group": 60,
+        "drug": 449,
+        "brand": 2
+      }
+    }
+  },
+  "scibert_e13_optimization_profile": [
+    {
+      "fold": 0,
+      "best_epoch": 1,
+      "global_steps": 719,
+      "gpu_hours": 0.0667,
+      "inner_val_docs": 75,
+      "inner_val_entities": 1518,
+      "inner_val_drug_n": 63,
+      "outer_val_micro_f1": 0.861808,
+      "outer_val_macro_f1": 0.671472,
+      "outer_val_drug_n_f1": 0.184466
+    },
+    {
+      "fold": 1,
+      "best_epoch": 5,
+      "global_steps": 1735,
+      "gpu_hours": 0.1821,
+      "inner_val_docs": 76,
+      "inner_val_entities": 1487,
+      "inner_val_drug_n": 62,
+      "outer_val_micro_f1": 0.919104,
+      "outer_val_macro_f1": 0.848054,
+      "outer_val_drug_n_f1": 0.635135
+    },
+    {
+      "fold": 2,
+      "best_epoch": 2,
+      "global_steps": 989,
+      "gpu_hours": 0.1054,
+      "inner_val_docs": 72,
+      "inner_val_entities": 1576,
+      "inner_val_drug_n": 29,
+      "outer_val_micro_f1": 0.924139,
+      "outer_val_macro_f1": 0.809194,
+      "outer_val_drug_n_f1": 0.457143
+    }
+  ],
+  "rare_class_majority_voting_analysis": {
+    "independent_binomial_p_0_45_m3_k2": 0.4253,
+    "independent_binomial_p_0_45_m5_k3": 0.4069,
+    "independent_binomial_p_0_43_m5_k3": 0.3705,
+    "observed_ens3_r1_drug_n": {
+      "tp": 217,
+      "fp": 108,
+      "fn": 287,
+      "gold_count": 504,
+      "pred_count": 325,
+      "precision": 0.667692,
+      "recall": 0.430556,
+      "f1": 0.523522
+    },
+    "observed_ens5_r2_drug_n": {
+      "tp": 215,
+      "fp": 83,
+      "fn": 289,
+      "gold_count": 504,
+      "pred_count": 298,
+      "precision": 0.721477,
+      "recall": 0.426587,
+      "f1": 0.53616
+    }
+  }
+}

@@ -30,24 +30,40 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.data.bio_decoder import viterbi_decode_constrained_bio  # noqa: E402
+from src.data.corpus_inventory import load_yaml_config  # noqa: E402
 from src.data.entity_representation import (  # noqa: E402
     BIO_LABELS,
     IGNORE_INDEX,
     decode_bio_to_spans,
 )
+from src.data.ner_dataset import prepare_encoded_examples  # noqa: E402
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
+from src.data.xml_parser import CanonicalSentence  # noqa: E402
 from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
 from src.models.token_classifier import load_token_classifier  # noqa: E402
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Drug NER inference from a saved checkpoint.")
     parser.add_argument("--checkpoint", type=Path, required=True, help="Path to saved best_model directory.")
-    parser.add_argument("--text", type=str, nargs="*", help="One or more raw English biomedical sentences.")
-    parser.add_argument("--input-jsonl", type=Path, help="Optional JSONL file with 'sentence_id' and 'text' fields.")
+    parser.add_argument("--text", type=str, nargs="*", help="One or more ordered sentences from a document.")
+    parser.add_argument(
+        "--input-jsonl",
+        type=Path,
+        help="Optional JSONL file with 'sentence_id', 'text', and optional 'document_id' fields.",
+    )
     parser.add_argument("--output-jsonl", type=Path, help="Optional JSONL output path (defaults to stdout).")
     parser.add_argument("--casing", type=str, default="cased", choices=("cased", "uncased"))
     parser.add_argument("--max-length", type=int, default=512)
+    parser.add_argument(
+        "--cross-sentence-window",
+        type=int,
+        default=None,
+        help=(
+            "Same-document +/-W neighbor sentences for context-aware checkpoints (e.g., E12). "
+            "Defaults to auto-detecting data.cross_sentence_window from sibling resolved_config.yaml, else 0."
+        ),
+    )
     parser.add_argument(
         "--decoding",
         type=str,
@@ -55,7 +71,58 @@ def parse_args() -> argparse.Namespace:
         choices=("auto", "argmax", "viterbi", "crf"),
         help="Decoding mode ('auto' uses CRF when crf_state.pt exists, else constrained BIO Viterbi).",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def resolve_inference_context_window(checkpoint: Path, explicit_window: int | None) -> int:
+    """Resolve cross_sentence_window from CLI override or sibling resolved_config.yaml."""
+    if explicit_window is not None:
+        if explicit_window < 0:
+            raise ValueError(f"cross_sentence_window must be >= 0, got {explicit_window}")
+        return int(explicit_window)
+    cfg_path = checkpoint.parent / "resolved_config.yaml"
+    if cfg_path.is_file():
+        cfg = load_yaml_config(cfg_path)
+        return int(cfg.get("data", {}).get("cross_sentence_window", 0))
+    return 0
+
+
+def build_inference_sentences(
+    texts: list[str] | None,
+    input_jsonl: Path | None,
+) -> list[CanonicalSentence]:
+    """Convert CLI texts or JSONL records into unlabeled CanonicalSentence objects preserving document order."""
+    sentences: list[CanonicalSentence] = []
+    if texts:
+        for idx, t in enumerate(texts):
+            sentences.append(
+                CanonicalSentence(
+                    sentence_id=f"cli.doc0.s{idx}",
+                    document_id="cli.doc0",
+                    source="CLI",
+                    source_file="cli",
+                    text=str(t),
+                    entities=(),
+                )
+            )
+    if input_jsonl:
+        for idx, line in enumerate(input_jsonl.read_text(encoding="utf-8").splitlines()):
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            sid = str(rec.get("sentence_id", f"input.doc0.s{idx}"))
+            did = str(rec.get("document_id") or (sid.rsplit(".", 1)[0] if "." in sid else "input.doc0"))
+            sentences.append(
+                CanonicalSentence(
+                    sentence_id=sid,
+                    document_id=did,
+                    source=str(rec.get("source", "Input")),
+                    source_file=str(rec.get("source_file", input_jsonl.name)),
+                    text=str(rec["text"]),
+                    entities=(),
+                )
+            )
+    return sentences
 
 
 def decode_logits_for_sentence(
@@ -122,23 +189,21 @@ def decode_logits_for_sentence(
     ]
 
 
-def main() -> None:
-    args = parse_args()
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
     if not args.text and not args.input_jsonl:
         raise SystemExit("Provide either --text or --input-jsonl.")
 
     import torch
 
-    inputs: list[tuple[str, str]] = []
-    if args.text:
-        for idx, t in enumerate(args.text):
-            inputs.append((f"cli.s{idx}", t))
-    if args.input_jsonl:
-        for idx, line in enumerate(args.input_jsonl.read_text(encoding="utf-8").splitlines()):
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            inputs.append((str(rec.get("sentence_id", f"input.s{idx}")), str(rec["text"])))
+    sentences = build_inference_sentences(args.text, args.input_jsonl)
+    context_window = resolve_inference_context_window(args.checkpoint, args.cross_sentence_window)
+    if context_window > 0 and len(sentences) == 1:
+        print(
+            f"[infer] Warning: checkpoint uses cross_sentence_window={context_window}, "
+            "but only 1 isolated sentence was provided (no neighbor context available).",
+            file=sys.stderr,
+        )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tokenizer = load_fast_tokenizer(checkpoint=str(args.checkpoint), casing=args.casing)
@@ -153,32 +218,38 @@ def main() -> None:
             f"--decoding crf requested, but no crf_state.pt or crf_head.pt found in {args.checkpoint}"
         )
 
+    encoded_examples, _ = prepare_encoded_examples(
+        sentences=sentences,
+        tokenizer=tokenizer,
+        max_length=args.max_length,
+        supervision_policy="first_subword",
+        cross_sentence_window=context_window,
+    )
+
     results: list[dict[str, Any]] = []
     with torch.no_grad():
-        for sid, text in inputs:
-            enc = tokenizer(
-                text,
-                return_offsets_mapping=True,
-                truncation=True,
-                max_length=args.max_length,
-                return_tensors="pt",
-            )
-            offsets = [(int(a), int(b)) for a, b in enc.pop("offset_mapping")[0].tolist()]
-            word_ids = enc.word_ids(batch_index=0)
-            logits = model(
-                input_ids=enc["input_ids"].to(device),
-                attention_mask=enc["attention_mask"].to(device),
-            ).logits[0].cpu().tolist()
+        for ex in encoded_examples:
+            input_ids = torch.tensor([ex["input_ids"]], dtype=torch.long, device=device)
+            attention_mask = torch.tensor([ex["attention_mask"]], dtype=torch.long, device=device)
+            logits = model(input_ids=input_ids, attention_mask=attention_mask).logits[0].cpu().tolist()
             entities = decode_logits_for_sentence(
-                sentence_id=sid,
-                text=text,
+                sentence_id=ex["sentence_id"],
+                text=ex["text"],
                 logits_row=logits,
-                offsets=offsets,
-                word_ids=word_ids,
+                offsets=ex["offset_mapping"],
+                word_ids=ex["word_ids"],
                 decoding=decoding,
                 crf=crf,
             )
-            results.append({"sentence_id": sid, "text": text, "entities": entities})
+            results.append(
+                {
+                    "sentence_id": ex["sentence_id"],
+                    "document_id": ex["document_id"],
+                    "text": ex["text"],
+                    "cross_sentence_window": context_window,
+                    "entities": entities,
+                }
+            )
 
     if args.output_jsonl:
         args.output_jsonl.parent.mkdir(parents=True, exist_ok=True)

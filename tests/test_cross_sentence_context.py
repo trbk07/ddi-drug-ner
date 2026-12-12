@@ -199,6 +199,57 @@ def test_cross_sentence_dispatch_config_and_validation() -> None:
     assert dispatch["eval_decoding"] == "crf"
     assert dispatch["cross_sentence_window"] == 1
 
+
+def test_infer_context_window_resolution_and_masked_decoding(tmp_path: Path) -> None:
+    """scripts/infer.py must auto-detect E12 cross_sentence_window and decode only target tokens."""
+    from scripts.infer import (
+        build_inference_sentences,
+        decode_logits_for_sentence,
+        resolve_inference_context_window,
+    )
+    from src.data.entity_representation import BIO_LABELS
+
+    run_dir = tmp_path / "E12_run"
+    best_dir = run_dir / "best_model"
+    best_dir.mkdir(parents=True)
+    (run_dir / "resolved_config.yaml").write_text("data:\n  cross_sentence_window: 1\n", encoding="utf-8")
+
+    assert resolve_inference_context_window(best_dir, None) == 1
+    assert resolve_inference_context_window(best_dir, 0) == 0
+    assert resolve_inference_context_window(tmp_path / "other" / "best_model", None) == 0
+
+    sents = build_inference_sentences(
+        ["Previous sentence mentions aspirin.", "Target sentence tests MHD with warfarin."],
+        input_jsonl=None,
+    )
+    assert len(sents) == 2 and sents[0].document_id == sents[1].document_id
+
+    tok = _WhitespaceFastTokenizer()
+    examples, _ = prepare_encoded_examples(sents, tok, max_length=128, cross_sentence_window=1)
+    ex_target = examples[1]
+    # Construct logits that predict B-drug_n on EVERY token (including context tokens!);
+    # decode_logits_for_sentence must strictly mask neighbor tokens and emit only target spans.
+    b_dn_idx = BIO_LABELS.index("B-drug_n")
+    o_idx = BIO_LABELS.index("O")
+    logits = [[0.0] * len(BIO_LABELS) for _ in ex_target["input_ids"]]
+    for pos, (s, e) in enumerate(ex_target["offset_mapping"]):
+        if s == 0 and e == 0:
+            logits[pos][b_dn_idx] = 10.0  # Context/special token strongly firing B-drug_n must be ignored
+        elif ex_target["text"][s:e] == "MHD":
+            logits[pos][b_dn_idx] = 10.0
+        else:
+            logits[pos][o_idx] = 10.0
+
+    preds = decode_logits_for_sentence(
+        sentence_id=ex_target["sentence_id"],
+        text=ex_target["text"],
+        logits_row=logits,
+        offsets=ex_target["offset_mapping"],
+        word_ids=ex_target["word_ids"],
+        decoding="viterbi",
+    )
+    assert preds == [{"spans": [[22, 25]], "type": "drug_n", "text": "MHD"}]
+
     bad_cfg = {"model": {}, "data": {"cross_sentence_window": -1}, "training": {}}
     with pytest.raises(ValueError, match="cross_sentence_window"):
         resolve_training_dispatch(bad_cfg)
