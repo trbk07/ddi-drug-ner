@@ -1,0 +1,98 @@
+{
+  "head_commit": "49b746a",
+  "p0_2_chronology": {
+    "research_log_preregistration": "1a2a6eaa529f1e99f77d302dd2a2aad65e0a6f39 2026-12-12 21:32:57 +0700",
+    "evaluate_round2_cv_commit": "c880f316b12b2261f6ab4e02e6d48dbb3bba09c5 2026-12-12 22:01:42 +0700",
+    "colab_round2_diagnostics_utc": null,
+    "deep_audit_conclusion": {
+      "research_log_preregistration_commit": "1a2a6ea (2026-12-12 21:32:57 +0700)",
+      "evaluate_round2_cv_commit": "c880f31 (2026-12-12 22:01:42 +0700)",
+      "colab_round2_diagnostics_created": "2026-12-13 00:24:46 +0700 (2h23m AFTER c880f31)",
+      "conclusion": "Unintentional pre-execution coding discrepancy (NOT post-hoc outer-score selection)."
+    }
+  },
+  "registry_row_count": 40,
+  "eligibility_table": [
+    {
+      "run_id": "CV3_biobert_crf_oof_seed42",
+      "evaluation_scope": "714-doc grouped 3-fold CV (OOF, seed=42)",
+      "observed_micro_f1": 0.918339,
+      "observed_drug_n_f1": 0.525481,
+      "tier": "strictly_promoted_round1_baseline",
+      "rules_satisfied": "Beats VIT control (+0.65 pts, 3/3 folds, 95% CI [+0.31, +1.06]); smoke=False; 6-file hashes verified."
+    },
+    {
+      "run_id": "CV3_ENS3_min2of3_oof_seed42",
+      "evaluation_scope": "714-doc grouped 3-fold CV (OOF, seed=42)",
+      "observed_micro_f1": 0.922269,
+      "observed_drug_n_f1": 0.523522,
+      "tier": "strictly_promoted_round1_ensemble",
+      "rules_satisfied": "Beats CRF (+0.39 pts, 3/3 folds, 95% CI [+0.16, +0.62]); non-degraded guardrails; canonical OOF."
+    },
+    {
+      "run_id": "CV3_E12_biobert_crf_ctx1_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (same outer folds, seed=42)",
+      "observed_micro_f1": 0.919542,
+      "observed_drug_n_f1": 0.556992,
+      "tier": "adaptive_round2_candidate_not_promoted",
+      "rules_satisfied": "Fails strict promotion vs CRF (+0.12 pts, 95% CI [-0.25, +0.51] spans 0, wins 2/3 folds). Highest single-model drug_n/MEDLINE."
+    },
+    {
+      "run_id": "CV3_ENS3_R2_registered_CRF_E12_E13_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (pre-registered CRF+E12+E13, seed=42)",
+      "observed_micro_f1": 0.922534,
+      "observed_drug_n_f1": 0.555966,
+      "tier": "adaptive_round2_candidate_not_promoted",
+      "rules_satisfied": "Fails strict promotion vs ENS3_CV_R1 (+0.03 pts, 95% CI [-0.22, +0.32] spans 0). Highest Macro-F1 (0.8331) & MEDLINE (0.8129)."
+    },
+    {
+      "run_id": "CV3_ENS5_R2_min3of5_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (same outer folds, seed=42)",
+      "observed_micro_f1": 0.925041,
+      "observed_drug_n_f1": 0.53616,
+      "tier": "adaptive_round2_highest_oof_not_promoted",
+      "rules_satisfied": "Beats CRF (+0.67 pts, 3/3 folds) and ENS3_CV_R1 (+0.28 pts, 95% CI [+0.02, +0.54]), BUT wins 2/3 folds vs ENS3_CV_R1 (fails 3/3 rule; Fold 2 -0.09 pts)."
+    },
+    {
+      "run_id": "CV3_ENS3_R2_cased_crf_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (executed CRF+E13+E14, seed=42)",
+      "observed_micro_f1": 0.919837,
+      "observed_drug_n_f1": 0.5044,
+      "tier": "rejected_below_ens3_r1_preexec_discrepancy",
+      "rules_satisfied": "Underperforms ENS3_CV_R1 (-0.24 pts); pre-execution script discrepancy vs registered CRF+E12+E13 (c880f31 precedes Colab run by 2h23m)."
+    },
+    {
+      "run_id": "CV3_ENS3_R2_diverse_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (E12+E13+E14, seed=42)",
+      "observed_micro_f1": 0.9199,
+      "observed_drug_n_f1": 0.5251,
+      "tier": "rejected_below_ens3_r1",
+      "rules_satisfied": "Underperforms ENS3_CV_R1 (-0.24 pts, 95% CI [-0.80, +0.28])."
+    },
+    {
+      "run_id": "CV3_E13_scibert_cased_crf_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (seed=42)",
+      "observed_micro_f1": 0.9015,
+      "observed_drug_n_f1": 0.4525,
+      "tier": "rejected_standalone_retained_as_ens5_member",
+      "rules_satisfied": "Below CRF (-1.69 pts, Fold 0 Ep-1 early stop); adds 39 unique TPs (11 drug_n) to ENS5."
+    },
+    {
+      "run_id": "CV3_E14_biomed_roberta_crf_oof_seed42",
+      "evaluation_scope": "714-doc adaptive Round-2 CV (seed=42)",
+      "observed_micro_f1": 0.9093,
+      "observed_drug_n_f1": 0.4815,
+      "tier": "rejected_standalone_retained_as_ens5_member",
+      "rules_satisfied": "Below CRF (-0.91 pts, 0/3 fold wins); adds 32 unique TPs (11 drug_n) to ENS5."
+    },
+    {
+      "run_id": "E03_biobert_v1_1_viterbi_seed42",
+      "evaluation_scope": "107-doc dev split (Kaggle verified full-training)",
+      "observed_micro_f1": 0.929155,
+      "observed_drug_n_f1": 0.558824,
+      "tier": "verified_historical_dev_fallback",
+      "rules_satisfied": "Original Kaggle checkpoint evaluated at 3081968; NOT comparable to 714-doc OOF."
+    }
+  ],
+  "provenance_round2_classification": "adaptive_error_driven_cv_same_outer_folds_not_independent_generalization"
+}

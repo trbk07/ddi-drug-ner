@@ -1,0 +1,61 @@
+{
+  "locked_at_utc": "2026-12-13T01:45:00Z",
+  "gate_g_u0_status": "PASS",
+  "active_hours_budget_13_to_16_dec": {
+    "max_conditional_budget_hours": 24.0,
+    "u01_u04_allocation": {
+      "U01_scientific_remediation": "Up to 6.0h (13/12)",
+      "U02_checkpoint_reuse_optimization": "Up to 6.0h (14/12, ~0.15 GPU-h inner_val export only if needed)",
+      "U03_conditional_single_architecture_upgrade": "Up to 6.0h (15/12, conditional on G-U0 PASS + U02.03 evidence + confirmation capacity)",
+      "U04_confirmation_closure_and_reports": "Up to 6.0h (16/12)"
+    },
+    "protected_reserve_hours": "24.0h reserved across R09-D14 (17-20/12), including 12h D13-D14 evaluation/submission."
+  },
+  "locked_hypotheses": [
+    {
+      "id": "H-A",
+      "name": "Fold-Local Class-Aware Span Fusion (Zero Retraining)",
+      "eligible_controls": [
+        "CV3_ENS3_min2of3_oof_seed42 (0.9223)",
+        "CV3_biobert_crf_oof_seed42 (0.9183)"
+      ],
+      "unpromoted_comparator": "CV3_ENS5_R2_min3of5_oof_seed42 (0.9250)",
+      "max_registered_rules": 3,
+      "rules": [
+        "Rule_0_Uniform_3of5: comparator baseline (>=3/5 votes across all classes).",
+        "Rule_1_InnerVal_Class_Threshold: per-class vote threshold t_c in {2, 3, 4} selected strictly on fold-local inner_val (fallback to t_c=3 when inner_val class support < 15).",
+        "Rule_2_Regularized_Class_Weights: fold-local inner_val regularized per-(member, class) reliability weights toward uniform prior with deterministic conflict resolution; never uses outer_val gold."
+      ],
+      "max_gpu_hours": 0.15
+    },
+    {
+      "id": "H-B",
+      "name": "Conditional Single-Model Improvement (Choose H-B1 OR H-B2 in U02.03/U03.01, NEVER Both)",
+      "decision_rule": "After U02.03 counterfactual context probe (E12 full vs no/prev/next context) and exact-span type oracle: select H-B1 (Adaptive Context Gated BioBERT-CRF) if context dilution explains >=40% of E12 DrugBank drug_n drops; OR select H-B2 (Span-Level Entity Classification/Refinement) if exact-span type oracle gain >= +2.0 Micro-F1 / +15.0 drug_n F1 AND matched 3-fold confirmation fits remaining Colab GPU/time budget; otherwise skip U03 training cleanly with verified fallback.",
+      "max_trials": "1 pilot config + max 1 predeclared dev adjustment",
+      "max_gpu_hours": 2.0
+    }
+  ],
+  "prospective_acceptance_criteria_proposal_for_owner": {
+    "primary_metric": "Pooled OOF custom_strict_span_f1 (Micro-F1) across all 714 official Train docs (14,765 gold entities)",
+    "superiority_requirement": "Lower 95% 714-doc paired bootstrap CI > 0 vs eligible comparator (ENS3_CV_R1 0.9223 for ensembles; BioBERT+CRF 0.9183 for single models)",
+    "minimum_meaningful_delta_pts": 0.15,
+    "fold_consistency_requirement": {
+      "ensemble": "3/3 outer folds positive",
+      "single_model": ">=2/3 outer folds positive"
+    },
+    "numeric_guardrails_max_drop_pts": {
+      "drug_n_f1": 1.5,
+      "medline_micro_f1": 0.8,
+      "brand_f1": 1.0,
+      "group_f1": 0.8,
+      "drugbank_micro_f1": 0.5,
+      "drug_f1": 0.5
+    },
+    "verified_fallbacks": {
+      "single_model": "BioBERT+CRF (0.9183 OOF)",
+      "ensemble": "ENS3_CV_R1 (0.9223 OOF)",
+      "dev_historical": "E03_s42 Kaggle Viterbi (0.929155 dev)"
+    }
+  }
+}

@@ -1,0 +1,892 @@
+{
+  "p0_2_registered_vs_executed_ens3": {
+    "git_chronology": {
+      "research_log_preregistration_commit": "1a2a6ea (2026-12-12 21:32:57 +0700)",
+      "evaluate_round2_cv_commit": "c880f31 (2026-12-12 22:01:42 +0700)",
+      "colab_round2_diagnostics_created": "2026-12-13 00:24:46 +0700 (2h23m AFTER c880f31)",
+      "conclusion": "Unintentional pre-execution coding discrepancy (NOT post-hoc outer-score selection)."
+    },
+    "ENS3_CV_R2_registered_CRF_E12_E13": {
+      "pooled_micro_f1": 0.922534,
+      "pooled_macro_f1": 0.833068,
+      "brand_f1": 0.939852,
+      "drug_n_f1": 0.555966,
+      "medline_f1": 0.812914,
+      "per_fold_micro_f1": [
+        0.9092,
+        0.9203,
+        0.9381
+      ],
+      "bootstrap": {
+        "ENS3_R2_registered_minus_CRF": {
+          "n_documents": 714,
+          "n_resamples": 1000,
+          "f1_a": 0.918339,
+          "f1_b": 0.922534,
+          "observed_diff_b_minus_a": 0.004195,
+          "ci_95_low": 0.00194,
+          "ci_95_high": 0.006634,
+          "prob_b_gt_a": 0.999
+        },
+        "ENS3_R2_registered_minus_ENS3_R1": {
+          "n_documents": 714,
+          "n_resamples": 1000,
+          "f1_a": 0.922269,
+          "f1_b": 0.922534,
+          "observed_diff_b_minus_a": 0.000266,
+          "ci_95_low": -0.002206,
+          "ci_95_high": 0.003162,
+          "prob_b_gt_a": 0.586
+        }
+      }
+    },
+    "ENS3_CV_R2_executed_CRF_E13_E14": {
+      "pooled_micro_f1": 0.919837,
+      "pooled_macro_f1": 0.819157,
+      "per_fold_micro_f1": [
+        0.9004,
+        0.9222,
+        0.937
+      ]
+    }
+  },
+  "e13_vs_crf_learning_curves": {
+    "E13_scibert_cased_crf": {
+      "fold_0": [
+        {
+          "epoch": 1,
+          "train_loss": 7.93229,
+          "val_micro_precision": 0.88571,
+          "val_micro_recall": 0.87813,
+          "val_micro_f1": 0.88191,
+          "val_macro_f1": 0.73838,
+          "val_drugbank_f1": 0.90835,
+          "val_medline_f1": 0.76481,
+          "epoch_seconds": 67.44,
+          "peak_vram_mb": 2668.4,
+          "global_step": 235
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.77678,
+          "val_micro_precision": 0.89477,
+          "val_micro_recall": 0.85705,
+          "val_micro_f1": 0.8755,
+          "val_macro_f1": 0.75574,
+          "val_drugbank_f1": 0.9049,
+          "val_medline_f1": 0.74401,
+          "epoch_seconds": 71.19,
+          "peak_vram_mb": 2668.4,
+          "global_step": 477
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.44119,
+          "val_micro_precision": 0.88251,
+          "val_micro_recall": 0.88076,
+          "val_micro_f1": 0.88163,
+          "val_macro_f1": 0.75186,
+          "val_drugbank_f1": 0.91019,
+          "val_medline_f1": 0.75579,
+          "epoch_seconds": 82.55,
+          "peak_vram_mb": 2671.3,
+          "global_step": 719
+        }
+      ],
+      "fold_1": [
+        {
+          "epoch": 1,
+          "train_loss": 7.98134,
+          "val_micro_precision": 0.89738,
+          "val_micro_recall": 0.82919,
+          "val_micro_f1": 0.86194,
+          "val_macro_f1": 0.69902,
+          "val_drugbank_f1": 0.87595,
+          "val_medline_f1": 0.76271,
+          "epoch_seconds": 69.28,
+          "peak_vram_mb": 2861.0,
+          "global_step": 241
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.79109,
+          "val_micro_precision": 0.87702,
+          "val_micro_recall": 0.87761,
+          "val_micro_f1": 0.87731,
+          "val_macro_f1": 0.77441,
+          "val_drugbank_f1": 0.89439,
+          "val_medline_f1": 0.7641,
+          "epoch_seconds": 73.99,
+          "peak_vram_mb": 2861.0,
+          "global_step": 490
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.44529,
+          "val_micro_precision": 0.88769,
+          "val_micro_recall": 0.88231,
+          "val_micro_f1": 0.88499,
+          "val_macro_f1": 0.74568,
+          "val_drugbank_f1": 0.89996,
+          "val_medline_f1": 0.78788,
+          "epoch_seconds": 86.5,
+          "peak_vram_mb": 2861.0,
+          "global_step": 739
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.29163,
+          "val_micro_precision": 0.88046,
+          "val_micro_recall": 0.88164,
+          "val_micro_f1": 0.88105,
+          "val_macro_f1": 0.77217,
+          "val_drugbank_f1": 0.89044,
+          "val_medline_f1": 0.81934,
+          "epoch_seconds": 89.11,
+          "peak_vram_mb": 2861.0,
+          "global_step": 988
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.21415,
+          "val_micro_precision": 0.90733,
+          "val_micro_recall": 0.88231,
+          "val_micro_f1": 0.89465,
+          "val_macro_f1": 0.80449,
+          "val_drugbank_f1": 0.90411,
+          "val_medline_f1": 0.83069,
+          "epoch_seconds": 85.05,
+          "peak_vram_mb": 2861.0,
+          "global_step": 1237
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.1425,
+          "val_micro_precision": 0.8912,
+          "val_micro_recall": 0.8924,
+          "val_micro_f1": 0.8918,
+          "val_macro_f1": 0.80668,
+          "val_drugbank_f1": 0.90163,
+          "val_medline_f1": 0.82741,
+          "epoch_seconds": 86.07,
+          "peak_vram_mb": 2861.0,
+          "global_step": 1486
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.10601,
+          "val_micro_precision": 0.90151,
+          "val_micro_recall": 0.88635,
+          "val_micro_f1": 0.89386,
+          "val_macro_f1": 0.79325,
+          "val_drugbank_f1": 0.90526,
+          "val_medline_f1": 0.81771,
+          "epoch_seconds": 87.8,
+          "peak_vram_mb": 2861.0,
+          "global_step": 1735
+        }
+      ],
+      "fold_2": [
+        {
+          "epoch": 1,
+          "train_loss": 7.68402,
+          "val_micro_precision": 0.87328,
+          "val_micro_recall": 0.88325,
+          "val_micro_f1": 0.87823,
+          "val_macro_f1": 0.69925,
+          "val_drugbank_f1": 0.89066,
+          "val_medline_f1": 0.79412,
+          "epoch_seconds": 71.12,
+          "peak_vram_mb": 2850.8,
+          "global_step": 242
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.88557,
+          "val_micro_precision": 0.88931,
+          "val_micro_recall": 0.89721,
+          "val_micro_f1": 0.89324,
+          "val_macro_f1": 0.73603,
+          "val_drugbank_f1": 0.90625,
+          "val_medline_f1": 0.80676,
+          "epoch_seconds": 77.96,
+          "peak_vram_mb": 2850.8,
+          "global_step": 491
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.47814,
+          "val_micro_precision": 0.87903,
+          "val_micro_recall": 0.89911,
+          "val_micro_f1": 0.88896,
+          "val_macro_f1": 0.71219,
+          "val_drugbank_f1": 0.90561,
+          "val_medline_f1": 0.78014,
+          "epoch_seconds": 87.03,
+          "peak_vram_mb": 2851.4,
+          "global_step": 740
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.3095,
+          "val_micro_precision": 0.87818,
+          "val_micro_recall": 0.89657,
+          "val_micro_f1": 0.88728,
+          "val_macro_f1": 0.70053,
+          "val_drugbank_f1": 0.9081,
+          "val_medline_f1": 0.75059,
+          "epoch_seconds": 87.75,
+          "peak_vram_mb": 2855.0,
+          "global_step": 989
+        }
+      ]
+    },
+    "CRF_biobert_crf": {
+      "fold_0": [
+        {
+          "epoch": 1,
+          "train_loss": 10.65985,
+          "val_micro_precision": 0.88477,
+          "val_micro_recall": 0.88011,
+          "val_micro_f1": 0.88243,
+          "val_macro_f1": 0.75523,
+          "val_drugbank_f1": 0.90872,
+          "val_medline_f1": 0.76449,
+          "epoch_seconds": 68.02,
+          "peak_vram_mb": 2804.2,
+          "global_step": 235
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.74952,
+          "val_micro_precision": 0.89512,
+          "val_micro_recall": 0.89394,
+          "val_micro_f1": 0.89453,
+          "val_macro_f1": 0.76908,
+          "val_drugbank_f1": 0.92681,
+          "val_medline_f1": 0.75223,
+          "epoch_seconds": 74.32,
+          "peak_vram_mb": 2804.2,
+          "global_step": 477
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.462,
+          "val_micro_precision": 0.90046,
+          "val_micro_recall": 0.89987,
+          "val_micro_f1": 0.90016,
+          "val_macro_f1": 0.7814,
+          "val_drugbank_f1": 0.93204,
+          "val_medline_f1": 0.76021,
+          "epoch_seconds": 88.9,
+          "peak_vram_mb": 2804.2,
+          "global_step": 719
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.30035,
+          "val_micro_precision": 0.88644,
+          "val_micro_recall": 0.89987,
+          "val_micro_f1": 0.8931,
+          "val_macro_f1": 0.77051,
+          "val_drugbank_f1": 0.92803,
+          "val_medline_f1": 0.74126,
+          "epoch_seconds": 87.31,
+          "peak_vram_mb": 2804.2,
+          "global_step": 961
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.2005,
+          "val_micro_precision": 0.88636,
+          "val_micro_recall": 0.89921,
+          "val_micro_f1": 0.89274,
+          "val_macro_f1": 0.77456,
+          "val_drugbank_f1": 0.93199,
+          "val_medline_f1": 0.72251,
+          "epoch_seconds": 82.64,
+          "peak_vram_mb": 2804.2,
+          "global_step": 1203
+        }
+      ],
+      "fold_1": [
+        {
+          "epoch": 1,
+          "train_loss": 10.5287,
+          "val_micro_precision": 0.89265,
+          "val_micro_recall": 0.85003,
+          "val_micro_f1": 0.87082,
+          "val_macro_f1": 0.68136,
+          "val_drugbank_f1": 0.8931,
+          "val_medline_f1": 0.71739,
+          "epoch_seconds": 71.0,
+          "peak_vram_mb": 3087.2,
+          "global_step": 242
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.7766,
+          "val_micro_precision": 0.88474,
+          "val_micro_recall": 0.89307,
+          "val_micro_f1": 0.88889,
+          "val_macro_f1": 0.78772,
+          "val_drugbank_f1": 0.9022,
+          "val_medline_f1": 0.80299,
+          "epoch_seconds": 74.46,
+          "peak_vram_mb": 3087.2,
+          "global_step": 491
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.44916,
+          "val_micro_precision": 0.90307,
+          "val_micro_recall": 0.88971,
+          "val_micro_f1": 0.89634,
+          "val_macro_f1": 0.80081,
+          "val_drugbank_f1": 0.90718,
+          "val_medline_f1": 0.82474,
+          "epoch_seconds": 89.06,
+          "peak_vram_mb": 3087.2,
+          "global_step": 740
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.30545,
+          "val_micro_precision": 0.89692,
+          "val_micro_recall": 0.90114,
+          "val_micro_f1": 0.89903,
+          "val_macro_f1": 0.81717,
+          "val_drugbank_f1": 0.90937,
+          "val_medline_f1": 0.83208,
+          "epoch_seconds": 87.57,
+          "peak_vram_mb": 3087.2,
+          "global_step": 989
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.22314,
+          "val_micro_precision": 0.90007,
+          "val_micro_recall": 0.89644,
+          "val_micro_f1": 0.89825,
+          "val_macro_f1": 0.80922,
+          "val_drugbank_f1": 0.91029,
+          "val_medline_f1": 0.81934,
+          "epoch_seconds": 90.74,
+          "peak_vram_mb": 3087.2,
+          "global_step": 1238
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.1554,
+          "val_micro_precision": 0.88911,
+          "val_micro_recall": 0.89509,
+          "val_micro_f1": 0.89209,
+          "val_macro_f1": 0.79041,
+          "val_drugbank_f1": 0.90557,
+          "val_medline_f1": 0.805,
+          "epoch_seconds": 89.44,
+          "peak_vram_mb": 3087.2,
+          "global_step": 1487
+        }
+      ],
+      "fold_2": [
+        {
+          "epoch": 1,
+          "train_loss": 10.12736,
+          "val_micro_precision": 0.90333,
+          "val_micro_recall": 0.91307,
+          "val_micro_f1": 0.90817,
+          "val_macro_f1": 0.74496,
+          "val_drugbank_f1": 0.92213,
+          "val_medline_f1": 0.81373,
+          "epoch_seconds": 74.02,
+          "peak_vram_mb": 3081.7,
+          "global_step": 242
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.86429,
+          "val_micro_precision": 0.90886,
+          "val_micro_recall": 0.92386,
+          "val_micro_f1": 0.9163,
+          "val_macro_f1": 0.75411,
+          "val_drugbank_f1": 0.93382,
+          "val_medline_f1": 0.79903,
+          "epoch_seconds": 77.14,
+          "peak_vram_mb": 3081.7,
+          "global_step": 491
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.4687,
+          "val_micro_precision": 0.90701,
+          "val_micro_recall": 0.9283,
+          "val_micro_f1": 0.91753,
+          "val_macro_f1": 0.76573,
+          "val_drugbank_f1": 0.93748,
+          "val_medline_f1": 0.78673,
+          "epoch_seconds": 84.52,
+          "peak_vram_mb": 3081.7,
+          "global_step": 740
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.30943,
+          "val_micro_precision": 0.90801,
+          "val_micro_recall": 0.92068,
+          "val_micro_f1": 0.9143,
+          "val_macro_f1": 0.77095,
+          "val_drugbank_f1": 0.9315,
+          "val_medline_f1": 0.8,
+          "epoch_seconds": 87.39,
+          "peak_vram_mb": 3083.0,
+          "global_step": 989
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.21289,
+          "val_micro_precision": 0.90864,
+          "val_micro_recall": 0.92132,
+          "val_micro_f1": 0.91493,
+          "val_macro_f1": 0.76404,
+          "val_drugbank_f1": 0.93372,
+          "val_medline_f1": 0.78935,
+          "epoch_seconds": 85.37,
+          "peak_vram_mb": 3083.0,
+          "global_step": 1238
+        }
+      ]
+    }
+  },
+  "stratified_paired_bootstrap_714_docs": {
+    "E12_minus_CRF": {
+      "class:drug": {
+        "n_documents": 714,
+        "f1_a": 0.946907,
+        "f1_b": 0.946942,
+        "observed_diff_b_minus_a": 3.5e-05,
+        "ci_95_low": -0.003123,
+        "ci_95_high": 0.003587,
+        "prob_b_gt_a": 0.5
+      },
+      "class:brand": {
+        "n_documents": 714,
+        "f1_a": 0.934363,
+        "f1_b": 0.932442,
+        "observed_diff_b_minus_a": -0.001921,
+        "ci_95_low": -0.010862,
+        "ci_95_high": 0.007096,
+        "prob_b_gt_a": 0.345
+      },
+      "class:group": {
+        "n_documents": 714,
+        "f1_a": 0.884054,
+        "f1_b": 0.883961,
+        "observed_diff_b_minus_a": -9.3e-05,
+        "ci_95_low": -0.006631,
+        "ci_95_high": 0.006534,
+        "prob_b_gt_a": 0.471
+      },
+      "class:drug_n": {
+        "n_documents": 714,
+        "f1_a": 0.525481,
+        "f1_b": 0.556992,
+        "observed_diff_b_minus_a": 0.03151,
+        "ci_95_low": -0.025545,
+        "ci_95_high": 0.087549,
+        "prob_b_gt_a": 0.868
+      },
+      "domain:DrugBank": {
+        "n_documents": 572,
+        "f1_a": 0.935422,
+        "f1_b": 0.934837,
+        "observed_diff_b_minus_a": -0.000585,
+        "ci_95_low": -0.003509,
+        "ci_95_high": 0.002135,
+        "prob_b_gt_a": 0.36
+      },
+      "domain:MedLine": {
+        "n_documents": 142,
+        "f1_a": 0.797161,
+        "f1_b": 0.812111,
+        "observed_diff_b_minus_a": 0.014951,
+        "ci_95_low": -0.005233,
+        "ci_95_high": 0.04173,
+        "prob_b_gt_a": 0.918
+      }
+    },
+    "ENS5_minus_CRF": {
+      "class:drug": {
+        "n_documents": 714,
+        "f1_a": 0.946907,
+        "f1_b": 0.950071,
+        "observed_diff_b_minus_a": 0.003164,
+        "ci_95_low": 0.000829,
+        "ci_95_high": 0.005657,
+        "prob_b_gt_a": 0.998
+      },
+      "class:brand": {
+        "n_documents": 714,
+        "f1_a": 0.934363,
+        "f1_b": 0.950613,
+        "observed_diff_b_minus_a": 0.01625,
+        "ci_95_low": 0.006088,
+        "ci_95_high": 0.028191,
+        "prob_b_gt_a": 0.999
+      },
+      "class:group": {
+        "n_documents": 714,
+        "f1_a": 0.884054,
+        "f1_b": 0.890861,
+        "observed_diff_b_minus_a": 0.006808,
+        "ci_95_low": 0.001285,
+        "ci_95_high": 0.011982,
+        "prob_b_gt_a": 0.991
+      },
+      "class:drug_n": {
+        "n_documents": 714,
+        "f1_a": 0.525481,
+        "f1_b": 0.53616,
+        "observed_diff_b_minus_a": 0.010678,
+        "ci_95_low": -0.034378,
+        "ci_95_high": 0.053994,
+        "prob_b_gt_a": 0.698
+      },
+      "domain:DrugBank": {
+        "n_documents": 572,
+        "f1_a": 0.935422,
+        "f1_b": 0.941399,
+        "observed_diff_b_minus_a": 0.005978,
+        "ci_95_low": 0.003512,
+        "ci_95_high": 0.008433,
+        "prob_b_gt_a": 1.0
+      },
+      "domain:MedLine": {
+        "n_documents": 142,
+        "f1_a": 0.797161,
+        "f1_b": 0.80766,
+        "observed_diff_b_minus_a": 0.010499,
+        "ci_95_low": -0.00354,
+        "ci_95_high": 0.027103,
+        "prob_b_gt_a": 0.929
+      }
+    },
+    "ENS5_minus_ENS3_R1": {
+      "class:drug": {
+        "n_documents": 714,
+        "f1_a": 0.949355,
+        "f1_b": 0.950071,
+        "observed_diff_b_minus_a": 0.000716,
+        "ci_95_low": -0.001161,
+        "ci_95_high": 0.002974,
+        "prob_b_gt_a": 0.762
+      },
+      "class:brand": {
+        "n_documents": 714,
+        "f1_a": 0.938804,
+        "f1_b": 0.950613,
+        "observed_diff_b_minus_a": 0.011809,
+        "ci_95_low": 0.00073,
+        "ci_95_high": 0.02435,
+        "prob_b_gt_a": 0.982
+      },
+      "class:group": {
+        "n_documents": 714,
+        "f1_a": 0.889337,
+        "f1_b": 0.890861,
+        "observed_diff_b_minus_a": 0.001524,
+        "ci_95_low": -0.003392,
+        "ci_95_high": 0.006115,
+        "prob_b_gt_a": 0.723
+      },
+      "class:drug_n": {
+        "n_documents": 714,
+        "f1_a": 0.523522,
+        "f1_b": 0.53616,
+        "observed_diff_b_minus_a": 0.012637,
+        "ci_95_low": -0.01826,
+        "ci_95_high": 0.047475,
+        "prob_b_gt_a": 0.785
+      },
+      "domain:DrugBank": {
+        "n_documents": 572,
+        "f1_a": 0.9397,
+        "f1_b": 0.941399,
+        "observed_diff_b_minus_a": 0.001699,
+        "ci_95_low": -0.000631,
+        "ci_95_high": 0.004323,
+        "prob_b_gt_a": 0.922
+      },
+      "domain:MedLine": {
+        "n_documents": 142,
+        "f1_a": 0.797118,
+        "f1_b": 0.80766,
+        "observed_diff_b_minus_a": 0.010543,
+        "ci_95_low": 0.000514,
+        "ci_95_high": 0.024372,
+        "prob_b_gt_a": 0.981
+      }
+    }
+  },
+  "ens5_unique_tp_by_class": {
+    "biobert_v1_1_crf_bio_token_classifier": {
+      "total": 29,
+      "drug": 12,
+      "brand": 1,
+      "group": 8,
+      "drug_n": 8
+    },
+    "biobert_v1_1_crf_cross_sentence_ctx1": {
+      "total": 57,
+      "drug": 20,
+      "brand": 0,
+      "group": 17,
+      "drug_n": 20
+    },
+    "scibert_scivocab_cased_crf_bio_token_classifier": {
+      "total": 39,
+      "drug": 12,
+      "brand": 6,
+      "group": 10,
+      "drug_n": 11
+    },
+    "biomed_roberta_base_crf_bio_token_classifier": {
+      "total": 32,
+      "drug": 7,
+      "brand": 2,
+      "group": 12,
+      "drug_n": 11
+    },
+    "biolinkbert_base_uncased_viterbi_bio_token_classifier": {
+      "total": 111,
+      "drug": 40,
+      "brand": 11,
+      "group": 27,
+      "drug_n": 33
+    }
+  },
+  "qualitative_case_studies": {
+    "e12_corrected_medline_drug_n": [
+      {
+        "sentence_id": "DDI-MedLine.d84.s1",
+        "mention": "GL",
+        "crf_pred": "MISSED",
+        "e12_pred": "drug_n",
+        "sentence": "Antimicrobial activity of GL (the aqueous extract from the carpophores of Ganoderma lucidum (FR)KARST) was tested in vitro against Gram positive and Gram negative bacteria by serial broth dilution method, and the antimic",
+        "neighbors": {
+          "prev": "Antimicrobial activity of Ganoderma lucidum extract alone and in combination with some antibiotics.\r\n",
+          "next": "Among fifteen species of bacteria tested, the antimicrobial activity of GL was the most potent against Micrococcus luteus (MIC, 0.75 mg/ml). "
+        }
+      },
+      {
+        "sentence_id": "DDI-MedLine.d84.s2",
+        "mention": "GL",
+        "crf_pred": "MISSED",
+        "e12_pred": "drug_n",
+        "sentence": "Among fifteen species of bacteria tested, the antimicrobial activity of GL was the most potent against Micrococcus luteus (MIC, 0.75 mg/ml). ",
+        "neighbors": {
+          "prev": "Antimicrobial activity of GL (the aqueous extract from the carpophores of Ganoderma lucidum (FR)KARST) was tested in vitro against Gram positive and Gram negative bacteria by seria",
+          "next": "To investigate the effects of antimicrobial combinations of GL with four kinds of antibiotics (ampicillin, cefazolin, oxytetracycline and chloramphenicol), the fractional inhibitor"
+        }
+      },
+      {
+        "sentence_id": "DDI-MedLine.d48.s3",
+        "mention": "Diethyl pyrocarbonate",
+        "crf_pred": "drug",
+        "e12_pred": "drug_n",
+        "sentence": "Diethyl pyrocarbonate, at pH 7.0, was used to chemically modify exposed histidine residues on toxin A. ",
+        "neighbors": {
+          "prev": "It has recently been demonstrated that toxin A exerts its cytotoxic effect by the glucosylation of the small GTP-binding proteins of the Rho family. ",
+          "next": "Modification of toxin A with diethyl pyrocarbonate abolished both its cytotoxic activity and the ability of the toxin to bind Zn-Sepharose gel. "
+        }
+      },
+      {
+        "sentence_id": "DDI-MedLine.d48.s4",
+        "mention": "diethyl pyrocarbonate",
+        "crf_pred": "drug",
+        "e12_pred": "drug_n",
+        "sentence": "Modification of toxin A with diethyl pyrocarbonate abolished both its cytotoxic activity and the ability of the toxin to bind Zn-Sepharose gel. ",
+        "neighbors": {
+          "prev": "Diethyl pyrocarbonate, at pH 7.0, was used to chemically modify exposed histidine residues on toxin A. ",
+          "next": "Treatment of toxin A with [(14)C]-diethyl pyrocarbonate revealed concentration dependent labelling of histidine residues on the toxin molecules. "
+        }
+      },
+      {
+        "sentence_id": "DDI-MedLine.d104.s4",
+        "mention": "PCP",
+        "crf_pred": "MISSED",
+        "e12_pred": "drug_n",
+        "sentence": "The effects of DCG-IV were very strong and completely depressed the PCP-induced hyperlocomotion. ",
+        "neighbors": {
+          "prev": "Then, the effects of metabotropic glutamate receptor (mGluR) agonists, DCG-IV and L-CCG-1, on the above behavioral changes induced by PCP were found. ",
+          "next": "The effects of L-CCG-1 were not so strong. "
+        }
+      },
+      {
+        "sentence_id": "DDI-MedLine.d135.s2",
+        "mention": "PCP",
+        "crf_pred": "MISSED",
+        "e12_pred": "drug_n",
+        "sentence": "In an effort to screen compounds for antipsychotic activity, preclinical researchers have investigated whether these compounds block PCP-induced behaviors in animals. ",
+        "neighbors": {
+          "prev": "Phencyclidine (PCP) produces psychotomimetic effects in humans that resemble schizophrenia symptoms. ",
+          "next": "In the present study, the atypical antipsychotic clozapine was tested in combination with an active dose of PCP in two-lever drug discrimination and mixed signalled-unsignalled dif"
+        }
+      }
+    ],
+    "e12_broken_drugbank_drug_n": [
+      {
+        "sentence_id": "DDI-DrugBank.d509.s26",
+        "mention": "dehydroaripiprazole",
+        "crf_pred": "drug_n",
+        "e12_pred": "drug",
+        "sentence": "Additionally, aripiprazole and dehydroaripiprazole did not show potential for altering CYP1A2-mediated metabolism in vitro.",
+        "neighbors": {
+          "prev": "In in vivo studies, 10- to 30-mg/day doses of aripiprazole had no significant effect on metabolism by CYP2D6 (dextromethorphan), CYP2C9 (warfarin), CYP2C19 (omeprazole, warfarin), ",
+          "next": "Alcohol: There was no significant difference between aripiprazole coadministered with ethanol and placebo coadministered with ethanol on performance of gross motor skills or stimul"
+        }
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d5.s7",
+        "mention": "threohydrobupropion",
+        "crf_pred": "drug_n",
+        "e12_pred": "drug",
+        "sentence": "However, there were 16% and 32% increases in the AUC and Cmax, respectively, of the combined moieties of threohydrobupropion and erythrohydrobupropion.",
+        "neighbors": {
+          "prev": "Following oral administration of two 150-mg sustained-release tablets with and without 800 mg of cimetidine, the pharmacokinetics of bupropion and hydroxybupropion were unaffected.",
+          "next": "While not systematically studied, certain drugs may induce the metabolism of bupropion (e.g., carbamazepine, phenobarbital, phenytoin)."
+        }
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d5.s7",
+        "mention": "erythrohydrobupropion",
+        "crf_pred": "drug_n",
+        "e12_pred": "drug",
+        "sentence": "However, there were 16% and 32% increases in the AUC and Cmax, respectively, of the combined moieties of threohydrobupropion and erythrohydrobupropion.",
+        "neighbors": {
+          "prev": "Following oral administration of two 150-mg sustained-release tablets with and without 800 mg of cimetidine, the pharmacokinetics of bupropion and hydroxybupropion were unaffected.",
+          "next": "While not systematically studied, certain drugs may induce the metabolism of bupropion (e.g., carbamazepine, phenobarbital, phenytoin)."
+        }
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d88.s2",
+        "mention": "5-FU",
+        "crf_pred": "drug_n",
+        "e12_pred": "drug",
+        "sentence": "there was no effect on the 3 major metabolites (5-DFUR, 5-FU and FBAL).",
+        "neighbors": {
+          "prev": "There was a small increase in plasma concentrations of capecitabine and one metabolite (5-DFCR);",
+          "next": "Coumarin Anticoagulants Altered coagulation parameters and/or bleeding have been reported in patients taking capecitabine concomitantly with coumarin-derivative anticoagulants such"
+        }
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d88.s2",
+        "mention": "FBAL",
+        "crf_pred": "drug_n",
+        "e12_pred": "drug",
+        "sentence": "there was no effect on the 3 major metabolites (5-DFUR, 5-FU and FBAL).",
+        "neighbors": {
+          "prev": "There was a small increase in plasma concentrations of capecitabine and one metabolite (5-DFCR);",
+          "next": "Coumarin Anticoagulants Altered coagulation parameters and/or bleeding have been reported in patients taking capecitabine concomitantly with coumarin-derivative anticoagulants such"
+        }
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d67.s5",
+        "mention": "3-Hydroxydesloratadine",
+        "crf_pred": "drug_n",
+        "e12_pred": "MISSED",
+        "sentence": "Desloratadine 3-Hydroxydesloratadine",
+        "neighbors": {
+          "prev": "",
+          "next": ""
+        }
+      }
+    ],
+    "ens5_dropped_drug_n_votes": [
+      {
+        "sentence_id": "DDI-DrugBank.d509.s26",
+        "source": "DrugBank",
+        "mention": "dehydroaripiprazole",
+        "member_preds": {
+          "CRF": "drug_n",
+          "E12": "drug",
+          "E13": "drug",
+          "E14": "drug",
+          "LINK": "drug_n"
+        },
+        "drug_n_votes": 2,
+        "sentence": "Additionally, aripiprazole and dehydroaripiprazole did not show potential for altering CYP1A2-mediated metabolism in vitro."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d312.s3",
+        "source": "DrugBank",
+        "mention": "SN38",
+        "member_preds": {
+          "CRF": "brand",
+          "E12": "drug_n",
+          "E13": "brand",
+          "E14": "MISSED",
+          "LINK": "drug_n"
+        },
+        "drug_n_votes": 2,
+        "sentence": "The concentrations of SN38, the active metabolite of irinotecan, were on average 33% higher in patients receiving bolus-IFL in combination with AVASTIN when compared with bolus-IFL alone."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d88.s2",
+        "source": "DrugBank",
+        "mention": "5-FU",
+        "member_preds": {
+          "CRF": "drug_n",
+          "E12": "drug",
+          "E13": "drug",
+          "E14": "drug",
+          "LINK": "drug_n"
+        },
+        "drug_n_votes": 2,
+        "sentence": "there was no effect on the 3 major metabolites (5-DFUR, 5-FU and FBAL)."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d67.s5",
+        "source": "DrugBank",
+        "mention": "3-Hydroxydesloratadine",
+        "member_preds": {
+          "CRF": "drug_n",
+          "E12": "MISSED",
+          "E13": "MISSED",
+          "E14": "MISSED",
+          "LINK": "MISSED"
+        },
+        "drug_n_votes": 1,
+        "sentence": "Desloratadine 3-Hydroxydesloratadine"
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d42.s0",
+        "source": "DrugBank",
+        "mention": "hydrodolasetron",
+        "member_preds": {
+          "CRF": "drug_n",
+          "E12": "drug",
+          "E13": "drug",
+          "E14": "drug",
+          "LINK": "drug"
+        },
+        "drug_n_votes": 1,
+        "sentence": "The potential for clinically significant drug-drug interactions posed by dolasetron and hydrodolasetron appears to be low for drugs commonly used in chemotherapy or surgery, because hydrodolasetron is eliminated by multi"
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d42.s0",
+        "source": "DrugBank",
+        "mention": "hydrodolasetron",
+        "member_preds": {
+          "CRF": "drug_n",
+          "E12": "drug",
+          "E13": "drug",
+          "E14": "drug",
+          "LINK": "drug"
+        },
+        "drug_n_votes": 1,
+        "sentence": "The potential for clinically significant drug-drug interactions posed by dolasetron and hydrodolasetron appears to be low for drugs commonly used in chemotherapy or surgery, because hydrodolasetron is eliminated by multi"
+      }
+    ]
+  }
+}

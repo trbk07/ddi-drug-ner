@@ -58,22 +58,26 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 *(Provenance note per `experiments/historical_runners/provenance_manifest.json`: Kaggle `E01–E03` including `E03_s42` Viterbi `0.9292` are `verified` full-training fallback runs; standalone Colab confirmation runs `E06`/`E09`/`ENS3`/`ENS6` are `partial` historical evidence with `0.00e+00` fresh-runtime inference reload verified at `b655b01`, not full-training reproductions. Single-seed exploratory ablations also documented in `reports/final_project_report.md` §§6.7–6.8: `E03_s42` original Kaggle weights + Viterbi `0.9292` / Macro `0.8460`, `E11 BioLinkBERT-large` `0.9203` Viterbi / `drug_n 0.6000`, and `E12 BioBERT+CRF + Cross-Sentence ±1` `0.9290` / exploratory mixed-seed `ENS3 0.9325` — none promoted to multi-seed finalist status without matched confirmation.)*
 
-## Confirmed Document-Grouped 3-Fold CV Results (All 714 Official Train Docs, 14,765 Entities)
+## Document-Grouped 3-Fold CV Results (All 714 Official Train Docs, 14,765 Entities)
 
-All `18/18` matched Round-1 + Round-2 CV runs (`seed = 42`, `3` folds × `6` models, `0/9` cross-fold exact duplicate-document groups, canonical `scripts/run_grouped_cv_fold.py` + `scripts/aggregate_grouped_cv.py` + `scripts/evaluate_round2_cv.py` on Colab T4, `2.454` GPU-h total across Rounds 1–2) confirm **`E12` (`biobert_crf_context`)** (`0.9195` Micro-F1, **`0.5570` `drug_n`**, **`0.8121` MEDLINE**) on rare/abstract classes and **`ENS5_CV_R2`** (`>= 3/5` votes: `0.9250`) as the confirmed overall champion:
+All `18/18` matched Round-1 + Round-2 CV runs (`seed = 42`, `3` folds × `6` models, `0/9` cross-fold exact duplicate-document groups, canonical `scripts/run_grouped_cv_fold.py` + `scripts/aggregate_grouped_cv.py` + `scripts/evaluate_round2_cv.py` + `scripts/analyze_round2_deep.py` on Colab T4, `2.454` GPU-h total across Rounds 1–2) establish two distinct evidence tiers:
+
+- **Strictly promoted Round-1 baselines (all pre-registered rules passed, `3/3` fold wins):** **`BioBERT+CRF`** (`0.9183` pooled OOF) and **`ENS3_CV_R1`** (`0.9223` pooled OOF).
+- **Adaptive Round-2 candidates (evaluated on the same `714`-doc outer folds after inspecting Round-1 OOF errors — adaptive validation risk applies):** **`E12`** (`0.9195` OOF, `0.5570` `drug_n`, `0.8121` MEDLINE — fails single-model promotion because `95% CI [-0.25, +0.51]` includes `0`), pre-registered **`ENS3_CV_R2_registered`** (`CRF+E12+E13`, `0.9225` OOF, highest Macro-F1 `0.8331` and `drug_n` `0.5560`), and **`ENS5_CV_R2`** (`>= 3/5` votes, `0.9250` OOF — highest pooled OOF and positive `95% CI [+0.02, +0.54]` vs `ENS3_CV_R1`, but wins `2/3` folds vs `ENS3_CV_R1` rather than the pre-registered `3/3` bar, requiring `5` sequential model forward passes whose direct wall-clock latency benchmark is pending).
 
 | System (`seed = 42`, 3 folds) | Pooled OOF Micro-F1 | Pooled Macro-F1 | `drug_n` F1 | `brand` F1 | DrugBank F1 | MEDLINE F1 | Δ vs. `BioBERT+CRF` (`714`-Doc 95% CI) |
 |---|---:|---:|---:|---:|---:|---:|---|
 | `biobert_viterbi` (R1 matched control) | 0.9119 | 0.8021 | 0.4631 | 0.9273 | 0.9313 | 0.7734 | `-0.65` pts (`[-1.05, -0.30]`) |
-| `biobert_crf` (R1 confirmed single baseline) | 0.9183 | 0.8227 | 0.5255 | 0.9344 | 0.9354 | 0.7972 | control (`wins 3/3 vs. Viterbi`) |
+| **`biobert_crf` (R1 strictly promoted single baseline)** | 0.9183 | 0.8227 | 0.5255 | 0.9344 | 0.9354 | 0.7972 | control (`wins 3/3 vs. Viterbi`) |
 | `biolinkbert_viterbi` (R1 rejected standalone) | 0.9100 | 0.8051 | 0.5260 | 0.8697 | 0.9267 | 0.7920 | `-0.84` pts (`[-1.43, -0.21]`) |
-| **`E12` (`biobert_crf_cross_sentence_ctx1`)** | **0.9195** | **0.8301** | **0.5570** | 0.9324 | 0.9348 | **0.8121** | `+0.12` pts (`[-0.25, +0.51]`, win `73.4%`) |
+| `E12` (`biobert_crf_cross_sentence_ctx1`, adaptive R2) | 0.9195 | 0.8301 | **0.5570** | 0.9324 | 0.9348 | 0.8121 | `+0.12` pts (`[-0.25, +0.51]`, `2/3` folds; not promoted) |
 | `E13` (`scibert_scivocab_cased_crf`, rejected standalone) | 0.9015 | 0.7837 | 0.4525 | 0.8876 | 0.9190 | 0.7763 | `-1.69` pts (`[-2.35, -1.08]`) |
 | `E14` (`biomed_roberta_base_crf`, rejected standalone) | 0.9093 | 0.8039 | 0.4815 | 0.9205 | 0.9282 | 0.7746 | `-0.91` pts (`[-1.49, -0.40]`) |
-| `ENS3_CV_R1` (`Vit+CRF+Link`, `>= 2/3`) | 0.9223 | 0.8253 | 0.5235 | 0.9388 | 0.9397 | 0.7971 | `+0.39` pts (`[+0.16, +0.62]`, `100.0%`) |
-| `ENS3_CV_R2_cased_crf` (`CRF+E13+E14`, `>= 2/3`) | 0.9198 | 0.8192 | 0.5044 | 0.9406 | 0.9371 | 0.7955 | `+0.15` pts (`[-0.29, +0.53]`) |
-| `ENS3_CV_R2_diverse` (`E12+E13+E14`, `>= 2/3`) | 0.9199 | 0.8239 | 0.5251 | 0.9398 | 0.9357 | 0.8056 | `+0.16` pts (`[-0.31, +0.59]`) |
-| **`ENS5_CV_R2` (`CRF+E12+E13+E14+Link`, `>= 3/5`)** | **0.9250** | **0.8319** | 0.5362 | **0.9506** | **0.9414** | 0.8077 | **`+0.67` pts (`[+0.40, +0.96]`; vs R1 `+0.28`, `98.6%`)** |
+| **`ENS3_CV_R1` (`Vit+CRF+Link`, strictly promoted R1 ensemble)** | 0.9223 | 0.8253 | 0.5235 | 0.9388 | 0.9397 | 0.7971 | `+0.39` pts (`[+0.16, +0.62]`, `3/3` folds) |
+| `ENS3_CV_R2_registered` (`CRF+E12+E13`, pre-registered R2) | 0.9225 | **0.8331** | 0.5560 | 0.9399 | 0.9379 | **0.8129** | `+0.42` pts (`[+0.19, +0.66]`; vs R1 `+0.03`, CI `[-0.22, +0.32]`) |
+| `ENS3_CV_R2_cased_crf` (`CRF+E13+E14`, executed R2) | 0.9198 | 0.8192 | 0.5044 | 0.9406 | 0.9371 | 0.7955 | `+0.15` pts (`[-0.29, +0.53]`) |
+| `ENS3_CV_R2_diverse` (`E12+E13+E14`, executed R2) | 0.9199 | 0.8239 | 0.5251 | 0.9398 | 0.9357 | 0.8056 | `+0.16` pts (`[-0.31, +0.59]`) |
+| `ENS5_CV_R2` (`CRF+E12+E13+E14+Link`, highest adaptive R2 OOF) | **0.9250** | 0.8319 | 0.5362 | **0.9506** | **0.9414** | 0.8077 | **`+0.67` pts (`[+0.40, +0.96]`; vs R1 `+0.28`, `98.6%`, `2/3` folds)** |
 
 ## Quickstart
 

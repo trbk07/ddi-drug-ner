@@ -1,0 +1,251 @@
+{
+  "manifest_integrity": {
+    "cross_fold_duplicate_doc_groups": 0,
+    "exact_duplicate_doc_groups_count": 9,
+    "total_documents": 714,
+    "total_sentences": 6976,
+    "validate_fold_files_passed": true
+  },
+  "cross_fold_sentence_duplicate_audit": {
+    "total_exact_overlap_outer_sentences": 388,
+    "total_exact_plus_near_dup_outer_sentences": 560,
+    "pct_exact_overlap_sentences": 5.5619,
+    "pct_near_dup_sentences": 8.0275,
+    "per_fold": [
+      {
+        "fold": 0,
+        "train_plus_inner_val_sentences": 4552,
+        "outer_val_sentences": 2424,
+        "exact_norm_text_overlap_count": 139,
+        "near_duplicate_jaccard_ge_085_count": 61,
+        "exact_overlap_sample": [
+          "DDI-DrugBank.d107.s5",
+          "DDI-DrugBank.d107.s9",
+          "DDI-DrugBank.d107.s14",
+          "DDI-DrugBank.d107.s16",
+          "DDI-DrugBank.d110.s1"
+        ],
+        "near_duplicate_sample": [
+          {
+            "sentence_id": "DDI-DrugBank.d107.s0",
+            "jaccard": 0.8667,
+            "text": "Hypotension: Patients on Diuretic Therapy: Patients on diuretics and especially those in whom diuretic therapy was recen"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d107.s1",
+            "jaccard": 0.875,
+            "text": "The possibility of hypotensive effects with enalapril or enalaprilat can be minimized by either discontinuing the diuret"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d107.s4",
+            "jaccard": 0.8966,
+            "text": "Non-steroidal Anti-inflammatory Agents: In some patients with compromised renal function who are being treated with nons"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d107.s8",
+            "jaccard": 0.9231,
+            "text": "However, reports suggest that NSAIDs may diminish the antihypertensive effect of ACE inhibitors."
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d107.s17",
+            "jaccard": 0.875,
+            "text": "It is recommended that serum lithium levels be monitored frequently if enalapril is administered concomitantly with lith"
+          }
+        ]
+      },
+      {
+        "fold": 1,
+        "train_plus_inner_val_sentences": 4692,
+        "outer_val_sentences": 2284,
+        "exact_norm_text_overlap_count": 98,
+        "near_duplicate_jaccard_ge_085_count": 44,
+        "exact_overlap_sample": [
+          "DDI-DrugBank.d138.s5",
+          "DDI-DrugBank.d152.s1",
+          "DDI-DrugBank.d152.s2",
+          "DDI-DrugBank.d152.s3",
+          "DDI-DrugBank.d152.s6"
+        ],
+        "near_duplicate_sample": [
+          {
+            "sentence_id": "DDI-DrugBank.d123.s20",
+            "jaccard": 0.8824,
+            "text": "When these products are administered concomitantly, prothrombin time or other suitable coagulation tests should be monit"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d133.s0",
+            "jaccard": 0.9333,
+            "text": "Co-administration of BOTOX and aminoglycosides or other agents interfering with neuromuscular transmission (e.g., curare"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d158.s0",
+            "jaccard": 0.9524,
+            "text": "Urinary acidifying agents These agents (ammonium chloride, sodium acid phosphate, etc.) increase the concentration of th"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d158.s3",
+            "jaccard": 1.0,
+            "text": "Antidepressants, tricyclic Amphetamines may enhance the activity of tricyclic antidepressants or sympathomimetic agents;"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d158.s9",
+            "jaccard": 1.0,
+            "text": "A variety of toxic neurological effects and malignant hyperpyrexia can occur, sometimes with fatal results."
+          }
+        ]
+      },
+      {
+        "fold": 2,
+        "train_plus_inner_val_sentences": 4708,
+        "outer_val_sentences": 2268,
+        "exact_norm_text_overlap_count": 151,
+        "near_duplicate_jaccard_ge_085_count": 67,
+        "exact_overlap_sample": [
+          "DDI-DrugBank.d100.s0",
+          "DDI-DrugBank.d14.s1",
+          "DDI-DrugBank.d155.s0",
+          "DDI-DrugBank.d163.s21",
+          "DDI-DrugBank.d17.s11"
+        ],
+        "near_duplicate_sample": [
+          {
+            "sentence_id": "DDI-DrugBank.d168.s0",
+            "jaccard": 0.8974,
+            "text": "This drug may interact with alcohol or other CNS depressants (may potentiate the CNS depressant effects of either these "
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d17.s25",
+            "jaccard": 0.875,
+            "text": "(In some patients, the steroidal anti-inflammatory agent can reduce the diuretic, natriuretic, and antihypertensive effe"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d225.s0",
+            "jaccard": 0.85,
+            "text": "Immediate and Extended Release Tablets The hypoglycemic action of sulfonylureas may be potentiated by certain drugs incl"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d225.s1",
+            "jaccard": 0.8889,
+            "text": "When such drugs are administered to a patient receiving glipizide, the patient should be observed closely for hypoglycem"
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d225.s2",
+            "jaccard": 0.9,
+            "text": "When such drugs are withdrawn from a patient receiving glipizide, the patient should be observed closely for loss of con"
+          }
+        ]
+      }
+    ]
+  },
+  "sensitivity_by_system": {
+    "biobert_v1_1_cased_viterbi_bio_token_classifier": {
+      "full_5595_micro_f1": 0.911865,
+      "excl_exact_dup_micro_f1": 0.910325,
+      "excl_exact_and_near_dup_micro_f1": 0.909794,
+      "delta_excl_exact_pts": -0.154,
+      "delta_excl_near_pts": -0.2071,
+      "excl_exact_drug_n_f1": 0.463134,
+      "excl_near_drug_n_f1": 0.463134
+    },
+    "biobert_v1_1_crf_bio_token_classifier": {
+      "full_5595_micro_f1": 0.918339,
+      "excl_exact_dup_micro_f1": 0.916626,
+      "excl_exact_and_near_dup_micro_f1": 0.91608,
+      "delta_excl_exact_pts": -0.1713,
+      "delta_excl_near_pts": -0.2259,
+      "excl_exact_drug_n_f1": 0.525481,
+      "excl_near_drug_n_f1": 0.525481
+    },
+    "biolinkbert_base_uncased_viterbi_bio_token_classifier": {
+      "full_5595_micro_f1": 0.909984,
+      "excl_exact_dup_micro_f1": 0.908102,
+      "excl_exact_and_near_dup_micro_f1": 0.907389,
+      "delta_excl_exact_pts": -0.1882,
+      "delta_excl_near_pts": -0.2595,
+      "excl_exact_drug_n_f1": 0.525967,
+      "excl_near_drug_n_f1": 0.525967
+    },
+    "biobert_v1_1_crf_cross_sentence_ctx1": {
+      "full_5595_micro_f1": 0.919542,
+      "excl_exact_dup_micro_f1": 0.918281,
+      "excl_exact_and_near_dup_micro_f1": 0.918067,
+      "delta_excl_exact_pts": -0.1261,
+      "delta_excl_near_pts": -0.1475,
+      "excl_exact_drug_n_f1": 0.556992,
+      "excl_near_drug_n_f1": 0.556992
+    },
+    "scibert_scivocab_cased_crf_bio_token_classifier": {
+      "full_5595_micro_f1": 0.901462,
+      "excl_exact_dup_micro_f1": 0.900335,
+      "excl_exact_and_near_dup_micro_f1": 0.900091,
+      "delta_excl_exact_pts": -0.1127,
+      "delta_excl_near_pts": -0.1371,
+      "excl_exact_drug_n_f1": 0.452477,
+      "excl_near_drug_n_f1": 0.452477
+    },
+    "biomed_roberta_base_crf_bio_token_classifier": {
+      "full_5595_micro_f1": 0.909251,
+      "excl_exact_dup_micro_f1": 0.907278,
+      "excl_exact_and_near_dup_micro_f1": 0.906436,
+      "delta_excl_exact_pts": -0.1973,
+      "delta_excl_near_pts": -0.2815,
+      "excl_exact_drug_n_f1": 0.481523,
+      "excl_near_drug_n_f1": 0.482063
+    },
+    "ENS3_CV_R1": {
+      "full_5595_micro_f1": 0.922269,
+      "excl_exact_dup_micro_f1": 0.920824,
+      "excl_exact_and_near_dup_micro_f1": 0.920454,
+      "delta_excl_exact_pts": -0.1445,
+      "delta_excl_near_pts": -0.1815,
+      "excl_exact_drug_n_f1": 0.523522,
+      "excl_near_drug_n_f1": 0.523522
+    },
+    "ENS3_CV_R2_registered": {
+      "full_5595_micro_f1": 0.922534,
+      "excl_exact_dup_micro_f1": 0.92125,
+      "excl_exact_and_near_dup_micro_f1": 0.920888,
+      "delta_excl_exact_pts": -0.1284,
+      "delta_excl_near_pts": -0.1646,
+      "excl_exact_drug_n_f1": 0.555966,
+      "excl_near_drug_n_f1": 0.555966
+    },
+    "ENS5_CV_R2": {
+      "full_5595_micro_f1": 0.925041,
+      "excl_exact_dup_micro_f1": 0.923591,
+      "excl_exact_and_near_dup_micro_f1": 0.923166,
+      "delta_excl_exact_pts": -0.145,
+      "delta_excl_near_pts": -0.1875,
+      "excl_exact_drug_n_f1": 0.53616,
+      "excl_near_drug_n_f1": 0.53616
+    }
+  },
+  "ranking_full": [
+    "ENS5_CV_R2",
+    "ENS3_CV_R2_registered",
+    "ENS3_CV_R1",
+    "biobert_v1_1_crf_cross_sentence_ctx1",
+    "biobert_v1_1_crf_bio_token_classifier",
+    "biobert_v1_1_cased_viterbi_bio_token_classifier",
+    "biolinkbert_base_uncased_viterbi_bio_token_classifier",
+    "biomed_roberta_base_crf_bio_token_classifier",
+    "scibert_scivocab_cased_crf_bio_token_classifier"
+  ],
+  "ranking_excl_near_dups": [
+    "ENS5_CV_R2",
+    "ENS3_CV_R2_registered",
+    "ENS3_CV_R1",
+    "biobert_v1_1_crf_cross_sentence_ctx1",
+    "biobert_v1_1_crf_bio_token_classifier",
+    "biobert_v1_1_cased_viterbi_bio_token_classifier",
+    "biolinkbert_base_uncased_viterbi_bio_token_classifier",
+    "biomed_roberta_base_crf_bio_token_classifier",
+    "scibert_scivocab_cased_crf_bio_token_classifier"
+  ],
+  "ranking_preserved": true,
+  "scorer_audit": {
+    "implementation": "src/evaluation/strict_span_evaluator.py::evaluate_strict_spans",
+    "spec": "SemEval-2013 Task 9.1 strict exact character-offset(s) + exact entity type multiset matching",
+    "caveat": "Verified on synthetic discontinuous/overlapping/duplicate fixtures and 714-doc official Train (F1=1.0000); legacy SemEval Java/Perl binary not executed locally."
+  }
+}
