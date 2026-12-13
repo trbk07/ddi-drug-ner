@@ -135,6 +135,6 @@ python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
 
 ## Reports
 
-- [Paper Review Report (Markdown)](reports/paper_review_report.md) · [Google Docs](https://docs.google.com/document/d/1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8/edit)
-- [Final Project Report (Markdown)](reports/final_project_report.md) · [Google Docs](https://docs.google.com/document/d/1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g/edit)
+- [Paper Review Report (Google Docs, Vietnamese)](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit) · [English Markdown](reports/paper_review_report.md)
+- [Final Project Report (Google Docs, Vietnamese)](https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit) · [English Markdown](reports/final_project_report.md)
 - [Research Log](research_log.md)
