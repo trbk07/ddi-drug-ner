@@ -888,3 +888,38 @@ This log tracks the research protocol, evidence-based decisions, daily execution
     1. **Strictly promoted `ENS3_CV_R1_9ckpt` (`0.8029`) beats adaptive `ENS5_CV_R2_15ckpt` (`0.7965`, `-0.64` pts, `95% CI [-2.60, +1.23]`, `P(ENS5 > ENS3) = 22.8%`)** in `< 0.5×` the T4 GPU time (`25.07s` vs `52.37s`), vindicating pre-registered promotion rules and confirming binomial rare-class recall compression under `>= 8/15` unweighted voting (`drug_n` recall `27.27%` vs `32.23%`; `drug_n -> drug` `59` vs `46`).
     2. **Domain shift explains CV-to-Test delta:** `DrugBank` stays strong (`0.9100` vs CV `0.9397`) while `MEDLINE` (`0.7178`) dominates test support (`55.69%`). `ENS3_CV_R1_9ckpt` cuts `boundary_error` to `9/686` (`1.3%`) while `type_error` (`66`, `46` `drug_n -> drug`) and `unseen` recall (`64.98%` vs `94.29%` `seen_same_label`) remain the primary bottlenecks.
 - **D13.03 & Synchronization:** Updated `README.md`, `reports/final_project_report.md` (§6.12, §7 Conclusion, Appendix A), and `notebooks/03_error_analysis_and_inference.ipynb` (Section 8 executed cleanly). Next step: sync Official Test results & Figure 11 into the owner's two Vietnamese Google Docs (`D13.04–D13.05`) and complete final `D14` QA & submission backup.
+
+### 2026-12-14 (01:36 UTC+7) — Vietnamese Google Docs Final Synchronization & Pre-Submission QA Audit (`Q01–Q20`)
+- **Primary Vietnamese Google Docs Verification & Sync:**
+  - **Paper Review Report (`1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo`):** Verified read-only (`62,047` chars, `0` unresolved comments) covering `42` literature works (`37` full-text + `5` abstract/secondary clearly scoped), `Bảng 2` 10-column protocol matrix, and §5.5 explicitly scoping Official Test execution to the companion Final Project Report. *(Owner note: Drive `permissions` endpoint returned `RATE_LIMIT_EXCEEDED` earlier, so owner should confirm `anyone: reader` viewer access before form submission.)*
+  - **Final Project Report (`1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM`):** Updated live via `gdocs` CLI (`13` inline images verified via `gdocs readonly list-images`; `anyone: reader`, `0` unresolved comments; exported post-edit audit verified `0` stale pre-test summary/conclusion strings, `0` raw LaTeX delimiters, and `0` leaked progress IDs):
+    1. Updated document header metadata (`Trạng thái đánh giá`), repaired the companion Paper Review link text + hyperlink target to `1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo`, updated `Tóm tắt`, corrected the §2 note from `24` to `42` works, and updated `Hình 1` caption and `Bảng 15 / 18 / 19 / A.1` with measured Colab T4 rehearsal latency/VRAM (`prefreeze_rehearsal_gpu_fold0.json`) and blind Official Test metrics (`official_test_compact_report.json`).
+    2. Added Section **`6.4. Đánh giá độc lập trên tập Official Test SemEval-2013 Task 9.1`** (`#heading=h.eqc2dc57gi5p`), **`Bảng 24`** (frozen test leaderboard with paired bootstrap 95% CIs & T4 runtime), **`Hình 13`** (`reports/figures/official_test_results_summary.png`, embedded at `468 × 157 pt`), and **`Bảng 25`** (`n = 686` 1-to-1 error decomposition + unseen/seen recall), documenting why strictly promoted `ENS3_CV_R1_9ckpt` (`0.8029`) beats adaptive `ENS5_CV_R2_15ckpt` (`0.7965`) via rare-class binomial voting compression (`drug_n -> drug`: `46` vs `59`).
+    3. Replaced **`7. Conclusion`** with verified post-freeze answers to `RQ1–RQ5`, explicit limitations (`discontinuous 0/2`, `DrugBank drug_n 0/6`, `1` CV seed `42`, `custom_strict_span_f1`), and Drug-NER-only future work; auto-fitted all updated/new tables (`15, 18, 19, 24, 25, 26`).
+- **Final Pre-Submission QA (`Q01–Q20` on `HEAD`):**
+  - `pytest -q`: **`111 passed in 58.32s`**.
+  - `check_notebooks_integrity()`: **`5/5` notebooks PASS** (`01` [19 cells], `02` [27 cells], `03` [19 cells], `04` [21 cells], `05` [17 cells]; `nbformat=4`, unique cell IDs, valid AST, `0` internal roadmap IDs, `0` secrets).
+  - `git ls-files`: Confirmed `0` tracked local-only instruction/planning files (`AGENTS.md`, `GEMINI.md`, `Plan_DDI_NER.md`, `Checklist_DDI_NER.md` strictly untracked in `.git/info/exclude`).
+
+| QA Item | Final Status | Verified Evidence Pointer |
+|---|---|---|
+| Q01 Task 9.1 scope (4 classes, no RE) | PASS | `configs/protocol.yaml`, `src/data/entity_representation.py`, `data/test_task_9_1_audit_summary.json` |
+| Q02 Original paper & literature matrix | PASS | `1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo` (`42` works audited), `reports/paper_review_report.md` |
+| Q03 Provenance, license, splits | PASS | `data/corpus_provenance.json`, `data/splits/grouped_cv_3fold_manifest.json` (`0/9` cross-fold dup docs) |
+| Q04 No silent drop & round-trip oracle | PASS | `data/oracle_roundtrip_summary.json` (`99.04%` Val / `99.38%` Train coverage; `0/686` test mismatches) |
+| Q05 Unit & integration tests | PASS | `.venv/Scripts/pytest -q`: **`111 passed in 58.32s`** |
+| Q06 Real GPU baselines & provenance | PASS | `experiments/historical_runners/provenance_manifest.json`, `experiments/registry.csv` (`44` rows) |
+| Q07 Matched controls & negative runs | PASS | `E01–E14`, `H-A`, `H-B2`, `crf_regression_and_latency_cpu.json`, `e12_counterfactual_diagnostics.json` |
+| Q08 Freeze manifest & blind Official Test | PASS | `official_test_compact_report.json` (`owner_approved=true`, `2026-12-14T01:11:29+07:00`, `commit 336ac2d`) |
+| Q09 Strict metrics, errors, limitations | PASS | `official_test_compact_report.json`, `reports/final_project_report.md` §6.12 & §7, VN Doc §6.4 & §7 |
+| Q10 Seed variance, grouped CV, guardrails | PASS | `cv_3fold_round2_diagnostics.json`, `hb2_cv_confirmation.json` (`REJECT_KEEP_FALLBACK`), `ENS3` > `ENS5` on Test |
+| Q11 Inference CLI & offsets | PASS | `scripts/infer.py` (single + multi-checkpoint majority voting), clinical smoke in `prefreeze_rehearsal_gpu_fold0.json` |
+| Q12 README, configs, clean rehearsal | PASS | `README.md`, `experiments/diagnostics/prefreeze_rehearsal_gpu_fold0.json`, `prefreeze_rehearsal_audit.json` |
+| Q13 Paper Review Report & access | PASS (verify sharing) | `1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo` (VN primary per owner preference) + `reports/paper_review_report.md` |
+| Q14 Final Project Report & traceability | PASS | `1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM` (`13` figures, `26` tables, §6.4 + §7 + App A) + `reports/final_project_report.md` |
+| Q15 Push, backup & submission receipt | PENDING OWNER | Owner to run `git push origin main`, confirm Drive backup + Paper Review sharing, and submit course form (18–20/12) |
+| Q16 English naming, local-only, Git policy | PASS | `0` local-only files tracked; clean English commit history & filenames |
+| Q17 Refactor & regression verification | PASS | Modular `src/` + `scripts/`, `111/111 pytest` after final edits |
+| Q18 Core notebooks integrity | PASS | `5/5` notebooks validated (`nbformat=4`, unique cell IDs, valid AST, real outputs in `NB01–05`, `0` roadmap IDs) |
+| Q19 Fresh-runtime Colab parity | PASS | `prefreeze_rehearsal_gpu_fold0.json` (`6/6` SHA-256 + `0.00e+00` reload diff) + `33`-system Official Test on T4 |
+| Q20 Evidence-based final selection | PASS | Promoted `ENS3_CV_R1_9ckpt` (`0.8029` #1) backed by `3/3` CV rule + blind Official Test confirmation |
