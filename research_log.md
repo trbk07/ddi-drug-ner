@@ -866,3 +866,25 @@ This log tracks the research protocol, evidence-based decisions, daily execution
     - *Option A (Zero extra GPU-h, Recommended for full CV fidelity):* Freeze existing verified grouped-CV checkpoints (`18` checkpoints across 3 folds; aggregate fold-averaged/OOF or fold-0/3-fold ensemble on Official Test in `< 2 min` T4).
     - *Option B (Optional `~1.0` GPU-h before freeze):* Canonical 85/15 `train_canonical.jsonl` / `val_canonical.jsonl` full-train retrain of the chosen finalist models (`BioBERT+CRF`, `BioBERT+Viterbi`, `BioLinkBERT+Viterbi`, `E12`, `E13`, `E14`) so every Official Test model trains on 85% instead of `~56.7%` inner-fold data and holds `verified` full-training provenance.
   - **Question 2 (Roster Scope):** Freeze strictly promoted **`ENS3_CV_R1` + `BioBERT+CRF`** only, OR include adaptive comparator **`ENS5_CV_R2` + `E12`** in the same frozen evaluation table (with transparent tier labels).
+
+### 2026-12-14 (01:20 UTC+7) — Owner Freeze Record (`G5` PASS) & Blind Official SemEval-2013 Task 9.1 Test Evaluation (`G6` PASS)
+- **D12.05 Freeze Record (Gate `G5` PASS):**
+  - *Owner Approval:* `owner_approved = true`, `owner_name = Truong Bao Kien`, `approved_at = 2026-12-14T01:11:29+07:00`, `source_commit = 336ac2dd953d4ae5fc5f292a3ff0bdc098d365aa`.
+  - *Manifest Path (Colab Drive):* `/content/drive/MyDrive/ddi_ner_runs/official_test/freeze_manifest.json` (`18` verified CV checkpoints across 6 families × 3 folds + `15` named ensembles; baseline reference `BioBERT_CRF_3fold`; no test gold inspected prior to freeze).
+- **D13.01 — Official Test Parse & Corpus Audit (`data/test_task_9_1_audit_summary.json`):**
+  - Parsed `112` XML documents (`54` DrugBank + `58` MEDLINE), `665` sentences (`145` DB / `520` ML; `341` empty-entity sentences), `686` gold entities (`351` `drug`, `59` `brand`, `155` `group`, `121` `drug_n`; `127` multi-word = `18.51%`; `2` discontinuous, `2` overlapping pairs, `0/686` text-reconstruction mismatches).
+  - *Compositional Shift vs. Official Train (`14,765` entities):* `MEDLINE` entity share jumps **`4.48×`** (`12.43% -> 55.69%`, `382/686`), `drug_n` share jumps **`5.17×`** (`3.41% -> 17.64%`, `121/686`, `115` in MEDLINE), and `43.29%` (`297/686`) are lowercased-unseen.
+- **D13.01–D13.02 — Blind Official Test Leaderboard & Error Analysis (`experiments/diagnostics/official_test_compact_report.json`, `experiments/official_test_results.csv`, Figure 11 `reports/figures/official_test_results_summary.png`):**
+| Frozen System (`112` Test Docs, `686` Entities) | Tier / Decoding | Micro-F1 | Macro-F1 | `drug_n` F1 | `brand` F1 | DrugBank (`n=304`) | MEDLINE (`n=382`) | T4 Infer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `BioBERT_Viterbi_3fold` (`mean ± SD: 0.7647 ± 0.0132`) | R1 (`>= 2/3` bag) | 0.7792 | 0.7330 | 0.3529 | 0.9048 | 0.9031 | 0.6821 | 8.96 |
+| **`BioBERT_CRF_3fold` (`mean ± SD: 0.7752 ± 0.0057`)** | R1 baseline (`>= 2/3`) | 0.7917 | 0.7517 | **0.4352** | 0.8976 | 0.8958 | 0.7095 | 9.38 |
+| `BioLinkBERT_Viterbi_3fold` (`mean ± SD: 0.7681 ± 0.0072`) | R1 (`>= 2/3` bag) | 0.7888 | 0.7432 | 0.3958 | 0.8740 | 0.8987 | 0.7026 | 6.72 |
+| `E12_BioBERT_CRF_Ctx1_3fold` (`mean ± SD: 0.7763 ± 0.0172`) | Adaptive R2 (`>= 2/3`) | 0.7968 | 0.7551 | 0.4105 | 0.9206 | 0.9061 | 0.7097 | 18.42 |
+| **`ENS3_CV_R1_9ckpt` (`>= 5/9` votes)** | **R1 Champion (#1)** | **0.8029** | 0.7563 | 0.4149 | 0.9032 | **0.9100** | 0.7178 | 25.07 |
+| `ENS3_CV_R2_registered_9ckpt` (`>= 5/9` votes) | R2 pre-registered | 0.8023 | **0.7569** | 0.4068 | 0.9280 | 0.9047 | **0.7186** | 36.24 |
+| `ENS5_CV_R2_15ckpt` (`>= 8/15` votes) | Adaptive R2 (15 ckpts) | 0.7965 | 0.7507 | 0.3708 | **0.9355** | 0.9076 | 0.7068 | 52.37 |
+  - *Key Scientific Conclusions:*
+    1. **Strictly promoted `ENS3_CV_R1_9ckpt` (`0.8029`) beats adaptive `ENS5_CV_R2_15ckpt` (`0.7965`, `-0.64` pts, `95% CI [-2.60, +1.23]`, `P(ENS5 > ENS3) = 22.8%`)** in `< 0.5×` the T4 GPU time (`25.07s` vs `52.37s`), vindicating pre-registered promotion rules and confirming binomial rare-class recall compression under `>= 8/15` unweighted voting (`drug_n` recall `27.27%` vs `32.23%`; `drug_n -> drug` `59` vs `46`).
+    2. **Domain shift explains CV-to-Test delta:** `DrugBank` stays strong (`0.9100` vs CV `0.9397`) while `MEDLINE` (`0.7178`) dominates test support (`55.69%`). `ENS3_CV_R1_9ckpt` cuts `boundary_error` to `9/686` (`1.3%`) while `type_error` (`66`, `46` `drug_n -> drug`) and `unseen` recall (`64.98%` vs `94.29%` `seen_same_label`) remain the primary bottlenecks.
+- **D13.03 & Synchronization:** Updated `README.md`, `reports/final_project_report.md` (§6.12, §7 Conclusion, Appendix A), and `notebooks/03_error_analysis_and_inference.ipynb` (Section 8 executed cleanly). Next step: sync Official Test results & Figure 11 into the owner's two Vietnamese Google Docs (`D13.04–D13.05`) and complete final `D14` QA & submission backup.

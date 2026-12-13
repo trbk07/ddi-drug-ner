@@ -1,0 +1,87 @@
+{
+  "counts": {
+    "documents_total": 112,
+    "documents_by_source": {
+      "DrugBank": 54,
+      "MedLine": 58
+    },
+    "sentences_total": 665,
+    "sentences_by_source": {
+      "DrugBank": 145,
+      "MedLine": 520
+    },
+    "empty_entity_sentences_total": 341,
+    "empty_entity_sentences_by_source": {
+      "DrugBank": 28,
+      "MedLine": 313
+    },
+    "entities_total": 686,
+    "entities_by_type": {
+      "drug": 351,
+      "brand": 59,
+      "group": 155,
+      "drug_n": 121
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 180,
+        "brand": 53,
+        "group": 65,
+        "drug_n": 6
+      },
+      "MedLine": {
+        "drug": 171,
+        "brand": 6,
+        "group": 90,
+        "drug_n": 115
+      }
+    },
+    "multi_word_entities_total": 127,
+    "multi_word_entity_ratio": 0.1851
+  },
+  "complex_annotations": {
+    "discontinuous_entities_total": 2,
+    "discontinuous_by_type": {
+      "drug": 1,
+      "brand": 0,
+      "group": 1,
+      "drug_n": 0
+    },
+    "discontinuous_by_source": {
+      "DrugBank": 1,
+      "MedLine": 1
+    },
+    "sentences_with_discontinuous": 2,
+    "overlapping_pairs_total": 2,
+    "overlapping_unique_entities": 4,
+    "sentences_with_overlap": 2,
+    "nested_pairs_total": 0,
+    "nested_unique_entities": 0,
+    "sentences_with_nested": 0,
+    "adjacent_touching_pairs_total": 0,
+    "adjacent_one_char_pairs_total": 15
+  },
+  "text_reconstruction_audit": {
+    "exact_match_count": 686,
+    "mismatch_count": 0,
+    "mismatches": []
+  },
+  "sentence_length_stats": {
+    "char_length": {
+      "min": 1,
+      "p50": 130,
+      "p90": 234,
+      "p95": 261,
+      "p99": 342,
+      "max": 478
+    },
+    "whitespace_word_length": {
+      "min": 1,
+      "p50": 18,
+      "p90": 33,
+      "p95": 37,
+      "p99": 48,
+      "max": 66
+    }
+  }
+}

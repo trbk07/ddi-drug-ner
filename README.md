@@ -16,7 +16,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 - **License:** CC BY-NC 4.0 (`cc-by-nc-4.0`). Raw XML files are kept in `data/raw/` and excluded from version control.
 - **Official Split Counts (verified against SemEval-2013 Task 9, Table 1):**
   - **Train (shared):** 572 DrugBank + 142 MEDLINE = 714 XML documents
-  - **Test Task 9.1 (Drug NER — locked until model freeze):** 54 DrugBank + 58 MEDLINE = 112 XML documents
+  - **Test Task 9.1 (Drug NER — evaluated once after owner-approved freeze `2026-12-14T01:11:29+07:00`):** 54 DrugBank + 58 MEDLINE = 112 XML documents (`665` sentences, `686` gold entities)
   - **Test Task 9.2 (DDI Extraction — excluded by default):** 158 DrugBank + 33 MEDLINE = 191 XML documents
 
 ## Repository Structure
@@ -27,7 +27,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
 ├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
 ├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
-├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–9)
+├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–11)
 ├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`)
 ├── src/
 │   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
@@ -43,7 +43,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 ## Confirmed Validation Results (Document-Disjoint Validation: 107 Docs, 2,284 Entities)
 
-*(Official SemEval-2013 Task 9.1 test split remains locked until owner-approved model freeze.)*
+*(Blind Official SemEval-2013 Task 9.1 test evaluation was executed once after owner-approved model freeze at commit `336ac2d` — see Official Test Results below.)*
 
 | Model / Ensemble | Seeds | Val Strict Micro-F1 | Val Macro-F1 | DrugBank F1 | MEDLINE F1 | `drug_n` F1 |
 |---|---|---:|---:|---:|---:|---:|
@@ -83,6 +83,23 @@ All `18/18` matched Round-1 + Round-2 CV runs (`seed = 42`, `3` folds × `6` mod
 - **Fold-local class-aware fusion (`H-A`, `0` GPU-h, `u02_class_aware_ensemble.json`):** Inner-val class thresholds (`Rule_1`) lift `drug_n` to `0.5504` (`R=46.63%`) at `-0.16` pts Micro-F1 (`0.9234`), while regularized weights (`Rule_2`, `0.9248`) win `3/3` folds vs. `ENS3_CV_R1` with `95% CI [-0.02, +0.56]` touching zero (non-promoted).
 - **`E12` 5-mode counterfactual (`e12_counterfactual_diagnostics.json`):** Causally confirms preceding sentence context drives MEDLINE `drug_n` (`full 0.6211 → none 0.5798 → shuffled 0.5363`; `prev_only` keeps `0.5583` overall `drug_n`), whereas DrugBank `drug_n` stays low even with context stripped (`none = 25.24%`), proving training-time representation shift.
 - **Joint `SpanTypeRefiner` (`H-B2`, `hb2_cv_confirmation.json`, `0.4341` GPU-h):** Despite `+3.51` pts Micro-F1 exact-span type-oracle headroom, matched 3-fold CV scores `0.9174` (`-0.09` pts vs. `BioBERT+CRF`, Fold 0 `+0.28` pts, Folds 1–2 early-stopped at epoch 2, `MEDLINE +1.15` pts to `0.8087`; `ENS5+HB2 = 0.9250`, CI `[-0.0001, +0.56]`) → strictly rejected, keeping verified Round-1 baselines and `ENS5_CV_R2` fallback.
+
+## Official SemEval-2013 Task 9.1 Test Results (Blind Frozen Evaluation: 112 Docs, 686 Entities)
+
+Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-14T01:11:29+07:00`, `source_commit = 336ac2d`, all `18` verified CV checkpoints + `15` named ensembles; full archive in [`experiments/diagnostics/official_test_compact_report.json`](experiments/diagnostics/official_test_compact_report.json) and [`experiments/official_test_results.csv`](experiments/official_test_results.csv); [`reports/figures/official_test_results_summary.png`](reports/figures/official_test_results_summary.png)):
+
+- **Strictly Promoted Round-1 Champion Wins #1 Overall (`0.8029` Strict Micro-F1):** **`ENS3_CV_R1_9ckpt`** (`>= 5/9` votes across `BioBERT+Viterbi`, `BioBERT+CRF`, and `BioLinkBERT+Viterbi` × 3 folds) achieves **`0.8029` Strict Micro-F1** (`0.7563` Macro-F1, `0.9100` DrugBank, `0.7178` MEDLINE, `25.07s` on Colab T4), followed closely by pre-registered **`ENS3_CV_R2_registered_9ckpt`** (`0.8023`, Macro `0.7569`, MEDLINE `0.7186`).
+- **Pre-Registered Promotion Gate Vindicated Over Adaptive `ENS5_CV_R2` (`0.7965`):** Unpromoted adaptive **`ENS5_CV_R2_15ckpt`** (`>= 8/15` votes) scores `-0.64` pts below `ENS3_CV_R1_9ckpt` (`95% CI [-2.60, +1.23]`, `P = 22.8%`) because unweighted majority voting compresses `drug_n` recall (`27.27%` vs. `32.23%`; `drug_n -> drug` `59` vs. `46`) on an Official Test split whose MEDLINE entity share rises `4.5×` (`12.4%` Train → `55.7%` Test) and `drug_n` share rises `5.2×` (`3.41%` → `17.64%`).
+
+| Frozen System (`112` Test Docs, `665` Sents, `686` Gold Entities) | Tier / Decoding | Micro-F1 | Macro-F1 | `drug_n` F1 | `brand` F1 | DrugBank F1 (`n=304`) | MEDLINE F1 (`n=382`) | T4 Infer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `BioBERT_Viterbi_3fold` (`mean ± SD: 0.7647 ± 0.0132`) | R1 (`>= 2/3` bag) | 0.7792 | 0.7330 | 0.3529 | 0.9048 | 0.9031 | 0.6821 | 8.96 |
+| **`BioBERT_CRF_3fold` (`mean ± SD: 0.7752 ± 0.0057`)** | R1 baseline (`>= 2/3`) | 0.7917 | 0.7517 | **0.4352** | 0.8976 | 0.8958 | 0.7095 | 9.38 |
+| `BioLinkBERT_Viterbi_3fold` (`mean ± SD: 0.7681 ± 0.0072`) | R1 (`>= 2/3` bag) | 0.7888 | 0.7432 | 0.3958 | 0.8740 | 0.8987 | 0.7026 | 6.72 |
+| `E12_BioBERT_CRF_Ctx1_3fold` (`mean ± SD: 0.7763 ± 0.0172`) | Adaptive R2 (`>= 2/3`) | 0.7968 | 0.7551 | 0.4105 | 0.9206 | 0.9061 | 0.7097 | 18.42 |
+| **`ENS3_CV_R1_9ckpt` (`3` R1 models × 3 folds)** | **R1 Champion (`>= 5/9`)** | **0.8029** | 0.7563 | 0.4149 | 0.9032 | **0.9100** | 0.7178 | 25.07 |
+| `ENS3_CV_R2_registered_9ckpt` (`CRF+E12+E13` × 3 folds) | R2 Pre-reg (`>= 5/9`) | 0.8023 | **0.7569** | 0.4068 | 0.9280 | 0.9047 | **0.7186** | 36.24 |
+| `ENS5_CV_R2_15ckpt` (`5` R2 models × 3 folds) | Adaptive R2 (`>= 8/15`) | 0.7965 | 0.7507 | 0.3708 | **0.9355** | 0.9076 | 0.7068 | 52.37 |
 
 ## Quickstart
 
