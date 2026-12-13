@@ -125,6 +125,7 @@ def _compute_batch_loss(
         from src.models.crf_token_classifier import pack_active_sequences
 
         if span_refiner is not None:
+            import torch
             from src.models.span_type_refiner import pack_hidden_by_positions
 
             outputs = model(
@@ -136,11 +137,13 @@ def _compute_batch_loss(
                 outputs.logits, labels
             )
             crf_loss = crf(packed_emit, packed_tags, packed_mask)
+            with torch.no_grad():
+                pred_paths = crf.decode(packed_emit.detach(), packed_mask)
             packed_hidden, _ = pack_hidden_by_positions(
                 outputs.hidden_states[-1], active_positions
             )
-            span_loss = span_refiner.compute_gold_span_loss(
-                packed_hidden, packed_tags, packed_mask
+            span_loss = span_refiner.compute_joint_span_loss(
+                packed_hidden, packed_tags, packed_mask, predicted_paths=pred_paths
             )
             return crf_loss + float(dispatch["span_loss_weight"]) * span_loss
 

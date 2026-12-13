@@ -133,6 +133,9 @@ def decode_logits_for_sentence(
     word_ids: list[int | None],
     decoding: str = "argmax",
     crf: Any | None = None,
+    *,
+    last_hidden_row: Any | None = None,
+    span_refiner: Any | None = None,
 ) -> list[dict[str, Any]]:
     """Decode token logits into canonical character spans for a single sentence."""
     seq_len = len(offsets)
@@ -160,7 +163,13 @@ def decode_logits_for_sentence(
             device = next(crf.parameters()).device
             emissions = torch.tensor([active_scores], dtype=torch.float32, device=device)
             mask = torch.ones((1, len(active_scores)), dtype=torch.bool, device=device)
-            active_tags = [int(t) for t in crf.decode(emissions, mask)[0]]
+            crf_paths = crf.decode(emissions, mask)
+            if span_refiner is not None and last_hidden_row is not None and active_idx:
+                from src.models.span_type_refiner import pack_hidden_by_positions
+
+                packed_hidden, _ = pack_hidden_by_positions(last_hidden_row.unsqueeze(0), [active_idx])
+                crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
+            active_tags = [int(t) for t in crf_paths[0]]
     elif decoding == "viterbi":
         active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
     else:
@@ -209,6 +218,9 @@ def main(argv: list[str] | None = None) -> None:
     tokenizer = load_fast_tokenizer(checkpoint=str(args.checkpoint), casing=args.casing)
     model = load_token_classifier(checkpoint=str(args.checkpoint)).to(device).eval()
     crf = load_crf_state_if_present(args.checkpoint, device=device)
+    from src.models.span_type_refiner import load_span_refiner_if_present
+
+    span_refiner = load_span_refiner_if_present(args.checkpoint, device=device)
 
     decoding = args.decoding
     if decoding == "auto":
@@ -226,12 +238,19 @@ def main(argv: list[str] | None = None) -> None:
         cross_sentence_window=context_window,
     )
 
+    need_hidden = bool(span_refiner is not None and decoding == "crf")
     results: list[dict[str, Any]] = []
     with torch.no_grad():
         for ex in encoded_examples:
             input_ids = torch.tensor([ex["input_ids"]], dtype=torch.long, device=device)
             attention_mask = torch.tensor([ex["attention_mask"]], dtype=torch.long, device=device)
-            logits = model(input_ids=input_ids, attention_mask=attention_mask).logits[0].cpu().tolist()
+            if need_hidden:
+                out = model(input_ids=input_ids, attention_mask=attention_mask, output_hidden_states=True)
+                logits = out.logits[0].cpu().tolist()
+                last_h = out.hidden_states[-1][0]
+            else:
+                logits = model(input_ids=input_ids, attention_mask=attention_mask).logits[0].cpu().tolist()
+                last_h = None
             entities = decode_logits_for_sentence(
                 sentence_id=ex["sentence_id"],
                 text=ex["text"],
@@ -240,6 +259,8 @@ def main(argv: list[str] | None = None) -> None:
                 word_ids=ex["word_ids"],
                 decoding=decoding,
                 crf=crf,
+                last_hidden_row=last_h,
+                span_refiner=span_refiner,
             )
             results.append(
                 {

@@ -166,13 +166,21 @@ class SpanTypeRefiner(nn.Module):
         feats = torch.cat([h_start, h_end, h_mean, h_max, w_emb], dim=-1)
         return self.mlp(self.norm(feats))
 
-    def compute_gold_span_loss(
+    def compute_joint_span_loss(
         self,
         word_hidden: torch.Tensor,
         packed_gold_tags: torch.Tensor,
         packed_mask: torch.Tensor,
+        predicted_paths: Sequence[Sequence[int]] | None = None,
+        min_pred_overlap_ratio: float = 0.5,
     ) -> torch.Tensor:
-        """Compute auxiliary Cross-Entropy type loss over gold spans in the batch."""
+        """Compute auxiliary Cross-Entropy over gold spans + overlapping fold-local predicted spans.
+
+        When ``predicted_paths`` (from train-time ``crf.decode``) is supplied, any predicted
+        word span overlapping a gold span by ``>= min_pred_overlap_ratio`` of the predicted
+        span length (excluding exact boundary duplicates) is included with the matching gold
+        type to reduce training/inference boundary exposure mismatch without touching validation.
+        """
         batch_indices: list[int] = []
         starts: list[int] = []
         ends: list[int] = []
@@ -184,11 +192,38 @@ class SpanTypeRefiner(nn.Module):
             if valid_len <= 0:
                 continue
             tags_row = packed_gold_tags[bi, :valid_len].tolist()
-            for st, en, tid in extract_bio_word_spans(tags_row):
+            gold_spans = extract_bio_word_spans(tags_row)
+            seen_bounds: set[tuple[int, int]] = set()
+            for st, en, tid in gold_spans:
                 batch_indices.append(bi)
                 starts.append(st)
                 ends.append(en)
                 targets.append(tid)
+                seen_bounds.add((st, en))
+
+            if predicted_paths is not None and gold_spans:
+                pred_row = list(predicted_paths[bi])[:valid_len]
+                for pst, pen, _ptid in extract_bio_word_spans(pred_row):
+                    if (pst, pen) in seen_bounds:
+                        continue
+                    pred_len = pen - pst + 1
+                    best_ov = 0
+                    best_tid: int | None = None
+                    for gst, gen, gtid in gold_spans:
+                        ov = min(pen, gen) - max(pst, gst) + 1
+                        if ov > best_ov:
+                            best_ov = ov
+                            best_tid = gtid
+                    if (
+                        best_tid is not None
+                        and best_ov > 0
+                        and (best_ov / max(1, pred_len)) >= min_pred_overlap_ratio
+                    ):
+                        batch_indices.append(bi)
+                        starts.append(pst)
+                        ends.append(pen)
+                        targets.append(best_tid)
+                        seen_bounds.add((pst, pen))
 
         if not targets:
             return word_hidden.sum() * 0.0
@@ -202,6 +237,20 @@ class SpanTypeRefiner(nn.Module):
         )
         target_t = torch.tensor(targets, dtype=torch.long, device=device)
         return F.cross_entropy(logits.float(), target_t)
+
+    def compute_gold_span_loss(
+        self,
+        word_hidden: torch.Tensor,
+        packed_gold_tags: torch.Tensor,
+        packed_mask: torch.Tensor,
+    ) -> torch.Tensor:
+        """Compute auxiliary Cross-Entropy type loss over gold spans in the batch."""
+        return self.compute_joint_span_loss(
+            word_hidden=word_hidden,
+            packed_gold_tags=packed_gold_tags,
+            packed_mask=packed_mask,
+            predicted_paths=None,
+        )
 
     def refine_crf_paths(
         self,
