@@ -28,7 +28,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
 ├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
 ├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–9)
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`)
 ├── src/
 │   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
 │   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
@@ -125,6 +125,12 @@ python scripts/infer.py --checkpoints runs/vit/best_model runs/crf/best_model ru
 
 # Pre-freeze readiness rehearsal (CPU local checks, or add --cv-root <drive_cv_dir> on Colab/Kaggle GPU for checkpoint hash + ENS5 latency checks)
 python scripts/run_prefreeze_rehearsal.py --output-json experiments/diagnostics/prefreeze_rehearsal_audit.json
+
+# Roster validation dry-run (safe with a draft manifest; official --split test remains LOCKED until owner-approved experiments/freeze_manifest.json)
+python scripts/evaluate_frozen_roster.py --manifest experiments/freeze_manifest_draft.json --split validation --output-dir runs/val_roster_dryrun
+# Post-freeze official Task 9.1 test parsing and frozen roster evaluation (requires owner-approved manifest + --allow-test):
+# python scripts/parse_official_test.py --config configs/data.yaml --allow-test --freeze-manifest experiments/freeze_manifest.json
+# python scripts/evaluate_frozen_roster.py --manifest experiments/freeze_manifest.json --split test --allow-test --output-dir runs/official_test_frozen
 
 # Document-grouped 3-fold CV preparation, fold execution, OOF aggregation, and OOF diagnostics
 python scripts/prepare_grouped_cv.py --official-train-jsonl data/processed/official_train_canonical.jsonl --manifest-out /tmp/cv_manifest_check.json --splits-dir data/processed/cv_3fold

@@ -1,20 +1,19 @@
 {
-  "generated_at": "2026-12-13T23:12:25+07:00",
+  "generated_at": "2026-12-14T00:15:28+07:00",
   "mode": "cpu_only",
   "checks": {
     "git_and_local_exclusions": {
       "passed": true,
-      "head_commit": "af291cb0a7a935eb60a2889aff7ea3f14502ee4d",
+      "head_commit": "775de7b021562960c3dc6c144c279c95b4213f0f",
       "leaked_local_only_files": [],
-      "dirty_files_count": 7,
+      "dirty_files_count": 6,
       "dirty_files": [
         " M README.md",
-        " M notebooks/03_error_analysis_and_inference.ipynb",
-        " M scripts/evaluate.py",
-        " M scripts/infer.py",
-        "?? scripts/build_freeze_manifest.py",
-        "?? scripts/run_prefreeze_rehearsal.py",
-        "?? tests/test_prefreeze_rehearsal.py"
+        " M scripts/build_freeze_manifest.py",
+        " M scripts/run_prefreeze_rehearsal.py",
+        "?? scripts/evaluate_frozen_roster.py",
+        "?? scripts/parse_official_test.py",
+        "?? tests/test_frozen_roster_pipeline.py"
       ]
     },
     "data_and_test_lock_files": {
@@ -180,6 +179,18 @@
           "passed": true,
           "returncode": 1,
           "contains_locked_message": true
+        },
+        {
+          "case": "parse_official_test_no_allow_test",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
+        },
+        {
+          "case": "evaluate_frozen_roster_no_allow_test",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
         }
       ]
     },
@@ -269,7 +280,20 @@
         "decision": "REJECT_KEEP_FALLBACK",
         "gpu_hours": 0.4341
       },
-      "round2_comparison_systems": 10
+      "round2_comparison_systems": 10,
+      "measured_t4_and_test_runtime_forecast": {
+        "source_artifact": "experiments/diagnostics/prefreeze_rehearsal_gpu_fold0.json",
+        "estimated_official_test_sentences": 1200,
+        "single_biobert_crf_ms_per_sent": 5.024,
+        "ens3_cv_r1_ms_per_sent": 13.029,
+        "ens5_cv_r2_ms_per_sent": 27.684,
+        "est_test_infer_seconds_per_fold": {
+          "single_biobert_crf": 6.03,
+          "ENS3_CV_R1": 15.63,
+          "ENS5_CV_R2": 33.22
+        },
+        "est_15ckpt_3fold_ens5_total_seconds": 111.6
+      }
     },
     "cpu_synthetic_end_to_end_smoke": {
       "passed": true,
@@ -280,12 +304,13 @@
         "decoding": "crf"
       },
       "ensemble_infer_members": 3,
-      "ensemble_evaluate_micro_f1": 0.0
+      "ensemble_evaluate_micro_f1": 0.0,
+      "roster_dryrun_systems": 4
     },
     "pytest_suite": {
       "passed": true,
       "returncode": 0,
-      "summary": "106 passed in 20.61s"
+      "summary": "109 passed in 49.07s"
     }
   },
   "all_passed": true

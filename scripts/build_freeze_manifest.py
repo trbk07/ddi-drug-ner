@@ -73,13 +73,27 @@ def _now_iso_utc7() -> str:
 
 def parse_model_spec(spec: str) -> tuple[str, Path, Path, str]:
     """Parse ``RUN_ID=CKPT_DIR:CONFIG_PATH:DECODING`` cleanly on Windows and POSIX."""
-    if "=" not in spec:
+    if "=" not in spec or ":" not in spec:
         raise ValueError(f"Invalid --model spec '{spec}'; expected RUN_ID=CKPT_DIR:CONFIG_PATH:DECODING.")
     run_id, rest = spec.split("=", 1)
-    parts = rest.rsplit(":", 2)
-    if len(parts) != 3:
+    prefix, decoding = rest.rsplit(":", 1)
+
+    # Identify separator ':' between CKPT_DIR and CONFIG_PATH while ignoring Windows drive colons (e.g. 'C:\')
+    sep_indices = [
+        idx
+        for idx, ch in enumerate(prefix)
+        if ch == ":"
+        and not (
+            idx >= 1
+            and prefix[idx - 1].isalpha()
+            and (idx == 1 or prefix[idx - 2] == ":")
+            and prefix[idx + 1 : idx + 2] in ("\\", "/")
+        )
+    ]
+    if len(sep_indices) != 1:
         raise ValueError(f"Invalid --model spec '{spec}'; expected RUN_ID=CKPT_DIR:CONFIG_PATH:DECODING.")
-    ckpt_s, cfg_s, decoding = parts
+    sep = sep_indices[0]
+    ckpt_s, cfg_s = prefix[:sep], prefix[sep + 1 :]
     run_id = run_id.strip()
     decoding = decoding.strip().lower()
     if not run_id:
@@ -89,12 +103,49 @@ def parse_model_spec(spec: str) -> tuple[str, Path, Path, str]:
     return run_id, _resolve_path(Path(ckpt_s)), _resolve_path(Path(cfg_s)), decoding
 
 
+def parse_named_ensemble_spec(spec: str) -> dict[str, Any]:
+    """Parse ``NAME=RUN_ID1,RUN_ID2,...:MIN_VOTES`` into a validated ensemble spec."""
+    if "=" not in spec:
+        raise ValueError(
+            f"Invalid --named-ensemble spec '{spec}'; expected NAME=RUN_ID1,RUN_ID2,...:MIN_VOTES."
+        )
+    name, rest = spec.split("=", 1)
+    if ":" not in rest:
+        raise ValueError(
+            f"Invalid --named-ensemble spec '{spec}'; expected NAME=RUN_ID1,RUN_ID2,...:MIN_VOTES."
+        )
+    members_raw, votes_raw = rest.rsplit(":", 1)
+    name = name.strip()
+    if not name:
+        raise ValueError(f"Empty ensemble name in --named-ensemble spec '{spec}'.")
+    member_run_ids = [m.strip() for m in members_raw.split(",") if m.strip()]
+    if len(member_run_ids) < 2:
+        raise ValueError(
+            f"Named ensemble '{name}' requires at least 2 member run_ids, got {len(member_run_ids)}."
+        )
+    try:
+        min_votes = int(votes_raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"Invalid min_votes '{votes_raw}' in --named-ensemble '{spec}'.") from exc
+    if min_votes < 1 or min_votes > len(member_run_ids):
+        raise ValueError(
+            f"min_votes for '{name}' must be in [1, {len(member_run_ids)}], got {min_votes}."
+        )
+    return {
+        "name": name,
+        "member_run_ids": member_run_ids,
+        "min_votes": min_votes,
+    }
+
+
 def build_freeze_manifest_payload(
     model_specs: list[str],
     owner_name: str = "",
     owner_approved: bool = False,
     ensemble_members: list[Path] | None = None,
     ensemble_min_votes: int | None = None,
+    named_ensembles: list[str] | None = None,
+    baseline_run_id: str = "",
     selection_rationale: str = "",
 ) -> dict[str, Any]:
     """Construct a freeze manifest payload with SHA-256 hashes for configs and checkpoints."""
@@ -102,8 +153,12 @@ def build_freeze_manifest_payload(
         raise ValueError("Provide at least one --model RUN_ID=CKPT_DIR:CONFIG_PATH:DECODING entry.")
 
     frozen_models: list[dict[str, Any]] = []
+    seen_run_ids: set[str] = set()
     for spec in model_specs:
         run_id, ckpt_dir, cfg_path, decoding = parse_model_spec(spec)
+        if run_id in seen_run_ids:
+            raise ValueError(f"Duplicate run_id '{run_id}' in --model specifications.")
+        seen_run_ids.add(run_id)
         if not ckpt_dir.is_dir():
             raise FileNotFoundError(f"Checkpoint directory not found for {run_id}: {ckpt_dir}")
         if not cfg_path.is_file():
@@ -133,6 +188,28 @@ def build_freeze_manifest_payload(
             }
         )
 
+    clean_baseline = baseline_run_id.strip()
+    if clean_baseline and clean_baseline not in seen_run_ids:
+        raise ValueError(
+            f"--baseline-run-id '{clean_baseline}' is not present in frozen_models ({sorted(seen_run_ids)})."
+        )
+
+    parsed_named_ensembles: list[dict[str, Any]] = []
+    if named_ensembles:
+        seen_ens_names: set[str] = set()
+        for spec in named_ensembles:
+            parsed = parse_named_ensemble_spec(spec)
+            if parsed["name"] in seen_ens_names:
+                raise ValueError(f"Duplicate named ensemble '{parsed['name']}'.")
+            seen_ens_names.add(parsed["name"])
+            unknown = [m for m in parsed["member_run_ids"] if m not in seen_run_ids]
+            if unknown:
+                raise ValueError(
+                    f"Named ensemble '{parsed['name']}' references unknown run_ids {unknown}; "
+                    f"available={sorted(seen_run_ids)}."
+                )
+            parsed_named_ensembles.append(parsed)
+
     clean_owner = owner_name.strip()
     is_approved = bool(owner_approved and clean_owner)
     now_str = _now_iso_utc7()
@@ -149,6 +226,10 @@ def build_freeze_manifest_payload(
         "selection_rationale": selection_rationale.strip(),
         "frozen_models": frozen_models,
     }
+    if clean_baseline:
+        payload["baseline_run_id"] = clean_baseline
+    if parsed_named_ensembles:
+        payload["frozen_ensembles"] = parsed_named_ensembles
 
     if ensemble_members:
         if len(ensemble_members) < 2:
@@ -178,6 +259,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="append",
         required=True,
         help="Repeatable RUN_ID=CKPT_DIR:CONFIG_PATH:DECODING specification.",
+    )
+    parser.add_argument(
+        "--named-ensemble",
+        dest="named_ensembles",
+        action="append",
+        default=None,
+        help="Repeatable NAME=RUN_ID1,RUN_ID2,...:MIN_VOTES specification referencing frozen_models run_ids.",
+    )
+    parser.add_argument(
+        "--baseline-run-id",
+        type=str,
+        default="",
+        help="Optional run_id in frozen_models used as paired-bootstrap reference.",
     )
     parser.add_argument(
         "--ensemble-prediction-member",
@@ -210,6 +304,8 @@ def main(argv: list[str] | None = None) -> int:
         owner_approved=args.owner_approved,
         ensemble_members=args.ensemble_members,
         ensemble_min_votes=args.ensemble_min_votes,
+        named_ensembles=args.named_ensembles,
+        baseline_run_id=args.baseline_run_id,
         selection_rationale=args.selection_rationale,
     )
 

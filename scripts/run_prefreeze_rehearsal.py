@@ -393,6 +393,28 @@ def run_cli_test_lock_negative_tests(repo_root: Path = REPO_ROOT) -> dict[str, A
                     str(tmp_path / "ens_out"),
                 ],
             ),
+            (
+                "parse_official_test_no_allow_test",
+                [
+                    sys.executable,
+                    "scripts/parse_official_test.py",
+                    "--config",
+                    "configs/data.yaml",
+                ],
+            ),
+            (
+                "evaluate_frozen_roster_no_allow_test",
+                [
+                    sys.executable,
+                    "scripts/evaluate_frozen_roster.py",
+                    "--manifest",
+                    str(draft_manifest),
+                    "--split",
+                    "test",
+                    "--output-dir",
+                    str(tmp_path / "roster_out"),
+                ],
+            ),
         ]
 
         for name, cmd in cases:
@@ -507,7 +529,7 @@ def summarize_confirmation_closure(repo_root: Path = REPO_ROOT) -> dict[str, Any
     )
 
     r2_cmp = cv_r2.get("comparison_table", [])
-    return {
+    summary: dict[str, Any] = {
         "passed": True,
         "registry_rows": int(len(reg_df)),
         "strictly_promoted_round1_baselines": prov["candidate_eligibility_matrix"][
@@ -533,6 +555,33 @@ def summarize_confirmation_closure(repo_root: Path = REPO_ROOT) -> dict[str, Any
         },
         "round2_comparison_systems": len(r2_cmp),
     }
+    gpu_rehearsal_path = repo_root / "experiments/diagnostics/prefreeze_rehearsal_gpu_fold0.json"
+    if gpu_rehearsal_path.is_file():
+        gpu_rep = json.loads(gpu_rehearsal_path.read_text(encoding="utf-8"))
+        rosters = (
+            gpu_rep.get("checks", {})
+            .get("gpu_cv_rehearsal", {})
+            .get("roster_sequential_benchmarks", {})
+        )
+        if rosters:
+            est_test_sents = 1200  # Conservative estimate for 112 official Task 9.1 test documents
+            summary["measured_t4_and_test_runtime_forecast"] = {
+                "source_artifact": "experiments/diagnostics/prefreeze_rehearsal_gpu_fold0.json",
+                "estimated_official_test_sentences": est_test_sents,
+                "single_biobert_crf_ms_per_sent": rosters["single_biobert_crf"]["ms_per_sentence"],
+                "ens3_cv_r1_ms_per_sent": rosters["ENS3_CV_R1"]["ms_per_sentence"],
+                "ens5_cv_r2_ms_per_sent": rosters["ENS5_CV_R2"]["ms_per_sentence"],
+                "est_test_infer_seconds_per_fold": {
+                    "single_biobert_crf": round(est_test_sents * rosters["single_biobert_crf"]["ms_per_sentence"] / 1000.0, 2),
+                    "ENS3_CV_R1": round(est_test_sents * rosters["ENS3_CV_R1"]["ms_per_sentence"] / 1000.0, 2),
+                    "ENS5_CV_R2": round(est_test_sents * rosters["ENS5_CV_R2"]["ms_per_sentence"] / 1000.0, 2),
+                },
+                "est_15ckpt_3fold_ens5_total_seconds": round(
+                    3.0 * (est_test_sents * rosters["ENS5_CV_R2"]["ms_per_sentence"] / 1000.0 + rosters["ENS5_CV_R2"]["total_load_seconds"]),
+                    1,
+                ),
+            }
+    return summary
 
 
 def run_cpu_synthetic_end_to_end_smoke(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
@@ -726,6 +775,48 @@ def run_cpu_synthetic_end_to_end_smoke(repo_root: Path = REPO_ROOT) -> dict[str,
         )
         ens_records = [json.loads(ln) for ln in ens_infer_out.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
+        # 5. Validation dry-run via scripts/evaluate_frozen_roster.py using a locked draft manifest
+        draft_roster_manifest = tmp_path / "draft_roster_manifest.json"
+        draft_roster_payload = build_freeze_manifest_payload(
+            model_specs=[
+                f"uncased_vit={ckpts['uncased_vit']}:{cfg_paths['uncased_vit']}:viterbi",
+                f"cased_crf={ckpts['cased_crf']}:{cfg_paths['cased_crf']}:crf",
+                f"cased_crf_ctx1={ckpts['cased_crf_ctx1']}:{cfg_paths['cased_crf_ctx1']}:crf",
+            ],
+            named_ensembles=["ENS3_SMOKE=uncased_vit,cased_crf,cased_crf_ctx1:2"],
+            baseline_run_id="cased_crf",
+            owner_approved=False,
+        )
+        draft_roster_manifest.write_text(json.dumps(draft_roster_payload, indent=2), encoding="utf-8")
+        roster_out_dir = tmp_path / "roster_dryrun"
+        subprocess.run(
+            [
+                sys.executable,
+                "scripts/evaluate_frozen_roster.py",
+                "--manifest",
+                str(draft_roster_manifest),
+                "--split",
+                "validation",
+                "--gold-jsonl",
+                str(val_path),
+                "--bootstrap-samples",
+                "20",
+                "--output-dir",
+                str(roster_out_dir),
+            ],
+            cwd=str(repo_root),
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        roster_summary = json.loads((roster_out_dir / "val_roster_summary.json").read_text(encoding="utf-8"))
+        roster_csv_exists = (roster_out_dir / "val_roster_leaderboard.csv").is_file()
+        roster_ok = (
+            roster_csv_exists
+            and len(roster_summary.get("systems", {})) == 4
+            and "ENS3_SMOKE" in roster_summary.get("systems", {})
+        )
+
         reload_diff = abs(f1_runs[0] - f1_runs[1])
         single_ok = (
             len(single_records) == 2
@@ -739,7 +830,7 @@ def run_cpu_synthetic_end_to_end_smoke(repo_root: Path = REPO_ROOT) -> dict[str,
             and len(ens_records[0]["ensemble_members"]) == 3
         )
         return {
-            "passed": (reload_diff == 0.0) and single_ok and ens_ok and ("metrics" in ens_metrics),
+            "passed": (reload_diff == 0.0) and single_ok and ens_ok and roster_ok and ("metrics" in ens_metrics),
             "reload_abs_diff": reload_diff,
             "single_infer_auto_metadata": {
                 "cross_sentence_window": single_records[0]["cross_sentence_window"],
@@ -748,6 +839,7 @@ def run_cpu_synthetic_end_to_end_smoke(repo_root: Path = REPO_ROOT) -> dict[str,
             },
             "ensemble_infer_members": len(ens_records[0]["ensemble_members"]),
             "ensemble_evaluate_micro_f1": ens_metrics["metrics"]["micro"]["f1"],
+            "roster_dryrun_systems": len(roster_summary.get("systems", {})),
         }
 
 
