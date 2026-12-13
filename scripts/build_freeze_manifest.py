@@ -188,19 +188,13 @@ def build_freeze_manifest_payload(
             }
         )
 
-    clean_baseline = baseline_run_id.strip()
-    if clean_baseline and clean_baseline not in seen_run_ids:
-        raise ValueError(
-            f"--baseline-run-id '{clean_baseline}' is not present in frozen_models ({sorted(seen_run_ids)})."
-        )
-
     parsed_named_ensembles: list[dict[str, Any]] = []
+    seen_ens_names: set[str] = set()
     if named_ensembles:
-        seen_ens_names: set[str] = set()
         for spec in named_ensembles:
             parsed = parse_named_ensemble_spec(spec)
-            if parsed["name"] in seen_ens_names:
-                raise ValueError(f"Duplicate named ensemble '{parsed['name']}'.")
+            if parsed["name"] in seen_ens_names or parsed["name"] in seen_run_ids:
+                raise ValueError(f"Duplicate or colliding named ensemble '{parsed['name']}'.")
             seen_ens_names.add(parsed["name"])
             unknown = [m for m in parsed["member_run_ids"] if m not in seen_run_ids]
             if unknown:
@@ -209,6 +203,13 @@ def build_freeze_manifest_payload(
                     f"available={sorted(seen_run_ids)}."
                 )
             parsed_named_ensembles.append(parsed)
+
+    clean_baseline = baseline_run_id.strip()
+    valid_baseline_ids = seen_run_ids | seen_ens_names
+    if clean_baseline and clean_baseline not in valid_baseline_ids:
+        raise ValueError(
+            f"--baseline-run-id '{clean_baseline}' is not present in frozen_models or frozen_ensembles ({sorted(valid_baseline_ids)})."
+        )
 
     clean_owner = owner_name.strip()
     is_approved = bool(owner_approved and clean_owner)

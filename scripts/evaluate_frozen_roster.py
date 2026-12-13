@@ -25,10 +25,13 @@ Usage (official Task 9.1 test — strictly after owner-approved freeze):
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import csv
 from functools import partial
 import json
 from pathlib import Path
+import re
+import statistics
 import sys
 import time
 from typing import Any
@@ -101,10 +104,53 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--baseline-run-id", type=str, default="")
+    parser.add_argument(
+        "--extra-comparison",
+        dest="extra_comparisons",
+        action="append",
+        default=None,
+        help="Optional repeatable 'SYSTEM_A:SYSTEM_B' pair for paired bootstrap B minus A.",
+    )
     parser.add_argument("--bootstrap-samples", type=int, default=1000)
     parser.add_argument("--bootstrap-seed", type=int, default=42)
     parser.add_argument("--allow-test", action="store_true")
     return parser.parse_args(argv)
+
+
+_FOLD_FAMILY_RE = re.compile(r"^(?P<fam>.+)_fold(?P<idx>\d+)$")
+
+
+def _compute_family_fold_summary(system_metrics: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Compute mean +/- sample SD across >=2 folds for systems named '<family>_fold<k>'."""
+    grouped: dict[str, list[tuple[int, str, dict[str, Any]]]] = defaultdict(list)
+    for sid, m in system_metrics.items():
+        match = _FOLD_FAMILY_RE.match(sid)
+        if match:
+            grouped[match.group("fam")].append((int(match.group("idx")), sid, m))
+
+    summary: dict[str, Any] = {}
+    for fam, items in sorted(grouped.items()):
+        if len(items) < 2:
+            continue
+        items.sort(key=lambda t: t[0])
+        folds = [t[0] for t in items]
+
+        def _stats(vals: list[float]) -> dict[str, float]:
+            mean_v = float(statistics.mean(vals))
+            sd_v = float(statistics.stdev(vals)) if len(vals) >= 2 else 0.0
+            return {"mean": round(mean_v, 6), "sd": round(sd_v, 6)}
+
+        summary[fam] = {
+            "n_folds": len(items),
+            "folds": folds,
+            "micro_f1": _stats([float(m["micro"]["f1"]) for _, _, m in items]),
+            "macro_f1": _stats([float(m["macro"]["f1"]) for _, _, m in items]),
+            "drug_n_f1": _stats([float(m["per_class"]["drug_n"]["f1"]) for _, _, m in items]),
+            "brand_f1": _stats([float(m["per_class"]["brand"]["f1"]) for _, _, m in items]),
+            "drugbank_f1": _stats([float(m.get("per_domain", {}).get("DrugBank", {}).get("micro", {}).get("f1", 0.0)) for _, _, m in items]),
+            "medline_f1": _stats([float(m.get("per_domain", {}).get("MedLine", {}).get("micro", {}).get("f1", 0.0)) for _, _, m in items]),
+        }
+    return summary
 
 
 def _extract_row_metrics(
@@ -345,6 +391,26 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
+    extra_paired_bootstrap: dict[str, Any] = {}
+    if args.extra_comparisons:
+        for pair in args.extra_comparisons:
+            if ":" not in pair:
+                raise ValueError(f"Invalid --extra-comparison '{pair}'; expected 'SYSTEM_A:SYSTEM_B'.")
+            sys_a, sys_b = [s.strip() for s in pair.split(":", 1)]
+            if sys_a not in system_records or sys_b not in system_records:
+                raise ValueError(
+                    f"--extra-comparison '{pair}' references unknown system(s); available={sorted(system_records)}."
+                )
+            extra_paired_bootstrap[f"{sys_b}_minus_{sys_a}"] = document_level_paired_bootstrap(
+                gold_sentences=gold_sentences,
+                preds_a=system_records[sys_a],
+                preds_b=system_records[sys_b],
+                n_resamples=args.bootstrap_samples,
+                seed=args.bootstrap_seed,
+            )
+
+    family_fold_summary = _compute_family_fold_summary(system_metrics)
+
     prefix = "val" if args.split == "validation" else "test"
     summary_payload = {
         "split": args.split,
@@ -363,6 +429,8 @@ def main(argv: list[str] | None = None) -> int:
             }
             for sid in system_metrics
         },
+        "family_fold_summary": family_fold_summary,
+        "extra_paired_bootstrap": extra_paired_bootstrap,
         "leaderboard": leaderboard_rows,
     }
     (out_dir / f"{prefix}_roster_summary.json").write_text(

@@ -405,3 +405,236 @@ def test_evaluate_frozen_roster_validation_dry_run_and_test_lock(tmp_path: Path)
         text=True,
     )
     assert p_tamper.returncode != 0 and "LOCKED" in (p_tamper.stdout + p_tamper.stderr)
+
+
+def test_named_ensemble_baseline_extra_comparison_and_family_fold_summary(tmp_path: Path) -> None:
+    """Manifest baseline_run_id may reference a named ensemble, and roster computes fold stats + extra CI."""
+    gold_path = tmp_path / "gold.jsonl"
+    sents = [
+        {
+            "document_id": "d1",
+            "sentence_id": "d1.s0",
+            "source": "DrugBank",
+            "source_file": "d1.xml",
+            "text": "Concomitant administration of warfarin and fluconazole increases bleeding risk.",
+            "entities": [
+                {"id": "e0", "type": "drug", "text": "warfarin", "spans": [[30, 38]], "raw_char_offset": "30-37"},
+            ],
+        },
+        {
+            "document_id": "d2",
+            "sentence_id": "d2.s0",
+            "source": "MedLine",
+            "source_file": "d2.xml",
+            "text": "MHD metabolite increases risk with aspirin in study.",
+            "entities": [
+                {"id": "e1", "type": "drug_n", "text": "MHD", "spans": [[0, 3]], "raw_char_offset": "0-2"},
+            ],
+        },
+    ]
+    gold_path.write_text("\n".join(json.dumps(s) for s in sents) + "\n", encoding="utf-8")
+
+    ckpts = {}
+    cfgs = {}
+    for idx, name in enumerate(("FamA_fold0", "FamA_fold1", "FamB_fold0")):
+        ck = tmp_path / name / "best_model"
+        _create_tiny_offline_checkpoint(ck, casing="cased", use_crf=True, seed=idx + 10)
+        cp = tmp_path / f"{name}.yaml"
+        cp.write_text(
+            yaml.safe_dump(
+                {
+                    "experiment": {"run_name": name},
+                    "model": {
+                        "checkpoint": str(ck),
+                        "casing": "cased",
+                        "max_length": 128,
+                        "supervision_policy": "first_subword",
+                        "use_crf": True,
+                    },
+                    "data": {"val_jsonl": str(gold_path), "cross_sentence_window": 0},
+                    "training": {"eval_decoding": "crf", "eval_batch_size": 2},
+                },
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+        ckpts[name] = ck
+        cfgs[name] = cp
+
+    manifest_path = tmp_path / "draft_fam.json"
+    assert (
+        build_manifest_main(
+            [
+                "--model",
+                f"FamA_fold0={ckpts['FamA_fold0']}:{cfgs['FamA_fold0']}:crf",
+                "--model",
+                f"FamA_fold1={ckpts['FamA_fold1']}:{cfgs['FamA_fold1']}:crf",
+                "--model",
+                f"FamB_fold0={ckpts['FamB_fold0']}:{cfgs['FamB_fold0']}:crf",
+                "--named-ensemble",
+                "FamA_2fold=FamA_fold0,FamA_fold1:2",
+                "--baseline-run-id",
+                "FamA_2fold",
+                "--output",
+                str(manifest_path),
+            ]
+        )
+        == 0
+    )
+
+    out_dir = tmp_path / "fam_out"
+    subprocess.run(
+        [
+            sys.executable,
+            "scripts/evaluate_frozen_roster.py",
+            "--manifest",
+            str(manifest_path),
+            "--split",
+            "validation",
+            "--gold-jsonl",
+            str(gold_path),
+            "--bootstrap-samples",
+            "15",
+            "--extra-comparison",
+            "FamB_fold0:FamA_2fold",
+            "--output-dir",
+            str(out_dir),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    summary = json.loads((out_dir / "val_roster_summary.json").read_text(encoding="utf-8"))
+    assert summary["baseline_run_id"] == "FamA_2fold"
+    assert "FamA" in summary["family_fold_summary"]
+    assert summary["family_fold_summary"]["FamA"]["n_folds"] == 2
+    assert "FamB" not in summary["family_fold_summary"]
+    assert "FamA_2fold_minus_FamB_fold0" in summary["extra_paired_bootstrap"]
+
+
+def test_analyze_errors_test_lock_and_frozen_test_pipeline_gate(tmp_path: Path) -> None:
+    """analyze_errors.py and run_frozen_test_pipeline.py must enforce official test locks."""
+    gold_path = tmp_path / "synth_test.jsonl"
+    gold_path.write_text(
+        json.dumps(
+            {
+                "document_id": "d1",
+                "sentence_id": "d1.s0",
+                "source": "DrugBank",
+                "source_file": "d1.xml",
+                "text": "Take warfarin daily.",
+                "entities": [
+                    {"id": "e0", "type": "drug", "text": "warfarin", "spans": [[5, 13]], "raw_char_offset": "5-12"}
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    pred_path = tmp_path / "preds.jsonl"
+    pred_path.write_text("", encoding="utf-8")
+
+    # 1. analyze_errors.py refuses --split test without approved manifest
+    p_err_locked = subprocess.run(
+        [
+            sys.executable,
+            "scripts/analyze_errors.py",
+            "--split",
+            "test",
+            "--val-jsonl",
+            str(gold_path),
+            "--predictions-jsonl",
+            str(pred_path),
+            "--output-dir",
+            str(tmp_path / "err_blocked"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert p_err_locked.returncode != 0 and "LOCKED" in (p_err_locked.stdout + p_err_locked.stderr)
+
+    # 2. analyze_errors.py succeeds with approved manifest on synthetic test JSONL
+    ck = tmp_path / "m" / "best_model"
+    _create_tiny_offline_checkpoint(ck, casing="cased", use_crf=True)
+    approved = tmp_path / "approved.json"
+    assert (
+        build_manifest_main(
+            [
+                "--model",
+                f"m={ck}:configs/biobert_crf.yaml:crf",
+                "--owner-name",
+                "Truong Bao Kien",
+                "--owner-approved",
+                "--output",
+                str(approved),
+            ]
+        )
+        == 0
+    )
+    err_ok_dir = tmp_path / "err_ok"
+    subprocess.run(
+        [
+            sys.executable,
+            "scripts/analyze_errors.py",
+            "--split",
+            "test",
+            "--allow-test",
+            "--freeze-manifest",
+            str(approved),
+            "--val-jsonl",
+            str(gold_path),
+            "--train-jsonl",
+            str(gold_path),
+            "--predictions-jsonl",
+            str(pred_path),
+            "--output-dir",
+            str(err_ok_dir),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert (err_ok_dir / "test_errors.csv").is_file()
+    assert (err_ok_dir / "error_summary.json").is_file()
+
+    # 3. run_frozen_test_pipeline.py refuses --stage evaluate-test on unapproved draft manifest,
+    #    and build_option_a_manifest_args discovers all 18 fold checkpoints + 15 ensembles
+    from scripts.run_frozen_test_pipeline import CV_ROSTER_FAMILIES, build_option_a_manifest_args
+
+    cv_root = tmp_path / "cv_3fold"
+    for _fam, prefix, _cfg, _dec in CV_ROSTER_FAMILIES:
+        for fold in (0, 1, 2):
+            (cv_root / f"{prefix}_cv_fold{fold}_seed42" / "best_model").mkdir(parents=True)
+    m_specs, n_ens = build_option_a_manifest_args(cv_root=cv_root, seed=42)
+    assert len(m_specs) == 18
+    assert len(n_ens) == 15
+
+    draft = tmp_path / "draft.json"
+    assert (
+        build_manifest_main(
+            [
+                "--model",
+                f"m={ck}:configs/biobert_crf.yaml:crf",
+                "--output",
+                str(draft),
+            ]
+        )
+        == 0
+    )
+    p_pipe_locked = subprocess.run(
+        [
+            sys.executable,
+            "scripts/run_frozen_test_pipeline.py",
+            "--cv-root",
+            str(cv_root),
+            "--freeze-manifest",
+            str(draft),
+            "--output-dir",
+            str(tmp_path / "pipe_out"),
+            "--stage",
+            "evaluate-test",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert p_pipe_locked.returncode != 0 and "LOCKED" in (p_pipe_locked.stdout + p_pipe_locked.stderr)

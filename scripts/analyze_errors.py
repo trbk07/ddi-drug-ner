@@ -33,21 +33,25 @@ from src.evaluation.error_analysis import (  # noqa: E402
 )
 
 
-def parse_args() -> argparse.Namespace:
+def _resolve(path: Path) -> Path:
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Categorize entity-level validation errors and export diagnostic CSV/JSON."
+        description="Categorize entity-level validation (or post-freeze test) errors and export diagnostic CSV/JSON."
     )
     parser.add_argument(
         "--val-jsonl",
         type=Path,
         default=Path("data/processed/val_canonical.jsonl"),
-        help="Path to canonical validation JSONL file.",
+        help="Path to canonical validation (or post-freeze test) JSONL file.",
     )
     parser.add_argument(
         "--train-jsonl",
         type=Path,
         default=Path("data/processed/train_canonical.jsonl"),
-        help="Path to canonical Train-sub JSONL for seen/unseen mention diagnostics.",
+        help="Path to canonical Train JSONL for seen/unseen mention diagnostics.",
     )
     parser.add_argument(
         "--predictions-jsonl",
@@ -59,7 +63,7 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         required=True,
-        help="Directory to write validation_errors.csv, error_summary.json, and manual_review_sample.csv.",
+        help="Directory to write errors CSV, error_summary.json, and manual_review_sample.csv.",
     )
     parser.add_argument(
         "--manual-sample-size",
@@ -67,23 +71,32 @@ def parse_args() -> argparse.Namespace:
         default=40,
         help="Number of stratified errors to export for manual inspection (default: 40).",
     )
-    return parser.parse_args()
+    parser.add_argument("--split", choices=("validation", "test"), default="validation")
+    parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--freeze-manifest", type=Path, default=None)
+    return parser.parse_args(argv)
 
 
-def main() -> None:
-    args = parse_args()
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    val_path = _resolve(args.val_jsonl)
+    train_path = _resolve(args.train_jsonl)
+    pred_path = _resolve(args.predictions_jsonl)
+    out_dir = _resolve(args.output_dir)
+    freeze_path = _resolve(args.freeze_manifest) if args.freeze_manifest is not None else None
+
     assert_test_split_unlocked(
-        split="validation",
-        allow_test=False,
-        freeze_manifest=None,
-        data_path=args.val_jsonl,
+        split=args.split,
+        allow_test=args.allow_test,
+        freeze_manifest=freeze_path,
+        data_path=val_path,
     )
 
-    val_sentences = read_canonical_jsonl(args.val_jsonl)
+    val_sentences = read_canonical_jsonl(val_path)
     train_sentences = (
-        read_canonical_jsonl(args.train_jsonl) if args.train_jsonl.exists() else None
+        read_canonical_jsonl(train_path) if train_path.exists() else None
     )
-    predictions = read_predictions_jsonl(args.predictions_jsonl)
+    predictions = read_predictions_jsonl(pred_path)
 
     errors, summary = analyze_validation_errors(
         gold_sentences=val_sentences,
@@ -94,20 +107,21 @@ def main() -> None:
         errors, sample_size=args.manual_sample_size
     )
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    write_errors_csv(errors, args.output_dir / "validation_errors.csv")
-    write_errors_csv(manual_sample, args.output_dir / "manual_review_sample.csv")
-    (args.output_dir / "error_summary.json").write_text(
+    out_dir.mkdir(parents=True, exist_ok=True)
+    err_csv_name = "test_errors.csv" if args.split == "test" else "validation_errors.csv"
+    write_errors_csv(errors, out_dir / err_csv_name)
+    write_errors_csv(manual_sample, out_dir / "manual_review_sample.csv")
+    (out_dir / "error_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
 
     print(
-        f"Analyzed {summary['total_gold_entities']} gold / "
+        f"[{args.split}] Analyzed {summary['total_gold_entities']} gold / "
         f"{summary['total_predicted_entities']} predicted entities: "
         f"TP={summary['exact_tp']}, errors={summary['total_error_records']}"
     )
     print("Error categories:", json.dumps(summary["error_category_counts"]))
-    print(f"Manual review sample ({len(manual_sample)} rows) -> {args.output_dir / 'manual_review_sample.csv'}")
+    print(f"Manual review sample ({len(manual_sample)} rows) -> {out_dir / 'manual_review_sample.csv'}")
 
 
 if __name__ == "__main__":
