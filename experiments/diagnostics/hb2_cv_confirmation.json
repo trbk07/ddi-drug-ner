@@ -1,0 +1,613 @@
+{
+  "hb2_run_name": "biobert_v1_1_crf_span_refiner",
+  "seed": 42,
+  "total_gpu_hours": 0.4341,
+  "fold_provenance": [
+    {
+      "fold": 0,
+      "best_epoch": 5,
+      "global_steps": 1687,
+      "gpu_hours": 0.2088,
+      "peak_vram_mb": 2909.1,
+      "inner_val_best_micro_f1": 0.904731,
+      "outer_val_micro_f1": 0.908327,
+      "outer_val_drug_n_f1": 0.538206,
+      "checkpoint_artifact_hashes": {
+        "model.safetensors": "53dfdfb586c643ee21100305b2600a6975bd768d8cb34fe23cdd9cb52bcd7e99",
+        "config.json": "779ccd6399d4853f14e6afa044dec3cf419b57f2ebd18feaf573fa4a5a8c1b1f",
+        "crf_state.pt": "04fac8a5f506b6bb9ee340ea9844a2a36a2e3e08abb22420045cf5d11accbb8d",
+        "span_refiner_state.pt": "0bf3ec285c81dd7139a9de6d04c15224803f1129b5f1426d92ac16123d1d31ec",
+        "span_refiner_config.json": "eb49575fca8b19a0d93825642b1f05c07e2d95aff17e2b43eabafe237a64d57a",
+        "label_mapping.json": "cb626e3652ebc42cacf29fbbbfa90c813f63ea8ba669ac8d016be09d686211f1",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    },
+    {
+      "fold": 1,
+      "best_epoch": 2,
+      "global_steps": 989,
+      "gpu_hours": 0.1132,
+      "peak_vram_mb": 3218.8,
+      "inner_val_best_micro_f1": 0.903553,
+      "outer_val_micro_f1": 0.91012,
+      "outer_val_drug_n_f1": 0.491803,
+      "checkpoint_artifact_hashes": {
+        "model.safetensors": "f0e824849c534b5245d1201f484e8265de619e5905e00050016fbc39d52d84ec",
+        "config.json": "779ccd6399d4853f14e6afa044dec3cf419b57f2ebd18feaf573fa4a5a8c1b1f",
+        "crf_state.pt": "39cd78f6aa13340095c743adf56e1f64617bb85c1f67f5da43673739ad272914",
+        "span_refiner_state.pt": "503f2c6ed770d8462ae31317758951997c50d1307050cd5a90769ac31f60015a",
+        "span_refiner_config.json": "eb49575fca8b19a0d93825642b1f05c07e2d95aff17e2b43eabafe237a64d57a",
+        "label_mapping.json": "cb626e3652ebc42cacf29fbbbfa90c813f63ea8ba669ac8d016be09d686211f1",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    },
+    {
+      "fold": 2,
+      "best_epoch": 2,
+      "global_steps": 989,
+      "gpu_hours": 0.1121,
+      "peak_vram_mb": 3216.2,
+      "inner_val_best_micro_f1": 0.916064,
+      "outer_val_micro_f1": 0.933766,
+      "outer_val_drug_n_f1": 0.506024,
+      "checkpoint_artifact_hashes": {
+        "model.safetensors": "e7eaf1c67802a741234aa62d81fe52e3f5ec0cbf7f3a9150f43841ecb3f71886",
+        "config.json": "779ccd6399d4853f14e6afa044dec3cf419b57f2ebd18feaf573fa4a5a8c1b1f",
+        "crf_state.pt": "459e6b7916e400d52bf8a7da57840cd4b3b0690b513d7f35ca371e4c5629c855",
+        "span_refiner_state.pt": "7cd6cf12dae89fd2133c003c7a36cbf0bc428bf8d0aa91b7aaf91fc1094481ef",
+        "span_refiner_config.json": "eb49575fca8b19a0d93825642b1f05c07e2d95aff17e2b43eabafe237a64d57a",
+        "label_mapping.json": "cb626e3652ebc42cacf29fbbbfa90c813f63ea8ba669ac8d016be09d686211f1",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    }
+  ],
+  "hb2_single": {
+    "pooled_oof": {
+      "evaluator_name": "custom_strict_span_f1",
+      "micro": {
+        "tp": 13561,
+        "fp": 1238,
+        "fn": 1204,
+        "gold_count": 14765,
+        "pred_count": 14799,
+        "precision": 0.916346,
+        "recall": 0.918456,
+        "f1": 0.9174
+      },
+      "macro": {
+        "precision": 0.862865,
+        "recall": 0.792001,
+        "f1": 0.817163,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class": {
+        "drug": {
+          "tp": 8990,
+          "fp": 595,
+          "fn": 435,
+          "gold_count": 9425,
+          "pred_count": 9585,
+          "precision": 0.937924,
+          "recall": 0.953846,
+          "f1": 0.945818
+        },
+        "brand": {
+          "tp": 1306,
+          "fp": 74,
+          "fn": 131,
+          "gold_count": 1437,
+          "pred_count": 1380,
+          "precision": 0.946377,
+          "recall": 0.908838,
+          "f1": 0.927228
+        },
+        "group": {
+          "tp": 3061,
+          "fp": 483,
+          "fn": 338,
+          "gold_count": 3399,
+          "pred_count": 3544,
+          "precision": 0.863713,
+          "recall": 0.900559,
+          "f1": 0.881751
+        },
+        "drug_n": {
+          "tp": 204,
+          "fp": 86,
+          "fn": 300,
+          "gold_count": 504,
+          "pred_count": 290,
+          "precision": 0.703448,
+          "recall": 0.404762,
+          "f1": 0.513854
+        }
+      },
+      "duplicate_predictions_count": 0,
+      "per_domain": {
+        "DrugBank": {
+          "micro": {
+            "tp": 12094,
+            "fp": 913,
+            "fn": 835,
+            "gold_count": 12929,
+            "pred_count": 13007,
+            "precision": 0.929807,
+            "recall": 0.935417,
+            "f1": 0.932603
+          },
+          "macro": {
+            "precision": 0.786813,
+            "recall": 0.743113,
+            "f1": 0.758289,
+            "num_classes": 4,
+            "supported_classes": 4,
+            "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+          },
+          "per_class": {
+            "drug": {
+              "tp": 7866,
+              "fp": 403,
+              "fn": 331,
+              "gold_count": 8197,
+              "pred_count": 8269,
+              "precision": 0.951264,
+              "recall": 0.959619,
+              "f1": 0.955423
+            },
+            "brand": {
+              "tp": 1295,
+              "fp": 57,
+              "fn": 128,
+              "gold_count": 1423,
+              "pred_count": 1352,
+              "precision": 0.95784,
+              "recall": 0.910049,
+              "f1": 0.933333
+            },
+            "group": {
+              "tp": 2913,
+              "fp": 418,
+              "fn": 293,
+              "gold_count": 3206,
+              "pred_count": 3331,
+              "precision": 0.874512,
+              "recall": 0.908609,
+              "f1": 0.891235
+            },
+            "drug_n": {
+              "tp": 20,
+              "fp": 35,
+              "fn": 83,
+              "gold_count": 103,
+              "pred_count": 55,
+              "precision": 0.363636,
+              "recall": 0.194175,
+              "f1": 0.253165
+            }
+          },
+          "duplicate_predictions_count": 0
+        },
+        "MedLine": {
+          "micro": {
+            "tp": 1467,
+            "fp": 325,
+            "fn": 369,
+            "gold_count": 1836,
+            "pred_count": 1792,
+            "precision": 0.818638,
+            "recall": 0.79902,
+            "f1": 0.80871
+          },
+          "macro": {
+            "precision": 0.681194,
+            "recall": 0.731679,
+            "f1": 0.678785,
+            "num_classes": 4,
+            "supported_classes": 4,
+            "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+          },
+          "per_class": {
+            "drug": {
+              "tp": 1124,
+              "fp": 192,
+              "fn": 104,
+              "gold_count": 1228,
+              "pred_count": 1316,
+              "precision": 0.854103,
+              "recall": 0.915309,
+              "f1": 0.883648
+            },
+            "brand": {
+              "tp": 11,
+              "fp": 17,
+              "fn": 3,
+              "gold_count": 14,
+              "pred_count": 28,
+              "precision": 0.392857,
+              "recall": 0.785714,
+              "f1": 0.52381
+            },
+            "group": {
+              "tp": 148,
+              "fp": 65,
+              "fn": 45,
+              "gold_count": 193,
+              "pred_count": 213,
+              "precision": 0.694836,
+              "recall": 0.766839,
+              "f1": 0.729064
+            },
+            "drug_n": {
+              "tp": 184,
+              "fp": 51,
+              "fn": 217,
+              "gold_count": 401,
+              "pred_count": 235,
+              "precision": 0.782979,
+              "recall": 0.458853,
+              "f1": 0.578616
+            }
+          },
+          "duplicate_predictions_count": 0
+        }
+      },
+      "unknown_sentence_predictions_count": 0
+    },
+    "per_fold_metrics": [
+      {
+        "fold": 0,
+        "micro_f1": 0.908327,
+        "macro_f1": 0.819649,
+        "drug_n_f1": 0.538206
+      },
+      {
+        "fold": 1,
+        "micro_f1": 0.91012,
+        "macro_f1": 0.805017,
+        "drug_n_f1": 0.491803
+      },
+      {
+        "fold": 2,
+        "micro_f1": 0.933766,
+        "macro_f1": 0.825372,
+        "drug_n_f1": 0.506024
+      }
+    ],
+    "paired_fold_deltas_vs_crf": [
+      {
+        "fold": 0,
+        "delta_micro_f1": 0.002788,
+        "delta_macro_f1": 0.021031,
+        "delta_drug_n_f1": 0.07356
+      },
+      {
+        "fold": 1,
+        "delta_micro_f1": -0.002585,
+        "delta_macro_f1": -0.022719,
+        "delta_drug_n_f1": -0.077856
+      },
+      {
+        "fold": 2,
+        "delta_micro_f1": -0.003027,
+        "delta_macro_f1": -0.016364,
+        "delta_drug_n_f1": -0.0339
+      }
+    ],
+    "bootstrap_vs_crf": {
+      "n_documents": 714,
+      "n_resamples": 1000,
+      "f1_a": 0.918339,
+      "f1_b": 0.9174,
+      "observed_diff_b_minus_a": -0.00094,
+      "ci_95_low": -0.004808,
+      "ci_95_high": 0.003001,
+      "prob_b_gt_a": 0.315
+    },
+    "prospective_acceptance": {
+      "promoted": false,
+      "decision": "REJECT_KEEP_FALLBACK",
+      "micro_delta": -0.000939,
+      "ci_95_low": -0.004808,
+      "fold_wins": 1,
+      "required_fold_wins": 2,
+      "metric_drops_vs_control": {
+        "drug_n": 0.011627,
+        "brand": 0.007135,
+        "group": 0.002303,
+        "drug": 0.001089,
+        "DrugBank": 0.002819,
+        "MedLine": -0.011549
+      },
+      "guardrail_failures": [],
+      "checks": {
+        "micro_delta_ge_min": false,
+        "ci_95_low_gt_0": false,
+        "fold_wins_met": false,
+        "guardrails_met": true
+      }
+    }
+  },
+  "ens5_with_hb2": {
+    "pooled_oof": {
+      "evaluator_name": "custom_strict_span_f1",
+      "micro": {
+        "tp": 13619,
+        "fp": 1061,
+        "fn": 1146,
+        "gold_count": 14765,
+        "pred_count": 14680,
+        "precision": 0.927725,
+        "recall": 0.922384,
+        "f1": 0.925047
+      },
+      "macro": {
+        "precision": 0.881147,
+        "recall": 0.803401,
+        "f1": 0.831454,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class": {
+        "drug": {
+          "tp": 9002,
+          "fp": 518,
+          "fn": 423,
+          "gold_count": 9425,
+          "pred_count": 9520,
+          "precision": 0.945588,
+          "recall": 0.955119,
+          "f1": 0.95033
+        },
+        "brand": {
+          "tp": 1349,
+          "fp": 53,
+          "fn": 88,
+          "gold_count": 1437,
+          "pred_count": 1402,
+          "precision": 0.962197,
+          "recall": 0.938761,
+          "f1": 0.950335
+        },
+        "group": {
+          "tp": 3056,
+          "fp": 414,
+          "fn": 343,
+          "gold_count": 3399,
+          "pred_count": 3470,
+          "precision": 0.880692,
+          "recall": 0.899088,
+          "f1": 0.889795
+        },
+        "drug_n": {
+          "tp": 212,
+          "fp": 76,
+          "fn": 292,
+          "gold_count": 504,
+          "pred_count": 288,
+          "precision": 0.736111,
+          "recall": 0.420635,
+          "f1": 0.535354
+        }
+      },
+      "duplicate_predictions_count": 0,
+      "per_domain": {
+        "DrugBank": {
+          "micro": {
+            "tp": 12169,
+            "fp": 760,
+            "fn": 760,
+            "gold_count": 12929,
+            "pred_count": 12929,
+            "precision": 0.941217,
+            "recall": 0.941217,
+            "f1": 0.941217
+          },
+          "macro": {
+            "precision": 0.845635,
+            "recall": 0.77556,
+            "f1": 0.799509,
+            "num_classes": 4,
+            "supported_classes": 4,
+            "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+          },
+          "per_class": {
+            "drug": {
+              "tp": 7887,
+              "fp": 328,
+              "fn": 310,
+              "gold_count": 8197,
+              "pred_count": 8215,
+              "precision": 0.960073,
+              "recall": 0.962181,
+              "f1": 0.961126
+            },
+            "brand": {
+              "tp": 1337,
+              "fp": 45,
+              "fn": 86,
+              "gold_count": 1423,
+              "pred_count": 1382,
+              "precision": 0.967438,
+              "recall": 0.939564,
+              "f1": 0.953298
+            },
+            "group": {
+              "tp": 2915,
+              "fp": 364,
+              "fn": 291,
+              "gold_count": 3206,
+              "pred_count": 3279,
+              "precision": 0.888991,
+              "recall": 0.909233,
+              "f1": 0.898998
+            },
+            "drug_n": {
+              "tp": 30,
+              "fp": 23,
+              "fn": 73,
+              "gold_count": 103,
+              "pred_count": 53,
+              "precision": 0.566038,
+              "recall": 0.291262,
+              "f1": 0.384615
+            }
+          },
+          "duplicate_predictions_count": 0
+        },
+        "MedLine": {
+          "micro": {
+            "tp": 1450,
+            "fp": 301,
+            "fn": 386,
+            "gold_count": 1836,
+            "pred_count": 1751,
+            "precision": 0.828098,
+            "recall": 0.78976,
+            "f1": 0.808475
+          },
+          "macro": {
+            "precision": 0.741773,
+            "recall": 0.73739,
+            "f1": 0.723241,
+            "num_classes": 4,
+            "supported_classes": 4,
+            "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+          },
+          "per_class": {
+            "drug": {
+              "tp": 1115,
+              "fp": 190,
+              "fn": 113,
+              "gold_count": 1228,
+              "pred_count": 1305,
+              "precision": 0.854406,
+              "recall": 0.90798,
+              "f1": 0.880379
+            },
+            "brand": {
+              "tp": 12,
+              "fp": 8,
+              "fn": 2,
+              "gold_count": 14,
+              "pred_count": 20,
+              "precision": 0.6,
+              "recall": 0.857143,
+              "f1": 0.705882
+            },
+            "group": {
+              "tp": 141,
+              "fp": 50,
+              "fn": 52,
+              "gold_count": 193,
+              "pred_count": 191,
+              "precision": 0.73822,
+              "recall": 0.73057,
+              "f1": 0.734375
+            },
+            "drug_n": {
+              "tp": 182,
+              "fp": 53,
+              "fn": 219,
+              "gold_count": 401,
+              "pred_count": 235,
+              "precision": 0.774468,
+              "recall": 0.453865,
+              "f1": 0.572327
+            }
+          },
+          "duplicate_predictions_count": 0
+        }
+      },
+      "unknown_sentence_predictions_count": 0
+    },
+    "per_fold_metrics": [
+      {
+        "fold": 0,
+        "micro_f1": 0.911364,
+        "macro_f1": 0.803272,
+        "drug_n_f1": 0.461538
+      },
+      {
+        "fold": 1,
+        "micro_f1": 0.925127,
+        "macro_f1": 0.849922,
+        "drug_n_f1": 0.617021
+      },
+      {
+        "fold": 2,
+        "micro_f1": 0.938751,
+        "macro_f1": 0.838377,
+        "drug_n_f1": 0.51711
+      }
+    ],
+    "paired_fold_deltas_vs_ens3_r1": [
+      {
+        "fold": 0,
+        "delta_micro_f1": 0.002218,
+        "delta_macro_f1": 0.01313,
+        "delta_drug_n_f1": 0.040903
+      },
+      {
+        "fold": 1,
+        "delta_micro_f1": 0.008014,
+        "delta_macro_f1": 0.011779,
+        "delta_drug_n_f1": 0.021552
+      },
+      {
+        "fold": 2,
+        "delta_micro_f1": -0.001794,
+        "delta_macro_f1": -0.005624,
+        "delta_drug_n_f1": -0.020203
+      }
+    ],
+    "bootstrap_vs_ens3_r1": {
+      "n_documents": 714,
+      "n_resamples": 1000,
+      "f1_a": 0.922269,
+      "f1_b": 0.925047,
+      "observed_diff_b_minus_a": 0.002778,
+      "ci_95_low": -1e-06,
+      "ci_95_high": 0.005617,
+      "prob_b_gt_a": 0.974
+    },
+    "bootstrap_vs_ens5_r2": {
+      "n_documents": 714,
+      "n_resamples": 1000,
+      "f1_a": 0.925041,
+      "f1_b": 0.925047,
+      "observed_diff_b_minus_a": 6e-06,
+      "ci_95_low": -0.001477,
+      "ci_95_high": 0.00166,
+      "prob_b_gt_a": 0.49
+    },
+    "prospective_acceptance": {
+      "promoted": false,
+      "decision": "REJECT_KEEP_FALLBACK",
+      "micro_delta": 0.002778,
+      "ci_95_low": -1e-06,
+      "fold_wins": 2,
+      "required_fold_wins": 3,
+      "metric_drops_vs_control": {
+        "drug_n": -0.011832,
+        "brand": -0.011531,
+        "group": -0.000458,
+        "drug": -0.000975,
+        "DrugBank": -0.001517,
+        "MedLine": -0.011357
+      },
+      "guardrail_failures": [],
+      "checks": {
+        "micro_delta_ge_min": true,
+        "ci_95_low_gt_0": false,
+        "fold_wins_met": false,
+        "guardrails_met": true
+      }
+    }
+  }
+}

@@ -76,29 +76,39 @@ def main() -> int:
             str(cf_out),
         ])
 
-    # Fold-0 pilot with automatic stopping guardrail
-    _run([
-        sys.executable,
-        "scripts/run_grouped_cv_fold.py",
-        "--config",
-        str(args.config),
-        "--fold",
-        "0",
-        "--seed",
-        str(args.seed),
-        "--manifest",
-        str(manifest),
-        "--splits-dir",
-        str(splits_dir),
-        "--output-root",
-        str(args.cv_root),
-        "--resume",
-    ])
-
     import yaml
 
     cfg = yaml.safe_load((REPO_ROOT / args.config).read_text(encoding="utf-8"))
     run_name = cfg["experiment"]["run_name"]
+
+    def _run_fold(fold_idx: int) -> None:
+        rdir = args.cv_root / f"{run_name}_cv_fold{fold_idx}_seed{args.seed}"
+        if (rdir / "fold_summary.json").is_file():
+            print(f"[SKIP] Fold {fold_idx} already completed: {rdir}")
+            return
+        cmd = [
+            sys.executable,
+            "scripts/run_grouped_cv_fold.py",
+            "--config",
+            str(args.config),
+            "--fold",
+            str(fold_idx),
+            "--seed",
+            str(args.seed),
+            "--manifest",
+            str(manifest),
+            "--splits-dir",
+            str(splits_dir),
+            "--output-root",
+            str(args.cv_root),
+        ]
+        if (rdir / "last_checkpoint" / "trainer_state.pt").is_file():
+            cmd.append("--resume")
+        _run(cmd)
+
+    # Fold-0 pilot with automatic stopping guardrail
+    _run_fold(0)
+
     f0_summary = json.loads(
         (args.cv_root / f"{run_name}_cv_fold0_seed{args.seed}" / "fold_summary.json").read_text(
             encoding="utf-8"
@@ -123,23 +133,7 @@ def main() -> int:
         return 0
 
     for fold in (1, 2):
-        _run([
-            sys.executable,
-            "scripts/run_grouped_cv_fold.py",
-            "--config",
-            str(args.config),
-            "--fold",
-            str(fold),
-            "--seed",
-            str(args.seed),
-            "--manifest",
-            str(manifest),
-            "--splits-dir",
-            str(splits_dir),
-            "--output-root",
-            str(args.cv_root),
-            "--resume",
-        ])
+        _run_fold(fold)
 
     conf_out = args.cv_root / "hb2_cv_confirmation.json"
     _run([

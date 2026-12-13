@@ -1,0 +1,194 @@
+{
+  "modes": {
+    "full": {
+      "micro_f1": 0.919542,
+      "macro_f1": 0.830084,
+      "drug_n_f1": 0.556992,
+      "drugbank_micro_f1": 0.934837,
+      "medline_micro_f1": 0.812111,
+      "drugbank_drug_n": {
+        "tp": 28,
+        "fp": 47,
+        "fn": 75,
+        "gold_count": 103,
+        "pred_count": 75,
+        "precision": 0.373333,
+        "recall": 0.271845,
+        "f1": 0.314607
+      },
+      "medline_drug_n": {
+        "tp": 209,
+        "fp": 63,
+        "fn": 192,
+        "gold_count": 401,
+        "pred_count": 272,
+        "precision": 0.768382,
+        "recall": 0.521197,
+        "f1": 0.6211
+      },
+      "drug_n_to_drug_errors": {
+        "DrugBank": 65,
+        "MedLine": 144
+      },
+      "error_counts": {
+        "missed_fn": 369,
+        "boundary_and_type_error": 52,
+        "type_error": 511,
+        "boundary_error": 187,
+        "spurious_fp": 519
+      }
+    },
+    "none": {
+      "micro_f1": 0.915493,
+      "macro_f1": 0.817069,
+      "drug_n_f1": 0.517618,
+      "drugbank_micro_f1": 0.931969,
+      "medline_micro_f1": 0.799458,
+      "drugbank_drug_n": {
+        "tp": 26,
+        "fp": 49,
+        "fn": 77,
+        "gold_count": 103,
+        "pred_count": 75,
+        "precision": 0.346667,
+        "recall": 0.252427,
+        "f1": 0.292135
+      },
+      "medline_drug_n": {
+        "tp": 187,
+        "fp": 57,
+        "fn": 214,
+        "gold_count": 401,
+        "pred_count": 244,
+        "precision": 0.766393,
+        "recall": 0.466334,
+        "f1": 0.579845
+      },
+      "drug_n_to_drug_errors": {
+        "DrugBank": 64,
+        "MedLine": 153
+      },
+      "error_counts": {
+        "type_error": 519,
+        "missed_fn": 409,
+        "boundary_error": 193,
+        "boundary_and_type_error": 59,
+        "spurious_fp": 557
+      }
+    },
+    "prev_only": {
+      "micro_f1": 0.918079,
+      "macro_f1": 0.82867,
+      "drug_n_f1": 0.558304,
+      "drugbank_micro_f1": 0.933303,
+      "medline_micro_f1": 0.810943,
+      "drugbank_drug_n": {
+        "tp": 29,
+        "fp": 42,
+        "fn": 74,
+        "gold_count": 103,
+        "pred_count": 71,
+        "precision": 0.408451,
+        "recall": 0.281553,
+        "f1": 0.333333
+      },
+      "medline_drug_n": {
+        "tp": 208,
+        "fp": 66,
+        "fn": 193,
+        "gold_count": 401,
+        "pred_count": 274,
+        "precision": 0.759124,
+        "recall": 0.518703,
+        "f1": 0.616296
+      },
+      "drug_n_to_drug_errors": {
+        "DrugBank": 61,
+        "MedLine": 145
+      },
+      "error_counts": {
+        "missed_fn": 377,
+        "boundary_and_type_error": 53,
+        "type_error": 523,
+        "boundary_error": 190,
+        "spurious_fp": 522
+      }
+    },
+    "next_only": {
+      "micro_f1": 0.91768,
+      "macro_f1": 0.82551,
+      "drug_n_f1": 0.543529,
+      "drugbank_micro_f1": 0.93381,
+      "medline_micro_f1": 0.804324,
+      "drugbank_drug_n": {
+        "tp": 26,
+        "fp": 49,
+        "fn": 77,
+        "gold_count": 103,
+        "pred_count": 75,
+        "precision": 0.346667,
+        "recall": 0.252427,
+        "f1": 0.292135
+      },
+      "medline_drug_n": {
+        "tp": 205,
+        "fp": 66,
+        "fn": 196,
+        "gold_count": 401,
+        "pred_count": 271,
+        "precision": 0.756458,
+        "recall": 0.511222,
+        "f1": 0.610119
+      },
+      "drug_n_to_drug_errors": {
+        "DrugBank": 67,
+        "MedLine": 142
+      },
+      "error_counts": {
+        "missed_fn": 371,
+        "boundary_error": 192,
+        "boundary_and_type_error": 60,
+        "type_error": 514,
+        "spurious_fp": 542
+      }
+    },
+    "shuffled_same_domain": {
+      "micro_f1": 0.914799,
+      "macro_f1": 0.807327,
+      "drug_n_f1": 0.485313,
+      "drugbank_micro_f1": 0.931776,
+      "medline_micro_f1": 0.793964,
+      "drugbank_drug_n": {
+        "tp": 24,
+        "fp": 37,
+        "fn": 79,
+        "gold_count": 103,
+        "pred_count": 61,
+        "precision": 0.393443,
+        "recall": 0.23301,
+        "f1": 0.292683
+      },
+      "medline_drug_n": {
+        "tp": 166,
+        "fp": 52,
+        "fn": 235,
+        "gold_count": 401,
+        "pred_count": 218,
+        "precision": 0.761468,
+        "recall": 0.413965,
+        "f1": 0.536349
+      },
+      "drug_n_to_drug_errors": {
+        "DrugBank": 66,
+        "MedLine": 153
+      },
+      "error_counts": {
+        "missed_fn": 453,
+        "boundary_error": 180,
+        "boundary_and_type_error": 62,
+        "type_error": 536,
+        "spurious_fp": 512
+      }
+    }
+  }
+}

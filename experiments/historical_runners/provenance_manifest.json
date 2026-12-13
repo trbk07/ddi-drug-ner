@@ -209,6 +209,21 @@
       ],
       "summary": "Adaptive Round-2 OOF across the same 714-doc outer folds (seed=42; 18/18 runs archived in cv_3fold_round2_diagnostics.json + deep analysis in round2_deep_diagnostics.json): BioBERT+CRF (0.9183) and ENS3_CV_R1 (0.9223) remain the strictly promoted Round-1 baselines (each winning 3/3 folds). In adaptive Round 2, E12 reaches 0.9195 OOF (drug_n 0.5570, MEDLINE 0.8121; stratified drug_n CI [-2.55, +8.75] and Micro CI [-0.25, +0.51] both include 0), pre-registered ENS3_CV_R2_registered (CRF+E12+E13) reaches 0.9225 OOF (Macro 0.8331, drug_n 0.5560, MEDLINE 0.8129), and ENS5_CV_R2 (>= 3/5) reaches the highest pooled OOF 0.9250 (+0.67 pts vs CRF [95% CI +0.40, +0.96]; +0.28 pts vs ENS3_CV_R1 [95% CI +0.02, +0.54], 2/3 folds; stratified gains significant on brand [+1.18] and MEDLINE [+1.05] vs ENS3_CV_R1, not on drug_n [+1.26, CI -1.83..+4.75])."
     },
+    "verified_post_round2_adaptive_followups": {
+      "runs": [
+        "CV3_H_A_Rule1_class_thr_oof_seed42",
+        "CV3_H_A_Rule2_reg_weights_oof_seed42",
+        "CV3_HB2_biobert_crf_span_refiner_oof_seed42",
+        "CV3_ENS5_with_HB2_oof_seed42"
+      ],
+      "artifacts": [
+        "experiments/diagnostics/u02_class_aware_ensemble.json",
+        "experiments/diagnostics/u02_span_type_oracle.json",
+        "experiments/diagnostics/e12_counterfactual_diagnostics.json",
+        "experiments/diagnostics/hb2_cv_confirmation.json"
+      ],
+      "summary": "Post-Round-2 controlled follow-ups verified with full provenance and zero outer-gold tuning: (1) H-A fold-local class-aware fusion (u02_class_aware_ensemble.json, 0 GPU-h): Rule_1 lifts drug_n to 0.5504 (R=46.63%) at -0.16 pts Micro-F1 (0.9234); Rule_2 wins 3/3 folds vs ENS3_CV_R1 (+0.10/+0.62/+0.04, pooled 0.9248) but 95% CI touches zero ([-0.02, +0.56]) -> non-promoted; (2) E12 5-mode counterfactual (e12_counterfactual_diagnostics.json): proves causal MEDLINE drug_n discourse benefit (full 0.6211 -> none 0.5798 -> shuffled 0.5363; prev_only retains 0.5583 overall drug_n F1) and DrugBank training-time representation shift (none remains 25.24%); (3) H-B2 joint SpanTypeRefiner matched 3-fold CV (hb2_cv_confirmation.json, 0.4341 GPU-h, 8/8 checkpoint SHA-256 hashes per fold): Fold-0 pilot beat BioBERT+CRF (+0.28 pts to 0.9083, drug_n 0.5382), but Folds 1-2 stopped early at epoch 2 (pooled OOF 0.9174 vs CRF 0.9183, -0.09 pts, CI [-0.48, +0.30]; MEDLINE +1.15 pts to 0.8087), and ENS5_with_HB2 scored 0.925047 (CI [-0.0001, +0.56] vs ENS3_CV_R1, 2/3 folds) -> strictly rejected per prospective criteria, preserving strictly promoted Round-1 baselines (BioBERT+CRF 0.9183, ENS3_CV_R1 0.9223) and highest-OOF adaptive candidate ENS5_CV_R2 (0.9250) for owner freeze selection."
+    },
     "verified_full_training_and_eval_fallback": [
       "E01_pubmedbert_seed42",
       "E02_bert_base_cased_seed42",

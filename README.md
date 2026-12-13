@@ -79,6 +79,11 @@ All `18/18` matched Round-1 + Round-2 CV runs (`seed = 42`, `3` folds × `6` mod
 | `ENS3_CV_R2_diverse` (`E12+E13+E14`, executed R2) | 0.9199 | 0.8239 | 0.5251 | 0.9398 | 0.9357 | 0.8056 | `+0.16` pts (`[-0.31, +0.59]`) |
 | `ENS5_CV_R2` (`CRF+E12+E13+E14+Link`, highest adaptive R2 OOF) | **0.9250** | 0.8319 | 0.5362 | **0.9506** | **0.9414** | 0.8077 | **`+0.67` pts (`[+0.40, +0.96]`; vs R1 `+0.28`, `98.6%`, `2/3` folds)** |
 
+*Post-Round-2 controlled follow-ups (negative/diagnostic evidence preserving the standings above):*
+- **Fold-local class-aware fusion (`H-A`, `0` GPU-h, `u02_class_aware_ensemble.json`):** Inner-val class thresholds (`Rule_1`) lift `drug_n` to `0.5504` (`R=46.63%`) at `-0.16` pts Micro-F1 (`0.9234`), while regularized weights (`Rule_2`, `0.9248`) win `3/3` folds vs. `ENS3_CV_R1` with `95% CI [-0.02, +0.56]` touching zero (non-promoted).
+- **`E12` 5-mode counterfactual (`e12_counterfactual_diagnostics.json`):** Causally confirms preceding sentence context drives MEDLINE `drug_n` (`full 0.6211 → none 0.5798 → shuffled 0.5363`; `prev_only` keeps `0.5583` overall `drug_n`), whereas DrugBank `drug_n` stays low even with context stripped (`none = 25.24%`), proving training-time representation shift.
+- **Joint `SpanTypeRefiner` (`H-B2`, `hb2_cv_confirmation.json`, `0.4341` GPU-h):** Despite `+3.51` pts Micro-F1 exact-span type-oracle headroom, matched 3-fold CV scores `0.9174` (`-0.09` pts vs. `BioBERT+CRF`, Fold 0 `+0.28` pts, Folds 1–2 early-stopped at epoch 2, `MEDLINE +1.15` pts to `0.8087`; `ENS5+HB2 = 0.9250`, CI `[-0.0001, +0.56]`) → strictly rejected, keeping verified Round-1 baselines and `ENS5_CV_R2` fallback.
+
 ## Quickstart
 
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
