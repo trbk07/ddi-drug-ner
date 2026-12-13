@@ -87,6 +87,8 @@ INFERENCE_CRITICAL_FILENAMES: tuple[str, ...] = (
     "config.json",
     "crf_state.pt",
     "crf_head.pt",
+    "span_refiner_state.pt",
+    "span_refiner_config.json",
     "label_mapping.json",
     "tokenizer.json",
     "tokenizer_config.json",
@@ -395,6 +397,9 @@ def main() -> int:
     model = load_token_classifier(checkpoint=str(ckpt_dir))
     model.to(device)
     crf = load_crf_state_if_present(ckpt_dir, device=device)
+    from src.models.span_type_refiner import load_span_refiner_if_present
+
+    span_refiner = load_span_refiner_if_present(ckpt_dir, device=device)
 
     decoding = args.decoding
     if decoding == "auto":
@@ -412,6 +417,7 @@ def main() -> int:
         decoding=decoding,
         crf=crf,
         supervision_policy=config["model"].get("supervision_policy", "first_subword"),
+        span_refiner=span_refiner,
     )
 
     out_dir = args.output_dir if args.output_dir is not None else ckpt_dir.parent

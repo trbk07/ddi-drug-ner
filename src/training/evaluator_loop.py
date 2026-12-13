@@ -57,6 +57,9 @@ def _decode_batch_predictions(
     decoding: str,
     crf: Any | None,
     supervision_policy: str = "first_subword",
+    *,
+    last_hidden_state: Any | None = None,
+    span_refiner: Any | None = None,
 ) -> list[PredictedSpan]:
     """Decode a single forward-pass batch into canonical character-span predictions."""
     import torch
@@ -75,6 +78,11 @@ def _decode_batch_predictions(
     if decoding == "crf":
         packed_emit, packed_mask = pack_emissions_by_positions(logits, active_positions)
         crf_paths = crf.decode(packed_emit, packed_mask)
+        if span_refiner is not None and last_hidden_state is not None:
+            from src.models.span_type_refiner import pack_hidden_by_positions
+
+            packed_hidden, _ = pack_hidden_by_positions(last_hidden_state, active_positions)
+            crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
         for i in range(n_items):
             offsets = batch["offset_mappings"][i]
             seq_len = len(offsets)
@@ -145,8 +153,9 @@ def evaluate_model_on_sentences(
     decoding: str = "argmax",
     crf: Any | None = None,
     supervision_policy: str = "first_subword",
+    span_refiner: Any | None = None,
 ) -> tuple[dict[str, Any], list[PredictedSpan]]:
-    """Run inference, decode BIO logits/CRF to canonical spans, and score strictly."""
+    """Run inference, decode BIO logits/CRF (plus optional span refinement) to canonical spans."""
     import torch
 
     if decoding == "crf" and crf is None:
@@ -155,14 +164,26 @@ def evaluate_model_on_sentences(
     model.eval()
     if crf is not None:
         crf.eval()
+    if span_refiner is not None:
+        span_refiner.eval()
     all_predictions: list[PredictedSpan] = []
+    need_hidden = bool(span_refiner is not None and decoding == "crf")
 
     with torch.no_grad():
         for batch in dataloader:
-            outputs = model(
-                input_ids=batch["input_ids"].to(device),
-                attention_mask=batch["attention_mask"].to(device),
-            )
+            if need_hidden:
+                outputs = model(
+                    input_ids=batch["input_ids"].to(device),
+                    attention_mask=batch["attention_mask"].to(device),
+                    output_hidden_states=True,
+                )
+                last_hidden = outputs.hidden_states[-1]
+            else:
+                outputs = model(
+                    input_ids=batch["input_ids"].to(device),
+                    attention_mask=batch["attention_mask"].to(device),
+                )
+                last_hidden = None
             all_predictions.extend(
                 _decode_batch_predictions(
                     outputs.logits,
@@ -171,6 +192,8 @@ def evaluate_model_on_sentences(
                     decoding,
                     crf,
                     supervision_policy=supervision_policy,
+                    last_hidden_state=last_hidden,
+                    span_refiner=span_refiner,
                 )
             )
 

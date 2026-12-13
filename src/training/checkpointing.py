@@ -34,8 +34,9 @@ def save_best_model(
     model: Any,
     tokenizer: Any,
     crf: Any | None = None,
+    span_refiner: Any | None = None,
 ) -> None:
-    """Save best model weights, optional CRF state, tokenizer, and BIO label mapping."""
+    """Save best model weights, optional CRF/span-refiner state, tokenizer, and BIO label mapping."""
     best_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(best_dir)
     tokenizer.save_pretrained(best_dir)
@@ -43,6 +44,13 @@ def save_best_model(
         import torch
 
         torch.save(crf.state_dict(), best_dir / "crf_state.pt")
+    if span_refiner is not None:
+        import torch
+
+        torch.save(span_refiner.state_dict(), best_dir / "span_refiner_state.pt")
+        (best_dir / "span_refiner_config.json").write_text(
+            json.dumps(span_refiner.config_dict(), indent=2) + "\n", encoding="utf-8"
+        )
     mapping = {
         "bio_labels": list(BIO_LABELS),
         "label_to_id": dict(LABEL_TO_ID),
@@ -64,11 +72,12 @@ def save_resumable_checkpoint(
     best_val_f1: float,
     patience_counter: int,
     crf: Any | None = None,
+    span_refiner: Any | None = None,
     best_epoch: int = 0,
     best_val_metrics: dict[str, Any] | None = None,
     config_signature: dict[str, Any] | None = None,
 ) -> None:
-    """Persist full resumable training state (model, CRF, optimizer, scheduler, scaler, metrics, RNG)."""
+    """Persist full resumable training state (model, CRF, refiner, optimizer, scheduler, scaler, RNG)."""
     import torch
 
     numpy_rng_state = None
@@ -90,6 +99,7 @@ def save_resumable_checkpoint(
         "config_signature": config_signature,
         "model_state_dict": model.state_dict(),
         "crf_state_dict": crf.state_dict() if crf is not None else None,
+        "span_refiner_state_dict": span_refiner.state_dict() if span_refiner is not None else None,
         "optimizer_state_dict": optimizer.state_dict(),
         "scheduler_state_dict": scheduler.state_dict(),
         "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
@@ -111,6 +121,7 @@ def load_resumable_checkpoint(
     scaler: Any,
     device: Any,
     crf: Any | None = None,
+    span_refiner: Any | None = None,
     expected_config_signature: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Restore full resumable training state from ``last_checkpoint/trainer_state.pt``."""
@@ -135,6 +146,8 @@ def load_resumable_checkpoint(
     model.load_state_dict(state["model_state_dict"])
     if crf is not None and state.get("crf_state_dict") is not None:
         crf.load_state_dict(state["crf_state_dict"])
+    if span_refiner is not None and state.get("span_refiner_state_dict") is not None:
+        span_refiner.load_state_dict(state["span_refiner_state_dict"])
     optimizer.load_state_dict(state["optimizer_state_dict"])
     scheduler.load_state_dict(state["scheduler_state_dict"])
     if scaler is not None and state.get("scaler_state_dict") is not None:

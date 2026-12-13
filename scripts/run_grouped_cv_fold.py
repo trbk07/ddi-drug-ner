@@ -203,6 +203,9 @@ def main(argv: list[str] | None = None) -> int:
 
     model = load_token_classifier(checkpoint=str(best_dir)).to(device).eval()
     crf = load_crf_state_if_present(best_dir, device=device)
+    from src.models.span_type_refiner import load_span_refiner_if_present
+
+    span_refiner = load_span_refiner_if_present(best_dir, device=device)
     inner_decoding = dispatch["eval_decoding"]
     outer_decoding = args.outer_decoding if args.outer_decoding is not None else inner_decoding
     if outer_decoding == "crf" and crf is None:
@@ -216,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         decoding=outer_decoding,
         crf=crf,
         supervision_policy=fold_config["model"].get("supervision_policy", "first_subword"),
+        span_refiner=span_refiner,
     )
 
     (run_dir / "outer_val_metrics.json").write_text(

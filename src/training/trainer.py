@@ -67,8 +67,9 @@ def _build_optimizer_and_scheduler(
     train_cfg: dict[str, Any],
     dispatch: dict[str, Any],
     total_optimizer_steps: int,
+    span_refiner: Any | None = None,
 ) -> tuple[Any, Any, list[Any]]:
-    """Build AdamW with decoupled weight decay, optional differential CRF LR, and linear warmup."""
+    """Build AdamW with decoupled weight decay, optional differential CRF/refiner LR, and warmup."""
     import torch
     from transformers import get_linear_schedule_with_warmup
 
@@ -91,8 +92,16 @@ def _build_optimizer_and_scheduler(
         grouped_params.append(
             {"params": list(crf.parameters()), "weight_decay": 0.0, "lr": float(dispatch["crf_learning_rate"])}
         )
+    if span_refiner is not None:
+        grouped_params.append(
+            {"params": list(span_refiner.parameters()), "weight_decay": wd, "lr": float(dispatch["span_refiner_lr"])}
+        )
 
-    all_params = list(model.parameters()) + (list(crf.parameters()) if crf is not None else [])
+    all_params = (
+        list(model.parameters())
+        + (list(crf.parameters()) if crf is not None else [])
+        + (list(span_refiner.parameters()) if span_refiner is not None else [])
+    )
     optimizer = torch.optim.AdamW(grouped_params, lr=base_lr)
     warmup_steps = int(round(total_optimizer_steps * float(train_cfg.get("warmup_ratio", 0.1))))
     scheduler = get_linear_schedule_with_warmup(
@@ -109,10 +118,31 @@ def _compute_batch_loss(
     labels: Any,
     dispatch: dict[str, Any],
     class_weights: list[float] | None,
+    span_refiner: Any | None = None,
 ) -> Any:
     """Dispatch forward pass and loss computation according to resolved config."""
     if crf is not None:
         from src.models.crf_token_classifier import pack_active_sequences
+
+        if span_refiner is not None:
+            from src.models.span_type_refiner import pack_hidden_by_positions
+
+            outputs = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_hidden_states=True,
+            )
+            packed_emit, packed_tags, packed_mask, active_positions = pack_active_sequences(
+                outputs.logits, labels
+            )
+            crf_loss = crf(packed_emit, packed_tags, packed_mask)
+            packed_hidden, _ = pack_hidden_by_positions(
+                outputs.hidden_states[-1], active_positions
+            )
+            span_loss = span_refiner.compute_gold_span_loss(
+                packed_hidden, packed_tags, packed_mask
+            )
+            return crf_loss + float(dispatch["span_loss_weight"]) * span_loss
 
         outputs = model(input_ids=input_ids, attention_mask=attention_mask)
         packed_emit, packed_tags, packed_mask, _ = pack_active_sequences(outputs.logits, labels)
@@ -149,6 +179,7 @@ def _train_one_epoch(
     class_weights: list[float] | None,
     epoch: int,
     global_step: int,
+    span_refiner: Any | None = None,
 ) -> tuple[float, int]:
     """Run one training epoch with gradient accumulation, FP16 guard, and finite-loss check."""
     import torch
@@ -156,6 +187,8 @@ def _train_one_epoch(
     model.train()
     if crf is not None:
         crf.train()
+    if span_refiner is not None:
+        span_refiner.train()
     optimizer.zero_grad(set_to_none=True)
     running_loss = 0.0
     num_batches = 0
@@ -168,7 +201,14 @@ def _train_one_epoch(
 
         with torch.amp.autocast(device_type=device.type, enabled=use_fp16):
             loss = _compute_batch_loss(
-                model, crf, input_ids, attention_mask, labels, dispatch, class_weights
+                model,
+                crf,
+                input_ids,
+                attention_mask,
+                labels,
+                dispatch,
+                class_weights,
+                span_refiner=span_refiner,
             )
 
         if not torch.isfinite(loss):
@@ -335,9 +375,19 @@ def run_training(
 
         crf = build_crf_module(num_tags=len(BIO_LABELS), constrain_bio=True).to(device)
 
+    span_refiner = None
+    if dispatch["use_span_refiner"]:
+        from src.models.span_type_refiner import SpanTypeRefiner
+
+        hidden_sz = int(getattr(model.config, "hidden_size", 768))
+        span_drop = float(model_cfg.get("dropout") if model_cfg.get("dropout") is not None else 0.1)
+        span_refiner = SpanTypeRefiner(hidden_size=hidden_sz, dropout=span_drop).to(device)
+
     grad_accum = max(1, int(train_cfg.get("grad_accum_steps", 1)))
     total_steps = max(1, math.ceil(len(train_loader) / grad_accum)) * epochs
-    optimizer, scheduler, all_params = _build_optimizer_and_scheduler(model, crf, train_cfg, dispatch, total_steps)
+    optimizer, scheduler, all_params = _build_optimizer_and_scheduler(
+        model, crf, train_cfg, dispatch, total_steps, span_refiner=span_refiner
+    )
     scaler = torch.amp.GradScaler("cuda", enabled=use_fp16) if device.type == "cuda" else None
 
     start_epoch, global_step, best_val_f1, best_epoch, patience_counter = 1, 0, -1.0, 0, 0
@@ -354,6 +404,9 @@ def run_training(
         "dropout": model_cfg.get("dropout"),
         "use_crf": dispatch["use_crf"],
         "crf_learning_rate": float(dispatch["crf_learning_rate"]) if dispatch["use_crf"] else None,
+        "use_span_refiner": dispatch["use_span_refiner"],
+        "span_loss_weight": float(dispatch["span_loss_weight"]) if dispatch["use_span_refiner"] else None,
+        "span_refiner_lr": float(dispatch["span_refiner_lr"]) if dispatch["use_span_refiner"] else None,
         "loss_type": dispatch["loss_type"],
         "class_weight_power": dispatch["class_weight_power"],
         "class_weight_max": dispatch["class_weight_max"],
@@ -381,6 +434,7 @@ def run_training(
             scaler,
             device,
             crf=crf,
+            span_refiner=span_refiner,
             expected_config_signature=config_signature,
         )
         start_epoch, global_step = restored["start_epoch"], restored["global_step"]
@@ -411,6 +465,7 @@ def run_training(
             model, crf, train_loader, optimizer, scheduler, scaler, all_params,
             device, use_fp16, grad_accum, float(train_cfg.get("max_grad_norm", 1.0)),
             dispatch, class_weights, epoch, global_step,
+            span_refiner=span_refiner,
         )
         val_metrics, val_preds = evaluate_model_on_sentences(
             model,
@@ -420,6 +475,7 @@ def run_training(
             decoding=dispatch["eval_decoding"],
             crf=crf,
             supervision_policy=policy,
+            span_refiner=span_refiner,
         )
         val_f1 = float(val_metrics["micro"]["f1"])
         val_macro = float(val_metrics["macro"]["f1"])
@@ -437,7 +493,7 @@ def run_training(
 
         if val_f1 > best_val_f1:
             best_val_f1, best_epoch, best_val_metrics, patience_counter = val_f1, epoch, val_metrics, 0
-            save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf)
+            save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner)
             (output_dir / "val_metrics.json").write_text(json.dumps(val_metrics, indent=2) + "\n", encoding="utf-8")
             write_predictions_jsonl(val_preds, output_dir / "val_predictions.jsonl")
         else:
@@ -454,6 +510,7 @@ def run_training(
             best_val_f1,
             patience_counter,
             crf=crf,
+            span_refiner=span_refiner,
             best_epoch=best_epoch,
             best_val_metrics=best_val_metrics,
             config_signature=config_signature,

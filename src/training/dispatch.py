@@ -83,6 +83,22 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
 
     use_crf = bool(model_cfg.get("use_crf", False))
     crf_lr = float(train_cfg.get("crf_learning_rate", 1.0e-3))
+    use_span_refiner = bool(model_cfg.get("use_span_refiner", False))
+    span_loss_weight = float(train_cfg.get("span_loss_weight", 0.5))
+    span_refiner_lr = float(train_cfg.get("span_refiner_lr", 1.0e-3))
+    if use_span_refiner and not use_crf:
+        raise ValueError(
+            "Incompatible config: model.use_span_refiner=True requires model.use_crf=True."
+        )
+    if span_loss_weight <= 0.0:
+        raise ValueError(
+            f"training.span_loss_weight must be > 0, got {span_loss_weight}"
+        )
+    if span_refiner_lr <= 0.0:
+        raise ValueError(
+            f"training.span_refiner_lr must be > 0, got {span_refiner_lr}"
+        )
+
     loss_type = str(train_cfg.get("loss_type", "ce"))
     if loss_type not in SUPPORTED_LOSS_TYPES:
         raise ValueError(
@@ -122,6 +138,9 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
     return {
         "use_crf": use_crf,
         "crf_learning_rate": crf_lr,
+        "use_span_refiner": use_span_refiner,
+        "span_loss_weight": span_loss_weight,
+        "span_refiner_lr": span_refiner_lr,
         "loss_type": "crf_nll" if use_crf else loss_type,
         "raw_loss_type": loss_type,
         "class_weight_power": class_weight_power,

@@ -1,0 +1,136 @@
+{
+  "exact_span_type_oracles": {
+    "biobert_v1_1_crf_bio_token_classifier": {
+      "actual_micro_f1": 0.918339,
+      "oracle_micro_f1": 0.953486,
+      "micro_f1_headroom_pts": 3.5147,
+      "actual_macro_f1": 0.822701,
+      "oracle_macro_f1": 0.928492,
+      "macro_f1_headroom_pts": 10.5791,
+      "relabeled_exact_span_count": 521,
+      "actual_per_class_f1": {
+        "drug": 0.946907,
+        "brand": 0.934363,
+        "group": 0.884054,
+        "drug_n": 0.525481
+      },
+      "oracle_per_class_f1": {
+        "drug": 0.973171,
+        "brand": 0.977328,
+        "group": 0.903468,
+        "drug_n": 0.86
+      },
+      "drug_n_headroom_pts": 33.4519,
+      "oracle_per_domain": {
+        "DrugBank": 0.959437,
+        "MedLine": 0.911275
+      },
+      "actual_per_domain": {
+        "DrugBank": 0.935422,
+        "MedLine": 0.797161
+      }
+    },
+    "biobert_v1_1_crf_cross_sentence_ctx1": {
+      "actual_micro_f1": 0.919542,
+      "oracle_micro_f1": 0.953976,
+      "micro_f1_headroom_pts": 3.4434,
+      "actual_macro_f1": 0.830084,
+      "oracle_macro_f1": 0.937313,
+      "macro_f1_headroom_pts": 10.7229,
+      "relabeled_exact_span_count": 511,
+      "actual_per_class_f1": {
+        "drug": 0.946942,
+        "brand": 0.932442,
+        "group": 0.883961,
+        "drug_n": 0.556992
+      },
+      "oracle_per_class_f1": {
+        "drug": 0.972331,
+        "brand": 0.972992,
+        "group": 0.903832,
+        "drug_n": 0.900099
+      },
+      "drug_n_headroom_pts": 34.3107,
+      "oracle_per_domain": {
+        "DrugBank": 0.958855,
+        "MedLine": 0.919708
+      },
+      "actual_per_domain": {
+        "DrugBank": 0.934837,
+        "MedLine": 0.812111
+      }
+    },
+    "ENS3_CV_R1": {
+      "actual_micro_f1": 0.922269,
+      "oracle_micro_f1": 0.954934,
+      "micro_f1_headroom_pts": 3.2665,
+      "actual_macro_f1": 0.825255,
+      "oracle_macro_f1": 0.928825,
+      "macro_f1_headroom_pts": 10.357,
+      "relabeled_exact_span_count": 482,
+      "actual_per_class_f1": {
+        "drug": 0.949355,
+        "brand": 0.938804,
+        "group": 0.889337,
+        "drug_n": 0.523522
+      },
+      "oracle_per_class_f1": {
+        "drug": 0.973694,
+        "brand": 0.976923,
+        "group": 0.90814,
+        "drug_n": 0.856545
+      },
+      "drug_n_headroom_pts": 33.3023,
+      "oracle_per_domain": {
+        "DrugBank": 0.961242,
+        "MedLine": 0.909645
+      },
+      "actual_per_domain": {
+        "DrugBank": 0.9397,
+        "MedLine": 0.797118
+      }
+    },
+    "ENS5_CV_R2": {
+      "actual_micro_f1": 0.925041,
+      "oracle_micro_f1": 0.955934,
+      "micro_f1_headroom_pts": 3.0893,
+      "actual_macro_f1": 0.831926,
+      "oracle_macro_f1": 0.935554,
+      "macro_f1_headroom_pts": 10.3628,
+      "relabeled_exact_span_count": 455,
+      "actual_per_class_f1": {
+        "drug": 0.950071,
+        "brand": 0.950613,
+        "group": 0.890861,
+        "drug_n": 0.53616
+      },
+      "oracle_per_class_f1": {
+        "drug": 0.973077,
+        "brand": 0.983641,
+        "group": 0.908159,
+        "drug_n": 0.877339
+      },
+      "drug_n_headroom_pts": 34.1179,
+      "oracle_per_domain": {
+        "DrugBank": 0.961591,
+        "MedLine": 0.915348
+      },
+      "actual_per_domain": {
+        "DrugBank": 0.941399,
+        "MedLine": 0.80766
+      }
+    }
+  },
+  "five_member_union_candidate_oracle": {
+    "total_union_unique_spans": 15958,
+    "gold_exact_span_hits": 14437,
+    "gold_total": 14765,
+    "union_exact_span_recall": 0.977785,
+    "union_drug_n_span_hits": 492,
+    "union_drug_n_span_recall": 0.97619,
+    "union_type_oracle_micro_f1": 0.939817,
+    "union_type_oracle_macro_f1": 0.91284,
+    "union_type_oracle_drug_n_f1": 0.852686
+  },
+  "note": "Type oracle fixes exact predicted spans and replaces type ONLY when (sentence_id, spans) exact-matches gold; measures H-B2 typing ceiling without changing boundary detection."
+}

@@ -1,0 +1,1079 @@
+{
+  "hypothesis": "H-A",
+  "strict_fold_isolation_verified": true,
+  "rules_evaluated": [
+    "Rule_0_Uniform_3of5",
+    "Rule_1_InnerVal_Class_Threshold",
+    "Rule_2_Regularized_Class_Weights"
+  ],
+  "results": {
+    "Rule_0_Uniform_3of5": {
+      "pooled_oof_micro": {
+        "tp": 13624,
+        "fp": 1067,
+        "fn": 1141,
+        "gold_count": 14765,
+        "pred_count": 14691,
+        "precision": 0.92737,
+        "recall": 0.922723,
+        "f1": 0.925041
+      },
+      "pooled_oof_macro": {
+        "precision": 0.876513,
+        "recall": 0.806357,
+        "f1": 0.831926,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class": {
+        "drug": {
+          "tp": 8991,
+          "fp": 511,
+          "fn": 434,
+          "gold_count": 9425,
+          "pred_count": 9502,
+          "precision": 0.946222,
+          "recall": 0.953952,
+          "f1": 0.950071
+        },
+        "brand": {
+          "tp": 1357,
+          "fp": 61,
+          "fn": 80,
+          "gold_count": 1437,
+          "pred_count": 1418,
+          "precision": 0.956982,
+          "recall": 0.944328,
+          "f1": 0.950613
+        },
+        "group": {
+          "tp": 3061,
+          "fp": 412,
+          "fn": 338,
+          "gold_count": 3399,
+          "pred_count": 3473,
+          "precision": 0.881371,
+          "recall": 0.900559,
+          "f1": 0.890861
+        },
+        "drug_n": {
+          "tp": 215,
+          "fp": 83,
+          "fn": 289,
+          "gold_count": 504,
+          "pred_count": 298,
+          "precision": 0.721477,
+          "recall": 0.426587,
+          "f1": 0.53616
+        }
+      },
+      "per_domain_micro": {
+        "DrugBank": {
+          "tp": 12169,
+          "fp": 755,
+          "fn": 760,
+          "gold_count": 12929,
+          "pred_count": 12924,
+          "precision": 0.941582,
+          "recall": 0.941217,
+          "f1": 0.941399
+        },
+        "MedLine": {
+          "tp": 1455,
+          "fp": 312,
+          "fn": 381,
+          "gold_count": 1836,
+          "pred_count": 1767,
+          "precision": 0.82343,
+          "recall": 0.792484,
+          "f1": 0.80766
+        }
+      },
+      "per_fold_micro_f1": [
+        0.910779,
+        0.924822,
+        0.9396
+      ],
+      "per_fold_delta_vs_ens3_r1": [
+        {
+          "fold": 0,
+          "delta_micro_f1": 0.001633,
+          "delta_macro_f1": 0.010763,
+          "delta_drug_n_f1": 0.030978
+        },
+        {
+          "fold": 1,
+          "delta_micro_f1": 0.007709,
+          "delta_macro_f1": 0.011819,
+          "delta_drug_n_f1": 0.023088
+        },
+        {
+          "fold": 2,
+          "delta_micro_f1": -0.000945,
+          "delta_macro_f1": -0.002401,
+          "delta_drug_n_f1": -0.012598
+        }
+      ],
+      "bootstrap_vs_ens3_r1": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.922269,
+        "f1_b": 0.925041,
+        "observed_diff_b_minus_a": 0.002772,
+        "ci_95_low": 0.000236,
+        "ci_95_high": 0.00544,
+        "prob_b_gt_a": 0.986
+      },
+      "bootstrap_vs_crf": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.918339,
+        "f1_b": 0.925041,
+        "observed_diff_b_minus_a": 0.006702,
+        "ci_95_low": 0.003973,
+        "ci_95_high": 0.009624,
+        "prob_b_gt_a": 1.0
+      },
+      "bootstrap_vs_rule0_uniform": null,
+      "fold_fit_logs": {
+        "0": {
+          "thresholds": {
+            "drug": 3,
+            "brand": 3,
+            "group": 3,
+            "drug_n": 3
+          }
+        },
+        "1": {
+          "thresholds": {
+            "drug": 3,
+            "brand": 3,
+            "group": 3,
+            "drug_n": 3
+          }
+        },
+        "2": {
+          "thresholds": {
+            "drug": 3,
+            "brand": 3,
+            "group": 3,
+            "drug_n": 3
+          }
+        }
+      },
+      "outer_conflicts": [
+        {
+          "same_span_multi_type_conflicts": 0,
+          "overlap_conflicts_dropped": 0
+        },
+        {
+          "same_span_multi_type_conflicts": 0,
+          "overlap_conflicts_dropped": 0
+        },
+        {
+          "same_span_multi_type_conflicts": 0,
+          "overlap_conflicts_dropped": 0
+        }
+      ]
+    },
+    "Rule_1_InnerVal_Class_Threshold": {
+      "pooled_oof_micro": {
+        "tp": 13563,
+        "fp": 1047,
+        "fn": 1202,
+        "gold_count": 14765,
+        "pred_count": 14610,
+        "precision": 0.928337,
+        "recall": 0.918591,
+        "f1": 0.923438
+      },
+      "pooled_oof_macro": {
+        "precision": 0.867203,
+        "recall": 0.808673,
+        "f1": 0.833136,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class": {
+        "drug": {
+          "tp": 8947,
+          "fp": 474,
+          "fn": 478,
+          "gold_count": 9425,
+          "pred_count": 9421,
+          "precision": 0.949687,
+          "recall": 0.949284,
+          "f1": 0.949485
+        },
+        "brand": {
+          "tp": 1320,
+          "fp": 46,
+          "fn": 117,
+          "gold_count": 1437,
+          "pred_count": 1366,
+          "precision": 0.966325,
+          "recall": 0.91858,
+          "f1": 0.941848
+        },
+        "group": {
+          "tp": 3061,
+          "fp": 412,
+          "fn": 338,
+          "gold_count": 3399,
+          "pred_count": 3473,
+          "precision": 0.881371,
+          "recall": 0.900559,
+          "f1": 0.890861
+        },
+        "drug_n": {
+          "tp": 235,
+          "fp": 115,
+          "fn": 269,
+          "gold_count": 504,
+          "pred_count": 350,
+          "precision": 0.671429,
+          "recall": 0.46627,
+          "f1": 0.550351
+        }
+      },
+      "per_domain_micro": {
+        "DrugBank": {
+          "tp": 12105,
+          "fp": 730,
+          "fn": 824,
+          "gold_count": 12929,
+          "pred_count": 12835,
+          "precision": 0.943124,
+          "recall": 0.936267,
+          "f1": 0.939683
+        },
+        "MedLine": {
+          "tp": 1458,
+          "fp": 317,
+          "fn": 378,
+          "gold_count": 1836,
+          "pred_count": 1775,
+          "precision": 0.821408,
+          "recall": 0.794118,
+          "f1": 0.807533
+        }
+      },
+      "per_fold_micro_f1": [
+        0.908076,
+        0.92287,
+        0.939351
+      ],
+      "per_fold_delta_vs_ens3_r1": [
+        {
+          "fold": 0,
+          "delta_micro_f1": -0.00107,
+          "delta_macro_f1": 0.003487,
+          "delta_drug_n_f1": 0.030978
+        },
+        {
+          "fold": 1,
+          "delta_micro_f1": 0.005757,
+          "delta_macro_f1": 0.016899,
+          "delta_drug_n_f1": 0.04525
+        },
+        {
+          "fold": 2,
+          "delta_micro_f1": -0.001194,
+          "delta_macro_f1": -0.001227,
+          "delta_drug_n_f1": -0.007901
+        }
+      ],
+      "bootstrap_vs_ens3_r1": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.922269,
+        "f1_b": 0.923438,
+        "observed_diff_b_minus_a": 0.001169,
+        "ci_95_low": -0.001278,
+        "ci_95_high": 0.003954,
+        "prob_b_gt_a": 0.798
+      },
+      "bootstrap_vs_crf": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.918339,
+        "f1_b": 0.923438,
+        "observed_diff_b_minus_a": 0.005099,
+        "ci_95_low": 0.002472,
+        "ci_95_high": 0.007807,
+        "prob_b_gt_a": 1.0
+      },
+      "bootstrap_vs_rule0_uniform": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.925041,
+        "f1_b": 0.923438,
+        "observed_diff_b_minus_a": -0.001602,
+        "ci_95_low": -0.003286,
+        "ci_95_high": 2.1e-05,
+        "prob_b_gt_a": 0.027
+      },
+      "fold_fit_logs": {
+        "0": {
+          "selected_thresholds": {
+            "drug": 3.0,
+            "brand": 4.0,
+            "group": 3.0,
+            "drug_n": 3.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 964,
+              "baseline_f1": 0.944359,
+              "tried_f1": {
+                "2": 0.942308,
+                "3": 0.944359,
+                "4": 0.939284
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "brand": {
+              "support": 125,
+              "baseline_f1": 0.910569,
+              "tried_f1": {
+                "2": 0.903226,
+                "3": 0.910569,
+                "4": 0.945148
+              },
+              "selected_threshold": 4,
+              "reason": "inner_val_gain_accepted"
+            },
+            "group": {
+              "support": 366,
+              "baseline_f1": 0.876374,
+              "tried_f1": {
+                "2": 0.868742,
+                "3": 0.876374,
+                "4": 0.866571
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "drug_n": {
+              "support": 63,
+              "baseline_f1": 0.404255,
+              "tried_f1": {
+                "2": 0.38835,
+                "3": 0.404255,
+                "4": 0.382022
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            }
+          }
+        },
+        "1": {
+          "selected_thresholds": {
+            "drug": 4.0,
+            "brand": 3.0,
+            "group": 3.0,
+            "drug_n": 2.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 930,
+              "baseline_f1": 0.929194,
+              "tried_f1": {
+                "2": 0.93051,
+                "3": 0.929194,
+                "4": 0.93429
+              },
+              "selected_threshold": 4,
+              "reason": "inner_val_gain_accepted"
+            },
+            "brand": {
+              "support": 128,
+              "baseline_f1": 0.964427,
+              "tried_f1": {
+                "2": 0.96063,
+                "3": 0.964427,
+                "4": 0.938776
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "group": {
+              "support": 367,
+              "baseline_f1": 0.890625,
+              "tried_f1": {
+                "2": 0.884615,
+                "3": 0.890625,
+                "4": 0.888889
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "drug_n": {
+              "support": 62,
+              "baseline_f1": 0.444444,
+              "tried_f1": {
+                "2": 0.522523,
+                "3": 0.444444,
+                "4": 0.395349
+              },
+              "selected_threshold": 2,
+              "reason": "inner_val_gain_accepted"
+            }
+          }
+        },
+        "2": {
+          "selected_thresholds": {
+            "drug": 3.0,
+            "brand": 3.0,
+            "group": 3.0,
+            "drug_n": 2.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 1019,
+              "baseline_f1": 0.943026,
+              "tried_f1": {
+                "2": 0.943415,
+                "3": 0.943026,
+                "4": 0.941058
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000389 < min_gain 0.002"
+            },
+            "brand": {
+              "support": 197,
+              "baseline_f1": 0.92804,
+              "tried_f1": {
+                "2": 0.925743,
+                "3": 0.92804,
+                "4": 0.917772
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "group": {
+              "support": 331,
+              "baseline_f1": 0.917044,
+              "tried_f1": {
+                "2": 0.909361,
+                "3": 0.917044,
+                "4": 0.913846
+              },
+              "selected_threshold": 3,
+              "reason": "gain 0.000000 < min_gain 0.002"
+            },
+            "drug_n": {
+              "support": 29,
+              "baseline_f1": 0.231884,
+              "tried_f1": {
+                "2": 0.263158,
+                "3": 0.231884,
+                "4": 0.210526
+              },
+              "selected_threshold": 2,
+              "reason": "inner_val_gain_accepted"
+            }
+          }
+        }
+      },
+      "outer_conflicts": [
+        {
+          "same_span_multi_type_conflicts": 0,
+          "overlap_conflicts_dropped": 0
+        },
+        {
+          "same_span_multi_type_conflicts": 2,
+          "overlap_conflicts_dropped": 0
+        },
+        {
+          "same_span_multi_type_conflicts": 9,
+          "overlap_conflicts_dropped": 1
+        }
+      ]
+    },
+    "Rule_2_Regularized_Class_Weights": {
+      "pooled_oof_micro": {
+        "tp": 13601,
+        "fp": 1048,
+        "fn": 1164,
+        "gold_count": 14765,
+        "pred_count": 14649,
+        "precision": 0.928459,
+        "recall": 0.921165,
+        "f1": 0.924798
+      },
+      "pooled_oof_macro": {
+        "precision": 0.866053,
+        "recall": 0.808577,
+        "f1": 0.831286,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class": {
+        "drug": {
+          "tp": 8969,
+          "fp": 474,
+          "fn": 456,
+          "gold_count": 9425,
+          "pred_count": 9443,
+          "precision": 0.949804,
+          "recall": 0.951618,
+          "f1": 0.95071
+        },
+        "brand": {
+          "tp": 1352,
+          "fp": 59,
+          "fn": 85,
+          "gold_count": 1437,
+          "pred_count": 1411,
+          "precision": 0.958186,
+          "recall": 0.940849,
+          "f1": 0.949438
+        },
+        "group": {
+          "tp": 3057,
+          "fp": 407,
+          "fn": 342,
+          "gold_count": 3399,
+          "pred_count": 3464,
+          "precision": 0.882506,
+          "recall": 0.899382,
+          "f1": 0.890864
+        },
+        "drug_n": {
+          "tp": 223,
+          "fp": 108,
+          "fn": 281,
+          "gold_count": 504,
+          "pred_count": 331,
+          "precision": 0.673716,
+          "recall": 0.44246,
+          "f1": 0.534132
+        }
+      },
+      "per_domain_micro": {
+        "DrugBank": {
+          "tp": 12151,
+          "fp": 733,
+          "fn": 778,
+          "gold_count": 12929,
+          "pred_count": 12884,
+          "precision": 0.943108,
+          "recall": 0.939825,
+          "f1": 0.941464
+        },
+        "MedLine": {
+          "tp": 1450,
+          "fp": 315,
+          "fn": 386,
+          "gold_count": 1836,
+          "pred_count": 1765,
+          "precision": 0.82153,
+          "recall": 0.78976,
+          "f1": 0.805332
+        }
+      },
+      "per_fold_micro_f1": [
+        0.910141,
+        0.923331,
+        0.940949
+      ],
+      "per_fold_delta_vs_ens3_r1": [
+        {
+          "fold": 0,
+          "delta_micro_f1": 0.000995,
+          "delta_macro_f1": 0.00808,
+          "delta_drug_n_f1": 0.026519
+        },
+        {
+          "fold": 1,
+          "delta_micro_f1": 0.006218,
+          "delta_macro_f1": 0.007972,
+          "delta_drug_n_f1": 0.006412
+        },
+        {
+          "fold": 2,
+          "delta_micro_f1": 0.000404,
+          "delta_macro_f1": 0.000309,
+          "delta_drug_n_f1": -0.00398
+        }
+      ],
+      "bootstrap_vs_ens3_r1": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.922269,
+        "f1_b": 0.924798,
+        "observed_diff_b_minus_a": 0.002529,
+        "ci_95_low": -0.000166,
+        "ci_95_high": 0.00561,
+        "prob_b_gt_a": 0.965
+      },
+      "bootstrap_vs_crf": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.918339,
+        "f1_b": 0.924798,
+        "observed_diff_b_minus_a": 0.006459,
+        "ci_95_low": 0.003841,
+        "ci_95_high": 0.009357,
+        "prob_b_gt_a": 1.0
+      },
+      "bootstrap_vs_rule0_uniform": {
+        "n_documents": 714,
+        "n_resamples": 1000,
+        "f1_a": 0.925041,
+        "f1_b": 0.924798,
+        "observed_diff_b_minus_a": -0.000243,
+        "ci_95_low": -0.002165,
+        "ci_95_high": 0.001774,
+        "prob_b_gt_a": 0.387
+      },
+      "fold_fit_logs": {
+        "0": {
+          "weights": {
+            "biobert_v1_1_crf_bio_token_classifier": {
+              "drug": 1.0,
+              "brand": 1.019783,
+              "group": 1.009422,
+              "drug_n": 0.987025
+            },
+            "biobert_v1_1_crf_cross_sentence_ctx1": {
+              "drug": 1.0,
+              "brand": 1.013138,
+              "group": 1.008867,
+              "drug_n": 1.104194
+            },
+            "biolinkbert_base_uncased_viterbi_bio_token_classifier": {
+              "drug": 1.0,
+              "brand": 0.990998,
+              "group": 0.990774,
+              "drug_n": 1.001314
+            },
+            "biomed_roberta_base_crf_bio_token_classifier": {
+              "drug": 1.0,
+              "brand": 0.998007,
+              "group": 1.007239,
+              "drug_n": 0.97962
+            },
+            "scibert_scivocab_cased_crf_bio_token_classifier": {
+              "drug": 1.0,
+              "brand": 0.978075,
+              "group": 0.983699,
+              "drug_n": 0.927847
+            }
+          },
+          "selected_thresholds": {
+            "drug": 3.0,
+            "brand": 3.000001,
+            "group": 3.000001,
+            "drug_n": 3.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 964,
+              "baseline_f1": 0.944359,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.935865,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.94964,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.942073,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.931633,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.929807
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.0,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.0,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.0,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.0,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.0
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.943511,
+                "0.5": 0.944359,
+                "0.6": 0.943959
+              },
+              "selected_threshold": 3.0,
+              "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+            },
+            "brand": {
+              "support": 125,
+              "baseline_f1": 0.910569,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.926829,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.91498,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.875502,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.888,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.852459
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.019783,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.013138,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.990998,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.998007,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.978075
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.906883,
+                "0.5": 0.910569,
+                "0.6": 0.937238
+              },
+              "selected_threshold": 3.000001,
+              "reason": "accepted_regularized_weights"
+            },
+            "group": {
+              "support": 366,
+              "baseline_f1": 0.876374,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.870396,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.869448,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.838535,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.866667,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.826446
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.009422,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.008867,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.990774,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.007239,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.983699
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.870748,
+                "0.5": 0.876374,
+                "0.6": 0.88
+              },
+              "selected_threshold": 3.000001,
+              "reason": "accepted_regularized_weights"
+            },
+            "drug_n": {
+              "support": 63,
+              "baseline_f1": 0.404255,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.392523,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.486957,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.40404,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.386555,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.344828
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.987025,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.104194,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.001314,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.97962,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.927847
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.376238,
+                "0.5": 0.404255,
+                "0.6": 0.408602
+              },
+              "selected_threshold": 3.0,
+              "reason": "accepted_regularized_weights"
+            }
+          }
+        },
+        "1": {
+          "weights": {
+            "biobert_v1_1_crf_bio_token_classifier": {
+              "drug": 0.998537,
+              "brand": 1.019665,
+              "group": 1.0,
+              "drug_n": 1.006953
+            },
+            "biobert_v1_1_crf_cross_sentence_ctx1": {
+              "drug": 0.999433,
+              "brand": 1.01507,
+              "group": 1.0,
+              "drug_n": 0.971666
+            },
+            "biolinkbert_base_uncased_viterbi_bio_token_classifier": {
+              "drug": 0.999398,
+              "brand": 0.951642,
+              "group": 1.0,
+              "drug_n": 1.002426
+            },
+            "biomed_roberta_base_crf_bio_token_classifier": {
+              "drug": 1.003322,
+              "brand": 1.012821,
+              "group": 1.0,
+              "drug_n": 1.011241
+            },
+            "scibert_scivocab_cased_crf_bio_token_classifier": {
+              "drug": 0.99931,
+              "brand": 1.000802,
+              "group": 1.0,
+              "drug_n": 1.007715
+            }
+          },
+          "selected_thresholds": {
+            "drug": 3.0,
+            "brand": 2.0,
+            "group": 3.0,
+            "drug_n": 2.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 930,
+              "baseline_f1": 0.929194,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.923664,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.925325,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.925259,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.932529,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.925096
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.998537,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.999433,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.999398,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.003322,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.99931
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.930435,
+                "0.5": 0.929194,
+                "0.6": 0.935679
+              },
+              "selected_threshold": 3.0,
+              "reason": "accepted_regularized_weights"
+            },
+            "brand": {
+              "support": 128,
+              "baseline_f1": 0.964427,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.964706,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.956175,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.838428,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.952,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.929688
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.019665,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.01507,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.951642,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.012821,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.000802
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.972763,
+                "0.5": 0.964427,
+                "0.6": 0.952
+              },
+              "selected_threshold": 2.0,
+              "reason": "accepted_regularized_weights"
+            },
+            "group": {
+              "support": 367,
+              "baseline_f1": 0.890625,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.8758,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.859335,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.874189,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.88342,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.857902
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.0,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.0,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.0,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.0,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.0
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.890323,
+                "0.5": 0.890625,
+                "0.6": 0.890933
+              },
+              "selected_threshold": 3.0,
+              "reason": "fallback_uniform (gain 0.000308 < 0.002)"
+            },
+            "drug_n": {
+              "support": 62,
+              "baseline_f1": 0.444444,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.504505,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.469388,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.5,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.508772,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.505263
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.006953,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.971666,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.002426,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.011241,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.007715
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.551724,
+                "0.5": 0.444444,
+                "0.6": 0.426966
+              },
+              "selected_threshold": 2.0,
+              "reason": "accepted_regularized_weights"
+            }
+          }
+        },
+        "2": {
+          "weights": {
+            "biobert_v1_1_crf_bio_token_classifier": {
+              "drug": 1.003792,
+              "brand": 1.0,
+              "group": 1.0,
+              "drug_n": 0.974668
+            },
+            "biobert_v1_1_crf_cross_sentence_ctx1": {
+              "drug": 1.004767,
+              "brand": 1.0,
+              "group": 1.0,
+              "drug_n": 1.015945
+            },
+            "biolinkbert_base_uncased_viterbi_bio_token_classifier": {
+              "drug": 1.00602,
+              "brand": 1.0,
+              "group": 1.0,
+              "drug_n": 1.039396
+            },
+            "biomed_roberta_base_crf_bio_token_classifier": {
+              "drug": 0.991007,
+              "brand": 1.0,
+              "group": 1.0,
+              "drug_n": 0.992493
+            },
+            "scibert_scivocab_cased_crf_bio_token_classifier": {
+              "drug": 0.994415,
+              "brand": 1.0,
+              "group": 1.0,
+              "drug_n": 0.977498
+            }
+          },
+          "selected_thresholds": {
+            "drug": 3.000001,
+            "brand": 3.0,
+            "group": 3.0,
+            "drug_n": 2.0
+          },
+          "fit_log": {
+            "drug": {
+              "support": 1019,
+              "baseline_f1": 0.943026,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.94227,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.944093,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.946437,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.918357,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.924731
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.003792,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.004767,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.00602,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.991007,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.994415
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.943081,
+                "0.5": 0.943026,
+                "0.6": 0.947628
+              },
+              "selected_threshold": 3.000001,
+              "reason": "accepted_regularized_weights"
+            },
+            "brand": {
+              "support": 197,
+              "baseline_f1": 0.92804,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.912281,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.925065,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.879177,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.834123,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.84058
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.0,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.0,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.0,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.0,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.0
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.92804,
+                "0.5": 0.92804,
+                "0.6": 0.92987
+              },
+              "selected_threshold": 3.0,
+              "reason": "fallback_uniform (gain 0.001830 < 0.002)"
+            },
+            "group": {
+              "support": 331,
+              "baseline_f1": 0.917044,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.915052,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.915152,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.914798,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.893233,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.883721
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 1.0,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.0,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.0,
+                "biomed_roberta_base_crf_bio_token_classifier": 1.0,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 1.0
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.914798,
+                "0.5": 0.917044,
+                "0.6": 0.918429
+              },
+              "selected_threshold": 3.0,
+              "reason": "fallback_uniform (gain 0.001385 < 0.002)"
+            },
+            "drug_n": {
+              "support": 29,
+              "baseline_f1": 0.231884,
+              "member_f1s": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.293333,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 0.318841,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 0.333333,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.304348,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.295082
+              },
+              "weights": {
+                "biobert_v1_1_crf_bio_token_classifier": 0.974668,
+                "biobert_v1_1_crf_cross_sentence_ctx1": 1.015945,
+                "biolinkbert_base_uncased_viterbi_bio_token_classifier": 1.039396,
+                "biomed_roberta_base_crf_bio_token_classifier": 0.992493,
+                "scibert_scivocab_cased_crf_bio_token_classifier": 0.977498
+              },
+              "tried_ratios_f1": {
+                "0.4": 0.337662,
+                "0.5": 0.231884,
+                "0.6": 0.246154
+              },
+              "selected_threshold": 2.0,
+              "reason": "accepted_regularized_weights"
+            }
+          }
+        }
+      },
+      "outer_conflicts": [
+        {
+          "same_span_multi_type_conflicts": 0,
+          "overlap_conflicts_dropped": 0
+        },
+        {
+          "same_span_multi_type_conflicts": 8,
+          "overlap_conflicts_dropped": 4
+        },
+        {
+          "same_span_multi_type_conflicts": 2,
+          "overlap_conflicts_dropped": 1
+        }
+      ]
+    }
+  }
+}
