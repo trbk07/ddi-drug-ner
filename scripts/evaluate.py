@@ -346,6 +346,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def resolve_decoding_mode(checkpoint_dir: Path, requested: str) -> str:
+    """Resolve 'auto' decoding deterministically from checkpoint CRF artifacts."""
+    if requested != "auto":
+        return requested
+    has_crf = (checkpoint_dir / "crf_state.pt").is_file() or (checkpoint_dir / "crf_head.pt").is_file()
+    return "crf" if has_crf else "viterbi"
+
+
 def main() -> int:
     args = parse_args()
     freeze_path = (
@@ -356,6 +364,7 @@ def main() -> int:
     cfg_path = args.config if args.config.is_absolute() else REPO_ROOT / args.config
     config = load_yaml_config(cfg_path)
     ckpt_dir = args.checkpoint if args.checkpoint.is_absolute() else REPO_ROOT / args.checkpoint
+    resolved_decoding = resolve_decoding_mode(ckpt_dir, args.decoding)
 
     data_key = "val_jsonl" if args.split == "validation" else "test_jsonl"
     data_path = REPO_ROOT / config["data"][data_key]
@@ -366,7 +375,7 @@ def main() -> int:
         checkpoint=ckpt_dir,
         config_path=cfg_path,
         data_path=data_path,
-        decoding=None if args.decoding == "auto" else args.decoding,
+        decoding=resolved_decoding,
     )
 
     import torch
@@ -401,10 +410,8 @@ def main() -> int:
 
     span_refiner = load_span_refiner_if_present(ckpt_dir, device=device)
 
-    decoding = args.decoding
-    if decoding == "auto":
-        decoding = "crf" if crf is not None else "viterbi"
-    elif decoding == "crf" and crf is None:
+    decoding = resolved_decoding
+    if decoding == "crf" and crf is None:
         raise FileNotFoundError(
             f"--decoding crf requested, but no crf_state.pt or crf_head.pt found in {ckpt_dir}"
         )

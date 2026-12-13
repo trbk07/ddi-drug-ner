@@ -1,0 +1,292 @@
+{
+  "generated_at": "2026-12-13T23:12:25+07:00",
+  "mode": "cpu_only",
+  "checks": {
+    "git_and_local_exclusions": {
+      "passed": true,
+      "head_commit": "af291cb0a7a935eb60a2889aff7ea3f14502ee4d",
+      "leaked_local_only_files": [],
+      "dirty_files_count": 7,
+      "dirty_files": [
+        " M README.md",
+        " M notebooks/03_error_analysis_and_inference.ipynb",
+        " M scripts/evaluate.py",
+        " M scripts/infer.py",
+        "?? scripts/build_freeze_manifest.py",
+        "?? scripts/run_prefreeze_rehearsal.py",
+        "?? tests/test_prefreeze_rehearsal.py"
+      ]
+    },
+    "data_and_test_lock_files": {
+      "passed": true,
+      "missing_manifest_files": [],
+      "official_test_canonical_absent": true,
+      "grouped_cv_manifest": {
+        "total_documents": 714,
+        "total_sentences": 6976,
+        "n_folds": 3,
+        "leakage_checks": {
+          "outer_folds_pairwise_disjoint": true,
+          "outer_folds_cover_all_train_docs": true,
+          "inner_splits_disjoint_from_outer_val": true,
+          "exact_duplicate_doc_groups_count": 9,
+          "cross_fold_duplicate_doc_groups": 0,
+          "official_test_excluded": true
+        }
+      }
+    },
+    "config_dispatch": {
+      "passed": true,
+      "checked_configs": 7,
+      "errors": [],
+      "dispatches": {
+        "configs/biobert_viterbi.yaml": {
+          "use_crf": false,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "ce",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "viterbi"
+        },
+        "configs/biobert_crf.yaml": {
+          "use_crf": true,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "crf_nll",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "crf"
+        },
+        "configs/biolinkbert_viterbi.yaml": {
+          "use_crf": false,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "ce",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "viterbi"
+        },
+        "configs/biobert_crf_context.yaml": {
+          "use_crf": true,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "crf_nll",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 1,
+          "eval_decoding": "crf"
+        },
+        "configs/scibert_cased_crf.yaml": {
+          "use_crf": true,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "crf_nll",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "crf"
+        },
+        "configs/biomed_roberta_crf.yaml": {
+          "use_crf": true,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": false,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "crf_nll",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "crf"
+        },
+        "configs/biobert_crf_span_refiner.yaml": {
+          "use_crf": true,
+          "crf_learning_rate": 0.001,
+          "use_span_refiner": true,
+          "span_loss_weight": 0.5,
+          "span_refiner_lr": 0.001,
+          "loss_type": "crf_nll",
+          "raw_loss_type": "ce",
+          "class_weight_power": 0.5,
+          "class_weight_max": 5.0,
+          "focal_gamma": 2.0,
+          "mention_replacement_prob": 0.0,
+          "mention_replacement_max_ratio": 0.5,
+          "cross_sentence_window": 0,
+          "eval_decoding": "crf"
+        }
+      }
+    },
+    "cli_test_lock_negative_tests": {
+      "passed": true,
+      "cases": [
+        {
+          "case": "evaluate_no_allow_test",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
+        },
+        {
+          "case": "evaluate_draft_unapproved_manifest",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
+        },
+        {
+          "case": "evaluate_auto_decoding_lock_mismatch",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
+        },
+        {
+          "case": "ensemble_evaluate_no_allow_test",
+          "passed": true,
+          "returncode": 1,
+          "contains_locked_message": true
+        }
+      ]
+    },
+    "notebooks_integrity": {
+      "passed": true,
+      "notebooks_checked": 5,
+      "details": [
+        {
+          "notebook": "01_eda_and_data_audit.ipynb",
+          "passed": true,
+          "nbformat": 4,
+          "cell_count": 19,
+          "unique_cell_ids": true,
+          "ast_errors": [],
+          "roadmap_id_hits": [],
+          "secret_hits": []
+        },
+        {
+          "notebook": "02_train_and_eval_kaggle.ipynb",
+          "passed": true,
+          "nbformat": 4,
+          "cell_count": 27,
+          "unique_cell_ids": true,
+          "ast_errors": [],
+          "roadmap_id_hits": [],
+          "secret_hits": []
+        },
+        {
+          "notebook": "03_error_analysis_and_inference.ipynb",
+          "passed": true,
+          "nbformat": 4,
+          "cell_count": 17,
+          "unique_cell_ids": true,
+          "ast_errors": [],
+          "roadmap_id_hits": [],
+          "secret_hits": []
+        },
+        {
+          "notebook": "04_grouped_cv_round2_colab.ipynb",
+          "passed": true,
+          "nbformat": 4,
+          "cell_count": 21,
+          "unique_cell_ids": true,
+          "ast_errors": [],
+          "roadmap_id_hits": [],
+          "secret_hits": []
+        },
+        {
+          "notebook": "05_hb2_span_refinement_and_counterfactual_colab.ipynb",
+          "passed": true,
+          "nbformat": 4,
+          "cell_count": 17,
+          "unique_cell_ids": true,
+          "ast_errors": [],
+          "roadmap_id_hits": [],
+          "secret_hits": []
+        }
+      ]
+    },
+    "confirmation_closure": {
+      "passed": true,
+      "registry_rows": 44,
+      "strictly_promoted_round1_baselines": {
+        "single_model": "CV3_biobert_crf_oof_seed42",
+        "ensemble": "CV3_ENS3_min2of3_oof_seed42"
+      },
+      "highest_adaptive_round2_candidates": {
+        "single_model": "CV3_E12_biobert_crf_ctx1_oof_seed42",
+        "ensemble": "CV3_ENS5_R2_min3of5_oof_seed42",
+        "preregistered_3member_ensemble": "CV3_ENS3_R2_registered_CRF_E12_E13_oof_seed42"
+      },
+      "verified_kaggle_dev_fallback": [
+        "E01_pubmedbert_seed42",
+        "E02_bert_base_cased_seed42",
+        "E03_biobert_v1_1_seed42",
+        "E03_biobert_v1_1_viterbi_seed42"
+      ],
+      "round2_cv_provenance_classification": "adaptive_error_driven_cv_same_outer_folds_not_independent_generalization",
+      "u02_class_aware_decision": {
+        "Rule_1_micro_f1": 0.923438,
+        "Rule_2_micro_f1": 0.924798,
+        "strict_fold_isolation_verified": true,
+        "status": "non_promoted_preserved_in_audit"
+      },
+      "hb2_span_refiner_decision": {
+        "pooled_oof_micro_f1": 0.9174,
+        "decision": "REJECT_KEEP_FALLBACK",
+        "gpu_hours": 0.4341
+      },
+      "round2_comparison_systems": 10
+    },
+    "cpu_synthetic_end_to_end_smoke": {
+      "passed": true,
+      "reload_abs_diff": 0.0,
+      "single_infer_auto_metadata": {
+        "cross_sentence_window": 1,
+        "casing": "cased",
+        "decoding": "crf"
+      },
+      "ensemble_infer_members": 3,
+      "ensemble_evaluate_micro_f1": 0.0
+    },
+    "pytest_suite": {
+      "passed": true,
+      "returncode": 0,
+      "summary": "106 passed in 20.61s"
+    }
+  },
+  "all_passed": true
+}

@@ -772,3 +772,62 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - **Strictly promoted Round-1 baselines (`3/3` folds):** `BioBERT+CRF` (`0.9183`) and `ENS3_CV_R1` (`0.9223`).
   - **Highest-OOF adaptive comparator (`2/3` folds vs `ENS3_R1`, CI `[+0.02, +0.54]`):** `ENS5_CV_R2` (`0.9250`) and `E12` (`0.9195`, highest single `drug_n` `0.5570`).
   - Official SemEval-2013 Task 9.1 Test (`112` docs) remains **strictly untouched**. All deliverables (`registry.csv`, `provenance_manifest.json`, `README.md`, `reports/final_project_report.md`, live Google Doc, `101/101 pytest`, 5 notebooks) verified & synchronized.
+
+### 2026-12-13 (23:13 UTC+7) — Pre-Freeze Engineering, CPU Rehearsal Audit, Q01–Q20 Pre-Test QA & Defense Walkthrough (`R09` Readiness)
+- **Pre-Freeze Engineering & Documentation Updates:**
+  1. `scripts/infer.py`: Fixed `resolve_inference_context_window` to read sibling `config.yaml` (written by `src/training/trainer.py`) as well as legacy `resolved_config.yaml`; added `resolve_inference_casing` (`--casing auto|cased|uncased`, falling back to `tokenizer_config.json`); and added canonical multi-checkpoint ensemble inference (`--checkpoints ... --min-votes K`) backed by `span_level_majority_ensemble(..., resolve_overlaps=True)` with left-to-right offset-sorted output entities.
+  2. `scripts/evaluate.py`: Hardened `--decoding auto` via `resolve_decoding_mode` so the resolved decoder (`crf` vs. `viterbi`) is bound and validated inside `assert_test_split_unlocked` before opening any test data.
+  3. `scripts/build_freeze_manifest.py`: Added a schema-compliant freeze manifest generator that emits a safe locked draft (`owner_approved: false`) by default, hashes configs and all inference-critical checkpoint artifacts via SHA-256, and self-verifies against `assert_test_split_unlocked` when owner approval is explicitly supplied.
+  4. `scripts/run_prefreeze_rehearsal.py` & `tests/test_prefreeze_rehearsal.py`: Added dual-mode (CPU local + Colab/Kaggle GPU) pre-freeze verification covering Git exclusions, data/test-lock invariants, 7/7 config dispatches, 4/4 CLI test-lock negative tests, 5/5 notebook AST/ID/roadmap-ID/secret checks, confirmation closure summary, offline synthetic end-to-end CPU smoke (`0.0` reload tolerance), and `pytest` execution.
+  5. `notebooks/03_error_analysis_and_inference.ipynb` & `README.md`: Removed a duplicated `E12` bullet in Section 6 of `03_error_analysis_and_inference.ipynb`, documented single/ensemble inference and pre-freeze rehearsal CLIs, and updated `README.md` report links to the owner's two Vietnamese Google Docs (`1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo` for Paper Review, `1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM` for Final Project Report) alongside the tracked English Markdown snapshots (`reports/paper_review_report.md`, `reports/final_project_report.md`).
+- **Verified CPU Rehearsal Outputs (`experiments/diagnostics/prefreeze_rehearsal_audit.json`):**
+  - `git_and_local_exclusions`: **PASS** (`0` leaked local-only files in `git ls-files`).
+  - `data_and_test_lock_files`: **PASS** (`714` Official Train docs, `6,976` sentences, `3` folds, `0/9` cross-fold duplicate doc groups, `official_test_canonical_absent: true`).
+  - `config_dispatch`: **PASS** (`7/7` active model configs validated).
+  - `cli_test_lock_negative_tests`: **PASS** (`4/4` subprocess rejections containing `LOCKED`, including `--decoding auto` mismatch).
+  - `notebooks_integrity`: **PASS** (`5/5` notebooks `nbformat=4`, unique cell IDs, valid AST, `0` internal roadmap IDs, `0` secrets).
+  - `confirmation_closure`: **PASS** (`44` registry rows, `10` Round-2 comparison systems, `H-A` non-promoted, `H-B2` `REJECT_KEEP_FALLBACK`).
+  - `cpu_synthetic_end_to_end_smoke`: **PASS** (`reload_abs_diff = 0.0`, auto-detected `cross_sentence_window=1`, `casing=cased`, `decoding=crf`, `3`-member ensemble CLI & `ensemble_evaluate.py`).
+  - `pytest_suite`: **PASS** (`106 passed in 20.61s` inside rehearsal; `106 passed in 20.38s` standalone).
+- **Q01–Q20 Pre-Test QA Audit & 12-Item Reviewer Gate Check:**
+| Item | Status | Verification Evidence |
+|---|---|---|
+| Q01 Scope (Task 9.1, 4 labels, no RE) | PASS | `configs/protocol.yaml`, `src/data/entity_representation.py`, `reports/final_project_report.md` §1 |
+| Q02 Paper review & citations | PASS (20/22) | `reports/paper_review_report.md` (`17` full-text + `3` focused; `2/22` paywalled marked) |
+| Q03 Provenance, license, splits | PASS | `data/corpus_provenance.json`, `data/splits/{train_val_split,grouped_cv_3fold_manifest}.json` |
+| Q04 No silent annotation drop & oracle | PASS | `data/oracle_roundtrip_summary.json` (coverage `99.04%`, oracle F1 `99.52%`, gold intact) |
+| Q05 Unit & integration tests | PASS | `tests/` (`106/106 pytest` passing, `experiments/diagnostics/prefreeze_rehearsal_audit.json`) |
+| Q06 Real GPU training & provenance | PASS | `experiments/historical_runners/provenance_manifest.json`, `experiments/registry.csv` (`44` rows) |
+| Q07 Matched controls, negative runs, decoder | PASS | `E01–E14`, `H-A`, `H-B2` archived; `crf_regression_and_latency_cpu.json` (`\|diff\|=0.0`) |
+| Q08 Official test lock & freeze | PENDING OWNER FREEZE | Test file absent/locked (`4/4` negative tests PASS); freeze script `scripts/build_freeze_manifest.py` ready |
+| Q09 Strict metrics, error analysis, limits | PASS | `reports/final_project_report.md` §§6.1–6.9.1, `experiments/error_analysis/` |
+| Q10 Seed variance, grouped CV, guardrails | PASS | `cv_3fold_round2_diagnostics.json` (`18/18` runs), `round2_deep_diagnostics.json`, `hb2_cv_confirmation.json` |
+| Q11 Inference CLI & offset validity | PASS | `scripts/infer.py` (single + `--checkpoints` ensemble; verified in `test_prefreeze_rehearsal.py`) |
+| Q12 README, configs, clean rehearsal | PASS (CPU) / PENDING (GPU) | `README.md`, `prefreeze_rehearsal_audit.json`; Colab GPU real-checkpoint hash/latency check ready below |
+| Q13 Paper Review Report & access | PASS (verify VN Doc) | `reports/paper_review_report.md`; `README.md` updated to `1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo` |
+| Q14 Final Project Report & matrix | PASS (verify VN Doc) | `reports/final_project_report.md` §§1–7 + §6.9.1; `README.md` updated to `1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM` |
+| Q15 Final backup & submission receipt | PENDING POST-FREEZE | Deferred to D13–D14 after owner freeze and official test run |
+| Q16 English naming, local-only, Git policy | PASS | `git_and_local_exclusions: PASS`, `AGENTS.md`/`GEMINI.md`/Plan/Checklist untracked |
+| Q17 Refactor & regression evidence | PASS | `106/106 pytest`, modular `src/` + `scripts/` + `tests/` |
+| Q18 Core notebooks quality & integrity | PASS | `notebooks_integrity: PASS` (`5/5` notebooks `nbformat=4`, unique IDs, valid AST, `0` roadmap IDs) |
+| Q19 Rehearsal & artifact parity | PASS (CPU) / PENDING (GPU) | CPU `0.0` diff verified; 1-command Colab GPU check pending for `ENS5_CV_R2` direct latency |
+| Q20 Justified final selection | PASS (pre-freeze) | Strictly promoted R1 (`BioBERT+CRF` `0.9183`, `ENS3_CV_R1` `0.9223`) + highest adaptive R2 (`ENS5_CV_R2` `0.9250`) |
+- **Reviewer 12-Item Gate Check:** Items `1–10` are **PASS** across `provenance_manifest.json`, `cv_3fold_round2_diagnostics.json`, `round2_deep_diagnostics.json`, `u01_*`/`u02_*`/`e12_*`/`hb2_*` diagnostics, and `reports/final_project_report.md` §§6.4–6.9.1; Item `11` is **PASS (CPU)** / **PENDING (Colab GPU fresh-runtime reload + `ENS5_CV_R2` latency)**; Item `12` awaits owner freeze in `D12`.
+- **Technical Defense Walkthrough Notes (Non-Interactive, per `AGENTS.md` §7):**
+  1. *XML → Canonical Spans → BIO & Masking:* Inclusive SemEval character offsets `a-b` convert to half-open `[a, b+1)`; discontinuous spans are preserved in canonical gold and excluded from flat BIO (`8` validation entities), while overlapping spans (`47` pairs) resolve deterministically by longest/outermost span without cross-masking retained entity tokens. `first_subword` supervision assigns BIO tags only to the first WordPiece subword of each word and masks continuation/special/context tokens with `IGNORE_INDEX = -100`.
+  2. *Loss, Constrained Viterbi & Hard-Masked CRF:* Cross-entropy averages strictly over non-`-100` active positions; constrained BIO Viterbi applies a legal transition mask (`-1e4` on illegal `O -> I-X` and cross-type `B/I-X -> I-Y`) at decode time without retraining; word-level `LinearChainCRF` trains end-to-end negative log-likelihood (`crf_nll`) over packed active word emissions (`crf_lr = 1e-3`, backbone `lr = 2e-5`) and enforces identical BIO masks in `forward()` and `decode()`.
+  3. *Grouped CV vs. Multi-Seed & Ensembling:* Document-grouped 3-fold CV (`714` Train docs, `0/9` cross-fold duplicate groups) isolates domain/document generalization without outer-gold leakage (inner `15%` validation for early stopping), complementing `107`-doc multi-seed variance checks (`BioBERT+CRF` SD `0.0010` vs. `BioBERT+Viterbi` `0.0056`). Span-level voting operates on decoded `(sentence_id, spans, type)` tuples rather than subword logits, enabling cased (`BioBERT`, `SciBERT`, `BioMed-RoBERTa`) + uncased (`BioLinkBERT`) combinations.
+  4. *Causal Findings (`E12`, `H-A`, `H-B2`):* `E12` 5-mode counterfactual proves preceding sentence context drives MEDLINE `drug_n` recall (`full 52.12% -> none 46.63% -> shuffled 41.40%`), whereas DrugBank `drug_n` stays at `25.24%` under `none` (training-time representation shift). `H-A` fold-local class fusion (`Rule_2 = 0.9248`) and `H-B2` joint `SpanTypeRefiner` (`0.9174`, `REJECT_KEEP_FALLBACK`) are transparently retained as negative/non-promoted evidence.
+- **Pre-Freeze Candidate Roster Options & 18–20/12 Forecast:**
+  - *Remaining Pre-Freeze GPU Action (1 command on Colab T4, `~3–5 min` / `< 0.1` GPU-h):*
+    ```bash
+    python scripts/run_prefreeze_rehearsal.py \
+        --cv-root /content/drive/MyDrive/ddi_ner_runs/cv_3fold \
+        --fold 0 --seed 42 \
+        --output-json /content/drive/MyDrive/ddi_ner_runs/diagnostics/prefreeze_rehearsal_gpu_fold0.json
+    ```
+    This closes `ENS5_CV_R2` direct wall-clock latency + peak VRAM and confirms real-checkpoint SHA-256/reload parity on Fold 0 before freeze.
+  - *Owner Freeze Roster Options for `D12` (18/12):*
+    - **Option A (Strict Promotion Rule):** Freeze `ENS3_CV_R1` (`0.9223` OOF, wins `3/3` folds, `+0.39` pts over `BioBERT+CRF`) + `BioBERT+CRF` (`0.9183` single baseline), plus `E03_s42` Kaggle fallback if needed.
+    - **Option B (Highest-OOF Adaptive Comparator, Recommended if Latency Acceptable):** Evaluate both `ENS3_CV_R1` (strictly promoted R1 benchmark) and `ENS5_CV_R2` (`0.9250` OOF, `+0.28` pts over `ENS3_CV_R1`, `95% CI [+0.02, +0.54]`, `2/3` folds) together in the freeze manifest, plus `BioBERT+CRF` (`0.9183`) and `E12` (`0.9195`, highest single `drug_n` `0.5570`) as single-model references.
+  - *Schedule Forecast (`18–20/12`):* `18/12 (D12)`: Run the 1-command Colab GPU rehearsal, sync any final Vietnamese Google Doc edits (and narrow sharing from `anyone:writer` to `reader` before final submission), and sign off `experiments/freeze_manifest.json` via `scripts/build_freeze_manifest.py --owner-approved`. `19/12 (D13)`: Parse & evaluate official Task 9.1 test (`112` docs) once on frozen roster, complete test error analysis, update final reports. `20/12 (D14)`: Final QA, link/permission verification, backup, and owner submission (`23:59 UTC+7`).
