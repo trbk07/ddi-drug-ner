@@ -1,0 +1,7 @@
+# Verified Kaggle Tesla T4 training & evaluation environment
+# Install base requirements while respecting Kaggle's preinstalled CUDA PyTorch wheel:
+#   pip install -r requirements-train.txt -c constraints/kaggle-t4.txt
+torch==2.11.0+cu130
+transformers==5.20.2
+PyYAML>=6.0.1,<7.0
+requests>=2.31.0,<3.0

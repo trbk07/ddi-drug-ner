@@ -1,0 +1,9 @@
+# Verified Colab Tesla T4 training & evaluation environment (Python 3.13.18, CUDA 13.0)
+# Install base requirements without overriding Colab's CUDA-enabled PyTorch wheel, or constrain exact versions:
+#   pip install -r requirements-train.txt -c constraints/colab-t4.txt
+numpy==2.4.6
+PyYAML>=6.0.1,<7.0
+requests>=2.31.0,<3.0
+tokenizers==0.23.3
+torch==2.14.1+cu130
+transformers==5.24.1

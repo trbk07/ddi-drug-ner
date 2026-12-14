@@ -1,0 +1,33 @@
+{
+  "audited_at": "2026-12-14T08:33:07+07:00",
+  "environment": {
+    "python_version": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_version": "2.15.0+cpu",
+    "transformers_version": "5.27.0",
+    "cuda_available": false,
+    "device": "cpu"
+  },
+  "scope_distinction": "Fresh-runtime CPU inference parity checks deterministic weight loading, tokenization, CRF decoding, and strict span output equivalence on 50 outer-validation sentences. Full GPU multi-seed training reproducibility cannot run locally (cuda_available=False -> BLOCKED locally).",
+  "checkpoint": "BioBERT_CRF_fold0",
+  "all_6_checkpoint_files_sha256_verified": true,
+  "status": "VERIFIED",
+  "inference_check": {
+    "num_sentences": 50,
+    "exact_sentence_entity_matches": 50,
+    "cpu_micro_f1": 0.933333,
+    "drive_gpu_micro_f1": 0.933333,
+    "abs_f1_diff": 0.0,
+    "cpu_tp_fp_fn": [
+      98,
+      9,
+      5
+    ],
+    "drive_gpu_tp_fp_fn": [
+      98,
+      9,
+      5
+    ],
+    "diff_examples": []
+  }
+}

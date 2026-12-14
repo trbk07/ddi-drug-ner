@@ -1,0 +1,452 @@
+{
+  "system_drug_n_breakdown": {
+    "BioBERT_CRF_3fold": {
+      "gold_drug_n_total": 121,
+      "exact_span_hits_regardless_of_type": 90,
+      "exact_span_recall": 0.743802,
+      "true_positives_drug_n": 42,
+      "conditional_type_accuracy_given_exact_span": 0.466667,
+      "drug_n_recall": 0.347107,
+      "false_positives_drug_n": 30,
+      "drug_n_precision": 0.583333,
+      "exact_span_wrong_type_counts": {
+        "drug": 43,
+        "brand": 1,
+        "group": 4
+      },
+      "boundary_missed_count": 31
+    },
+    "ENS3_CV_R1_9ckpt": {
+      "gold_drug_n_total": 121,
+      "exact_span_hits_regardless_of_type": 90,
+      "exact_span_recall": 0.743802,
+      "true_positives_drug_n": 39,
+      "conditional_type_accuracy_given_exact_span": 0.433333,
+      "drug_n_recall": 0.322314,
+      "false_positives_drug_n": 28,
+      "drug_n_precision": 0.58209,
+      "exact_span_wrong_type_counts": {
+        "drug": 45,
+        "group": 6
+      },
+      "boundary_missed_count": 31
+    },
+    "ENS3_CV_R2_registered_9ckpt": {
+      "gold_drug_n_total": 121,
+      "exact_span_hits_regardless_of_type": 92,
+      "exact_span_recall": 0.760331,
+      "true_positives_drug_n": 36,
+      "conditional_type_accuracy_given_exact_span": 0.391304,
+      "drug_n_recall": 0.297521,
+      "false_positives_drug_n": 20,
+      "drug_n_precision": 0.642857,
+      "exact_span_wrong_type_counts": {
+        "drug": 52,
+        "group": 4
+      },
+      "boundary_missed_count": 29
+    },
+    "ENS5_CV_R2_15ckpt": {
+      "gold_drug_n_total": 121,
+      "exact_span_hits_regardless_of_type": 96,
+      "exact_span_recall": 0.793388,
+      "true_positives_drug_n": 33,
+      "conditional_type_accuracy_given_exact_span": 0.34375,
+      "drug_n_recall": 0.272727,
+      "false_positives_drug_n": 24,
+      "drug_n_precision": 0.578947,
+      "exact_span_wrong_type_counts": {
+        "drug": 58,
+        "group": 5
+      },
+      "boundary_missed_count": 25
+    }
+  },
+  "tp_retention_comparison": {
+    "crf_3fold_tp_count": 42,
+    "ens3_r1_tp_count": 39,
+    "ens5_r2_tp_count": 33,
+    "ens5_retained_from_ens3": 30,
+    "ens5_lost_from_ens3": 9,
+    "ens5_gained_over_ens3": 3,
+    "ens3_lost_from_crf": 9,
+    "ens5_lost_from_crf": 12
+  },
+  "voting_histograms": {
+    "ENS3_CV_R1_9ckpt": {
+      "num_members": 9,
+      "threshold": 5,
+      "gold_drug_n_votes_distribution": {
+        "0": 47,
+        "1": 17,
+        "2": 7,
+        "3": 2,
+        "4": 9,
+        "5": 8,
+        "6": 9,
+        "7": 9,
+        "8": 4,
+        "9": 9
+      },
+      "gold_exact_span_any_type_votes": {
+        "0": 6,
+        "1": 6,
+        "2": 6,
+        "3": 7,
+        "4": 4,
+        "5": 2,
+        "6": 4,
+        "7": 3,
+        "8": 4,
+        "9": 79
+      },
+      "lost_below_threshold_count": 82,
+      "lost_with_nonzero_votes_count": 35,
+      "retained_ge_threshold_count": 39,
+      "examples_lost_below_threshold": [
+        {
+          "sentence_id": "DDI-MedLine.d196.s2",
+          "source": "MedLine",
+          "mention": "fenofibric acid",
+          "drug_n_votes": 4,
+          "drug_votes": 4,
+          "sentence_preview": "Fenofibrate is a prodrug that is rapidly and completely hydrolyzed to fenofibric acid, the active moiety. "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s2",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 4,
+          "drug_votes": 4,
+          "sentence_preview": "The purpose of this study was to assess the potential of neferine, an effective anti-pulmonary fibrosis drug isolated from the embryo of Nel"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s7",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 2,
+          "drug_votes": 7,
+          "sentence_preview": "There were no significant differences between the pharmacokinetics parameters of amiodarone administered intravenously or intragastrically a"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s7",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 3,
+          "drug_votes": 5,
+          "sentence_preview": "There were no significant differences between the pharmacokinetics parameters of amiodarone administered intravenously or intragastrically a"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s6",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 4,
+          "drug_votes": 5,
+          "sentence_preview": "Furthermore, it is well known that acute treatment with MPTP can cause a severe loss of tyrosine hydroxylase and dopamine transporter protei"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s6",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 4,
+          "drug_votes": 5,
+          "sentence_preview": "Furthermore, it is well known that acute treatment with MPTP can cause a severe loss of tyrosine hydroxylase and dopamine transporter protei"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s8",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 1,
+          "drug_votes": 0,
+          "sentence_preview": "In this review, we discuss the neuroprotective effects of various compounds against neuronal cell loss in an MPTP model of PD. "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d158.s3",
+          "source": "MedLine",
+          "mention": "N-[N-(3, 5-Difluorophenacetyl)-L-alanyl]-S-phenylglycine t-butyl ester",
+          "drug_n_votes": 3,
+          "drug_votes": 0,
+          "sentence_preview": "All mRPCs of 20 passages or less were transplanted into the subretinal space of B6 mice together with chondroitinase ABC, and into Rho(-/-) "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d158.s3",
+          "source": "MedLine",
+          "mention": "insulin growth factor",
+          "drug_n_votes": 1,
+          "drug_votes": 3,
+          "sentence_preview": "All mRPCs of 20 passages or less were transplanted into the subretinal space of B6 mice together with chondroitinase ABC, and into Rho(-/-) "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d212.s4",
+          "source": "MedLine",
+          "mention": "isopropyl myristate",
+          "drug_n_votes": 1,
+          "drug_votes": 8,
+          "sentence_preview": "The colchicine nanoemulsion was prepared with isopropyl myristate, eugenol, Tween80, ethanol and water, and eugenol was used as an oil phase"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d149.s0",
+          "source": "MedLine",
+          "mention": "Abeta(1-40)",
+          "drug_n_votes": 1,
+          "drug_votes": 0,
+          "sentence_preview": "[Protective effects of ginseng-ginko extracts combination on rat primary cultured neurons induced by Abeta(1-40)].\r\n"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d149.s1",
+          "source": "MedLine",
+          "mention": "Abeta(1-40)",
+          "drug_n_votes": 1,
+          "drug_votes": 0,
+          "sentence_preview": "To observe the injury in rat primary cultured neurons induced by Abeta(1-40) and the protective effects of combination of ginseng and ginko "
+        }
+      ],
+      "examples_retained": [
+        {
+          "sentence_id": "DDI-MedLine.d183.s0",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 9,
+          "drug_votes": 0
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s0",
+          "source": "MedLine",
+          "mention": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine",
+          "drug_n_votes": 6,
+          "drug_votes": 0
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s5",
+          "source": "MedLine",
+          "mention": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine",
+          "drug_n_votes": 5,
+          "drug_votes": 0
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s5",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 7,
+          "drug_votes": 2
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s7",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 7,
+          "drug_votes": 2
+        },
+        {
+          "sentence_id": "DDI-MedLine.d158.s3",
+          "source": "MedLine",
+          "mention": "DAPT",
+          "drug_n_votes": 8,
+          "drug_votes": 1
+        }
+      ]
+    },
+    "ENS5_CV_R2_15ckpt": {
+      "num_members": 15,
+      "threshold": 8,
+      "gold_drug_n_votes_distribution": {
+        "0": 31,
+        "1": 20,
+        "2": 7,
+        "3": 11,
+        "4": 5,
+        "5": 7,
+        "6": 2,
+        "7": 5,
+        "8": 2,
+        "9": 10,
+        "10": 3,
+        "11": 6,
+        "12": 9,
+        "13": 2,
+        "14": 1,
+        "15": 0
+      },
+      "gold_exact_span_any_type_votes": {
+        "0": 3,
+        "1": 2,
+        "2": 4,
+        "3": 5,
+        "4": 5,
+        "5": 4,
+        "6": 2,
+        "7": 0,
+        "8": 2,
+        "9": 3,
+        "10": 1,
+        "11": 5,
+        "12": 3,
+        "13": 6,
+        "14": 4,
+        "15": 72
+      },
+      "lost_below_threshold_count": 88,
+      "lost_with_nonzero_votes_count": 57,
+      "retained_ge_threshold_count": 33,
+      "examples_lost_below_threshold": [
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "source": "DrugBank",
+          "mention": "methylene blue",
+          "drug_n_votes": 1,
+          "drug_votes": 10,
+          "sentence_preview": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or system"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "source": "DrugBank",
+          "mention": "toluidine blue",
+          "drug_n_votes": 1,
+          "drug_votes": 10,
+          "sentence_preview": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or system"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d614.s6",
+          "source": "DrugBank",
+          "mention": "formate",
+          "drug_n_votes": 1,
+          "drug_votes": 14,
+          "sentence_preview": "Compounds that quench active oxygen species or scavenge radicals, such as dimethyl sufloxide, b-carotene, ethanol, formate and mannitol woul"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d196.s2",
+          "source": "MedLine",
+          "mention": "fenofibric acid",
+          "drug_n_votes": 7,
+          "drug_votes": 8,
+          "sentence_preview": "Fenofibrate is a prodrug that is rapidly and completely hydrolyzed to fenofibric acid, the active moiety. "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s0",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 1,
+          "drug_votes": 11,
+          "sentence_preview": "Effects of neferine on the pharmacokinetics of amiodarone in rats.\r\n"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s2",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 5,
+          "drug_votes": 9,
+          "sentence_preview": "The purpose of this study was to assess the potential of neferine, an effective anti-pulmonary fibrosis drug isolated from the embryo of Nel"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s4",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 1,
+          "drug_votes": 14,
+          "sentence_preview": "In groups 1 and 2, amiodarone was given to rats by intragastric and intravenous administration, respectively, while neferine was co-administ"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s7",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 3,
+          "drug_votes": 12,
+          "sentence_preview": "There were no significant differences between the pharmacokinetics parameters of amiodarone administered intravenously or intragastrically a"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s7",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 3,
+          "drug_votes": 11,
+          "sentence_preview": "There were no significant differences between the pharmacokinetics parameters of amiodarone administered intravenously or intragastrically a"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d230.s8",
+          "source": "MedLine",
+          "mention": "neferine",
+          "drug_n_votes": 1,
+          "drug_votes": 13,
+          "sentence_preview": "The dosage regimen of amiodarone does not need to be taken into consideration when combined with neferine."
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s8",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 1,
+          "drug_votes": 0,
+          "sentence_preview": "In this review, we discuss the neuroprotective effects of various compounds against neuronal cell loss in an MPTP model of PD. "
+        },
+        {
+          "sentence_id": "DDI-MedLine.d158.s3",
+          "source": "MedLine",
+          "mention": "insulin growth factor",
+          "drug_n_votes": 1,
+          "drug_votes": 3,
+          "sentence_preview": "All mRPCs of 20 passages or less were transplanted into the subretinal space of B6 mice together with chondroitinase ABC, and into Rho(-/-) "
+        }
+      ],
+      "examples_retained": [
+        {
+          "sentence_id": "DDI-MedLine.d183.s0",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 13,
+          "drug_votes": 1
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s0",
+          "source": "MedLine",
+          "mention": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine",
+          "drug_n_votes": 11,
+          "drug_votes": 0
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s5",
+          "source": "MedLine",
+          "mention": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine",
+          "drug_n_votes": 11,
+          "drug_votes": 0
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s5",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 10,
+          "drug_votes": 5
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s6",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 9,
+          "drug_votes": 6
+        },
+        {
+          "sentence_id": "DDI-MedLine.d183.s6",
+          "source": "MedLine",
+          "mention": "MPTP",
+          "drug_n_votes": 9,
+          "drug_votes": 6
+        }
+      ]
+    }
+  },
+  "pairwise_3fold_family_prediction_jaccard": {
+    "BioBERT_Viterbi_3fold__vs__BioBERT_CRF_3fold": 0.8307,
+    "BioBERT_Viterbi_3fold__vs__BioLinkBERT_Viterbi_3fold": 0.7531,
+    "BioBERT_Viterbi_3fold__vs__E12_BioBERT_CRF_Ctx1_3fold": 0.8155,
+    "BioBERT_Viterbi_3fold__vs__E13_SciBERT_CRF_3fold": 0.7292,
+    "BioBERT_Viterbi_3fold__vs__E14_BioMedRoBERTa_CRF_3fold": 0.7657,
+    "BioBERT_CRF_3fold__vs__BioLinkBERT_Viterbi_3fold": 0.7584,
+    "BioBERT_CRF_3fold__vs__E12_BioBERT_CRF_Ctx1_3fold": 0.8666,
+    "BioBERT_CRF_3fold__vs__E13_SciBERT_CRF_3fold": 0.7324,
+    "BioBERT_CRF_3fold__vs__E14_BioMedRoBERTa_CRF_3fold": 0.7889,
+    "BioLinkBERT_Viterbi_3fold__vs__E12_BioBERT_CRF_Ctx1_3fold": 0.7662,
+    "BioLinkBERT_Viterbi_3fold__vs__E13_SciBERT_CRF_3fold": 0.7368,
+    "BioLinkBERT_Viterbi_3fold__vs__E14_BioMedRoBERTa_CRF_3fold": 0.7341,
+    "E12_BioBERT_CRF_Ctx1_3fold__vs__E13_SciBERT_CRF_3fold": 0.7402,
+    "E12_BioBERT_CRF_Ctx1_3fold__vs__E14_BioMedRoBERTa_CRF_3fold": 0.7879,
+    "E13_SciBERT_CRF_3fold__vs__E14_BioMedRoBERTa_CRF_3fold": 0.7786
+  }
+}

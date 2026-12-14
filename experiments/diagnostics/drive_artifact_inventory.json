@@ -1,0 +1,88 @@
+{
+  "audited_at": "2026-12-14T08:33:07+07:00",
+  "drive_account_verified": "trbaokien07@gmail.com (owner) / bkientrg@gmail.com (writer)",
+  "id_reconciliation": {
+    "ddi_ner_runs_folder_id": {
+      "id": "1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH",
+      "actual_type": "application/vnd.google-apps.folder",
+      "actual_name": "ddi_ner_runs",
+      "status": "EXISTS_AND_ACCESSIBLE"
+    },
+    "cv_3fold_folder_id": {
+      "id": "1XqVkiH1rsedn9rKBZWJJg5sMlSe9MmaB",
+      "actual_type": "application/vnd.google-apps.folder",
+      "actual_name": "cv_3fold",
+      "status": "EXISTS_AND_ACCESSIBLE",
+      "note": "Contains the 18 grouped-CV run directories (6 architectures x 3 folds) plus H-B2 and CV diagnostics."
+    },
+    "round2_diagnostics_file_id": {
+      "id": "1v9IhPp7ll6Rq6-Iur_7PBMHatoe6AAqR",
+      "actual_type": "application/json",
+      "actual_name": "cv_3fold_round2_diagnostics.json",
+      "status": "EXISTS_AND_ACCESSIBLE",
+      "note": "Single JSON artifact (~219 KB), previously mislabeled in historical release docs as the CV checkpoint folder."
+    },
+    "official_test_folder_id": {
+      "id": "1O8wZNVt-bItE_ufPfZHsAZlaKkVgq7C-",
+      "actual_type": "application/vnd.google-apps.folder",
+      "actual_name": "official_test",
+      "status": "EXISTS_AND_ACCESSIBLE",
+      "note": "Contains freeze_manifest.json, official_test_artifacts_backup.tar.gz, predictions/ (33 files), error_analysis/, and test_roster_summary.json."
+    }
+  },
+  "frozen_roster_traceability": {
+    "frozen_models_count": 18,
+    "frozen_ensembles_count": 15,
+    "official_test_predictions_cached_count": 33,
+    "official_test_backup_cached": false,
+    "biobert_crf_fold0_local_checksum_verification": {
+      "all_6_files_verified": true,
+      "files": {
+        "model.safetensors": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 430929740,
+          "expected_sha256": "a0b714ba9bd2f771090a3ac0db07b21784e5062d12b81ae255aaad2b3138cec2",
+          "observed_sha256": "a0b714ba9bd2f771090a3ac0db07b21784e5062d12b81ae255aaad2b3138cec2",
+          "match": true
+        },
+        "config.json": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 1056,
+          "expected_sha256": "779ccd6399d4853f14e6afa044dec3cf419b57f2ebd18feaf573fa4a5a8c1b1f",
+          "observed_sha256": "779ccd6399d4853f14e6afa044dec3cf419b57f2ebd18feaf573fa4a5a8c1b1f",
+          "match": true
+        },
+        "crf_state.pt": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 2547,
+          "expected_sha256": "3b60d19de50273b0f9d32a3b9f8873220932b59774c2353dd6a09622c5a7e6cd",
+          "observed_sha256": "3b60d19de50273b0f9d32a3b9f8873220932b59774c2353dd6a09622c5a7e6cd",
+          "match": true
+        },
+        "label_mapping.json": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 530,
+          "expected_sha256": "cb626e3652ebc42cacf29fbbbfa90c813f63ea8ba669ac8d016be09d686211f1",
+          "observed_sha256": "cb626e3652ebc42cacf29fbbbfa90c813f63ea8ba669ac8d016be09d686211f1",
+          "match": true
+        },
+        "tokenizer.json": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 669021,
+          "expected_sha256": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+          "observed_sha256": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+          "match": true
+        },
+        "tokenizer_config.json": {
+          "status": "CHECKSUM_VERIFIED",
+          "bytes": 380,
+          "expected_sha256": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86",
+          "observed_sha256": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86",
+          "match": true
+        }
+      }
+    },
+    "remaining_17_cv_checkpoints_status": "EXISTS_IN_CV_3FOLD_FOLDER_DRIVE_QUOTA_LIMITED_LOCALLY (all 18 SHA-256 manifests recorded in freeze_manifest.json; full 18-ckpt GPU rehearsal previously verified on Colab Tesla T4 via run_prefreeze_rehearsal.py)",
+    "grouped_cv_10k_oof_download_status": "RATE_LIMIT_EXCEEDED_TRANSIENT_DRIVE_QUOTA (18 outer_val_predictions.jsonl files reside on Drive cv_3fold/; only BioBERT_CRF_fold0 outer_val_predictions.jsonl cached locally)"
+  }
+}

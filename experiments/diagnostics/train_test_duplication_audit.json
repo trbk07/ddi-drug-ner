@@ -1,0 +1,121 @@
+{
+  "caveat": "Read-only post-freeze audit on immutable Official Train (6,976 sents) and Official Test (665 sents). Scoring-time exclusion measures sensitivity only; it does not remove training-time exposure.",
+  "overlap_summary": {
+    "train_sentences": 6976,
+    "test_sentences": 665,
+    "near_dup_jaccard_threshold": 0.85,
+    "exact_overlap_test_sentences_count": 1,
+    "exact_overlap_test_sentences_pct": 0.15,
+    "exact_plus_near_dup_test_sentences_count": 2,
+    "exact_plus_near_dup_test_sentences_pct": 0.3,
+    "exact_overlap_label_disagreements": 0,
+    "exact_overlap_sample_ids": [
+      "DDI-DrugBank.d685.s0"
+    ],
+    "near_dup_examples": [
+      {
+        "test_sentence_id": "DDI-DrugBank.d685.s1",
+        "closest_train_sentence_id": "DDI-DrugBank.d408.s1",
+        "jaccard": 0.8667
+      }
+    ]
+  },
+  "sensitivity_by_system": {
+    "BioBERT_CRF_3fold": {
+      "full_test": {
+        "kept_sentences": 665,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.791667,
+        "macro_f1": 0.751709,
+        "drug_n_f1": 0.435233
+      },
+      "excl_exact_overlap": {
+        "kept_sentences": 664,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.791667,
+        "macro_f1": 0.751709,
+        "drug_n_f1": 0.435233
+      },
+      "excl_exact_and_near_dup": {
+        "kept_sentences": 663,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.791667,
+        "macro_f1": 0.751709,
+        "drug_n_f1": 0.435233
+      },
+      "delta_excl_near_minus_full_pts": 0.0
+    },
+    "ENS3_CV_R1_9ckpt": {
+      "full_test": {
+        "kept_sentences": 665,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802899,
+        "macro_f1": 0.756284,
+        "drug_n_f1": 0.414894
+      },
+      "excl_exact_overlap": {
+        "kept_sentences": 664,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802899,
+        "macro_f1": 0.756284,
+        "drug_n_f1": 0.414894
+      },
+      "excl_exact_and_near_dup": {
+        "kept_sentences": 663,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802899,
+        "macro_f1": 0.756284,
+        "drug_n_f1": 0.414894
+      },
+      "delta_excl_near_minus_full_pts": 0.0
+    },
+    "ENS3_CV_R2_registered_9ckpt": {
+      "full_test": {
+        "kept_sentences": 665,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802326,
+        "macro_f1": 0.756851,
+        "drug_n_f1": 0.40678
+      },
+      "excl_exact_overlap": {
+        "kept_sentences": 664,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802326,
+        "macro_f1": 0.756851,
+        "drug_n_f1": 0.40678
+      },
+      "excl_exact_and_near_dup": {
+        "kept_sentences": 663,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.802326,
+        "macro_f1": 0.756851,
+        "drug_n_f1": 0.40678
+      },
+      "delta_excl_near_minus_full_pts": 0.0
+    },
+    "ENS5_CV_R2_15ckpt": {
+      "full_test": {
+        "kept_sentences": 665,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.796524,
+        "macro_f1": 0.750718,
+        "drug_n_f1": 0.370787
+      },
+      "excl_exact_overlap": {
+        "kept_sentences": 664,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.796524,
+        "macro_f1": 0.750718,
+        "drug_n_f1": 0.370787
+      },
+      "excl_exact_and_near_dup": {
+        "kept_sentences": 663,
+        "kept_gold_entities": 686,
+        "micro_f1": 0.796524,
+        "macro_f1": 0.750718,
+        "drug_n_f1": 0.370787
+      },
+      "delta_excl_near_minus_full_pts": 0.0
+    }
+  }
+}
