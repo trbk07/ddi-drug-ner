@@ -1,10 +1,11 @@
 {
-  "generated_at": "2026-12-14T02:15:00+07:00",
+  "generated_at": "2026-12-14T08:45:00+07:00",
   "repository_url": "https://github.com/trbk07/ddi-drug-ner",
   "key_commits": {
     "freeze_manifest_and_orchestrator": "336ac2dd953d4ae5fc5f292a3ff0bdc098d365aa",
     "official_test_archive_and_figure": "3f3c89c95feb1ec9af6f16d63e34f8d40642ab49",
-    "google_docs_sync_and_qa_audit": "4d3373f8e2573c12e1b96727007190f7f0ccf875"
+    "google_docs_sync_and_qa_audit": "4d3373f8e2573c12e1b96727007190f7f0ccf875",
+    "post_freeze_validation_audits_and_ci": "dd74c3c8b0768bac15362f5ac29cffd4237ba6d9"
   },
   "deliverables": {
     "github_repository": "https://github.com/trbk07/ddi-drug-ner",
@@ -21,7 +22,7 @@
       "official_test_heading_url": "https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit#heading=h.eqc2dc57gi5p",
       "language": "vi",
       "permissions_verified": "anyone:reader",
-      "inline_images_count": 13,
+      "inline_images_count": 14,
       "english_snapshot_path": "reports/final_project_report.md"
     }
   },
@@ -60,9 +61,25 @@
     }
   },
   "external_drive_artifacts": {
-    "grouped_cv_checkpoints_folder": "1v9IhPp7ll6Rq6-Iur_7PBMHatoe6AAqR",
-    "inner_val_predictions_folder": "1XqVkiH1rsedn9rKBZWJJg5sMlSe9MmaB",
+    "ddi_ner_runs_root_folder": "1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH",
+    "grouped_cv_checkpoints_and_oof_folder": "1XqVkiH1rsedn9rKBZWJJg5sMlSe9MmaB",
+    "round2_diagnostics_json_file": "1v9IhPp7ll6Rq6-Iur_7PBMHatoe6AAqR",
+    "official_test_folder": "1O8wZNVt-bItE_ufPfZHsAZlaKkVgq7C-",
     "colab_official_test_backup_tar": "/content/drive/MyDrive/ddi_ner_runs/official_test/official_test_artifacts_backup.tar.gz"
+  },
+  "retrospective_audit_diagnostics": {
+    "drive_artifact_inventory": "experiments/diagnostics/drive_artifact_inventory.json",
+    "fresh_runtime_parity_audit": "experiments/diagnostics/fresh_runtime_parity_audit.json",
+    "tokenizer_and_model_metadata": "experiments/diagnostics/tokenizer_and_model_metadata.json",
+    "scorer_compatibility_audit": "experiments/diagnostics/scorer_compatibility_audit.json",
+    "statistical_validation_10k": "experiments/diagnostics/statistical_validation_10k.json",
+    "domain_shift_and_generalization_audit": "experiments/diagnostics/domain_shift_and_generalization_audit.json",
+    "rare_class_drug_n_audit": "experiments/diagnostics/rare_class_drug_n_audit.json",
+    "train_test_duplication_audit": "experiments/diagnostics/train_test_duplication_audit.json",
+    "pareto_efficiency_audit": "experiments/diagnostics/pareto_efficiency_audit.json",
+    "figure_14": "reports/figures/domain_shift_and_drug_n_analysis.png",
+    "constraints_dir": "constraints/",
+    "ci_workflow": ".github/workflows/ci.yml"
   },
   "local_gitignored_backup": {
     "directory": "outputs/final_release_backup",

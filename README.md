@@ -24,11 +24,12 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ```text
 .
 ├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and controlled model configs
+├── constraints/             # Environment-pinned constraint locks (`local-cpu.txt`, `colab-t4.txt`, `kaggle-t4.txt`)
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
-├── experiments/             # Experiment registry (`registry.csv`) and validation error-analysis outputs
-├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`)
-├── reports/                 # Paper Review Report, Final Project Report, and publication figures (Figures 1–11)
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`)
+├── experiments/             # Experiment registry (`registry.csv`) and validation / post-freeze diagnostic audits
+├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`)
+├── reports/                 # Paper Review Report, Final Project Report, and publication figures
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`)
 ├── src/
 │   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
 │   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
@@ -88,8 +89,8 @@ All `18/18` matched Round-1 + Round-2 CV runs (`seed = 42`, `3` folds × `6` mod
 
 Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-14T01:11:29+07:00`, `source_commit = 336ac2d`, all `18` verified CV checkpoints + `15` named ensembles; full archive in [`experiments/diagnostics/official_test_compact_report.json`](experiments/diagnostics/official_test_compact_report.json) and [`experiments/official_test_results.csv`](experiments/official_test_results.csv); [`reports/figures/official_test_results_summary.png`](reports/figures/official_test_results_summary.png)):
 
-- **Strictly Promoted Round-1 Champion Wins #1 Overall (`0.8029` Strict Micro-F1):** **`ENS3_CV_R1_9ckpt`** (`>= 5/9` votes across `BioBERT+Viterbi`, `BioBERT+CRF`, and `BioLinkBERT+Viterbi` × 3 folds) achieves **`0.8029` Strict Micro-F1** (`0.7563` Macro-F1, `0.9100` DrugBank, `0.7178` MEDLINE, `25.07s` on Colab T4), followed closely by pre-registered **`ENS3_CV_R2_registered_9ckpt`** (`0.8023`, Macro `0.7569`, MEDLINE `0.7186`).
-- **Pre-Registered Promotion Gate Vindicated Over Adaptive `ENS5_CV_R2` (`0.7965`):** Unpromoted adaptive **`ENS5_CV_R2_15ckpt`** (`>= 8/15` votes) scores `-0.64` pts below `ENS3_CV_R1_9ckpt` (`95% CI [-2.60, +1.23]`, `P = 22.8%`) because unweighted majority voting compresses `drug_n` recall (`27.27%` vs. `32.23%`; `drug_n -> drug` `59` vs. `46`) on an Official Test split whose MEDLINE entity share rises `4.5×` (`12.4%` Train → `55.7%` Test) and `drug_n` share rises `5.2×` (`3.41%` → `17.64%`).
+- **Highest Observed Point Estimate & Pre-Registered Promotion Guardrails:** **`ENS3_CV_R1_9ckpt`** (`>= 5/9` votes across `BioBERT+Viterbi`, `BioBERT+CRF`, and `BioLinkBERT+Viterbi` × 3 folds) achieves the highest observed **`0.8029` Strict Micro-F1** (`0.7563` Macro-F1, `0.9100` DrugBank, `0.7178` MEDLINE, `25.07s` on Colab T4), ahead of pre-registered **`ENS3_CV_R2_registered_9ckpt`** (`0.8023`, Macro `0.7569`) and adaptive **`ENS5_CV_R2_15ckpt`** (`0.7965`, `drug_n` recall `27.27%` vs. `32.23%` due to minority-class vote dilution). Importantly, retrospective `B = 10,000` paired document bootstrap CIs cross zero (`ENS3_CV_R1` vs `BioBERT_CRF_3fold`: `+1.12` pts, `CI [-0.70, +3.06]`) and two-sided paired permutation tests with Holm–Bonferroni correction across 5 pairs yield `p_adj = 1.00` (`min raw p = 0.2576`; [`experiments/diagnostics/statistical_validation_10k.json`](experiments/diagnostics/statistical_validation_10k.json)), so point-estimate differences are not statistically significant at `α = 0.05` on `n = 112` documents.
+- **Post-Freeze Verification Audits ([`reports/figures/domain_shift_and_drug_n_analysis.png`](reports/figures/domain_shift_and_drug_n_analysis.png)):** Independent standoff SemEval reference scoring matches `custom_strict_span_f1` with `0.000000` delta across 9 frozen systems ([`scorer_compatibility_audit.json`](experiments/diagnostics/scorer_compatibility_audit.json)); symmetric midpoint domain-shift decomposition assigns `60.5%` (`-7.22` pts) of `ENS3_CV_R1`'s CV-to-Test gap to MEDLINE share expansion (`4.48×`) and `39.5%` (`-4.72` pts) to within-domain drop ([`domain_shift_and_generalization_audit.json`](experiments/diagnostics/domain_shift_and_generalization_audit.json)); Train–Test sentence overlap is `2/665` (`0.30%`, `0.0000` pt sensitivity delta; [`train_test_duplication_audit.json`](experiments/diagnostics/train_test_duplication_audit.json)); `BioBERT_CRF_fold0` passes `6/6` SHA-256 checksums and `50/50` CPU vs. GPU inference parity (`|ΔF1| = 0.0`, [`fresh_runtime_parity_audit.json`](experiments/diagnostics/fresh_runtime_parity_audit.json)). Note: local environment is CPU-only (`CUDA: False`), so multi-seed Grouped CV retraining beyond `seed=42` is blocked locally.
 
 | Frozen System (`112` Test Docs, `665` Sents, `686` Gold Entities) | Tier / Decoding | Micro-F1 | Macro-F1 | `drug_n` F1 | `brand` F1 | DrugBank F1 (`n=304`) | MEDLINE F1 (`n=382`) | T4 Infer (s) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -106,11 +107,18 @@ Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `appr
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt -c constraints/local-cpu.txt
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q
+pytest -q   # 128 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+
+# Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
+python scripts/audit_tokenizer_metadata.py
+python scripts/run_scorer_parity_audit.py
+python scripts/run_statistical_validation.py
+python scripts/run_generalization_and_rare_class_audits.py
+python scripts/verify_fresh_runtime_parity.py
 ```
 
 ### 2. Kaggle / Google Colab GPU Training, Evaluation, Ensembling, and Inference
