@@ -1,0 +1,342 @@
+{
+  "experiment": "task92_training_data_expansion",
+  "classification": "POST_FREEZE_EXPLORATORY",
+  "created_at": "2026-12-14T09:23:13+07:00",
+  "protocol_a_manifest": "data/splits/grouped_cv_3fold_manifest.json",
+  "protocol_a_manifest_sha256": "a9192590460bf868d9adc17c47b75e862efbd40fca3c67842ba7f6f1a0198637",
+  "official_train_sha256": "ff42d858d12ae038c187c27bf81b07f33f22836d1868278de12982261cdc459e",
+  "expansion_jsonl": "data/processed/task92_expansion/task92_entity_expansion_canonical.jsonl",
+  "expansion_sha256": "55ac5f6ea02c7356f9fd31a01da10070c05841d40fda1532a3a2240b3ea5641c",
+  "expansion_counts": {
+    "documents": 188,
+    "documents_by_source": {
+      "DrugBank": 155,
+      "MedLine": 33
+    },
+    "sentences": 1223,
+    "sentences_by_source": {
+      "DrugBank": 900,
+      "MedLine": 323
+    },
+    "empty_entity_sentences": 193,
+    "entities": 2883,
+    "entities_by_type": {
+      "drug": 1796,
+      "brand": 359,
+      "group": 588,
+      "drug_n": 140
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 1450,
+        "brand": 337,
+        "group": 547,
+        "drug_n": 21
+      },
+      "MedLine": {
+        "drug": 346,
+        "brand": 22,
+        "group": 41,
+        "drug_n": 119
+      }
+    }
+  },
+  "decontamination_policy": {
+    "normalization": "lower-cased [a-z0-9]+ tokens joined by single spaces",
+    "exact_duplicate": "identical normalized text to any reference sentence",
+    "near_duplicate": "token-set Jaccard >= 0.85 with >= 5 tokens on both sentences",
+    "document_rules": [
+      "document_id collision",
+      "source filename collision within the same domain",
+      "full normalized document text duplicate"
+    ],
+    "reference_partitions": {
+      "official_train": 6976,
+      "official_test_task_9_1": 665
+    },
+    "action": "remove whole document/sentence (never edit text or annotations)"
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "split_files": {
+        "inner_train": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_0/inner_train.jsonl",
+          "sha256": "42ff52c9010355c2698ad619fbb0c7fdbdaf891325af6fd12c2d3d65bbef90bb",
+          "protocol_a_sha256": "e82e1f7698145fb4da19229f8462b6f8d4cd5c45bee89f66d3c7cd9e5098b115",
+          "identical_to_protocol_a": false
+        },
+        "inner_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_0/inner_val.jsonl",
+          "sha256": "cee596d7925410d96171d1593e26a5e2b95fcada12e7ab4292a96d4595d33af3",
+          "protocol_a_sha256": "cee596d7925410d96171d1593e26a5e2b95fcada12e7ab4292a96d4595d33af3",
+          "identical_to_protocol_a": true
+        },
+        "outer_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_0/outer_val.jsonl",
+          "sha256": "60f00a77298342161b396166633f6070d5507b62b4804b6af69f0123c356ab17",
+          "protocol_a_sha256": "60f00a77298342161b396166633f6070d5507b62b4804b6af69f0123c356ab17",
+          "identical_to_protocol_a": true
+        }
+      },
+      "inner_train_protocol_a": {
+        "documents": 400,
+        "documents_by_source": {
+          "DrugBank": 320,
+          "MedLine": 80
+        },
+        "sentences": 3861,
+        "sentences_by_source": {
+          "DrugBank": 3150,
+          "MedLine": 711
+        },
+        "empty_entity_sentences": 783,
+        "entities": 8258,
+        "entities_by_type": {
+          "drug": 5250,
+          "brand": 862,
+          "group": 1873,
+          "drug_n": 273
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 4639,
+            "brand": 858,
+            "group": 1752,
+            "drug_n": 58
+          },
+          "MedLine": {
+            "drug": 611,
+            "brand": 4,
+            "group": 121,
+            "drug_n": 215
+          }
+        }
+      },
+      "inner_train_protocol_b": {
+        "documents": 588,
+        "documents_by_source": {
+          "DrugBank": 475,
+          "MedLine": 113
+        },
+        "sentences": 5084,
+        "sentences_by_source": {
+          "DrugBank": 4050,
+          "MedLine": 1034
+        },
+        "empty_entity_sentences": 976,
+        "entities": 11141,
+        "entities_by_type": {
+          "drug": 7046,
+          "brand": 1221,
+          "group": 2461,
+          "drug_n": 413
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 6089,
+            "brand": 1195,
+            "group": 2299,
+            "drug_n": 79
+          },
+          "MedLine": {
+            "drug": 957,
+            "brand": 26,
+            "group": 162,
+            "drug_n": 334
+          }
+        }
+      },
+      "expansion_share_of_inner_train_sentences": 0.2406
+    },
+    {
+      "fold": 1,
+      "split_files": {
+        "inner_train": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_1/inner_train.jsonl",
+          "sha256": "d9ad93f5ff87ec0d9d5e48157cbe5bf382cb3f7276912c62cc2d6b8a401f490a",
+          "protocol_a_sha256": "1027c20d18ac9d1513d538b1fd823a0142a6e823693f63335eda25f243892b35",
+          "identical_to_protocol_a": false
+        },
+        "inner_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_1/inner_val.jsonl",
+          "sha256": "05f7ce2a208f7d333c46bcc66531de9ed561c718b947de994968bd04ea006272",
+          "protocol_a_sha256": "05f7ce2a208f7d333c46bcc66531de9ed561c718b947de994968bd04ea006272",
+          "identical_to_protocol_a": true
+        },
+        "outer_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_1/outer_val.jsonl",
+          "sha256": "4bf336760528885ca4b70434d864d79b9e7c03cd44da7dd8c4b5fa86c4e32aaa",
+          "protocol_a_sha256": "4bf336760528885ca4b70434d864d79b9e7c03cd44da7dd8c4b5fa86c4e32aaa",
+          "identical_to_protocol_a": true
+        }
+      },
+      "inner_train_protocol_a": {
+        "documents": 400,
+        "documents_by_source": {
+          "DrugBank": 321,
+          "MedLine": 79
+        },
+        "sentences": 3969,
+        "sentences_by_source": {
+          "DrugBank": 3267,
+          "MedLine": 702
+        },
+        "empty_entity_sentences": 847,
+        "entities": 8422,
+        "entities_by_type": {
+          "drug": 5462,
+          "brand": 705,
+          "group": 1981,
+          "drug_n": 274
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 4786,
+            "brand": 694,
+            "group": 1884,
+            "drug_n": 49
+          },
+          "MedLine": {
+            "drug": 676,
+            "brand": 11,
+            "group": 97,
+            "drug_n": 225
+          }
+        }
+      },
+      "inner_train_protocol_b": {
+        "documents": 588,
+        "documents_by_source": {
+          "DrugBank": 476,
+          "MedLine": 112
+        },
+        "sentences": 5192,
+        "sentences_by_source": {
+          "DrugBank": 4167,
+          "MedLine": 1025
+        },
+        "empty_entity_sentences": 1040,
+        "entities": 11305,
+        "entities_by_type": {
+          "drug": 7258,
+          "brand": 1064,
+          "group": 2569,
+          "drug_n": 414
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 6236,
+            "brand": 1031,
+            "group": 2431,
+            "drug_n": 70
+          },
+          "MedLine": {
+            "drug": 1022,
+            "brand": 33,
+            "group": 138,
+            "drug_n": 344
+          }
+        }
+      },
+      "expansion_share_of_inner_train_sentences": 0.2356
+    },
+    {
+      "fold": 2,
+      "split_files": {
+        "inner_train": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_2/inner_train.jsonl",
+          "sha256": "f62e3565fdc3e55b13c598dcc10d23e21445872124ae740c9404d7ee98d2c173",
+          "protocol_a_sha256": "1bfdfdb7e6cc2261d11face5b850ac2f3d9bc0b87ffde759a3bc11630badb392",
+          "identical_to_protocol_a": false
+        },
+        "inner_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_2/inner_val.jsonl",
+          "sha256": "b5a1b4725f51e35eae6f5d7ee305028e8e1a27e8df8b552a410691373703dab8",
+          "protocol_a_sha256": "b5a1b4725f51e35eae6f5d7ee305028e8e1a27e8df8b552a410691373703dab8",
+          "identical_to_protocol_a": true
+        },
+        "outer_val": {
+          "path": "data/processed/protocol_b_cv_3fold/fold_2/outer_val.jsonl",
+          "sha256": "9b6a240ba16034aadac3e01aa7b8a99e3c1d45782d270cee5aefe483088eb618",
+          "protocol_a_sha256": "9b6a240ba16034aadac3e01aa7b8a99e3c1d45782d270cee5aefe483088eb618",
+          "identical_to_protocol_a": true
+        }
+      },
+      "inner_train_protocol_a": {
+        "documents": 405,
+        "documents_by_source": {
+          "DrugBank": 325,
+          "MedLine": 80
+        },
+        "sentences": 3981,
+        "sentences_by_source": {
+          "DrugBank": 3236,
+          "MedLine": 745
+        },
+        "empty_entity_sentences": 794,
+        "entities": 8269,
+        "entities_by_type": {
+          "drug": 5225,
+          "brand": 857,
+          "group": 1880,
+          "drug_n": 307
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 4540,
+            "brand": 853,
+            "group": 1792,
+            "drug_n": 59
+          },
+          "MedLine": {
+            "drug": 685,
+            "brand": 4,
+            "group": 88,
+            "drug_n": 248
+          }
+        }
+      },
+      "inner_train_protocol_b": {
+        "documents": 593,
+        "documents_by_source": {
+          "DrugBank": 480,
+          "MedLine": 113
+        },
+        "sentences": 5204,
+        "sentences_by_source": {
+          "DrugBank": 4136,
+          "MedLine": 1068
+        },
+        "empty_entity_sentences": 987,
+        "entities": 11152,
+        "entities_by_type": {
+          "drug": 7021,
+          "brand": 1216,
+          "group": 2468,
+          "drug_n": 447
+        },
+        "entities_by_source_and_type": {
+          "DrugBank": {
+            "drug": 5990,
+            "brand": 1190,
+            "group": 2339,
+            "drug_n": 80
+          },
+          "MedLine": {
+            "drug": 1031,
+            "brand": 26,
+            "group": 129,
+            "drug_n": 367
+          }
+        }
+      },
+      "expansion_share_of_inner_train_sentences": 0.235
+    }
+  ],
+  "invariants": [
+    "inner_val and outer_val files are byte-identical to Protocol A",
+    "only inner_train changes (Protocol A inner_train + decontaminated Task 9.2 entities)",
+    "relation labels are never parsed"
+  ]
+}

@@ -1,0 +1,321 @@
+"""Leakage-audited training-data expansion with SemEval-2013 Task 9.2 entity annotations.
+
+The SemEval-2013 Task 9 overview (Segura-Bedmar et al., 2013, Section 2) notes that
+Task 9.2 (DDI extraction) test documents retain gold entity annotations and can be used
+as additional training data for Task 9.1 (Drug NER). This module prepares those documents
+as an entity-only expansion set for fold-local training partitions without altering any
+validation or test partition.
+
+Design invariants:
+1. Only entity annotations are read; relation ``<pair>`` tags are ignored by
+   ``src.data.xml_parser``.
+2. Original entity text, entity types, and character spans (including discontinuous and
+   overlapping mentions) are preserved verbatim. Decontamination only removes whole
+   documents or whole sentences, never edits text or annotations.
+3. Normalization (lower-cased ``[a-z0-9]+`` tokens) and near-duplicate threshold
+   (token-set Jaccard >= 0.85 on sentences with >= 5 tokens) match the existing
+   cross-fold leakage audit in ``scripts/run_u01_audits.py``.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+import re
+from typing import Any
+
+from src.data.xml_parser import VALID_ENTITY_TYPES, VALID_SOURCES, CanonicalSentence
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+NEAR_DUPLICATE_JACCARD = 0.85
+NEAR_DUPLICATE_MIN_TOKENS = 5
+
+
+def normalized_tokens(text: str) -> tuple[str, ...]:
+    """Return lower-cased alphanumeric tokens for duplicate detection."""
+    return tuple(_TOKEN_RE.findall(text.lower()))
+
+
+def normalized_text(text: str) -> str:
+    """Return whitespace-joined normalized tokens."""
+    return " ".join(normalized_tokens(text))
+
+
+def group_by_document(sentences: Sequence[CanonicalSentence]) -> dict[str, list[CanonicalSentence]]:
+    """Group sentences by ``document_id`` while preserving sentence order."""
+    groups: dict[str, list[CanonicalSentence]] = defaultdict(list)
+    for sent in sentences:
+        groups[sent.document_id].append(sent)
+    return dict(groups)
+
+
+def _document_text_key(doc_sents: Sequence[CanonicalSentence]) -> str:
+    return " || ".join(normalized_text(s.text) for s in doc_sents)
+
+
+@dataclass
+class _ReferenceIndex:
+    """Inverted index over reference sentences for exact and near-duplicate lookup."""
+
+    exact: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    token_sets: list[tuple[frozenset[str], str, str]] = field(default_factory=list)
+    postings: dict[str, list[int]] = field(default_factory=dict)
+
+    @classmethod
+    def build(cls, reference: dict[str, Sequence[CanonicalSentence]]) -> "_ReferenceIndex":
+        index = cls()
+        for partition, sentences in reference.items():
+            for sent in sentences:
+                norm = normalized_text(sent.text)
+                index.exact.setdefault(norm, []).append((partition, sent.sentence_id))
+                toks = frozenset(normalized_tokens(sent.text))
+                if len(toks) >= NEAR_DUPLICATE_MIN_TOKENS:
+                    idx = len(index.token_sets)
+                    index.token_sets.append((toks, partition, sent.sentence_id))
+                    for tok in toks:
+                        index.postings.setdefault(tok, []).append(idx)
+        return index
+
+    def best_near_match(self, toks: frozenset[str]) -> tuple[float, str, str]:
+        """Return ``(jaccard, partition, sentence_id)`` of the closest reference sentence."""
+        if len(toks) < NEAR_DUPLICATE_MIN_TOKENS:
+            return 0.0, "", ""
+        overlap: Counter[int] = Counter()
+        for tok in toks:
+            for idx in self.postings.get(tok, ()):
+                overlap[idx] += 1
+        best = (0.0, "", "")
+        for idx, inter in overlap.items():
+            ref_toks, partition, sid = self.token_sets[idx]
+            jac = inter / len(toks | ref_toks)
+            if jac > best[0]:
+                best = (jac, partition, sid)
+        return best
+
+
+def _entity_signature(sent: CanonicalSentence) -> Counter[tuple[Any, ...]]:
+    return Counter((ent.spans, ent.type) for ent in sent.entities)
+
+
+def decontaminate_expansion(
+    expansion: Sequence[CanonicalSentence],
+    reference: dict[str, Sequence[CanonicalSentence]],
+    *,
+    near_duplicate_jaccard: float = NEAR_DUPLICATE_JACCARD,
+) -> tuple[list[CanonicalSentence], dict[str, Any]]:
+    """Remove expansion documents or sentences duplicating any reference partition.
+
+    Only sentence text, IDs, and source filenames drive decontamination; reference gold
+    labels are compared solely for diagnostic logging on exact text duplicates.
+    """
+    ref_doc_ids: dict[str, str] = {}
+    ref_files: dict[tuple[str, str], str] = {}
+    ref_doc_text: dict[str, str] = {}
+    ref_sent_by_id: dict[str, CanonicalSentence] = {}
+    for partition, sentences in reference.items():
+        for doc_id, doc_sents in group_by_document(sentences).items():
+            ref_doc_ids[doc_id] = partition
+            ref_files[(doc_sents[0].source, doc_sents[0].source_file.lower())] = partition
+            ref_doc_text.setdefault(_document_text_key(doc_sents), partition)
+        for sent in sentences:
+            ref_sent_by_id[sent.sentence_id] = sent
+
+    removed_documents: list[dict[str, Any]] = []
+    candidate_sents: list[CanonicalSentence] = []
+    for doc_id, doc_sents in group_by_document(expansion).items():
+        reasons: list[str] = []
+        if doc_id in ref_doc_ids:
+            reasons.append(f"document_id_collision:{ref_doc_ids[doc_id]}")
+        file_key = (doc_sents[0].source, doc_sents[0].source_file.lower())
+        if file_key in ref_files:
+            reasons.append(f"source_filename_collision:{ref_files[file_key]}")
+        text_key = _document_text_key(doc_sents)
+        if text_key in ref_doc_text:
+            reasons.append(f"full_document_text_duplicate:{ref_doc_text[text_key]}")
+        if reasons:
+            removed_documents.append(
+                {
+                    "document_id": doc_id,
+                    "source": doc_sents[0].source,
+                    "source_file": doc_sents[0].source_file,
+                    "sentences": len(doc_sents),
+                    "entities": sum(len(s.entities) for s in doc_sents),
+                    "reasons": reasons,
+                }
+            )
+            continue
+        candidate_sents.extend(doc_sents)
+
+    index = _ReferenceIndex.build(reference)
+    kept: list[CanonicalSentence] = []
+    removed_sentences: list[dict[str, Any]] = []
+    exact_label_disagreements = 0
+    for sent in candidate_sents:
+        norm = normalized_text(sent.text)
+        exact_hits = index.exact.get(norm)
+        if exact_hits:
+            ref_partition, ref_sid = exact_hits[0]
+            label_consistent = _entity_signature(ref_sent_by_id[ref_sid]) == _entity_signature(sent)
+            if not label_consistent:
+                exact_label_disagreements += 1
+            removed_sentences.append(
+                {
+                    "sentence_id": sent.sentence_id,
+                    "source": sent.source,
+                    "reason": "exact_normalized_duplicate",
+                    "matched_partition": ref_partition,
+                    "matched_sentence_id": ref_sid,
+                    "jaccard": 1.0,
+                    "entities": len(sent.entities),
+                    "label_consistent_with_match": label_consistent,
+                    "n_exact_reference_matches": len(exact_hits),
+                }
+            )
+            continue
+        jac, ref_partition, ref_sid = index.best_near_match(frozenset(normalized_tokens(sent.text)))
+        if jac >= near_duplicate_jaccard:
+            removed_sentences.append(
+                {
+                    "sentence_id": sent.sentence_id,
+                    "source": sent.source,
+                    "reason": "near_duplicate",
+                    "matched_partition": ref_partition,
+                    "matched_sentence_id": ref_sid,
+                    "jaccard": round(jac, 4),
+                    "entities": len(sent.entities),
+                }
+            )
+            continue
+        kept.append(sent)
+
+    removed_by_reason_partition: Counter[str] = Counter(
+        f"{r['reason']}:{r['matched_partition']}" for r in removed_sentences
+    )
+    report = {
+        "policy": {
+            "normalization": "lower-cased [a-z0-9]+ tokens joined by single spaces",
+            "exact_duplicate": "identical normalized text to any reference sentence",
+            "near_duplicate": (
+                f"token-set Jaccard >= {near_duplicate_jaccard} with >= {NEAR_DUPLICATE_MIN_TOKENS} "
+                "tokens on both sentences"
+            ),
+            "document_rules": [
+                "document_id collision",
+                "source filename collision within the same domain",
+                "full normalized document text duplicate",
+            ],
+            "reference_partitions": {k: len(v) for k, v in reference.items()},
+            "action": "remove whole document/sentence (never edit text or annotations)",
+        },
+        "input": {
+            "documents": len(group_by_document(expansion)),
+            "sentences": len(expansion),
+            "entities": sum(len(s.entities) for s in expansion),
+        },
+        "removed_documents": removed_documents,
+        "removed_sentences_count": len(removed_sentences),
+        "removed_sentence_entities": sum(r["entities"] for r in removed_sentences),
+        "removed_sentences_by_reason_and_partition": dict(sorted(removed_by_reason_partition.items())),
+        "exact_duplicates_with_label_disagreement": exact_label_disagreements,
+        "removed_sentences": removed_sentences,
+        "output": {
+            "documents": len(group_by_document(kept)),
+            "sentences": len(kept),
+            "entities": sum(len(s.entities) for s in kept),
+        },
+    }
+    return kept, report
+
+
+def internal_duplicate_summary(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
+    """Count exact normalized duplicate sentences inside one partition."""
+    counts = Counter(normalized_text(s.text) for s in sentences)
+    dup_groups = {k: v for k, v in counts.items() if v > 1}
+    return {
+        "duplicate_text_groups": len(dup_groups),
+        "sentences_in_duplicate_groups": sum(dup_groups.values()),
+        "redundant_copies": sum(v - 1 for v in dup_groups.values()),
+    }
+
+
+def sentence_overlap_counts(
+    query: Sequence[CanonicalSentence],
+    reference: Sequence[CanonicalSentence],
+    *,
+    near_duplicate_jaccard: float = NEAR_DUPLICATE_JACCARD,
+) -> dict[str, Any]:
+    """Count exact and near-duplicate query sentences against one reference partition."""
+    index = _ReferenceIndex.build({"reference": reference})
+    exact = 0
+    near = 0
+    for sent in query:
+        if normalized_text(sent.text) in index.exact:
+            exact += 1
+            continue
+        jac, _, _ = index.best_near_match(frozenset(normalized_tokens(sent.text)))
+        if jac >= near_duplicate_jaccard:
+            near += 1
+    return {
+        "query_sentences": len(query),
+        "exact_normalized_duplicates": exact,
+        "near_duplicates_only": near,
+        "exact_or_near": exact + near,
+        "exact_or_near_ratio": round((exact + near) / max(1, len(query)), 6),
+    }
+
+
+def surface_form_novelty(
+    expansion: Sequence[CanonicalSentence],
+    reference_train: Sequence[CanonicalSentence],
+) -> dict[str, Any]:
+    """Measure how many expansion mentions add lower-cased surface forms unseen in Train."""
+    seen = {ent.text.lower() for s in reference_train for ent in s.entities}
+    seen_typed = {(ent.text.lower(), ent.type) for s in reference_train for ent in s.entities}
+    per_type: dict[str, dict[str, Any]] = {
+        t: {"mentions": 0, "unseen_surface": 0, "seen_with_other_type_only": 0}
+        for t in VALID_ENTITY_TYPES
+    }
+    new_forms: dict[str, set[str]] = {t: set() for t in VALID_ENTITY_TYPES}
+    for s in expansion:
+        for ent in s.entities:
+            key = ent.text.lower()
+            row = per_type[ent.type]
+            row["mentions"] += 1
+            if key not in seen:
+                row["unseen_surface"] += 1
+                new_forms[ent.type].add(key)
+            elif (key, ent.type) not in seen_typed:
+                row["seen_with_other_type_only"] += 1
+    for t in VALID_ENTITY_TYPES:
+        per_type[t]["distinct_new_surface_forms"] = len(new_forms[t])
+        per_type[t]["unseen_surface_ratio"] = round(
+            per_type[t]["unseen_surface"] / max(1, per_type[t]["mentions"]), 4
+        )
+    return per_type
+
+
+def merge_training_partitions(
+    base: Sequence[CanonicalSentence],
+    expansion: Sequence[CanonicalSentence],
+) -> list[CanonicalSentence]:
+    """Append expansion sentences after the base partition, refusing any ID collision."""
+    base_doc_ids = {s.document_id for s in base}
+    base_sent_ids = {s.sentence_id for s in base}
+    collisions = sorted(
+        {s.document_id for s in expansion if s.document_id in base_doc_ids}
+        | {s.sentence_id for s in expansion if s.sentence_id in base_sent_ids}
+    )
+    if collisions:
+        raise ValueError(f"Expansion IDs collide with base training partition: {collisions[:10]}")
+    return list(base) + list(expansion)
+
+
+def per_source_type_counts(sentences: Iterable[CanonicalSentence]) -> dict[str, dict[str, int]]:
+    """Return entity counts per source domain and entity type."""
+    out = {src: {t: 0 for t in VALID_ENTITY_TYPES} for src in VALID_SOURCES}
+    for s in sentences:
+        for ent in s.entities:
+            out[s.source][ent.type] += 1
+    return out
