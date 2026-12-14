@@ -17,7 +17,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 - **Official Split Counts (verified against SemEval-2013 Task 9, Table 1):**
   - **Train (shared):** 572 DrugBank + 142 MEDLINE = 714 XML documents
   - **Test Task 9.1 (Drug NER — evaluated once after owner-approved freeze `2026-12-14T01:11:29+07:00`):** 54 DrugBank + 58 MEDLINE = 112 XML documents (`665` sentences, `686` gold entities)
-  - **Test Task 9.2 (DDI Extraction — excluded by default):** 158 DrugBank + 33 MEDLINE = 191 XML documents
+  - **Test Task 9.2 (DDI Extraction — entity-only training expansion ablation in Protocol B):** 158 DrugBank + 33 MEDLINE = 191 raw XML documents (`188` decontaminated docs, `1,223` sentences, `2,883` entity-only annotations, `0` residual overlaps with Official Train or Official Test)
 
 ## Repository Structure
 
@@ -26,12 +26,12 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and controlled model configs
 ├── constraints/             # Environment-pinned constraint locks (`local-cpu.txt`, `colab-t4.txt`, `kaggle-t4.txt`)
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
-├── experiments/             # Experiment registry (`registry.csv`) and validation / post-freeze diagnostic audits
-├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`)
+├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), and Task 9.2 expansion (`task92_expansion/`)
+├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`, `06_task92_expansion_protocol_b_colab`)
 ├── reports/                 # Paper Review Report, Final Project Report, and publication figures
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`, `build_task92_expansion.py`, `run_task92_expansion_cv_fold.py`, `evaluate_task92_expansion_cv.py`, `evaluate_task92_expansion_official_test.py`, `compare_task92_expansion_official_test.py`, `generate_task92_expansion_figure.py`)
 ├── src/
-│   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation
+│   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation, Task 9.2 decontamination (`training_data_expansion.py`)
 │   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
 │   ├── training/            # Shared resumable PyTorch training/validation engine and train-only weighted/focal losses
 │   └── evaluation/          # Custom strict entity-level span evaluator, Fu et al. (2020) error analysis, span ensemble & bootstrap CI
@@ -102,12 +102,20 @@ Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `appr
 | `ENS3_CV_R2_registered_9ckpt` (`CRF+E12+E13` × 3 folds) | R2 Pre-reg (`>= 5/9`) | 0.8023 | **0.7569** | 0.4068 | 0.9280 | 0.9047 | **0.7186** | 36.24 |
 | `ENS5_CV_R2_15ckpt` (`5` R2 models × 3 folds) | Adaptive R2 (`>= 8/15`) | 0.7965 | 0.7507 | 0.3708 | **0.9355** | 0.9076 | 0.7068 | 52.37 |
 
-### Post-Freeze Exploratory Study: Task 9.2 Entity-Only Training Data Expansion
+### Controlled Training-Data Expansion Study: Task 9.2 Entity-Only Data (Protocol B vs. Protocol A)
 
-After locking V1 (`ENS3_CV_R1_9ckpt = 0.8029`), a controlled `POST_FREEZE_EXPLORATORY` ablation ([`experiments/task92_expansion/`](experiments/task92_expansion/)) evaluated expanding CV `inner_train` with `188` leakage-audited, entity-only SemEval-2013 Task 9.2 documents (`1,223` sentences, `2,883` entities, `140/140` `drug_n` retained, `0` residual overlaps against Official Train or Official Test; [`reports/figures/task92_expansion_protocol_a_vs_b.png`](reports/figures/task92_expansion_protocol_a_vs_b.png)):
+To test whether augmenting Official Train with SemEval-2013 Task 9.2 entity-only annotations improves rare-class and MEDLINE generalization, a controlled training-data expansion study ([`experiments/task92_expansion/`](experiments/task92_expansion/)) evaluated expanding CV `inner_train` with `188` leakage-audited, entity-only SemEval-2013 Task 9.2 documents (`1,223` sentences, `2,883` entities, `140/140` `drug_n` retained, `0` residual overlaps against Official Train or Official Test; [`reports/figures/task92_expansion_protocol_a_vs_b.png`](reports/figures/task92_expansion_protocol_a_vs_b.png)) while holding all model architectures, hyperparameters, seeds, and evaluation rules identical to Protocol A (`ENS3_CV_R1_9ckpt = 0.8029`):
 
 - **Grouped 3-Fold CV (`714` docs, `1.6985` T4 GPU-h):** Improved **5/5** systems in Micro-F1 (`+0.17` to `+0.43` pts), Macro-F1 (`+0.60` to `+1.98` pts), `drug_n` F1 (`+1.81` to `+7.51` pts), and MEDLINE F1 (`+0.56` to `+3.27` pts): `ENS3_CV_R1` `0.9223 -> 0.9265` (`CI₉₅ [+0.02, +0.82]`), `BioBERT+CRF` `drug_n` `0.5255 -> 0.5946` (`CI₉₅ [+2.89, +11.43]`).
-- **Retrospective Official Test (`112` docs, `686` entities):** Lifted `drug_n` recall (`+4.96` to `+9.92` pts) and unseen recall (`+0.67` to `+3.03` pts) across **5/5** systems and Macro-F1 across **4/5** (`ENS3_CV_R1` `0.7563 -> 0.7617`; `BioLinkBERT+Viterbi` `0.7888 -> 0.7955`, `drug_n 0.3958 -> 0.4739`; `BioBERT+CRF` `0.7917 -> 0.7934`), but `DDI-selection prior shift` (`15.8%` empty sentences in Task 9.2 vs. `51.3%` in Official Test) increased `drug -> drug_n` and MEDLINE `spurious_fp`s, leaving `ENS3_CV_R1` Micro-F1 at `0.7954` (`p_holm = 1.00`) and keeping frozen V1 `ENS3_CV_R1_9ckpt` (`0.8029`) as the official champion.
+- **Official Test (`112` docs, `686` entities, held out from tuning/selection):** Lifted `drug_n` recall (`+4.96` to `+9.92` pts) and unseen recall (`+0.67` to `+3.03` pts) across **5/5** systems and Macro-F1 across **4/5** (`ENS3_CV_R1` `0.7563 -> 0.7617`; `BioLinkBERT+Viterbi` `0.7888 -> 0.7955`, `drug_n 0.3958 -> 0.4739`; `BioBERT+CRF` `0.7917 -> 0.7934`), but `DDI-selection prior shift` (`15.8%` empty sentences in Task 9.2 vs. `51.3%` in Official Test) increased `drug -> drug_n` and MEDLINE `spurious_fp`s, leaving `ENS3_CV_R1` Micro-F1 at `0.7954` (`p_holm = 1.00`) and keeping Protocol A (Official-Train-only) `ENS3_CV_R1_9ckpt` (`0.8029`) as the strongest overall Micro-F1 reference.
+
+| System (`Prot A → Prot B`, `seed = 42`) | CV Micro-F1 | CV `drug_n` F1 | Test Micro-F1 | Test Macro-F1 | Test `drug_n` F1 | Test `p_holm` |
+|---|---:|---:|---:|---:|---:|---:|
+| `BioBERT + Viterbi` | `0.9119 → 0.9162` | `0.4631 → 0.5383` | `0.7792 → 0.7720` | `0.7330 → 0.7361` | `0.3529 → 0.4037` | `1.0000` |
+| `BioBERT + CRF` | `0.9183 → 0.9216` | `0.5255 → 0.5946` | `0.7917 → 0.7934` | `0.7517 → 0.7605` | `0.4352 → 0.4706` | `1.0000` |
+| `BioLinkBERT + Viterbi` | `0.9100 → 0.9138` | `0.5260 → 0.5511` | `0.7888 → 0.7955` | `0.7432 → 0.7587` | `0.3958 → 0.4739` | `1.0000` |
+| `E12` (`BioBERT+CRF+Ctx1`) | `0.9195 → 0.9212` | `0.5570 → 0.5751` | `0.7968 → 0.7813` | `0.7551 → 0.7515` | `0.4105 → 0.4054` | `1.0000` |
+| `ENS3_CV_R1` (`>=2/3` CV, `>=5/9` Test) | `0.9223 → 0.9265` | `0.5235 → 0.5777` | `0.8029 → 0.7954` | `0.7563 → 0.7617` | `0.4149 → 0.4528` | `1.0000` |
 
 ## Quickstart
 
@@ -171,6 +179,12 @@ python scripts/prepare_grouped_cv.py --official-train-jsonl data/processed/offic
 python scripts/run_grouped_cv_fold.py --config configs/biobert_crf.yaml --fold 0 --seed 42 --output-root runs/cv_3fold
 python scripts/aggregate_grouped_cv.py --output-root runs/cv_3fold --seed 42
 python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
+
+# Controlled Task 9.2 entity-only training data expansion (audit, fold run, CV & Test comparison)
+python scripts/build_task92_expansion.py --freeze-manifest experiments/freeze_manifest.json
+python scripts/run_task92_expansion_cv_fold.py --config configs/biobert_crf.yaml --fold 0 --seed 42 --output-root runs/protocol_b_cv
+python scripts/evaluate_task92_expansion_cv.py --protocol-b-root runs/protocol_b_cv --output-dir experiments/task92_expansion
+python scripts/compare_task92_expansion_official_test.py --test-jsonl data/processed/test_task_9_1_canonical.jsonl --protocol-b-preds-dir runs/protocol_b_test/predictions
 ```
 
 ## Core Research Notebooks
@@ -178,7 +192,7 @@ python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
 1. `notebooks/01_eda_and_data_audit.ipynb` — Corpus provenance, annotation audit, deep EDA, and BIO oracle verification.
 2. `notebooks/02_train_and_eval_kaggle.ipynb` — Controlled GPU fine-tuning, learning curves, and checkpoint resumption.
 3. `notebooks/03_error_analysis_and_inference.ipynb` — Cross-backbone validation error taxonomy, Fu et al. (2020) bucket recall, and 40-case manual audit.
-4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Post-freeze exploratory Task 9.2 entity-only expansion CV and retrospective Official Test pipeline.
+4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Controlled Task 9.2 entity-only training-data expansion CV and Official Test evaluation pipeline.
 
 ## Reports
 

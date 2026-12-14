@@ -155,7 +155,7 @@ def main() -> int:
         )
 
     fig.suptitle(
-        "SemEval-2013 Task 9.2 Entity-Only Expansion (Protocol B vs. Protocol A, Post-Freeze Exploratory)",
+        "SemEval-2013 Task 9.2 Entity-Only Training Data Expansion (Protocol B vs. Protocol A)",
         fontsize=12,
         fontweight="bold",
         y=0.99,
