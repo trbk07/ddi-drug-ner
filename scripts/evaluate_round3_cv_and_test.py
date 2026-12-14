@@ -812,7 +812,7 @@ def run_official_test_mode(args: argparse.Namespace) -> int:
         sys_names = list(systems_preds.keys())
         for lbl in sys_names:
             comp = _paired_comparison(
-                gold_sents,
+                test_sents,
                 gold_set,
                 pa_ref_preds,
                 systems_preds[lbl],
@@ -832,7 +832,7 @@ def run_official_test_mode(args: argparse.Namespace) -> int:
     error_summaries: dict[str, Any] = {}
     for lbl, preds in systems_preds.items():
         _errs, esum = analyze_validation_errors(
-            gold_sentences=gold_sents,
+            gold_sentences=test_sents,
             predictions=_to_pred_records(preds),
             train_sentences=train_sents_ref,
         )

@@ -210,6 +210,10 @@ print("Protocol A & Protocol B splits verified.")""",
             """import json, subprocess, sys, yaml
 from pathlib import Path
 
+PUBMED_CFG = "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml"
+BIOLINK_CFG = "configs/biolinkbert_bioes_crf_rdrop_dombal.yaml"
+BIOBERT_CFG = "configs/biobert_bioes_crf_rdrop_dombal.yaml"
+
 def run_pb_fold(cfg_path: str, fold: int, seed: int = SEED) -> None:
     base_name = yaml.safe_load(Path(cfg_path).read_text(encoding="utf-8"))["experiment"]["run_name"]
     run_dir = ROUND3_CV_ROOT / f"{base_name}_protocol_b_cv_fold{fold}_seed{seed}"
