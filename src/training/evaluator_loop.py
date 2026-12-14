@@ -6,10 +6,11 @@ from typing import Any
 
 from src.data.bio_decoder import viterbi_decode_constrained_bio
 from src.data.entity_representation import (
-    BIO_LABELS,
+    BIOES_LABELS,
     IGNORE_INDEX,
     PredictedSpan,
     decode_bio_to_spans,
+    get_tag_labels,
 )
 from src.data.xml_parser import CanonicalSentence
 from src.evaluation.strict_span_evaluator import (
@@ -60,9 +61,17 @@ def _decode_batch_predictions(
     *,
     last_hidden_state: Any | None = None,
     span_refiner: Any | None = None,
+    tag_scheme: str = "bio",
 ) -> list[PredictedSpan]:
     """Decode a single forward-pass batch into canonical character-span predictions."""
     import torch
+
+    resolved_scheme = tag_scheme
+    if crf is not None and getattr(crf, "tag_scheme", None) in ("bio", "bioes"):
+        resolved_scheme = crf.tag_scheme
+    elif int(logits.shape[-1]) == len(BIOES_LABELS):
+        resolved_scheme = "bioes"
+    scheme_labels = get_tag_labels(resolved_scheme)
 
     batch_spans: list[PredictedSpan] = []
     n_items = len(batch["sentence_ids"])
@@ -92,11 +101,15 @@ def _decode_batch_predictions(
                     masked_preds[pos] = int(tag_id)
             batch_spans.extend(
                 decode_bio_to_spans(
-                    sentence_id=batch["sentence_ids"][i],
+                    sentence_id=batch["sentence_id" if "sentence_id" in batch else "sentence_ids"][i]
+                    if False
+                    else batch["sentence_ids"][i],
                     text=batch["texts"][i],
                     label_ids=masked_preds,
                     offsets=offsets,
                     word_ids=batch["word_ids"][i],
+                    tag_scheme=resolved_scheme,
+                    labels=scheme_labels,
                 )
             )
         return batch_spans
@@ -108,7 +121,9 @@ def _decode_batch_predictions(
             seq_len = len(offsets)
             active_idx = active_positions[i]
             active_scores = [logits_cpu[i][p] for p in active_idx]
-            active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
+            active_tags = viterbi_decode_constrained_bio(
+                active_scores, labels=scheme_labels, tag_scheme=resolved_scheme
+            )
             masked_preds = [IGNORE_INDEX] * seq_len
             for p, tag_id in zip(active_idx, active_tags):
                 masked_preds[p] = int(tag_id)
@@ -119,6 +134,8 @@ def _decode_batch_predictions(
                     label_ids=masked_preds,
                     offsets=offsets,
                     word_ids=batch["word_ids"][i],
+                    tag_scheme=resolved_scheme,
+                    labels=scheme_labels,
                 )
             )
         return batch_spans
@@ -140,6 +157,8 @@ def _decode_batch_predictions(
                 label_ids=masked_preds,
                 offsets=offsets,
                 word_ids=batch["word_ids"][i],
+                tag_scheme=resolved_scheme,
+                labels=scheme_labels,
             )
         )
     return batch_spans
@@ -154,8 +173,9 @@ def evaluate_model_on_sentences(
     crf: Any | None = None,
     supervision_policy: str = "first_subword",
     span_refiner: Any | None = None,
+    tag_scheme: str = "bio",
 ) -> tuple[dict[str, Any], list[PredictedSpan]]:
-    """Run inference, decode BIO logits/CRF (plus optional span refinement) to canonical spans."""
+    """Run inference, decode BIO/BIOES logits/CRF to canonical character spans."""
     import torch
 
     if decoding == "crf" and crf is None:
@@ -194,6 +214,7 @@ def evaluate_model_on_sentences(
                     supervision_policy=supervision_policy,
                     last_hidden_state=last_hidden,
                     span_refiner=span_refiner,
+                    tag_scheme=tag_scheme,
                 )
             )
 

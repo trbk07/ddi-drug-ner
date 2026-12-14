@@ -189,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         max_length=int(fold_config["model"]["max_length"]),
         supervision_policy=fold_config["model"].get("supervision_policy", "first_subword"),
         cross_sentence_window=int(dispatch["cross_sentence_window"]),
+        tag_scheme=dispatch["tag_scheme"],
     )
     outer_loader = DataLoader(
         DrugNERDataset(outer_examples),
@@ -201,8 +202,8 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
 
-    model = load_token_classifier(checkpoint=str(best_dir)).to(device).eval()
-    crf = load_crf_state_if_present(best_dir, device=device)
+    model = load_token_classifier(checkpoint=str(best_dir), tag_scheme=dispatch["tag_scheme"]).to(device).eval()
+    crf = load_crf_state_if_present(best_dir, device=device, tag_scheme=dispatch["tag_scheme"])
     from src.models.span_type_refiner import load_span_refiner_if_present
 
     span_refiner = load_span_refiner_if_present(best_dir, device=device)
@@ -220,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         crf=crf,
         supervision_policy=fold_config["model"].get("supervision_policy", "first_subword"),
         span_refiner=span_refiner,
+        tag_scheme=dispatch["tag_scheme"],
     )
 
     (run_dir / "outer_val_metrics.json").write_text(

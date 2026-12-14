@@ -112,3 +112,57 @@ def compute_token_classification_loss(
     if weight_tensor is not None:
         loss_per_token = loss_per_token * weight_tensor[active_labels]
     return loss_per_token.mean()
+
+
+def compute_rdrop_kl_loss(
+    logits_1: Any,
+    logits_2: Any,
+    labels: Any,
+    *,
+    ignore_index: int = IGNORE_INDEX,
+    reduction: str = "sequence_mean",
+) -> Any:
+    """Compute symmetric KL divergence between two stochastic dropout passes (R-Drop).
+
+    Evaluates strictly on active token positions (``labels != ignore_index``) in FP32
+    so continuation subwords, padding, and cross-sentence context tokens never
+    contribute spurious regularization gradients.
+
+    Args:
+        logits_1: First forward logits ``(B, L, C)``.
+        logits_2: Second forward logits ``(B, L, C)``.
+        labels: Label IDs ``(B, L)`` with ``ignore_index`` on masked positions.
+        reduction: ``"sequence_mean"`` (sum over active tokens per sequence, then
+            mean over non-empty sequences; matches sequence-level CRF loss scale)
+            or ``"token_mean"`` (mean over active tokens; matches CE scale).
+    """
+    import torch
+    import torch.nn.functional as F
+
+    if reduction not in ("sequence_mean", "token_mean"):
+        raise ValueError(
+            f"Unsupported R-Drop reduction '{reduction}'; expected 'sequence_mean' or 'token_mean'."
+        )
+
+    l1 = logits_1.float()
+    l2 = logits_2.float()
+    p1 = F.softmax(l1, dim=-1)
+    log_p1 = F.log_softmax(l1, dim=-1)
+    p2 = F.softmax(l2, dim=-1)
+    log_p2 = F.log_softmax(l2, dim=-1)
+
+    kl_12 = (p1 * (log_p1 - log_p2)).sum(dim=-1)
+    kl_21 = (p2 * (log_p2 - log_p1)).sum(dim=-1)
+    token_kl = 0.5 * (kl_12 + kl_21)
+
+    active_mask = labels != ignore_index
+    if not active_mask.any():
+        return (l1.sum() + l2.sum()) * 0.0
+
+    masked_kl = token_kl * active_mask.float()
+    if reduction == "token_mean":
+        return masked_kl.sum() / active_mask.sum().float().clamp(min=1.0)
+
+    seq_has_active = active_mask.any(dim=1)
+    seq_sums = masked_kl[seq_has_active].sum(dim=1)
+    return seq_sums.mean()

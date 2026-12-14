@@ -8,10 +8,8 @@ import random
 from typing import Any
 
 from src.data.entity_representation import (
-    BIO_LABELS,
-    ID_TO_LABEL,
-    LABEL_TO_ID,
     PredictedSpan,
+    get_label_maps,
 )
 
 
@@ -35,8 +33,9 @@ def save_best_model(
     tokenizer: Any,
     crf: Any | None = None,
     span_refiner: Any | None = None,
+    tag_scheme: str = "bio",
 ) -> None:
-    """Save best model weights, optional CRF/span-refiner state, tokenizer, and BIO label mapping."""
+    """Save best model weights, optional CRF/span-refiner state, tokenizer, and tag mapping."""
     best_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(best_dir)
     tokenizer.save_pretrained(best_dir)
@@ -51,10 +50,13 @@ def save_best_model(
         (best_dir / "span_refiner_config.json").write_text(
             json.dumps(span_refiner.config_dict(), indent=2) + "\n", encoding="utf-8"
         )
+    labels, label_to_id, id_to_label = get_label_maps(tag_scheme)
     mapping = {
-        "bio_labels": list(BIO_LABELS),
-        "label_to_id": dict(LABEL_TO_ID),
-        "id_to_label": {str(k): v for k, v in ID_TO_LABEL.items()},
+        "tag_scheme": tag_scheme,
+        "labels": list(labels),
+        "bio_labels": list(labels),
+        "label_to_id": dict(label_to_id),
+        "id_to_label": {str(k): v for k, v in id_to_label.items()},
     }
     (best_dir / "label_mapping.json").write_text(
         json.dumps(mapping, indent=2) + "\n", encoding="utf-8"

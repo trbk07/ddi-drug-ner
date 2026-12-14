@@ -22,9 +22,10 @@ from typing import Any
 
 import yaml
 
-from src.data.entity_representation import BIO_LABELS, summarize_dropped_entities
+from src.data.entity_representation import summarize_dropped_entities
 from src.data.ner_dataset import (
     DrugNERDataset,
+    build_domain_balanced_sampler,
     collate_ner_batch,
     prepare_encoded_examples,
 )
@@ -121,6 +122,44 @@ def _compute_batch_loss(
     span_refiner: Any | None = None,
 ) -> Any:
     """Dispatch forward pass and loss computation according to resolved config."""
+    rdrop_alpha = float(dispatch.get("rdrop_alpha", 0.0))
+    if rdrop_alpha > 0.0:
+        from src.training.losses import compute_rdrop_kl_loss, compute_token_classification_loss
+
+        outputs_1 = model(input_ids=input_ids, attention_mask=attention_mask)
+        outputs_2 = model(input_ids=input_ids, attention_mask=attention_mask)
+        if crf is not None:
+            from src.models.crf_token_classifier import pack_active_sequences
+
+            packed_emit_1, packed_tags, packed_mask, _ = pack_active_sequences(
+                outputs_1.logits, labels
+            )
+            packed_emit_2, _, _, _ = pack_active_sequences(outputs_2.logits, labels)
+            loss_1 = crf(packed_emit_1, packed_tags, packed_mask)
+            loss_2 = crf(packed_emit_2, packed_tags, packed_mask)
+            kl_loss = compute_rdrop_kl_loss(
+                outputs_1.logits, outputs_2.logits, labels, reduction="sequence_mean"
+            )
+        else:
+            loss_1 = compute_token_classification_loss(
+                outputs_1.logits,
+                labels,
+                loss_type=dispatch["raw_loss_type"],
+                class_weights=class_weights,
+                focal_gamma=dispatch["focal_gamma"],
+            )
+            loss_2 = compute_token_classification_loss(
+                outputs_2.logits,
+                labels,
+                loss_type=dispatch["raw_loss_type"],
+                class_weights=class_weights,
+                focal_gamma=dispatch["focal_gamma"],
+            )
+            kl_loss = compute_rdrop_kl_loss(
+                outputs_1.logits, outputs_2.logits, labels, reduction="token_mean"
+            )
+        return 0.5 * (loss_1 + loss_2) + rdrop_alpha * kl_loss
+
     if crf is not None:
         from src.models.crf_token_classifier import pack_active_sequences
 
@@ -333,24 +372,33 @@ def run_training(
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     max_len = int(model_cfg["max_length"])
     policy = model_cfg.get("supervision_policy", "first_subword")
+    tag_scheme = str(dispatch["tag_scheme"])
     ctx_window = int(dispatch["cross_sentence_window"])
     train_examples, train_dropped = prepare_encoded_examples(
-        train_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window
+        train_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window, tag_scheme=tag_scheme
     )
     val_examples, val_dropped = prepare_encoded_examples(
-        val_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window
+        val_sents, tokenizer, max_len, policy, cross_sentence_window=ctx_window, tag_scheme=tag_scheme
     )
 
     class_weights: list[float] | None = None
     tag_counts: dict[str, int] | None = None
     if dispatch["raw_loss_type"] in ("weighted_ce", "focal"):
+        from src.data.entity_representation import get_tag_labels
         from src.training.losses import compute_train_only_class_weights
 
-        class_weights, tag_counts = compute_train_only_class_weights(
+        scheme_labels = get_tag_labels(tag_scheme)
+        raw_weights, raw_counts = compute_train_only_class_weights(
             [ex["labels"] for ex in train_examples],
+            num_tags=len(scheme_labels),
             power=dispatch["class_weight_power"],
             max_weight=dispatch["class_weight_max"],
         )
+        class_weights = raw_weights
+        tag_counts = {
+            scheme_labels[idx]: list(raw_counts.values())[idx]
+            for idx in range(len(scheme_labels))
+        }
         (output_dir / "train_only_class_weights.json").write_text(
             json.dumps(
                 {
@@ -359,7 +407,7 @@ def run_training(
                     "max_weight": dispatch["class_weight_max"],
                     "focal_gamma": dispatch["focal_gamma"],
                     "active_bio_tag_counts": tag_counts,
-                    "class_weights": {lbl: w for lbl, w in zip(BIO_LABELS, class_weights)},
+                    "class_weights": {lbl: w for lbl, w in zip(scheme_labels, class_weights)},
                 },
                 indent=2,
             ) + "\n",
@@ -368,15 +416,25 @@ def run_training(
 
     collate_fn = partial(collate_ner_batch, pad_token_id=pad_token_id, return_tensors="pt")
     num_workers = int(train_cfg.get("num_workers", 0))
-    train_loader = DataLoader(DrugNERDataset(train_examples), batch_size=int(train_cfg["micro_batch_size"]), shuffle=True, num_workers=num_workers, collate_fn=collate_fn)
+    dom_bal_ratio = float(dispatch.get("domain_balance_target_medline", 0.0))
+    domain_sampling_meta: dict[str, Any] | None = None
+    if dom_bal_ratio > 0.0:
+        _, domain_sampling_meta = build_domain_balanced_sampler(
+            train_examples, target_medline_ratio=dom_bal_ratio, seed=seed, epoch=1
+        )
+        (output_dir / "domain_sampling_stats.json").write_text(
+            json.dumps(domain_sampling_meta, indent=2) + "\n", encoding="utf-8"
+        )
+    train_dataset = DrugNERDataset(train_examples)
+    train_loader = DataLoader(train_dataset, batch_size=int(train_cfg["micro_batch_size"]), shuffle=True, num_workers=num_workers, collate_fn=collate_fn)
     val_loader = DataLoader(DrugNERDataset(val_examples), batch_size=int(train_cfg["eval_batch_size"]), shuffle=False, num_workers=num_workers, collate_fn=collate_fn)
 
-    model = load_token_classifier(model_cfg["checkpoint"], revision=model_cfg.get("revision_sha"), dropout=model_cfg.get("dropout")).to(device)
+    model = load_token_classifier(model_cfg["checkpoint"], revision=model_cfg.get("revision_sha"), dropout=model_cfg.get("dropout"), tag_scheme=tag_scheme).to(device)
     crf = None
     if dispatch["use_crf"]:
         from src.models.crf_token_classifier import build_crf_module
 
-        crf = build_crf_module(num_tags=len(BIO_LABELS), constrain_bio=True).to(device)
+        crf = build_crf_module(constrain_bio=True, tag_scheme=tag_scheme).to(device)
 
     span_refiner = None
     if dispatch["use_span_refiner"]:
@@ -405,6 +463,7 @@ def run_training(
         "max_length": max_len,
         "supervision_policy": policy,
         "dropout": model_cfg.get("dropout"),
+        "tag_scheme": tag_scheme,
         "use_crf": dispatch["use_crf"],
         "crf_learning_rate": float(dispatch["crf_learning_rate"]) if dispatch["use_crf"] else None,
         "use_span_refiner": dispatch["use_span_refiner"],
@@ -418,6 +477,9 @@ def run_training(
         "mention_replacement_max_ratio": dispatch["mention_replacement_max_ratio"],
         "cross_sentence_window": dispatch["cross_sentence_window"],
         "eval_decoding": dispatch["eval_decoding"],
+        "rdrop_alpha": float(dispatch["rdrop_alpha"]),
+        "domain_balance_target_medline": dom_bal_ratio,
+        "selection_metric": dispatch["selection_metric"],
         "seed": seed,
         "learning_rate": float(train_cfg["learning_rate"]),
         "weight_decay": float(train_cfg.get("weight_decay", 0.01)),
@@ -462,10 +524,25 @@ def run_training(
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
 
+    selection_metric = str(dispatch["selection_metric"])
     for epoch in range(start_epoch, epochs + 1):
         epoch_start = time.perf_counter()
+        epoch_train_loader = train_loader
+        if dom_bal_ratio > 0.0:
+            epoch_sampler, _ = build_domain_balanced_sampler(
+                train_examples, target_medline_ratio=dom_bal_ratio, seed=seed, epoch=epoch
+            )
+            if epoch_sampler is not None:
+                epoch_train_loader = DataLoader(
+                    train_dataset,
+                    batch_size=int(train_cfg["micro_batch_size"]),
+                    sampler=epoch_sampler,
+                    shuffle=False,
+                    num_workers=num_workers,
+                    collate_fn=collate_fn,
+                )
         avg_train_loss, global_step = _train_one_epoch(
-            model, crf, train_loader, optimizer, scheduler, scaler, all_params,
+            model, crf, epoch_train_loader, optimizer, scheduler, scaler, all_params,
             device, use_fp16, grad_accum, float(train_cfg.get("max_grad_norm", 1.0)),
             dispatch, class_weights, epoch, global_step,
             span_refiner=span_refiner,
@@ -479,11 +556,13 @@ def run_training(
             crf=crf,
             supervision_policy=policy,
             span_refiner=span_refiner,
+            tag_scheme=tag_scheme,
         )
         val_f1 = float(val_metrics["micro"]["f1"])
         val_macro = float(val_metrics["macro"]["f1"])
         val_db = float(val_metrics["per_domain"]["DrugBank"]["micro"]["f1"])
         val_ml = float(val_metrics["per_domain"]["MedLine"]["micro"]["f1"])
+        selection_score = 0.5 * (val_db + val_ml) if selection_metric == "balanced_domain_f1" else val_f1
         epoch_secs = round(time.perf_counter() - epoch_start, 2)
         peak_vram_mb = round(torch.cuda.max_memory_allocated(device) / (1024**2), 1) if device.type == "cuda" else 0.0
 
@@ -492,11 +571,11 @@ def run_training(
                 epoch, round(avg_train_loss, 6), val_metrics["micro"]["precision"], val_metrics["micro"]["recall"],
                 val_f1, val_macro, val_db, val_ml, epoch_secs, peak_vram_mb, global_step,
             ])
-        print(f"[Epoch {epoch}/{epochs}] loss={avg_train_loss:.4f} | val_micro_F1={val_f1:.4f} (DB={val_db:.4f}, ML={val_ml:.4f}) | macro_F1={val_macro:.4f} | {epoch_secs:.1f}s | VRAM={peak_vram_mb:.0f}MB")
+        print(f"[Epoch {epoch}/{epochs}] loss={avg_train_loss:.4f} | val_micro_F1={val_f1:.4f} (DB={val_db:.4f}, ML={val_ml:.4f}) | macro_F1={val_macro:.4f} | sel={selection_score:.4f} | {epoch_secs:.1f}s | VRAM={peak_vram_mb:.0f}MB")
 
-        if val_f1 > best_val_f1:
-            best_val_f1, best_epoch, best_val_metrics, patience_counter = val_f1, epoch, val_metrics, 0
-            save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner)
+        if selection_score > best_val_f1:
+            best_val_f1, best_epoch, best_val_metrics, patience_counter = selection_score, epoch, val_metrics, 0
+            save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner, tag_scheme=tag_scheme)
             (output_dir / "val_metrics.json").write_text(json.dumps(val_metrics, indent=2) + "\n", encoding="utf-8")
             write_predictions_jsonl(val_preds, output_dir / "val_predictions.jsonl")
         else:
@@ -531,13 +610,16 @@ def run_training(
         "revision_sha": model_cfg.get("revision_sha"),
         "dispatch": dispatch,
         "augmentation_stats": augmentation_stats,
+        "domain_sampling_stats": domain_sampling_meta,
         "train_only_tag_counts": tag_counts,
         "seed": seed,
         "smoke": smoke,
         "status": "completed",
         "best_epoch": best_epoch,
         "global_steps": global_step,
-        "best_val_micro_f1": best_val_f1,
+        "selection_metric": selection_metric,
+        "best_selection_score": best_val_f1,
+        "best_val_micro_f1": float(best_val_metrics.get("micro", {}).get("f1", best_val_f1)),
         "best_val_macro_f1": best_val_metrics.get("macro", {}).get("f1", 0.0),
         "best_val_per_class_f1": {k: v["f1"] for k, v in best_val_metrics.get("per_class", {}).items()},
         "best_val_per_domain_f1": {k: v["micro"]["f1"] for k, v in best_val_metrics.get("per_domain", {}).items()},

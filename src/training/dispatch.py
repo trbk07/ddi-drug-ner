@@ -10,6 +10,8 @@ from typing import Any
 
 SUPPORTED_LOSS_TYPES = ("ce", "weighted_ce", "focal")
 SUPPORTED_EVAL_DECODINGS = ("auto", "argmax", "viterbi", "crf")
+SUPPORTED_TAG_SCHEMES = ("bio", "bioes")
+SUPPORTED_SELECTION_METRICS = ("strict_entity_micro_f1", "balanced_domain_f1")
 
 
 def seed_everything(seed: int) -> None:
@@ -83,12 +85,21 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
 
     use_crf = bool(model_cfg.get("use_crf", False))
     crf_lr = float(train_cfg.get("crf_learning_rate", 1.0e-3))
+    tag_scheme = str(model_cfg.get("tag_scheme", "bio"))
+    if tag_scheme not in SUPPORTED_TAG_SCHEMES:
+        raise ValueError(
+            f"Unsupported model.tag_scheme '{tag_scheme}'. Expected one of {SUPPORTED_TAG_SCHEMES}."
+        )
     use_span_refiner = bool(model_cfg.get("use_span_refiner", False))
     span_loss_weight = float(train_cfg.get("span_loss_weight", 0.5))
     span_refiner_lr = float(train_cfg.get("span_refiner_lr", 1.0e-3))
     if use_span_refiner and not use_crf:
         raise ValueError(
             "Incompatible config: model.use_span_refiner=True requires model.use_crf=True."
+        )
+    if use_span_refiner and tag_scheme != "bio":
+        raise ValueError(
+            "Incompatible config: model.use_span_refiner=True currently requires tag_scheme='bio'."
         )
     if span_loss_weight <= 0.0:
         raise ValueError(
@@ -135,7 +146,29 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("training.eval_decoding='crf' requires model.use_crf=True.")
     resolved_decoding = ("crf" if use_crf else "argmax") if raw_decoding == "auto" else raw_decoding
 
+    rdrop_alpha = float(train_cfg.get("rdrop_alpha", 0.0))
+    if rdrop_alpha < 0.0:
+        raise ValueError(f"training.rdrop_alpha must be >= 0, got {rdrop_alpha}")
+    if use_span_refiner and rdrop_alpha > 0.0:
+        raise ValueError(
+            "Incompatible config: model.use_span_refiner=True cannot be combined with rdrop_alpha > 0."
+        )
+
+    dom_bal = float(train_cfg.get("domain_balance_target_medline", 0.0))
+    if dom_bal != 0.0 and not (0.0 < dom_bal < 1.0):
+        raise ValueError(
+            f"training.domain_balance_target_medline must be 0.0 (disabled) or in (0, 1), got {dom_bal}"
+        )
+
+    selection_metric = str(train_cfg.get("selection_metric", "strict_entity_micro_f1"))
+    if selection_metric not in SUPPORTED_SELECTION_METRICS:
+        raise ValueError(
+            f"Unsupported training.selection_metric '{selection_metric}'. "
+            f"Expected one of {SUPPORTED_SELECTION_METRICS}."
+        )
+
     return {
+        "tag_scheme": tag_scheme,
         "use_crf": use_crf,
         "crf_learning_rate": crf_lr,
         "use_span_refiner": use_span_refiner,
@@ -150,4 +183,7 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
         "mention_replacement_max_ratio": mr_max_ratio,
         "cross_sentence_window": cross_sentence_window,
         "eval_decoding": resolved_decoding,
+        "rdrop_alpha": rdrop_alpha,
+        "domain_balance_target_medline": dom_bal,
+        "selection_metric": selection_metric,
     }

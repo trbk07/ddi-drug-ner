@@ -86,6 +86,7 @@ def prepare_encoded_examples(
     max_length: int = 512,
     supervision_policy: str = "first_subword",
     cross_sentence_window: int = 0,
+    tag_scheme: str = "bio",
 ) -> tuple[list[dict[str, Any]], list[DroppedEntityRecord]]:
     """Tokenize and BIO-encode canonical sentences once for training or evaluation.
 
@@ -167,6 +168,7 @@ def prepare_encoded_examples(
             offsets=offsets,
             word_ids=word_ids,
             supervision_policy=supervision_policy,
+            tag_scheme=tag_scheme,
         )
         all_dropped.extend(encoded.dropped_entities)
 
@@ -257,3 +259,62 @@ class DrugNERDataset:
 
     def __getitem__(self, idx: int) -> dict[str, Any]:
         return self._examples[idx]
+
+
+def build_domain_balanced_sampler(
+    examples: Sequence[dict[str, Any]],
+    target_medline_ratio: float,
+    seed: int,
+    epoch: int = 1,
+) -> tuple[Any | None, dict[str, Any]]:
+    """Build a deterministic WeightedRandomSampler balancing MedLine vs. DrugBank sentences.
+
+    Operates strictly on training examples so validation/test splits are untouched.
+    Falls back cleanly to ``None`` if a subset contains only a single domain.
+    """
+    if not (0.0 < float(target_medline_ratio) < 1.0):
+        raise ValueError(
+            f"target_medline_ratio must be in (0, 1), got {target_medline_ratio}"
+        )
+    if not examples:
+        return None, {"applied": False, "reason": "empty_examples", "n_total": 0}
+
+    n_medline = sum(1 for ex in examples if ex.get("source") == "MedLine")
+    n_other = len(examples) - n_medline
+    if n_medline == 0 or n_other == 0:
+        return None, {
+            "applied": False,
+            "reason": "single_domain_subset",
+            "n_total": len(examples),
+            "n_medline": n_medline,
+            "n_other": n_other,
+            "target_medline_ratio": float(target_medline_ratio),
+        }
+
+    w_medline = float(target_medline_ratio) / float(n_medline)
+    w_other = (1.0 - float(target_medline_ratio)) / float(n_other)
+    weights = [
+        w_medline if ex.get("source") == "MedLine" else w_other for ex in examples
+    ]
+
+    import torch
+    from torch.utils.data import WeightedRandomSampler
+
+    generator = torch.Generator()
+    generator.manual_seed(int(seed) + int(epoch) * 10007)
+    sampler = WeightedRandomSampler(
+        weights=torch.tensor(weights, dtype=torch.double),
+        num_samples=len(examples),
+        replacement=True,
+        generator=generator,
+    )
+    return sampler, {
+        "applied": True,
+        "n_total": len(examples),
+        "n_medline": n_medline,
+        "n_other": n_other,
+        "raw_medline_ratio": round(n_medline / len(examples), 6),
+        "target_medline_ratio": float(target_medline_ratio),
+        "medline_per_example_weight": round(w_medline, 8),
+        "other_per_example_weight": round(w_other, 8),
+    }

@@ -26,6 +26,7 @@ from typing import Any
 from src.data.xml_parser import VALID_ENTITY_TYPES, CanonicalEntity, CanonicalSentence
 
 IGNORE_INDEX: int = -100
+SUPPORTED_TAG_SCHEMES: tuple[str, ...] = ("bio", "bioes")
 
 BIO_LABELS: tuple[str, ...] = (
     "O",
@@ -33,6 +34,41 @@ BIO_LABELS: tuple[str, ...] = (
 )
 LABEL_TO_ID: dict[str, int] = {label: idx for idx, label in enumerate(BIO_LABELS)}
 ID_TO_LABEL: dict[int, str] = {idx: label for idx, label in enumerate(BIO_LABELS)}
+
+BIOES_LABELS: tuple[str, ...] = (
+    "O",
+    *(
+        tag
+        for etype in VALID_ENTITY_TYPES
+        for tag in (f"B-{etype}", f"I-{etype}", f"E-{etype}", f"S-{etype}")
+    ),
+)
+BIOES_LABEL_TO_ID: dict[str, int] = {label: idx for idx, label in enumerate(BIOES_LABELS)}
+BIOES_ID_TO_LABEL: dict[int, str] = {idx: label for idx, label in enumerate(BIOES_LABELS)}
+
+
+def get_tag_labels(tag_scheme: str = "bio") -> tuple[str, ...]:
+    """Return the ordered tag vocabulary for ``'bio'`` (9 tags) or ``'bioes'`` (17 tags)."""
+    if tag_scheme == "bio":
+        return BIO_LABELS
+    if tag_scheme == "bioes":
+        return BIOES_LABELS
+    raise ValueError(
+        f"Unsupported tag_scheme '{tag_scheme}'; expected one of {SUPPORTED_TAG_SCHEMES}."
+    )
+
+
+def get_label_maps(
+    tag_scheme: str = "bio",
+) -> tuple[tuple[str, ...], dict[str, int], dict[int, str]]:
+    """Return ``(labels, label_to_id, id_to_label)`` for the requested tag scheme."""
+    if tag_scheme == "bio":
+        return BIO_LABELS, LABEL_TO_ID, ID_TO_LABEL
+    if tag_scheme == "bioes":
+        return BIOES_LABELS, BIOES_LABEL_TO_ID, BIOES_ID_TO_LABEL
+    raise ValueError(
+        f"Unsupported tag_scheme '{tag_scheme}'; expected one of {SUPPORTED_TAG_SCHEMES}."
+    )
 
 
 @dataclass(frozen=True)
@@ -95,6 +131,7 @@ def encode_sentence_bio(
     offsets: Sequence[tuple[int, int]],
     word_ids: Sequence[int | None] | None = None,
     supervision_policy: str = "first_subword",
+    tag_scheme: str = "bio",
 ) -> EncodedSentence:
     """Project canonical gold entities onto tokenizer offsets using deterministic flat BIO.
 
@@ -116,6 +153,7 @@ def encode_sentence_bio(
             f"Unsupported supervision_policy '{supervision_policy}'; "
             "expected 'first_subword' or 'all_subwords'."
         )
+    _, label_to_id, _ = get_label_maps(tag_scheme)
     if word_ids is not None and len(word_ids) != len(offsets):
         raise ValueError(
             f"Length mismatch between offsets ({len(offsets)}) and word_ids ({len(word_ids)}) "
@@ -211,7 +249,7 @@ def encode_sentence_bio(
     candidates.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
 
     # Initialize all active tokens to O and inactive/special tokens to IGNORE_INDEX
-    labels = [LABEL_TO_ID["O"] if active else IGNORE_INDEX for active in is_active]
+    labels = [label_to_id["O"] if active else IGNORE_INDEX for active in is_active]
     occupied = [False] * len(offsets)
     retained_ids: list[str] = []
 
@@ -229,23 +267,29 @@ def encode_sentence_bio(
             )
             continue
 
-        b_id = LABEL_TO_ID[f"B-{entity.type}"]
-        i_id = LABEL_TO_ID[f"I-{entity.type}"]
-        first_assigned = False
+        active_indices = [idx for idx in range(tok_start, tok_end + 1) if is_active[idx]]
+        if not active_indices:
+            raise AssertionError(
+                f"Retained entity '{entity.id}' in '{sentence.sentence_id}' had no active token."
+            )
 
         for idx in range(tok_start, tok_end + 1):
             occupied[idx] = True
-            if not is_active[idx]:
-                continue
-            if not first_assigned:
-                labels[idx] = b_id
-                first_assigned = True
-            else:
-                labels[idx] = i_id
 
-        assert first_assigned, (
-            f"Retained entity '{entity.id}' in '{sentence.sentence_id}' had no active token."
-        )
+        if tag_scheme == "bioes":
+            if len(active_indices) == 1:
+                labels[active_indices[0]] = label_to_id[f"S-{entity.type}"]
+            else:
+                labels[active_indices[0]] = label_to_id[f"B-{entity.type}"]
+                for mid_idx in active_indices[1:-1]:
+                    labels[mid_idx] = label_to_id[f"I-{entity.type}"]
+                labels[active_indices[-1]] = label_to_id[f"E-{entity.type}"]
+        else:
+            labels[active_indices[0]] = label_to_id[f"B-{entity.type}"]
+            i_id = label_to_id[f"I-{entity.type}"]
+            for cont_idx in active_indices[1:]:
+                labels[cont_idx] = i_id
+
         retained_ids.append(entity.id)
 
     return EncodedSentence(
@@ -264,19 +308,26 @@ def decode_bio_to_spans(
     label_ids: Sequence[int],
     offsets: Sequence[tuple[int, int]],
     word_ids: Sequence[int | None] | None = None,
+    tag_scheme: str = "bio",
+    labels: Sequence[str] | None = None,
 ) -> list[PredictedSpan]:
-    """Decode BIO label IDs back into character-level ``[start, end)`` spans.
+    """Decode BIO or BIOES label IDs back into character-level ``[start, end)`` spans.
 
     For ``first_subword`` supervision, each active word's character span is
     expanded across all contiguous continuation subwords sharing the same
-    ``word_id``. Orphan ``I-<type>`` tags (not preceded by matching ``B``/``I``)
-    deterministically start a new entity of ``<type>``.
+    ``word_id``. Orphan ``I-<type>`` / ``E-<type>`` tags deterministically
+    recover valid entity spans.
     """
     if len(label_ids) != len(offsets):
         raise ValueError(
             f"Length mismatch between label_ids ({len(label_ids)}) and offsets ({len(offsets)}) "
             f"for sentence '{sentence_id}'"
         )
+
+    if labels is not None:
+        id_to_label = {idx: lbl for idx, lbl in enumerate(labels)}
+    else:
+        _, _, id_to_label = get_label_maps(tag_scheme)
 
     effective_word_ids: list[int | None]
     if word_ids is None:
@@ -320,12 +371,23 @@ def decode_bio_to_spans(
         if lid == IGNORE_INDEX or wid is None:
             continue
 
-        tag = ID_TO_LABEL[int(lid)]
+        tag = id_to_label[int(lid)]
         tok_start = off[0]
         tok_end = word_char_end[wid]
 
         if tag == "O":
             _flush()
+        elif tag.startswith("S-"):
+            _flush()
+            ent_type = tag[2:]
+            predictions.append(
+                PredictedSpan(
+                    sentence_id=sentence_id,
+                    spans=((tok_start, tok_end),),
+                    type=ent_type,
+                    text=text[tok_start:tok_end],
+                )
+            )
         elif tag.startswith("B-"):
             _flush()
             current_type = tag[2:]
@@ -341,8 +403,23 @@ def decode_bio_to_spans(
                 current_type = ent_type
                 current_start = tok_start
                 current_end = tok_end
+        elif tag.startswith("E-"):
+            ent_type = tag[2:]
+            if current_type == ent_type:
+                current_end = tok_end
+                _flush()
+            else:
+                _flush()
+                predictions.append(
+                    PredictedSpan(
+                        sentence_id=sentence_id,
+                        spans=((tok_start, tok_end),),
+                        type=ent_type,
+                        text=text[tok_start:tok_end],
+                    )
+                )
         else:
-            raise ValueError(f"Unexpected BIO tag '{tag}' for sentence '{sentence_id}'")
+            raise ValueError(f"Unexpected tag '{tag}' for sentence '{sentence_id}'")
 
     _flush()
     return predictions

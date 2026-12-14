@@ -13,8 +13,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from src.data.bio_decoder import build_bio_transition_constraints
-from src.data.entity_representation import BIO_LABELS, IGNORE_INDEX
+from src.data.bio_decoder import build_tag_transition_constraints
+from src.data.entity_representation import (
+    BIO_LABELS,
+    IGNORE_INDEX,
+    get_tag_labels,
+)
 
 
 def pack_active_sequences(
@@ -104,18 +108,34 @@ def pack_emissions_by_positions(
     return packed_emissions, packed_mask
 
 
-def build_crf_module(num_tags: int = len(BIO_LABELS), constrain_bio: bool = True) -> Any:
-    """Construct a pure-PyTorch ``LinearChainCRF`` nn.Module."""
+def build_crf_module(
+    num_tags: int | None = None,
+    constrain_bio: bool = True,
+    tag_scheme: str = "bio",
+) -> Any:
+    """Construct a pure-PyTorch ``LinearChainCRF`` nn.Module for BIO or BIOES."""
     import torch
     import torch.nn as nn
+
+    expected_labels = get_tag_labels(tag_scheme)
+    resolved_num_tags = len(expected_labels) if num_tags is None else int(num_tags)
 
     class LinearChainCRF(nn.Module):
         CONSTRAINT_PENALTY = -10000.0
 
-        def __init__(self, n_tags: int, use_bio_constraints: bool = True) -> None:
+        def __init__(
+            self,
+            n_tags: int,
+            use_bio_constraints: bool = True,
+            scheme: str = "bio",
+        ) -> None:
             super().__init__()
             self.num_tags = n_tags
-            self.use_bio_constraints = bool(use_bio_constraints and n_tags == len(BIO_LABELS))
+            self.tag_scheme = scheme
+            scheme_labels = get_tag_labels(scheme)
+            self.use_bio_constraints = bool(
+                use_bio_constraints and n_tags == len(scheme_labels)
+            )
             self.start_transitions = nn.Parameter(torch.empty(n_tags))
             self.end_transitions = nn.Parameter(torch.empty(n_tags))
             self.transitions = nn.Parameter(torch.empty(n_tags, n_tags))
@@ -124,22 +144,28 @@ def build_crf_module(num_tags: int = len(BIO_LABELS), constrain_bio: bool = True
             nn.init.uniform_(self.transitions, -0.1, 0.1)
 
             allowed_start_mask = torch.ones(n_tags, dtype=torch.bool)
+            allowed_end_mask = torch.ones(n_tags, dtype=torch.bool)
             allowed_trans_mask = torch.ones((n_tags, n_tags), dtype=torch.bool)
             if self.use_bio_constraints:
-                allowed_start, allowed_trans = build_bio_transition_constraints(BIO_LABELS)
+                allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
+                    tag_scheme=scheme, labels=scheme_labels
+                )
                 allowed_start_mask = torch.tensor(allowed_start, dtype=torch.bool)
+                allowed_end_mask = torch.tensor(allowed_end, dtype=torch.bool)
                 allowed_trans_mask = torch.tensor(allowed_trans, dtype=torch.bool)
                 with torch.no_grad():
                     self.start_transitions.masked_fill_(~allowed_start_mask, self.CONSTRAINT_PENALTY)
+                    self.end_transitions.masked_fill_(~allowed_end_mask, self.CONSTRAINT_PENALTY)
                     self.transitions.masked_fill_(~allowed_trans_mask, self.CONSTRAINT_PENALTY)
 
-            # Non-persistent buffers enforce hard BIO masks in forward() and decode()
+            # Non-persistent buffers enforce hard BIO/BIOES masks in forward() and decode()
             # without breaking state_dict compatibility with previously saved checkpoints.
             self.register_buffer("_allowed_start_mask", allowed_start_mask, persistent=False)
+            self.register_buffer("_allowed_end_mask", allowed_end_mask, persistent=False)
             self.register_buffer("_allowed_trans_mask", allowed_trans_mask, persistent=False)
 
         def _effective_transitions(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-            """Return FP32 (start, end, trans) with hard BIO constraints applied."""
+            """Return FP32 (start, end, trans) with hard BIO/BIOES constraints applied."""
             start_t = self.start_transitions.float()
             end_t = self.end_transitions.float()
             trans = self.transitions.float()
@@ -148,6 +174,7 @@ def build_crf_module(num_tags: int = len(BIO_LABELS), constrain_bio: bool = True
                     self.CONSTRAINT_PENALTY, dtype=start_t.dtype, device=start_t.device
                 )
                 start_t = torch.where(self._allowed_start_mask, start_t, penalty)
+                end_t = torch.where(self._allowed_end_mask, end_t, penalty)
                 trans = torch.where(self._allowed_trans_mask, trans, penalty)
             return start_t, end_t, trans
 
@@ -239,7 +266,7 @@ def build_crf_module(num_tags: int = len(BIO_LABELS), constrain_bio: bool = True
                 best_paths.append(path)
             return best_paths
 
-    return LinearChainCRF(num_tags, constrain_bio)
+    return LinearChainCRF(resolved_num_tags, constrain_bio, tag_scheme)
 
 
 def save_crf_checkpoint(
@@ -274,18 +301,22 @@ def save_crf_checkpoint(
 def load_crf_state_if_present(
     checkpoint_dir: Path,
     device: Any | None = None,
-    num_tags: int = len(BIO_LABELS),
+    num_tags: int | None = None,
+    tag_scheme: str | None = None,
 ) -> Any | None:
     """Detect and load a saved ``LinearChainCRF`` head from a checkpoint directory.
 
     Supports both ``crf_state.pt`` (direct ``state_dict`` saved alongside a
     Hugging Face ``TokenClassification`` checkpoint) and ``crf_head.pt``
-    (structured dict saved by :func:`save_crf_checkpoint`).
+    (structured dict saved by :func:`save_crf_checkpoint`), auto-detecting
+    ``bio`` (9 tags) vs. ``bioes`` (17 tags) from ``label_mapping.json`` or the
+    saved transition matrix shape.
 
     Returns:
         An eval-mode ``LinearChainCRF`` module on ``device``, or ``None`` if no
         CRF weights exist in ``checkpoint_dir``.
     """
+    import json
     import torch
 
     ckpt = Path(checkpoint_dir)
@@ -300,7 +331,24 @@ def load_crf_state_if_present(
     else:
         return None
 
-    crf = build_crf_module(num_tags=num_tags, constrain_bio=True)
+    inferred_tags = int(state_dict["transitions"].shape[0])
+    resolved_scheme = tag_scheme
+    mapping_file = ckpt / "label_mapping.json"
+    if resolved_scheme is None and mapping_file.is_file():
+        mapping = json.loads(mapping_file.read_text(encoding="utf-8"))
+        if "tag_scheme" in mapping:
+            resolved_scheme = str(mapping["tag_scheme"])
+        elif len(mapping.get("labels", mapping.get("bio_labels", []))) == 17:
+            resolved_scheme = "bioes"
+    if resolved_scheme is None:
+        resolved_scheme = "bioes" if inferred_tags == 17 else "bio"
+
+    resolved_num_tags = int(num_tags) if num_tags is not None else inferred_tags
+    crf = build_crf_module(
+        num_tags=resolved_num_tags,
+        constrain_bio=True,
+        tag_scheme=resolved_scheme,
+    )
     crf.load_state_dict(state_dict)
     if device is not None:
         crf = crf.to(device)

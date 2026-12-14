@@ -210,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         max_length=int(fold_config["model"]["max_length"]),
         supervision_policy=fold_config["model"].get("supervision_policy", "first_subword"),
         cross_sentence_window=int(dispatch["cross_sentence_window"]),
+        tag_scheme=dispatch["tag_scheme"],
     )
     outer_loader = DataLoader(
         DrugNERDataset(outer_examples),
@@ -222,8 +223,8 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
 
-    model = load_token_classifier(checkpoint=str(best_dir)).to(device).eval()
-    crf = load_crf_state_if_present(best_dir, device=device)
+    model = load_token_classifier(checkpoint=str(best_dir), tag_scheme=dispatch["tag_scheme"]).to(device).eval()
+    crf = load_crf_state_if_present(best_dir, device=device, tag_scheme=dispatch["tag_scheme"])
     span_refiner = load_span_refiner_if_present(best_dir, device=device)
     decoding = dispatch["eval_decoding"]
     if decoding == "crf" and crf is None:
@@ -241,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
         crf=crf,
         supervision_policy=fold_config["model"].get("supervision_policy", "first_subword"),
         span_refiner=span_refiner,
+        tag_scheme=dispatch["tag_scheme"],
     )
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -270,7 +272,14 @@ def main(argv: list[str] | None = None) -> int:
         "run_name": fold_config["experiment"]["run_name"],
         "base_run_name": base_config["experiment"]["run_name"],
         "decoding": decoding,
+        "tag_scheme": dispatch["tag_scheme"],
+        "rdrop_alpha": float(dispatch["rdrop_alpha"]),
+        "domain_balance_target_medline": float(dispatch["domain_balance_target_medline"]),
+        "selection_metric": dispatch["selection_metric"],
         "inner_val_best_micro_f1": train_summary["best_val_micro_f1"],
+        "inner_val_best_selection_score": train_summary.get(
+            "best_selection_score", train_summary["best_val_micro_f1"]
+        ),
         "best_epoch": train_summary["best_epoch"],
         "global_steps": train_summary["global_steps"],
         "train_wall_seconds": round(train_wall_seconds, 3),
