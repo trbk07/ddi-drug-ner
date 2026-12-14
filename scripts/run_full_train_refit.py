@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.protocol == "protocol_b":
         exp_path = _resolve(args.expansion_jsonl)
         pb_manifest = json.loads(_resolve(args.protocol_b_manifest).read_text(encoding="utf-8"))
-        expected_exp_sha = pb_manifest["expansion_artifact"]["sha256"]
+        expected_exp_sha = pb_manifest.get("expansion_sha256") or pb_manifest["expansion_artifact"]["sha256"]
         actual_exp_sha = _file_sha256(exp_path)
         if actual_exp_sha != expected_exp_sha:
             raise ValueError(
@@ -186,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         inner_train_sents = inner_train_sents + exp_sents
 
     splits_dir = run_dir / "refit_splits"
+    splits_dir.mkdir(parents=True, exist_ok=True)
     train_path = splits_dir / "inner_train.jsonl"
     val_path = splits_dir / "inner_val.jsonl"
     write_canonical_jsonl(inner_train_sents, train_path)

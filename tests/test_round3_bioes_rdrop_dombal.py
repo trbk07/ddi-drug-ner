@@ -384,3 +384,94 @@ def test_end_to_end_round3_smoke_training_and_reload(tmp_path: Path) -> None:
         tag_scheme="bioes",
     )
     assert "micro" in metrics and isinstance(preds, list)
+
+
+def test_refit_runner_resolves_protocol_b_manifest_and_smoke(tmp_path: Path) -> None:
+    manifest = json.loads(
+        Path("data/splits/protocol_b_task92_expansion_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest.get("expansion_sha256"), "Manifest must provide top-level expansion_sha256."
+
+    ckpt_dir = _make_offline_tiny_bert(tmp_path)
+    sents = _build_synthetic_sentences()
+    official_train_jsonl = tmp_path / "official_train.jsonl"
+    expansion_jsonl = tmp_path / "task92_clean.jsonl"
+    write_canonical_jsonl(sents, official_train_jsonl)
+    # Minimal disjoint expansion doc with valid SHA in a synthetic manifest.
+    exp_sent = CanonicalSentence(
+        document_id="DDI-MedLine.ext1",
+        sentence_id="DDI-MedLine.ext1.s0",
+        source="MedLine",
+        source_file="ext1.xml",
+        text="Aspirin in patients.",
+        entities=(
+            CanonicalEntity(
+                id="ext0",
+                type="drug",
+                text="Aspirin",
+                spans=((0, 7),),
+                raw_char_offset="0-6",
+            ),
+        ),
+    )
+    write_canonical_jsonl([exp_sent], expansion_jsonl)
+
+    import hashlib
+    h = hashlib.sha256(expansion_jsonl.read_bytes()).hexdigest()
+    pb_manifest = tmp_path / "pb_manifest.json"
+    pb_manifest.write_text(json.dumps({"expansion_sha256": h}), encoding="utf-8")
+
+    cfg_path = tmp_path / "cfg.yaml"
+    import yaml
+    cfg = {
+        "experiment": {"run_name": "smoke_refit90", "model_id": "M_REFIT", "variant": "bioes_crf"},
+        "model": {
+            "checkpoint": str(ckpt_dir),
+            "casing": "uncased",
+            "max_length": 64,
+            "supervision_policy": "first_subword",
+            "tag_scheme": "bioes",
+            "dropout": 0.1,
+            "use_crf": True,
+        },
+        "data": {"train_jsonl": str(official_train_jsonl), "val_jsonl": str(official_train_jsonl)},
+        "training": {
+            "seed": 42,
+            "micro_batch_size": 2,
+            "grad_accum_steps": 1,
+            "eval_batch_size": 2,
+            "learning_rate": 5.0e-4,
+            "crf_learning_rate": 5.0e-3,
+            "epochs": 1,
+            "early_stopping_patience": 1,
+            "fp16": False,
+            "num_workers": 0,
+            "rdrop_alpha": 0.5,
+            "domain_balance_target_medline": 0.45,
+            "eval_decoding": "crf",
+            "selection_metric": "balanced_domain_f1",
+        },
+    }
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+
+    from scripts.run_full_train_refit import main as refit_main
+
+    out_root = tmp_path / "refit_out"
+    rc = refit_main([
+        "--config", str(cfg_path),
+        "--protocol", "protocol_b",
+        "--seed", "42",
+        "--inner-val-fraction", "0.25",
+        "--official-train-jsonl", str(official_train_jsonl),
+        "--expansion-jsonl", str(expansion_jsonl),
+        "--protocol-b-manifest", str(pb_manifest),
+        "--output-root", str(out_root),
+        "--smoke",
+        "--prune-last-checkpoint",
+    ])
+    assert rc == 0
+    summary = json.loads(
+        (out_root / "smoke_refit90_protocol_b_refit90_seed42_smoke" / "refit_summary.json").read_text(encoding="utf-8")
+    )
+    assert summary["expansion_docs_added"] == 1
+    assert summary["expansion_sha256"] == h

@@ -366,9 +366,9 @@ else:
     if not TEST_JSONL.is_file():
         subprocess.run([
             sys.executable, "scripts/parse_official_test.py",
+            "--config", "configs/data.yaml",
             "--allow-test",
             "--freeze-manifest", str(FREEZE_MANIFEST_PATH),
-            "--output-dir", "data/processed",
         ], check=True)
 
     subprocess.run([

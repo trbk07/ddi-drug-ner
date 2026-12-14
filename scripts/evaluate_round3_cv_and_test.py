@@ -825,12 +825,16 @@ def run_official_test_mode(args: argparse.Namespace) -> int:
         for lbl, ap in zip(sys_names, adj_p):
             paired_vs_pa_ens3[lbl]["micro_f1_permutation"]["holm_adjusted_p"] = round(ap, 6)
 
+    official_train_path = _resolve(args.official_train_jsonl)
+    train_sents_ref = (
+        read_canonical_jsonl(official_train_path) if official_train_path.is_file() else None
+    )
     error_summaries: dict[str, Any] = {}
     for lbl, preds in systems_preds.items():
         _errs, esum = analyze_validation_errors(
             gold_sentences=gold_sents,
             predictions=_to_pred_records(preds),
-            train_sentences=None,
+            train_sentences=train_sents_ref,
         )
         error_summaries[lbl] = esum
 
