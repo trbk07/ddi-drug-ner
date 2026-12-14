@@ -107,7 +107,9 @@ Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `appr
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
 
 ```bash
-pip install -r requirements.txt -c constraints/local-cpu.txt
+pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-train.txt -c constraints/local-cpu.txt
+# Or for minimal corpus preprocessing/auditing without torch/transformers:
+# pip install -r requirements.txt
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
