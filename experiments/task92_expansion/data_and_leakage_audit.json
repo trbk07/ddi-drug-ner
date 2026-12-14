@@ -1,0 +1,752 @@
+{
+  "created_at": "2026-12-14T09:23:13+07:00",
+  "classification": "POST_FREEZE_EXPLORATORY",
+  "provenance": {
+    "dataset": "DDI Corpus 2013 (SemEval-2013 Task 9.1 - Drug NER)",
+    "source_url": "https://zenodo.org/records/10560167",
+    "doi": "10.5281/zenodo.10560167",
+    "license": "CC BY-NC 4.0 (cc-by-nc-4.0)",
+    "task92_directories": {
+      "drugbank": "Test/Test for DDI Extraction task/DrugBank",
+      "medline": "Test/Test for DDI Extraction task/MedLine",
+      "expected_counts": {
+        "drugbank": 158,
+        "medline": 33
+      }
+    },
+    "justification": "Segura-Bedmar et al. (SemEval 2013), Section 2: Task 9.2 test entity annotations are retained and can be used as additional Task 9.1 training data; the top Task 9.1 system (WBI) trained on Official Train plus Task 9.2 test entities."
+  },
+  "official_train_counts": {
+    "documents": 714,
+    "documents_by_source": {
+      "DrugBank": 572,
+      "MedLine": 142
+    },
+    "sentences": 6976,
+    "sentences_by_source": {
+      "DrugBank": 5675,
+      "MedLine": 1301
+    },
+    "empty_entity_sentences": 1416,
+    "entities": 14765,
+    "entities_by_type": {
+      "drug": 9425,
+      "brand": 1437,
+      "group": 3399,
+      "drug_n": 504
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 8197,
+        "brand": 1423,
+        "group": 3206,
+        "drug_n": 103
+      },
+      "MedLine": {
+        "drug": 1228,
+        "brand": 14,
+        "group": 193,
+        "drug_n": 401
+      }
+    }
+  },
+  "task92_raw_counts": {
+    "documents": 191,
+    "documents_by_source": {
+      "DrugBank": 158,
+      "MedLine": 33
+    },
+    "sentences": 1299,
+    "sentences_by_source": {
+      "DrugBank": 973,
+      "MedLine": 326
+    },
+    "empty_entity_sentences": 213,
+    "entities": 3040,
+    "entities_by_type": {
+      "drug": 1864,
+      "brand": 369,
+      "group": 667,
+      "drug_n": 140
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 1518,
+        "brand": 347,
+        "group": 626,
+        "drug_n": 21
+      },
+      "MedLine": {
+        "drug": 346,
+        "brand": 22,
+        "group": 41,
+        "drug_n": 119
+      }
+    }
+  },
+  "task92_raw_complex_annotations": {
+    "discontinuous_entities_total": 9,
+    "discontinuous_by_type": {
+      "drug": 7,
+      "brand": 0,
+      "group": 2,
+      "drug_n": 0
+    },
+    "discontinuous_by_source": {
+      "DrugBank": 2,
+      "MedLine": 7
+    },
+    "sentences_with_discontinuous": 7,
+    "overlapping_pairs_total": 7,
+    "overlapping_unique_entities": 14,
+    "sentences_with_overlap": 7,
+    "nested_pairs_total": 0,
+    "nested_unique_entities": 0,
+    "sentences_with_nested": 0,
+    "adjacent_touching_pairs_total": 0,
+    "adjacent_one_char_pairs_total": 31
+  },
+  "task92_raw_text_reconstruction": {
+    "exact_match_count": 3040,
+    "mismatch_count": 0
+  },
+  "task92_raw_text_reconstruction_mismatches": [],
+  "task92_raw_sentence_length_stats": {
+    "char_length": {
+      "min": 4,
+      "p50": 131,
+      "p90": 237,
+      "p95": 283,
+      "p99": 413,
+      "max": 657
+    },
+    "whitespace_word_length": {
+      "min": 1,
+      "p50": 18,
+      "p90": 33,
+      "p95": 38,
+      "p99": 53,
+      "max": 94
+    }
+  },
+  "task92_internal_duplicates": {
+    "duplicate_text_groups": 18,
+    "sentences_in_duplicate_groups": 36,
+    "redundant_copies": 18
+  },
+  "official_train_internal_duplicates": {
+    "duplicate_text_groups": 221,
+    "sentences_in_duplicate_groups": 710,
+    "redundant_copies": 489
+  },
+  "document_id_overlap": {
+    "task92_vs_train": [],
+    "task92_vs_task91_test": []
+  },
+  "pre_decontamination_sentence_overlap": {
+    "vs_official_train": {
+      "query_sentences": 1299,
+      "exact_normalized_duplicates": 47,
+      "near_duplicates_only": 29,
+      "exact_or_near": 76,
+      "exact_or_near_ratio": 0.058507
+    },
+    "vs_official_test_task_9_1": {
+      "query_sentences": 1299,
+      "exact_normalized_duplicates": 0,
+      "near_duplicates_only": 0,
+      "exact_or_near": 0,
+      "exact_or_near_ratio": 0.0
+    },
+    "vs_outer_val_by_fold": {
+      "fold_0": {
+        "query_sentences": 1299,
+        "exact_normalized_duplicates": 16,
+        "near_duplicates_only": 19,
+        "exact_or_near": 35,
+        "exact_or_near_ratio": 0.026944
+      },
+      "fold_1": {
+        "query_sentences": 1299,
+        "exact_normalized_duplicates": 8,
+        "near_duplicates_only": 9,
+        "exact_or_near": 17,
+        "exact_or_near_ratio": 0.013087
+      },
+      "fold_2": {
+        "query_sentences": 1299,
+        "exact_normalized_duplicates": 33,
+        "near_duplicates_only": 19,
+        "exact_or_near": 52,
+        "exact_or_near_ratio": 0.040031
+      }
+    }
+  },
+  "decontamination": {
+    "policy": {
+      "normalization": "lower-cased [a-z0-9]+ tokens joined by single spaces",
+      "exact_duplicate": "identical normalized text to any reference sentence",
+      "near_duplicate": "token-set Jaccard >= 0.85 with >= 5 tokens on both sentences",
+      "document_rules": [
+        "document_id collision",
+        "source filename collision within the same domain",
+        "full normalized document text duplicate"
+      ],
+      "reference_partitions": {
+        "official_train": 6976,
+        "official_test_task_9_1": 665
+      },
+      "action": "remove whole document/sentence (never edit text or annotations)"
+    },
+    "input": {
+      "documents": 191,
+      "sentences": 1299,
+      "entities": 3040
+    },
+    "removed_documents": [
+      {
+        "document_id": "DDI-DrugBank.d747",
+        "source": "DrugBank",
+        "source_file": "Oxacillin.xml",
+        "sentences": 1,
+        "entities": 3,
+        "reasons": [
+          "full_document_text_duplicate:official_train"
+        ]
+      },
+      {
+        "document_id": "DDI-DrugBank.d601",
+        "source": "DrugBank",
+        "source_file": "Secobarbital.xml",
+        "sentences": 1,
+        "entities": 8,
+        "reasons": [
+          "full_document_text_duplicate:official_train"
+        ]
+      }
+    ],
+    "removed_sentences_count": 74,
+    "removed_sentence_entities": 146,
+    "removed_sentences_by_reason_and_partition": {
+      "exact_normalized_duplicate:official_train": 45,
+      "near_duplicate:official_train": 29
+    },
+    "exact_duplicates_with_label_disagreement": 7,
+    "output": {
+      "documents": 188,
+      "sentences": 1223,
+      "entities": 2883
+    }
+  },
+  "removed_sentences_sample": [
+    {
+      "sentence_id": "DDI-DrugBank.d597.s0",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d172.s9",
+      "jaccard": 1.0,
+      "entities": 3,
+      "label_consistent_with_match": false,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s1",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d107.s9",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 4
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s3",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d219.s5",
+      "jaccard": 1.0,
+      "entities": 0,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s4",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d219.s6",
+      "jaccard": 0.8696,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s5",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d210.s3",
+      "jaccard": 0.9167,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s14",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d172.s11",
+      "jaccard": 0.88,
+      "entities": 4
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s15",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d82.s17",
+      "jaccard": 0.9091,
+      "entities": 0
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s19",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d219.s15",
+      "jaccard": 0.8824,
+      "entities": 4
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s22",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d172.s20",
+      "jaccard": 0.8667,
+      "entities": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s26",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d210.s31",
+      "jaccard": 0.9091,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s1",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s2",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s2",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s3",
+      "jaccard": 0.8636,
+      "entities": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s3",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s4",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s4",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s5",
+      "jaccard": 1.0,
+      "entities": 1,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s5",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s6",
+      "jaccard": 1.0,
+      "entities": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s6",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s7",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d585.s7",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d543.s8",
+      "jaccard": 1.0,
+      "entities": 1,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d756.s4",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d503.s7",
+      "jaccard": 0.931,
+      "entities": 4
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d736.s2",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d265.s4",
+      "jaccard": 1.0,
+      "entities": 1,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d736.s3",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d17.s28",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": false,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d736.s4",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d265.s9",
+      "jaccard": 1.0,
+      "entities": 0,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d736.s8",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d231.s7",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d578.s0",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d487.s0",
+      "jaccard": 1.0,
+      "entities": 0,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d578.s8",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d487.s5",
+      "jaccard": 0.8947,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d578.s11",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d487.s8",
+      "jaccard": 0.875,
+      "entities": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d578.s12",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d487.s9",
+      "jaccard": 1.0,
+      "entities": 0,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d588.s14",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d17.s2",
+      "jaccard": 1.0,
+      "entities": 0,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d706.s0",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d489.s2",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": false,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s0",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d500.s0",
+      "jaccard": 1.0,
+      "entities": 3,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s1",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d500.s1",
+      "jaccard": 0.8636,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s2",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d500.s2",
+      "jaccard": 1.0,
+      "entities": 6,
+      "label_consistent_with_match": false,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s3",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d500.s5",
+      "jaccard": 0.9412,
+      "entities": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s4",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d409.s2",
+      "jaccard": 1.0,
+      "entities": 3,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 1
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d775.s3",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d60.s4",
+      "jaccard": 0.875,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d775.s10",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d267.s5",
+      "jaccard": 0.9474,
+      "entities": 16
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d775.s12",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d60.s14",
+      "jaccard": 0.9286,
+      "entities": 3
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d640.s4",
+      "source": "DrugBank",
+      "reason": "near_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d561.s5",
+      "jaccard": 0.9565,
+      "entities": 0
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d640.s6",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d561.s7",
+      "jaccard": 1.0,
+      "entities": 5,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d640.s7",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d561.s8",
+      "jaccard": 1.0,
+      "entities": 1,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 2
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d640.s8",
+      "source": "DrugBank",
+      "reason": "exact_normalized_duplicate",
+      "matched_partition": "official_train",
+      "matched_sentence_id": "DDI-DrugBank.d561.s9",
+      "jaccard": 1.0,
+      "entities": 2,
+      "label_consistent_with_match": true,
+      "n_exact_reference_matches": 2
+    }
+  ],
+  "post_decontamination_sentence_overlap": {
+    "vs_official_train": {
+      "query_sentences": 1223,
+      "exact_normalized_duplicates": 0,
+      "near_duplicates_only": 0,
+      "exact_or_near": 0,
+      "exact_or_near_ratio": 0.0
+    },
+    "vs_official_test_task_9_1": {
+      "query_sentences": 1223,
+      "exact_normalized_duplicates": 0,
+      "near_duplicates_only": 0,
+      "exact_or_near": 0,
+      "exact_or_near_ratio": 0.0
+    }
+  },
+  "expansion_counts": {
+    "documents": 188,
+    "documents_by_source": {
+      "DrugBank": 155,
+      "MedLine": 33
+    },
+    "sentences": 1223,
+    "sentences_by_source": {
+      "DrugBank": 900,
+      "MedLine": 323
+    },
+    "empty_entity_sentences": 193,
+    "entities": 2883,
+    "entities_by_type": {
+      "drug": 1796,
+      "brand": 359,
+      "group": 588,
+      "drug_n": 140
+    },
+    "entities_by_source_and_type": {
+      "DrugBank": {
+        "drug": 1450,
+        "brand": 337,
+        "group": 547,
+        "drug_n": 21
+      },
+      "MedLine": {
+        "drug": 346,
+        "brand": 22,
+        "group": 41,
+        "drug_n": 119
+      }
+    }
+  },
+  "expansion_complex_annotations": {
+    "discontinuous_entities_total": 8,
+    "discontinuous_by_type": {
+      "drug": 7,
+      "brand": 0,
+      "group": 1,
+      "drug_n": 0
+    },
+    "discontinuous_by_source": {
+      "DrugBank": 1,
+      "MedLine": 7
+    },
+    "sentences_with_discontinuous": 6,
+    "overlapping_pairs_total": 6,
+    "overlapping_unique_entities": 12,
+    "sentences_with_overlap": 6,
+    "nested_pairs_total": 0,
+    "nested_unique_entities": 0,
+    "sentences_with_nested": 0,
+    "adjacent_touching_pairs_total": 0,
+    "adjacent_one_char_pairs_total": 31
+  },
+  "expansion_text_reconstruction_mismatches": 0,
+  "expansion_surface_form_novelty_vs_official_train": {
+    "drug": {
+      "mentions": 1796,
+      "unseen_surface": 429,
+      "seen_with_other_type_only": 3,
+      "distinct_new_surface_forms": 152,
+      "unseen_surface_ratio": 0.2389
+    },
+    "brand": {
+      "mentions": 359,
+      "unseen_surface": 323,
+      "seen_with_other_type_only": 0,
+      "distinct_new_surface_forms": 97,
+      "unseen_surface_ratio": 0.8997
+    },
+    "group": {
+      "mentions": 588,
+      "unseen_surface": 94,
+      "seen_with_other_type_only": 1,
+      "distinct_new_surface_forms": 84,
+      "unseen_surface_ratio": 0.1599
+    },
+    "drug_n": {
+      "mentions": 140,
+      "unseen_surface": 136,
+      "seen_with_other_type_only": 1,
+      "distinct_new_surface_forms": 46,
+      "unseen_surface_ratio": 0.9714
+    }
+  },
+  "protocol_b_manifest": "data/splits/protocol_b_task92_expansion_manifest.json",
+  "protocol_b_manifest_sha256": "ef56098b344fb0868600d0959b091f75d166143c76ea648888538d387f9e6275"
+}

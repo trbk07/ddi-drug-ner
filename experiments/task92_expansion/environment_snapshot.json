@@ -1,0 +1,17 @@
+{
+  "runner": "colab_protocol_b_task92_expansion",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "gpu_name": "Tesla T4",
+  "transformers": "5.24.1",
+  "numpy": "2.4.6",
+  "seed": 42,
+  "configs": [
+    "configs/biobert_viterbi.yaml",
+    "configs/biobert_crf.yaml",
+    "configs/biolinkbert_viterbi.yaml",
+    "configs/biobert_crf_context.yaml"
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "timestamp": "2026-12-14T09:22:32+07:00",
+    "action": "read_task_9_1_test_text_for_expansion_decontamination",
+    "classification": "POST_FREEZE_EXPLORATORY",
+    "freeze_manifest": "D:\\DDI NER\\outputs\\audit_cache\\official_test\\freeze_manifest.json",
+    "freeze_manifest_sha256": "29809f8f836c168b292a80f98102289ec3c58d35da1578bdfcc8eeac02e9945d",
+    "purpose": "remove Task 9.2 sentences duplicating Task 9.1 test text; no gold label used for modelling",
+    "documents": 112,
+    "sentences": 665
+  }
+]

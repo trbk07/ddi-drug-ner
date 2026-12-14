@@ -102,6 +102,13 @@ Executed once after owner-approved freeze (`owner_name = Truong Bao Kien`, `appr
 | `ENS3_CV_R2_registered_9ckpt` (`CRF+E12+E13` × 3 folds) | R2 Pre-reg (`>= 5/9`) | 0.8023 | **0.7569** | 0.4068 | 0.9280 | 0.9047 | **0.7186** | 36.24 |
 | `ENS5_CV_R2_15ckpt` (`5` R2 models × 3 folds) | Adaptive R2 (`>= 8/15`) | 0.7965 | 0.7507 | 0.3708 | **0.9355** | 0.9076 | 0.7068 | 52.37 |
 
+### Post-Freeze Exploratory Study: Task 9.2 Entity-Only Training Data Expansion
+
+After locking V1 (`ENS3_CV_R1_9ckpt = 0.8029`), a controlled `POST_FREEZE_EXPLORATORY` ablation ([`experiments/task92_expansion/`](experiments/task92_expansion/)) evaluated expanding CV `inner_train` with `188` leakage-audited, entity-only SemEval-2013 Task 9.2 documents (`1,223` sentences, `2,883` entities, `140/140` `drug_n` retained, `0` residual overlaps against Official Train or Official Test; [`reports/figures/task92_expansion_protocol_a_vs_b.png`](reports/figures/task92_expansion_protocol_a_vs_b.png)):
+
+- **Grouped 3-Fold CV (`714` docs, `1.6985` T4 GPU-h):** Improved **5/5** systems in Micro-F1 (`+0.17` to `+0.43` pts), Macro-F1 (`+0.60` to `+1.98` pts), `drug_n` F1 (`+1.81` to `+7.51` pts), and MEDLINE F1 (`+0.56` to `+3.27` pts): `ENS3_CV_R1` `0.9223 -> 0.9265` (`CI₉₅ [+0.02, +0.82]`), `BioBERT+CRF` `drug_n` `0.5255 -> 0.5946` (`CI₉₅ [+2.89, +11.43]`).
+- **Retrospective Official Test (`112` docs, `686` entities):** Lifted `drug_n` recall (`+4.96` to `+9.92` pts) and unseen recall (`+0.67` to `+3.03` pts) across **5/5** systems and Macro-F1 across **4/5** (`ENS3_CV_R1` `0.7563 -> 0.7617`; `BioLinkBERT+Viterbi` `0.7888 -> 0.7955`, `drug_n 0.3958 -> 0.4739`; `BioBERT+CRF` `0.7917 -> 0.7934`), but `DDI-selection prior shift` (`15.8%` empty sentences in Task 9.2 vs. `51.3%` in Official Test) increased `drug -> drug_n` and MEDLINE `spurious_fp`s, leaving `ENS3_CV_R1` Micro-F1 at `0.7954` (`p_holm = 1.00`) and keeping frozen V1 `ENS3_CV_R1_9ckpt` (`0.8029`) as the official champion.
+
 ## Quickstart
 
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
@@ -113,7 +120,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requiremen
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q   # 128 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+pytest -q   # 131 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
 
 # Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
 python scripts/audit_tokenizer_metadata.py
@@ -171,6 +178,7 @@ python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
 1. `notebooks/01_eda_and_data_audit.ipynb` — Corpus provenance, annotation audit, deep EDA, and BIO oracle verification.
 2. `notebooks/02_train_and_eval_kaggle.ipynb` — Controlled GPU fine-tuning, learning curves, and checkpoint resumption.
 3. `notebooks/03_error_analysis_and_inference.ipynb` — Cross-backbone validation error taxonomy, Fu et al. (2020) bucket recall, and 40-case manual audit.
+4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Post-freeze exploratory Task 9.2 entity-only expansion CV and retrospective Official Test pipeline.
 
 ## Reports
 

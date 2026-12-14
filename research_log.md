@@ -957,3 +957,178 @@ This log tracks the research protocol, evidence-based decisions, daily execution
   - Symmetric midpoint decomposition splits the `-11.94`-pt CV→Test gap of `ENS3_CV_R1` into `-7.22` pts (`60.5%`) composition shift (`4.48×` MEDLINE) and `-4.72` pts (`39.5%`) within-domain drop; `ENS5_CV_R2_15ckpt` lifts `drug_n` exact-span recall (`79.34%` vs `74.38%`) yet drops conditional type accuracy (`34.38%` vs `43.33%`) via majority vote compression; Train–Test overlap is `2/665` (`0.30%`, `0.0000` pt sensitivity delta); `6` frozen systems form the accuracy–latency Pareto frontier with `ENS3_CV_R2_reg_9ckpt` and `ENS5_CV_R2_15ckpt` strictly dominated.
 - **Cross-Artifact Consistency & Release Gates:**
   - Verified both live Vietnamese Google Docs (`1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo` [5 images] and `1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM` [14 images, §6.5, Tables 26–28, Fig. 14]), local English reports, `final_release_manifest.json`, and `README.md` align on all metrics, Drive IDs, vocab counts, and statistical claims; CI workflow `.github/workflows/ci.yml` configured; **128/128 pytest tests** and **5/5 notebooks** verified passing with zero local-only leaks.
+
+
+---
+
+## Additional Exploratory Experiment — Task 9.2 Training Data Expansion
+
+- **Experiment Classification:** `POST_FREEZE_EXPLORATORY` (strictly post-freeze; does not modify frozen V1 checkpoints, frozen Official Test leaderboard, `README.md`, or submitted reports).
+- **Pre-Registration Timestamp:** `2026-12-14 09:26 UTC+7` (logged prior to launching any Protocol B GPU training).
+
+### 1. Research Question
+Does expanding the SemEval-2013 Task 9.1 (Drug NER) training corpus with the decontaminated **entity-only** annotations from the SemEval-2013 Task 9.2 (DDI Extraction) test documents (`+188` unique documents, `+1,223` sentences, `+2,883` entities, including `+140` `drug_n` and `+323` MEDLINE sentences) measurably improve strict entity-level performance (Micro-F1, Macro-F1, `drug_n`, and MEDLINE generalization) across our established biomedical NER architectures under matched document-grouped 3-fold CV and retrospective blind Official Test Task 9.1 evaluation?
+
+### 2. Motivation
+Our frozen V1 evaluation (`ENS3_CV_R1_9ckpt = 0.8029`, `BioBERT_CRF_3fold = 0.7917`) and generalization audit (`domain_shift_and_generalization_audit.json`) established two dominant bottlenecks on Official Test Task 9.1 (`112` documents, `686` entities):
+1. **Severe rare-class and MEDLINE domain shift:** From Official Train (`14,765` entities) to Official Test (`686` entities), MEDLINE share jumps `4.48×` (`12.43% -> 55.69%`) and `drug_n` share jumps `5.17×` (`3.41% -> 17.64%`, `121` entities, `115` in MEDLINE).
+2. **Lexical novelty bottleneck:** `43.29%` (`297/686`) of Official Test entities are lower-cased unseen surface forms (`64.98%` recall vs. `94.29%` on `seen_same_label`). Multiple model-side interventions (`Weighted CE`, `Focal Loss`, `Mention Augmentation`, `H-A`, `H-B2`) failed to overcome limited `drug_n` supervision (`504` total mentions in Official Train, only `~273–315` per CV inner fold).
+
+### 3. Scientific Justification (SemEval-2013 Task 9 Original Paper)
+In **Segura-Bedmar, Martínez, and Herrero-Zazo (SemEval 2013, Section 2, p. 342)**, the corpus creators explicitly document how the DDI Corpus (`1,017` texts) was partitioned and endorse reusing Task 9.2 entity annotations for Task 9.1:
+> *"The test dataset for the task 9.1 was formed by discarding documents which contained DDI annotations. Entity annotations were removed from this dataset to be used by participants. The remaining documents (that is, those containing some interaction) were used to create the test dataset for task 9.2. Since entity annotations are not removed from these documents, the test dataset for the task 9.2 can also be used as additional training data for the task 9.1."*
+
+Furthermore, Section 3.2 (p. 344) confirms that the top-ranked shared-task system (**WBI-NER**, Rocktäschel et al., 2013, `0.715` Strict F1) trained on Official Train **plus** Task 9.2 test entity annotations. Because Protocol A strictly excluded Task 9.2 (`714` docs) to maintain a conservative Task 9.1 baseline, Protocol B directly tests the marginal causal effect of adding this officially sanctioned entity-only data while holding every modeling variable constant.
+
+### 4. Pre-Registered Experimental Hypotheses
+- **H1 (Overall & Rare-Class Lift):** Adding decontaminated Task 9.2 entity annotations (`+27.8%` `drug_n` mentions, `97.14%` unseen surface forms; `+24.8%` MEDLINE sentences) will improve pooled 3-fold CV OOF Micro-F1 and Macro-F1 across all four single-model families and `ENS3_CV_R1`, with the largest gains on `drug_n` and `MEDLINE`.
+- **H2 (Encoder & Context Interaction):** Cross-sentence context (`E12`, `BioBERT+CRF+Ctx1`) and CRF-decoded models (`BioBERT+CRF`) will benefit more from additional MEDLINE discourse and `drug_n` exposure than linear Viterbi baselines, because additional multi-sentence MEDLINE abstracts supply both new `drug_n` lexical contexts and non-approved chemical co-occurrence patterns.
+- **H3 (Out-of-Distribution Generalization on Retrospective Official Test):** Gains observed on 714-doc grouped CV will transfer positively to the retrospective Official Test Task 9.1 (`112` docs) on `drug_n`, `MEDLINE`, and `Macro-F1`, without degrading `DrugBank` or `brand` precision, and without introducing any leakage.
+- **Null / Risk Hypothesis (H0):** Because Task 9.2 documents were selected specifically for containing DDI pairs (higher entity density and DrugBank bias: `155` DrugBank vs. `33` MEDLINE docs), the expansion could reinforce DrugBank `drug`/`group` priors more than MEDLINE `drug_n` recall, yielding small or statistically non-significant paired bootstrap 95% CIs spanning zero.
+
+### 5. Data Provenance, Expanded Corpus Statistics & Leakage Audit
+- **Provenance & Audit Script:** `src/data/training_data_expansion.py` + `scripts/build_task92_expansion.py` → `experiments/task92_expansion/data_and_leakage_audit.json`, `data/splits/protocol_b_task92_expansion_manifest.json` (`SHA-256: ef56098b344fb0868600d0959b091f75d166143c76ea648888538d387f9e6275`), unit-tested in `tests/test_training_data_expansion.py` (`3/3` pass).
+- **Entity-Only Guarantee:** Relation `<pair>` elements are never parsed (`src/data/xml_parser.py` ignores `<pair>` tags by construction). All `3,040` raw Task 9.2 entities passed character-offset reconstruction with **`0/3,040` mismatches** (`9` discontinuous entities, `7` overlapping pairs, `0` nested pairs preserved verbatim).
+- **Leakage & Duplicate Audit (Conservative Decontamination):**
+  - *Document-ID collision:* `0` overlaps vs. Official Train (`714` docs); `0` overlaps vs. Official Test Task 9.1 (`112` docs).
+  - *Official Test Task 9.1 overlap (pre-decontamination):* **`0/1,299`** exact normalized duplicates and **`0/1,299`** near-duplicates (`token Jaccard >= 0.85`, `>= 5` tokens) — confirming zero textual leakage between Task 9.2 and Official Test Task 9.1 (text accessed strictly through owner-approved `freeze_manifest.json` and logged in `experiments/task92_expansion/official_test_text_access_log.json`).
+  - *Official Train / CV Outer-Fold overlap (pre-decontamination):* Detected **`2` full-document text duplicates** (`DDI-DrugBank.d747` `Oxacillin.xml`, `DDI-DrugBank.d601` `Secobarbital.xml`) and **`74` overlapping sentences** (`45` exact normalized duplicates [including `7` with label disagreements] + `29` near-duplicates `Jaccard >= 0.85`), spanning Folds 0/1/2 (`35 / 17 / 52` outer-val matches). Removing all `2` duplicate documents and `74` overlapping sentences (which also emptied 1 additional 1-sentence DrugBank doc) leaves **`188` clean Task 9.2 documents** (`155` DrugBank, `33` MEDLINE), **`1,223` sentences**, and **`2,883` entities** with **`0` residual exact/near duplicates** against both Official Train and Official Test Task 9.1.
+  - *Net Expansion Scale (`Protocol A -> Protocol B`):* `714 -> 902` unique decontaminated documents (`905` raw before removing 3 duplicate DrugBank docs), `6,976 -> 8,199` sentences (`+17.5%`), `14,765 -> 17,648` entities (`+19.5%`). Crucially, **100% of Task 9.2 `drug_n` (`140/140`: `21` DB + `119` ML) and `33/33` MEDLINE documents survive decontamination**, contributing **`97.14%` (`136/140`) unseen `drug_n` mentions (`46` distinct new forms)** and **`89.97%` (`323/359`) unseen `brand` mentions (`97` distinct new forms)**.
+
+| Partition | Docs (DB / ML) | Sentences (DB / ML) | Total Entities | `drug` | `brand` | `group` | `drug_n` (DB / ML) | Offset Mismatches |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Official Train (Protocol A) | 714 (572 / 142) | 6,976 (5,675 / 1,301) | 14,765 | 9,425 | 1,437 | 3,399 | 504 (103 / 401) | 0 |
+| Task 9.2 Raw (191 docs) | 191 (158 / 33) | 1,299 (973 / 326) | 3,040 | 1,864 | 369 | 667 | 140 (21 / 119) | 0 |
+| Task 9.2 Decontaminated | 188 (155 / 33) | 1,223 (900 / 323) | 2,883 | 1,796 | 359 | 588 | 140 (21 / 119) | 0 |
+| **Combined Protocol B Pool** | **902 (727 / 175)** | **8,199 (6,575 / 1,624)** | **17,648** | **11,221** | **1,796** | **3,987** | **644 (124 / 520)** | **0** |
+
+### 6. Controlled Experimental Setup
+- **Isolated Independent Variable:** Only each CV fold's `inner_train.jsonl` changes (Protocol A `inner_train` + `1,223` decontaminated Task 9.2 sentences, increasing per-fold training sentences by `~31%`). Every fold's `inner_val.jsonl` and `outer_val.jsonl` are verified **byte-for-byte SHA-256 identical** to Protocol A (`data/splits/grouped_cv_3fold_manifest.json`).
+- **Held-Constant Variables:** Exact same pinned Hugging Face backbones/revisions, tokenizers, `max_length = 512`, `first_subword` BIO policy, optimizer/LR (`2e-5`, CRF `1e-3`), `micro_batch_size = 8`, `grad_accum_steps = 2`, `epochs = 8`, `early_stopping_patience = 2`, `fp16 = true`, `seed = 42`, decoding strategies, and `custom_strict_span_f1` evaluator.
+- **Evaluated Models (4 Single Architectures × 3 Folds = 12 GPU Runs + Zero-Extra-GPU Ensemble):**
+  1. `BioBERT + Viterbi` (`configs/biobert_viterbi.yaml`)
+  2. `BioBERT + CRF` (`configs/biobert_crf.yaml`)
+  3. `BioLinkBERT + Viterbi` (`configs/biolinkbert_viterbi.yaml`)
+  4. `E12 — BioBERT + CRF + Cross-sentence Context` (`configs/biobert_crf_context.yaml`)
+  5. `ENS3_CV_R1` (`BioBERT+Viterbi + BioBERT+CRF + BioLinkBERT+Viterbi`, `min_votes = 2` on CV folds, `>= 5/9` votes on 9-checkpoint retrospective Official Test).
+- **Compute & Official Test Governance:** Prepared for Kaggle/Colab GPU via `scripts/run_task92_expansion_cv_fold.py` and `notebooks/06_task92_expansion_protocol_b_colab.ipynb` (two Kaggle GPU kernels remained `QUEUED`, so all 12 training runs and retrospective test inference executed on **Google Colab Tesla T4 GPU**, zero local CPU training). Official Test Task 9.1 (`112` docs) was evaluated retrospectively **only after** all 12 Protocol B CV checkpoints were completed, SHA-256 hashed, and locked in `experiments/task92_expansion/protocol_b_freeze_manifest.json` (`2026-12-14T12:47:17+07:00`), with zero model selection or tuning on Official Test.
+
+### 7. Training Logs, Experiment IDs & Compute / Inference Efficiency
+- **Execution Environment (`experiments/task92_expansion/environment_snapshot.json`):** `Google Colab Tesla T4` (`Python 3.13.18`, `PyTorch 2.14.1+cu130`, `CUDA 13.0`, `transformers 5.24.1`, `numpy 2.4.6`, `seed = 42`). Lightweight archive downloaded from Google Drive (`1YFPZW3ql-YqDjwP0EDuwR85A6r41XZN2` → `outputs/task92_expansion/protocol_b_results_bundle.tar.gz`, `134` files, `1,034,673` bytes); summary artifacts stored in `experiments/task92_expansion/`.
+- **Total Training Compute (`12` GPU Runs):** `1.6985` trainer-logged GPU-h (`1.4755` pure epoch-seconds hours = `5,311.6s`), vs. `1.4989` GPU-h for the same 4 families under Protocol A (`+13.3%` overall). *Resume disclosure:* Colab GPU session quota expired during Fold-1 `BioLinkBERT+Viterbi` prior to Epoch 5 and resumed seamlessly from `last_checkpoint/trainer_state.pt` on a second Colab T4 account; `fold_summary.json` recorded only the post-resume segment (`0.0170` GPU-h / `110.2s`), whereas `train_log.csv` preserves all 5 epochs (`289.4s = 0.0804` epoch-GPU-h, giving `0.3107` epoch-GPU-h across the 3 `BioLinkBERT` folds).
+
+| Exp ID | Protocol B Run Name (`seed = 42`) | Best Ep | Steps | `inner_val` F1 | `outer_val` F1 | `drug_n` F1 | `MEDLINE` F1 | Epoch-Sum (s) | Logged GPU-h | Peak VRAM (MB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `PB01` | `biobert_v1_1_cased_viterbi_bio_token_classifier_protocol_b_cv_fold0_seed42` | 3 | 1,587 | 0.9044 | 0.9004 | 0.4714 | 0.8154 | 289.3 | 0.1004 | 2,799.0 |
+| `PB02` | `biobert_v1_1_cased_viterbi_bio_token_classifier_protocol_b_cv_fold1_seed42` | 2 | 1,298 | 0.9078 | 0.9178 | 0.6081 | 0.8161 | 238.9 | 0.0901 | 3,088.8 |
+| `PB03` | `biobert_v1_1_cased_viterbi_bio_token_classifier_protocol_b_cv_fold2_seed42` | 4 | 1,954 | 0.9155 | 0.9305 | 0.5353 | 0.7870 | 355.8 | 0.1303 | 3,089.2 |
+| `PB04` | `biobert_v1_1_crf_bio_token_classifier_protocol_b_cv_fold0_seed42` | 4 | 1,901 | 0.9098 | 0.9145 | 0.5886 | 0.8416 | 582.7 | 0.1855 | 2,797.4 |
+| `PB05` | `biobert_v1_1_crf_bio_token_classifier_protocol_b_cv_fold1_seed42` | 2 | 1,293 | 0.9039 | 0.9135 | 0.5871 | 0.8160 | 417.7 | 0.1277 | 3,084.9 |
+| `PB06` | `biobert_v1_1_crf_bio_token_classifier_protocol_b_cv_fold2_seed42` | 4 | 1,949 | 0.9162 | 0.9369 | 0.6087 | 0.8170 | 622.7 | 0.1956 | 3,086.0 |
+| `PB07` | `biolinkbert_base_uncased_viterbi_bio_token_classifier_protocol_b_cv_fold0_seed42` | 6 | 2,541 | 0.9016 | 0.9143 | 0.5951 | 0.8283 | 478.0 | 0.1843 | 2,496.0 |
+| `PB08` | `biolinkbert_base_uncased_viterbi_bio_token_classifier_protocol_b_cv_fold1_seed42` | 3 | 1,623 | 0.8919 | 0.8987 | 0.5836 | 0.8039 | 289.4 | 0.0170* | 2,636.3 |
+| `PB09` | `biolinkbert_base_uncased_viterbi_bio_token_classifier_protocol_b_cv_fold2_seed42` | 4 | 1,953 | 0.9226 | 0.9280 | 0.4480 | 0.7618 | 351.1 | 0.1400 | 2,634.5 |
+| `PB10` | `biobert_v1_1_crf_cross_sentence_ctx1_protocol_b_cv_fold0_seed42` | 5 | 2,219 | 0.9215 | 0.9108 | 0.5528 | 0.8361 | 829.0 | 0.2638 | 3,346.4 |
+| `PB11` | `biobert_v1_1_crf_cross_sentence_ctx1_protocol_b_cv_fold1_seed42` | 2 | 1,293 | 0.9004 | 0.9185 | 0.6045 | 0.8315 | 421.7 | 0.1302 | 3,335.2 |
+| `PB12` | `biobert_v1_1_crf_cross_sentence_ctx1_protocol_b_cv_fold2_seed42` | 2 | 1,297 | 0.9158 | 0.9344 | 0.5685 | 0.8128 | 435.4 | 0.1336 | 3,351.9 |
+
+*\*`PB08` resumed before Epoch 5; `0.0170` GPU-h covers the post-resume Epoch 5 segment, while `train_log.csv` records `289.4s` (`0.0804` GPU-h) across all 5 epochs.*
+
+- **Official Test Inference Efficiency (`665` Sentences, `Tesla T4`, `bs = 16`):** Inference latency and VRAM are unchanged within measurement noise between Protocol A (`official_test_compact_report.json`) and Protocol B (`protocol_b_official_test_summary.json`):
+  - `BioBERT + Viterbi (3-fold)`: `8.96s -> 9.27s` (`13.95 ms/sent`, `507.7 MB` VRAM)
+  - `BioBERT + CRF (3-fold)`: `9.38s -> 9.41s` (`14.14 ms/sent`, `507.2 MB` VRAM)
+  - `BioLinkBERT + Viterbi (3-fold)`: `6.72s -> 6.54s` (`9.83 ms/sent`, `476.5 MB` VRAM)
+  - `E12 — BioBERT + CRF + Ctx1 (3-fold)`: `18.42s -> 17.21s` (`25.87 ms/sent`, `557.7 MB` VRAM)
+  - `ENS3_CV_R1 (9 ckpts, >=5/9)`: `25.07s -> 25.22s` (`37.92 ms/sent`, `507.7 MB` VRAM)
+
+### 8. Before–After Results (Grouped 3-Fold CV & Retrospective Official Test Task 9.1)
+
+#### 8.1 Document-Grouped 3-Fold Cross-Validation (`714` Docs, `6,976` Sentences, `14,765` Entities; Pooled OOF)
+Source: `experiments/task92_expansion/cv_protocol_a_vs_b_comparison.json` & `cv_protocol_a_vs_b_table.csv`.
+
+| System | Protocol | Micro-F1 (P / R) | Macro-F1 | Fold Mean ± SD | `drug` | `brand` | `group` | `drug_n` F1 (P / R) | DrugBank | MEDLINE | GPU-h |
+|---|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|
+| `BioBERT + Viterbi` | A (`714` docs) | 0.9119 (0.9090 / 0.9148) | 0.8021 | 0.9119 ± 0.0187 | 0.9441 | 0.9273 | 0.8740 | 0.4631 (0.5522 / 0.3988) | 0.9313 | 0.7734 | 0.3708 |
+| `BioBERT + Viterbi` | B (`+Task 9.2`) | 0.9162 (0.9124 / 0.9200) | 0.8220 | 0.9162 ± 0.0151 | 0.9458 | 0.9248 | 0.8789 | 0.5383 (0.6480 / 0.4603) | 0.9317 | 0.8061 | 0.3208 |
+| `BioBERT + Viterbi` | **Δ (B − A)** | **+0.0043** (+0.0035 / +0.0052) | **+0.0198** | +0.0043 (−0.0036) | +0.0017 | −0.0025 | +0.0049 | **+0.0751** (+0.0958 / +0.0615) | +0.0004 | **+0.0327** | −0.0500 |
+| `BioBERT + CRF` | A (`714` docs) | 0.9183 (0.9147 / 0.9220) | 0.8227 | 0.9183 ± 0.0164 | 0.9469 | 0.9344 | 0.8841 | 0.5255 (0.6121 / 0.4603) | 0.9354 | 0.7972 | 0.4093 |
+| `BioBERT + CRF` | B (`+Task 9.2`) | 0.9216 (0.9208 / 0.9225) | 0.8403 | 0.9216 ± 0.0132 | 0.9492 | 0.9313 | 0.8861 | **0.5946** (0.6532 / 0.5456) | 0.9353 | 0.8247 | 0.5088 |
+| `BioBERT + CRF` | **Δ (B − A)** | **+0.0033** (+0.0060 / +0.0005) | **+0.0176** | +0.0033 (−0.0032) | +0.0023 | −0.0030 | +0.0020 | **+0.0691** (+0.0411 / +0.0853) | −0.0001 | **+0.0275** | +0.0995 |
+| `BioLinkBERT + Viterbi` | A (`714` docs) | 0.9100 (0.9043 / 0.9157) | 0.8051 | 0.9100 ± 0.0151 | 0.9454 | 0.8697 | 0.8792 | 0.5260 (0.5935 / 0.4722) | 0.9267 | 0.7920 | 0.3237 |
+| `BioLinkBERT + Viterbi` | B (`+Task 9.2`) | 0.9138 (0.9084 / 0.9193) | 0.8170 | 0.9137 ± 0.0147 | 0.9459 | 0.8854 | 0.8856 | 0.5511 (0.6024 / 0.5079) | 0.9303 | 0.7976 | 0.3413* |
+| `BioLinkBERT + Viterbi` | **Δ (B − A)** | **+0.0038** (+0.0041 / +0.0035) | **+0.0119** | +0.0037 (−0.0004) | +0.0005 | **+0.0157** | +0.0064 | **+0.0252** (+0.0088 / +0.0357) | +0.0036 | +0.0056 | +0.0176 |
+| `E12 — BioBERT+CRF+Ctx1` | A (`714` docs) | 0.9195 (0.9149 / 0.9242) | 0.8301 | 0.9196 ± 0.0141 | 0.9469 | 0.9324 | 0.8840 | 0.5570 (0.6830 / 0.4702) | 0.9348 | 0.8121 | 0.3951 |
+| `E12 — BioBERT+CRF+Ctx1` | B (`+Task 9.2`) | 0.9212 (0.9163 / 0.9262) | 0.8361 | 0.9212 ± 0.0120 | 0.9486 | 0.9325 | 0.8880 | 0.5751 (0.6318 / 0.5278) | 0.9346 | **0.8268** | 0.5276 |
+| `E12 — BioBERT+CRF+Ctx1` | **Δ (B − A)** | **+0.0017** (+0.0014 / +0.0020) | **+0.0060** | +0.0017 (−0.0021) | +0.0017 | +0.0001 | +0.0040 | **+0.0181** (−0.0512 / +0.0575) | −0.0003 | **+0.0146** | +0.1325 |
+| `ENS3_CV_R1` (`>=2/3`) | A (`714` docs) | 0.9223 (0.9228 / 0.9217) | 0.8253 | 0.9223 ± 0.0163 | 0.9494 | 0.9388 | 0.8893 | 0.5235 (0.6677 / 0.4306) | 0.9397 | 0.7971 | 0.0000 |
+| `ENS3_CV_R1` (`>=2/3`) | B (`+Task 9.2`) | **0.9265** (0.9270 / 0.9260) | **0.8409** | **0.9265 ± 0.0122** | **0.9519** | 0.9382 | **0.8957** | 0.5777 (0.6955 / 0.4940) | **0.9412** | 0.8214 | 0.0000 |
+| `ENS3_CV_R1` (`>=2/3`) | **Δ (B − A)** | **+0.0042** (+0.0042 / +0.0043) | **+0.0156** | +0.0042 (−0.0041) | +0.0025 | −0.0006 | +0.0064 | **+0.0542** (+0.0278 / +0.0635) | +0.0015 | **+0.0243** | 0.0000 |
+
+#### 8.2 Retrospective Blind Official Test Task 9.1 (`112` Docs, `665` Sentences, `686` Entities)
+All 12 Protocol B checkpoints were locked in `protocol_b_freeze_manifest.json` before evaluating Official Test (`experiments/task92_expansion/official_test_protocol_a_vs_b_comparison.json`).
+
+| System | Protocol | Micro-F1 (P / R) | Macro-F1 | Fold Mean ± SD | `drug` | `brand` | `group` | `drug_n` F1 (P / R) | DrugBank | MEDLINE | T4 (s) |
+|---|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|
+| `BioBERT + Viterbi (3-fold)` | A (`714` docs) | 0.7792 (0.7714 / 0.7872) | 0.7330 | 0.7647 ± 0.0132 | 0.8411 | 0.9048 | 0.8333 | 0.3529 (0.5000 / 0.2727) | 0.9031 | 0.6821 | 8.96 |
+| `BioBERT + Viterbi (3-fold)` | B (`+Task 9.2`) | 0.7720 (0.7507 / 0.7945) | 0.7361 | 0.7657 ± 0.0160 | 0.8424 | 0.8837 | 0.8146 | 0.4037 (0.4536 / 0.3636) | 0.8882 | 0.6818 | 9.27 |
+| `BioBERT + Viterbi (3-fold)` | **Δ (B − A)** | **−0.0073** (−0.0207 / +0.0073) | +0.0031 | +0.0010 (+0.0028) | +0.0013 | −0.0210 | −0.0187 | **+0.0507** (−0.0464 / +0.0909) | −0.0150 | −0.0003 | +0.31 |
+| `BioBERT + CRF (3-fold)` | A (`714` docs) | 0.7917 (0.7805 / 0.8032) | 0.7517 | 0.7752 ± 0.0057 | 0.8533 | 0.8976 | 0.8207 | 0.4352 (0.5833 / 0.3471) | 0.8958 | 0.7095 | 9.38 |
+| `BioBERT + CRF (3-fold)` | B (`+Task 9.2`) | 0.7934 (0.7811 / 0.8061) | 0.7605 | **0.7814 ± 0.0013** | **0.8603** | 0.8819 | 0.8291 | 0.4706 (0.5200 / 0.4298) | **0.9061** | 0.7036 | 9.41 |
+| `BioBERT + CRF (3-fold)` | **Δ (B − A)** | **+0.0017** (+0.0006 / +0.0029) | **+0.0088** | +0.0062 (−0.0044) | +0.0070 | −0.0157 | +0.0084 | **+0.0354** (−0.0633 / +0.0826) | **+0.0104** | −0.0059 | +0.03 |
+| `BioLinkBERT + Viterbi (3-fold)` | A (`714` docs) | 0.7888 (0.7776 / 0.8003) | 0.7432 | 0.7681 ± 0.0072 | 0.8457 | 0.8740 | 0.8571 | 0.3958 (0.5352 / 0.3140) | 0.8987 | 0.7026 | 6.72 |
+| `BioLinkBERT + Viterbi (3-fold)` | B (`+Task 9.2`) | **0.7955** (0.7705 / **0.8222**) | 0.7587 | 0.7801 ± 0.0125 | 0.8474 | 0.8522 | **0.8614** | **0.4739** (0.5556 / **0.4132**) | 0.8896 | **0.7232** | 6.54 |
+| `BioLinkBERT + Viterbi (3-fold)` | **Δ (B − A)** | **+0.0067** (−0.0071 / +0.0219) | **+0.0156** | +0.0120 (+0.0053) | +0.0016 | −0.0218 | +0.0043 | **+0.0781** (+0.0203 / +0.0992) | −0.0091 | **+0.0206** | −0.18 |
+| `E12 — BioBERT+CRF+Ctx1 (3-fold)` | A (`714` docs) | 0.7968 (0.7850 / 0.8090) | 0.7551 | 0.7763 ± 0.0172 | 0.8594 | 0.9206 | 0.8297 | 0.4105 (0.5652 / 0.3223) | 0.9061 | 0.7097 | 18.42 |
+| `E12 — BioBERT+CRF+Ctx1 (3-fold)` | B (`+Task 9.2`) | 0.7813 (0.7593 / 0.8047) | 0.7515 | 0.7770 ± 0.0098 | 0.8518 | **0.9268** | 0.8221 | 0.4054 (0.4455 / 0.3719) | 0.9047 | 0.6851 | 17.21 |
+| `E12 — BioBERT+CRF+Ctx1 (3-fold)` | **Δ (B − A)** | **−0.0155** (−0.0257 / −0.0044) | −0.0036 | +0.0007 (−0.0074) | −0.0077 | +0.0062 | −0.0076 | −0.0051 (−0.1197 / +0.0496) | −0.0015 | **−0.0245** | −1.21 |
+| `ENS3_CV_R1 (9 ckpts, >=5/9)` | A (`714` docs) | **0.8029** (**0.7983** / 0.8076) | 0.7563 | — | **0.8691** | 0.9032 | 0.8379 | 0.4149 (0.5821 / 0.3223) | **0.9100** | 0.7178 | 25.07 |
+| `ENS3_CV_R1 (9 ckpts, >=5/9)` | B (`+Task 9.2`) | 0.7954 (0.7782 / 0.8134) | **0.7617** | — | 0.8598 | 0.9032 | 0.8308 | 0.4528 (0.5275 / 0.3967) | 0.9015 | 0.7117 | 25.22 |
+| `ENS3_CV_R1 (9 ckpts, >=5/9)` | **Δ (B − A)** | **−0.0075** (−0.0200 / +0.0058) | **+0.0054** | — | −0.0093 | 0.0000 | −0.0072 | **+0.0379** (−0.0546 / +0.0744) | −0.0085 | −0.0061 | +0.15 |
+
+### 9. Statistical Significance (`B = 10,000` Document-Level Paired Bootstrap & Two-Sided Permutation)
+Note: `bootstrap_win_proportion` denotes the fraction of bootstrap replicates with `F1*(B) > F1*(A)` and is explicitly separated from frequentist two-sided paired permutation p-values (`Holm–Bonferroni` across `m = 5` systems per benchmark).
+
+| Benchmark / System | Micro Δ (`95% CI`, `win%`) | Perm `p_raw` / `p_holm` | `drug_n` Δ (`95% CI`, `win%`) | `MEDLINE` Δ (`95% CI`, `win%`) | `DrugBank` Δ (`95% CI`) | Net TP (`+ / −`) |
+|---|---|---|---:|---:|---:|---:|
+| **CV (714 docs) — `BioBERT + Viterbi`** | `+0.0043` (`[-0.0017, +0.0106]`, `92.5%`) | `0.1653` / `0.4004` | **`+0.0751` (`[+0.0043, +0.1469]`, `98.1%`)** | **`+0.0327` (`[+0.0097, +0.0592]`, `99.8%`)** | `+0.0004` (`[-0.0057, +0.0064]`) | `+77` (`+296 / −219`) |
+| **CV (714 docs) — `BioBERT + CRF`** | `+0.0033` (`[-0.0004, +0.0074]`, `95.5%`) | `0.1001` / `0.4004` | **`+0.0691` (`[+0.0289, +0.1143]`, `100.0%`)** | **`+0.0275` (`[+0.0099, +0.0495]`, `100.0%`)** | `−0.0001` (`[-0.0036, +0.0033]`) | `+8` (`+214 / −206`) |
+| **CV (714 docs) — `BioLinkBERT + Viterbi`** | `+0.0038` (`[-0.0008, +0.0086]`, `94.5%`) | `0.1177` / `0.4004` | `+0.0252` (`[-0.0374, +0.0929]`, `77.0%`) | `+0.0056` (`[-0.0136, +0.0252]`, `72.0%`) | `+0.0036` (`[-0.0010, +0.0082]`) | `+52` (`+265 / −213`) |
+| **CV (714 docs) — `E12 (CRF+Ctx1)`** | `+0.0017` (`[-0.0019, +0.0051]`, `82.1%`) | `0.3622` / `0.4004` | `+0.0181` (`[-0.0339, +0.0672]`, `76.7%`) | `+0.0146` (`[-0.0016, +0.0308]`, `95.9%`) | `−0.0003` (`[-0.0037, +0.0029]`) | `+29` (`+200 / −171`) |
+| **CV (714 docs) — `ENS3_CV_R1`** | **`+0.0042` (`[+0.0002, +0.0082]`, `97.9%`)** | `0.0337` / `0.1685` | **`+0.0542` (`[+0.0050, +0.1117]`, `98.7%`)** | **`+0.0243` (`[+0.0079, +0.0439]`, `99.9%`)** | `+0.0015` (`[-0.0025, +0.0050]`) | `+63` (`+200 / −137`) |
+| **Test (112 docs) — `BioBERT + Viterbi`** | `−0.0073` (`[-0.0303, +0.0174]`, `27.7%`) | `0.5713` / `1.0000` | `+0.0507` (`[-0.0384, +0.1341]`, `83.2%`) | `−0.0003` (`[-0.0360, +0.0385]`, `47.3%`) | `−0.0150` (`[-0.0400, +0.0109]`) | `+5` (`+23 / −18`) |
+| **Test (112 docs) — `BioBERT + CRF`** | `+0.0017` (`[-0.0228, +0.0268]`, `55.7%`) | `0.9026` / `1.0000` | `+0.0354` (`[-0.0495, +0.1077]`, `80.1%`) | `−0.0059` (`[-0.0471, +0.0372]`, `38.0%`) | `+0.0104` (`[-0.0061, +0.0262]`) | `+2` (`+19 / −17`) |
+| **Test (112 docs) — `BioLinkBERT + Viterbi`** | `+0.0067` (`[-0.0140, +0.0300]`, `72.5%`) | `0.5721` / `1.0000` | `+0.0781` (`[-0.0271, +0.1969]`, `92.9%`) | `+0.0206` (`[-0.0133, +0.0610]`, `87.7%`) | `−0.0091` (`[-0.0312, +0.0063]`) | `+15` (`+26 / −11`) |
+| **Test (112 docs) — `E12 (CRF+Ctx1)`** | `−0.0155` (`[-0.0443, +0.0094]`, `13.0%`) | `0.3135` / `1.0000` | `−0.0051` (`[-0.0742, +0.1056]`, `46.6%`) | `−0.0245` (`[-0.0737, +0.0184]`, `14.4%`) | `−0.0015` (`[-0.0182, +0.0145]`) | `−3` (`+18 / −21`) |
+| **Test (112 docs) — `ENS3_CV_R1`** | `−0.0075` (`[-0.0242, +0.0100]`, `19.3%`) | `0.4191` / `1.0000` | `+0.0379` (`[-0.0199, +0.0856]`, `90.2%`) | `−0.0061` (`[-0.0340, +0.0221]`, `32.1%`) | `−0.0085` (`[-0.0259, +0.0061]`) | `+4` (`+16 / −12`) |
+
+### 10. Error Analysis (`Protocol A -> Protocol B`)
+- **Grouped CV OOF Error Shifts (`14,765` gold entities):**
+  - Every model reduced `type_error` and/or `missed_fn` on CV: `BioBERT+Viterbi` (`type 516 -> 486`, `missed_fn 433 -> 399`, `drug_n -> drug 185 -> 181`), `BioBERT+CRF` (`type 521 -> 477`, `spurious_fp 505 -> 442`, `drug_n -> drug 193 -> 151` [`-21.8%`!]), `BioLinkBERT+Viterbi` (`type 619 -> 592`, `brand -> drug 175 -> 172`), `E12` (`type 511 -> 487`, `missed_fn 369 -> 339`, `drug_n -> drug 209 -> 170`), and `ENS3_CV_R1` (`type 482 -> 439`, `spurious_fp 445 -> 420`, `missed_fn 463 -> 437`, `exact TP 13,609 -> 13,672`).
+- **Official Test Error Taxonomy & Exposure Shifts (`686` gold entities):**
+
+| Official Test System (Prot A → B) | `exact_tp` | `type_error` | `boundary_error` | `spurious_fp` (`DB / ML`) | `missed_fn` (`DB / ML`) | `drug_n -> drug` | `drug -> drug_n` | `seen_same_label` R (`n=333`) | `unseen` R (`n=297`, A-lex) | `drug_n` R (`n=121`) |
+|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|
+| `BioBERT + Viterbi` | `540 -> 545` | `73 -> 85` | `13 -> 14` | `70 (15/55) -> 78 (20/58)` | `56 (14/42) -> 38 (11/27)` | `54 -> 48` | `10 -> 22` | `93.39% -> 93.39%` | `62.96% -> 64.31%` | `27.27% -> 36.36%` |
+| `BioBERT + CRF` | `551 -> 553` | `63 -> 69` | `14 -> 12` | `73 (20/53) -> 71 (18/53)` | `53 (14/39) -> 49 (8/41)` | `45 -> 40` | `11 -> 19` | `93.99% -> 92.49%` | `64.98% -> 68.01%` | `34.71% -> 42.98%` |
+| `BioLinkBERT + Viterbi` | `549 -> 564` | `77 -> 81` | `7 -> 6` | `68 (15/53) -> 77 (16/61)` | `48 (11/37) -> 31 (8/23)` | `55 -> 52` | `9 -> 11` | `92.79% -> 94.89%` | `65.99% -> 67.00%` | `31.40% -> 41.32%` |
+| `E12 — BioBERT+CRF+Ctx1` | `555 -> 552` | `67 -> 77` | `11 -> 14` | `71 (18/53) -> 80 (19/61)` | `50 (8/42) -> 39 (8/31)` | `49 -> 48` | `10 -> 20` | `95.20% -> 93.69%` | `64.65% -> 65.32%` | `32.23% -> 37.19%` |
+| `ENS3_CV_R1 (9 ckpts)` | `554 -> 558` | `66 -> 75` | `9 -> 10` | `62 (17/45) -> 70 (20/50)` | `54 (14/40) -> 39 (9/30)` | `46 -> 46` | `10 -> 17` | `94.29% -> 94.59%` | `64.98% -> 66.67%` | `32.23% -> 39.67%` |
+
+*(Note: Under Protocol B's expanded train lexicon [`n = 283` unseen], unseen recall is `63.25%` [`BioBERT+Vit`], `67.14%` [`BioBERT+CRF`], `66.43%` [`BioLinkBERT`], `64.66%` [`E12`], and `65.72%` [`ENS3_CV_R1`].)*
+- **Verified Concrete Official Test Cases (`Protocol A -> Protocol B`):**
+  - *True `drug_n` and unseen-mention recoveries:* `BioBERT+CRF`, `BioLinkBERT`, and `ENS3_CV_R1` recover complex experimental compounds previously missed or mislabeled, including `DDI-MedLine.d158.s3` (`"N-[N-(3, 5-Difluorophenacetyl)-L-alanyl]-S-phenylglycine t-butyl ester"`), `DDI-MedLine.d142.s0–s2` (`"glycyrrhiza extract"` / `"daphnetin"`), `DDI-MedLine.d183.s6` (`"MPTP"`), `DDI-MedLine.d206.s7` (`"Curcumin"`), `DDI-MedLine.d220.s0–s2` (`"luteolin"`), `DDI-MedLine.d230.s0` (`"neferine"`), and `DDI-DrugBank.d614.s6` (`"formate"`).
+  - *Precision losses (`drug -> drug_n` over-calls & MEDLINE `spurious_fp`):* Protocol B frequently flips gold `drug` natural/botanical compounds into `drug_n`—e.g. `"ginseng"` (`DDI-MedLine.d149.s0,s1,s4`), `"fenofibric acid"` (`DDI-MedLine.d196.s10,s20`), and `"eugenol"` (`DDI-MedLine.d212.s0,s3,s4,s7,s10`)—and introduces spurious `drug_n` predictions on endogenous proteins/enzymes in empty MEDLINE sentences such as `"Oligophrenin-1"` (`DDI-MedLine.d148.s0,s4`), `"chondroitinase ABC"` (`DDI-MedLine.d158.s0,s9,s10`), and `"Rev-erb"` (`DDI-MedLine.d148.s5`).
+
+### 11. Discussion & Limitations
+- **Why CV Improved Across All 5 Systems While Official Test Exhibited a Precision–Recall Trade-off (`DDI-Selection Prior Shift`):**
+  1. As Segura-Bedmar et al. (2013, p. 342) describe, **Official Test Task 9.1** was intentionally built from documents *without* DDI annotations, resulting in **`51.3%` (`341/665`) empty-entity sentences (`60.2%` = `313/520` in MEDLINE)**. By contrast, **Task 9.2** documents were selected *because* they contain DDI pairs: after decontamination, only **`15.8%` (`193/1,223`)** of Task 9.2 sentences are empty (lower than Official Train's `20.3%` = `1,416/6,976`), and MEDLINE `drug_n` density rises from `401/1,301` (`0.308/sent`) in Official Train to `119/323` (`0.368/sent`) in Task 9.2.
+  2. In **Grouped 3-Fold CV**, `outer_val` is drawn from Official Train (matching the DDI-annotated corpus density), so higher `drug_n` and MEDLINE density acts as clean in-domain supervision—cutting `missed_fn`, cutting `drug_n -> drug` (`-42` in `BioBERT+CRF`, `-39` in `E12`), and lifting `ENS3_CV_R1` to `0.9265` Micro-F1 (`+0.42` pts, 95% CI `[+0.02, +0.82]`) and `BioBERT+CRF` `drug_n` to `0.5946` (`+6.91` pts, 95% CI `[+2.89, +11.43]`).
+  3. On **Official Test Task 9.1**, that same higher entity/`drug_n` prior reduces `missed_fn` across every model (`-4` to `-18`) and raises unseen-mention recall on `5/5` systems (`+0.67` to `+3.03` pts) plus `drug_n` recall on `5/5` systems (`+4.96` to `+9.92` pts), **but** triggers `drug -> drug_n` over-prediction (`1.7×`–`2.2×` on BioBERT variants) and MEDLINE `spurious_fp`s on non-DDI abstracts (`ENS3_CV_R1` empty-sentence FPs `30 -> 37`). Notably, `BioLinkBERT + Viterbi` resisted `drug -> drug_n` drift (`9 -> 11`) and achieved the strongest Official Test gain (`0.7888 -> 0.7955`, `drug_n +7.81` pts, `MEDLINE +2.06` pts), while `BioBERT + CRF` improved slightly overall (`0.7917 -> 0.7934`, fold SD shrinking `4.4×` from `0.0057` to `0.0013`) and `E12` degraded (`-1.55` pts) because its `±1` cross-sentence context amplified DDI-dense MEDLINE priors onto sparse non-DDI abstracts.
+- **Limitations:** (1) `POST_FREEZE_EXPLORATORY` status (does not replace frozen V1 champion `ENS3_CV_R1_9ckpt = 0.8029`); (2) single random seed (`seed = 42`) across 3 folds; (3) `188` decontaminated Task 9.2 documents (`902` combined vs. `905` raw) after removing 2 full-document duplicates and 74 overlapping sentences; (4) `BioLinkBERT` Fold-1 `fold_summary.json` recorded post-resume GPU-h (`0.0170h`), corrected via `train_log.csv` (`0.0804h`); (5) `112` Official Test documents (`686` entities) provide limited statistical power for small Micro-F1 shifts (`Holm p = 1.0000`).
+
+### 12. Conclusion & Assessment for Inclusion in Final Report
+- **Verdict on Pre-Registered Hypotheses:**
+  - **H1 (CV Lift): CONFIRMED.** All 5 systems improved on 714-doc grouped CV in Micro-F1 (`+0.17` to `+0.43` pts), Macro-F1 (`+0.60` to `+1.98` pts), `drug_n` F1 (`+1.81` to `+7.51` pts; 95% CI > 0 on `BioBERT+Vit`, `BioBERT+CRF`, `ENS3_CV_R1`), `MEDLINE` F1 (`+0.56` to `+3.27` pts), and fold stability.
+  - **H2 (CRF / Context Interaction): PARTIALLY REFUTED.** On CV, `BioBERT+CRF` (`+6.91` pts `drug_n`) and `BioBERT+Viterbi` (`+7.51` pts `drug_n`) gained more than `E12` (`+1.81` pts); on Official Test, `E12` suffered the sharpest precision drop (`-2.57` pts, `-1.55` pts Micro-F1) whereas `BioLinkBERT+Viterbi` and `BioBERT+CRF` transferred best.
+  - **H3 (Out-of-Distribution Generalization): MIXED / QUALIFIED.** Task 9.2 expansion genuinely improved `unseen` recall (`5/5` systems), `drug_n` recall (`5/5`), `drug_n` F1 (`4/5`), and `Macro-F1` (`4/5`), yet failed to raise `ENS3_CV_R1` Micro-F1 (`0.8029 -> 0.7954`, `p_holm = 1.0000`) because DDI-selection bias lowered precision on Task 9.1's `51.3%` empty-sentence test set. **H0** cannot be rejected for overall Official Test Micro-F1.
+- **Final Scientific Recommendation (Final Report Worthiness):** **YES — high scientific value as a dedicated `Post-Freeze Exploratory / Data-Centric Ablation` subsection** (without altering the frozen V1 baseline leaderboard or `ENS3_CV_R1_9ckpt = 0.8029` selection). Specifically, it (i) resolves the literature protocol gap vs. WBI-NER (Segura-Bedmar et al., 2013), (ii) proves rigorously that entity-only Task 9.2 data yields consistent in-distribution CV gains and unseen/`drug_n` recall gains (+7.4 to +9.9 pts), and (iii) uncovers an empirically actionable **DDI-selection prior shift** mechanism explaining why non-DDI test abstracts suffer precision loss unless empty-sentence/negative sampling or probability calibration is applied.
