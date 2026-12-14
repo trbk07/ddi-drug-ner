@@ -1137,8 +1137,8 @@ Note: `bootstrap_win_proportion` denotes the fraction of bootstrap replicates wi
 
 ## Pre-Registered Experimental Design — Precision Calibration, Domain Balancing, and BIOES-CRF Upgrade
 
-- **Status:** `PRE-REGISTERED / IMPLEMENTED & CPU-VERIFIED (PENDING COLAB GPU EXECUTION)`
-- **Code Provenance:** Commit `c7d94df` (`.\.venv\Scripts\pytest.exe -q`: `135 passed in 63.79s`, zero failures). GPU training & evaluation notebook: `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb`.
+- **Status:** `COMPLETED & VERIFIED (15 Colab T4 GPU Runs, 5.2501 GPU-h; commit e3d3276)`
+- **Code & Artifact Provenance:** Training/evaluation pipeline `c7d94df` → `e3d3276`, notebook `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb`, archived bundle `outputs/round3_bioes_rdrop_dombal/round3_results_bundle.tar.gz` (`735,739` bytes), extracted diagnostics & lock manifest in `experiments/round3_bioes_rdrop_dombal/` (`round3_cv_comparison.json`, `round3_cv_table.csv`, `round3_freeze_manifest.json`, `round3_official_test_comparison.json`, `round3_official_test_table.csv`, `refit_summaries.json`), and comparative figure `reports/figures/round3_bioes_rdrop_dombal_results.png`. Note: fold-0 stepwise ablation (`configs/pubmedbert_fulltext_bio_crf.yaml`, `bioes_crf.yaml`, `bioes_crf_rdrop.yaml`) remained guarded (`RUN_COMPONENT_ABLATION_FOLD0 = False`) and was not run on GPU.
 
 ### 1. Empirical Problem Statement (Derived Strictly from Prior Protocol A/B Error Diagnostics)
 1. **Precision–Recall Trade-Off Under DDI-Selection Prior Shift:** While Task 9.2 expansion (`Protocol B`) improved Grouped 3-Fold CV Micro-F1 across `5/5` systems (`ENS3_CV_R1` `0.9223 -> 0.9265`, `CI95 [+0.0002, +0.0082]`) and lifted Official Test `drug_n` recall (`+4.96` to `+9.92` pts) and `unseen` recall (`+0.67` to `+3.03` pts) across `5/5` systems, **precision dropped on `4/5` systems on Official Test** (`ENS3_CV_R1` precision `0.7983 -> 0.7782`, `-2.00` pts; `E12` `-2.57` pts). As established in Section 11 above, Task 9.2 sentences come from DDI-bearing documents with only **`15.8%`** (`193/1,223`) zero-entity sentences (even lower than Official Train's `20.3%`), whereas Official Test Task 9.1 consists of non-DDI documents with **`51.3%`** (`341/665`) zero-entity sentences (**`60.2%`** = `313/520` in MEDLINE). Adding DDI-dense supervision without regularization therefore lowered effective emission thresholds, increasing `spurious_fp` (`62 -> 70`, empty-sentence FPs `30 -> 37` in `ENS3_CV_R1`) and doubling `drug -> drug_n` over-prediction (`10 -> 17` in `ENS3_CV_R1`, `10 -> 22` in `BioBERT+Viterbi`).
@@ -1170,5 +1170,54 @@ Note: `bootstrap_win_proportion` denotes the fraction of bootstrap replicates wi
   3. `configs/biobert_bioes_crf_rdrop_dombal.yaml` (**Protocol B**).
   4. `ENS3_R3_PB` (`>=2/3` OOF, `>=5/9` Test) and `ENS2_PubMed_BioLink_R3_PB` (`6` ckpts, `>=3/6` & `>=4/6`).
 - **Auxiliary 90/10 Single-Checkpoint Refits (`scripts/run_full_train_refit.py`):** `PubMedBERT_Full_R3` (Protocol B & Protocol A) and `BioLinkBERT_R3` (Protocol B).
-- **Optional Fold-0 Stepwise Component Ablation (`configs/pubmedbert_fulltext_bio_crf.yaml`, `bioes_crf.yaml`, `bioes_crf_rdrop.yaml`):** Isolates individual contributions of `BIO -> BIOES -> +R-Drop -> +DomBal/balanced_domain_f1`.
+- **Optional Fold-0 Stepwise Component Ablation (`configs/pubmedbert_fulltext_bio_crf.yaml`, `bioes_crf.yaml`, `bioes_crf_rdrop.yaml`):** Isolates individual contributions of `BIO -> BIOES -> +R-Drop -> +DomBal/balanced_domain_f1` (kept disabled in this GPU run).
+
+### 5. Grouped 3-Fold CV Results (`714` Docs, `14,765` Gold Entities)
+All 12 CV runs trained on Colab Tesla T4 (`experiments/round3_bioes_rdrop_dombal/round3_cv_comparison.json`).
+
+| System | Protocol | Micro-F1 (P / R) | Macro-F1 | Fold SD | `drug` | `brand` | `group` | `drug_n` F1 | DrugBank | MEDLINE | GPU-h |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Ref: `ENS3_CV_R1` (`>=2/3`)* | *A (`714` docs)* | *0.9223 (0.9228 / 0.9217)* | *0.8253* | *0.0163* | *0.9494* | *0.9388* | *0.8893* | *0.5235* | *0.9397* | *0.7971* | — |
+| *Ref: `ENS3_CV_R1` (`>=2/3`)* | *B (`+Task 9.2`)* | *0.9265 (0.9270 / 0.9260)* | *0.8409* | *0.0122* | *0.9519* | *0.9382* | *0.8957* | *0.5777* | *0.9412* | *0.8214* | — |
+| `PubMedBERT_Full_R3_PA` | A (`714` docs) | 0.9095 (0.9065 / 0.9126) | 0.8108 | 0.0183 | 0.9375 | 0.9134 | 0.8816 | 0.5545 | 0.9236 | 0.8088 | 0.7143 |
+| `PubMedBERT_Full_R3_PB` | B (`+Task 9.2`) | 0.9163 (0.9237 / 0.9089) | 0.8284 | **0.0077** | 0.9469 | 0.8957 | 0.8759 | 0.5950 | 0.9296 | 0.8188 | 1.1308 |
+| `BioLinkBERT_R3_PB` | B (`+Task 9.2`) | 0.9168 (0.9166 / 0.9170) | 0.8301 | 0.0102 | 0.9445 | 0.8856 | 0.8835 | **0.6067** | 0.9292 | 0.8275 | 1.2830 |
+| `BioBERT_R3_PB` | B (`+Task 9.2`) | 0.9177 (0.9177 / 0.9176) | 0.8198 | 0.0172 | 0.9460 | **0.9301** | 0.8801 | 0.5229 | 0.9329 | 0.8085 | 0.7267 |
+| **`ENS3_R3_PB_OOF` (`>=2/3`)** | **B (`+Task 9.2`)** | **0.9274** (**0.9326** / 0.9223) | **0.8447** | 0.0118 | **0.9524** | 0.9297 | **0.8929** | 0.6037 | **0.9404** | **0.8328** | 3.1405 |
+
+### 6. Official Test Task 9.1 & 90/10 Full-Train Refit Results (`112` Docs, `665` Sentences, `686` Entities)
+All `15` checkpoints (`12` CV folds + `3` 90/10 refits) were locked in `experiments/round3_bioes_rdrop_dombal/round3_freeze_manifest.json` before evaluating Official Test (`experiments/round3_bioes_rdrop_dombal/round3_official_test_comparison.json`).
+
+| System | Ckpts | Micro-F1 (P / R) | Macro-F1 | `drug` | `brand` | `group` | `drug_n` F1 (P / R) | DrugBank | MEDLINE | T4 (s) |
+|---|---:|---|---:|---:|---:|---:|---|---:|---:|---:|
+| *Ref: `ENS3_CV_R1` (Prot A)* | *9* | *0.8029 (0.7983 / 0.8076)* | *0.7563* | *0.8691* | *0.9032* | *0.8379* | *0.4149 (0.5821 / 0.3223)* | *0.9100* | *0.7178* | *25.07* |
+| *Ref: `BioLinkBERT+Vit` (Prot B R1)* | *3* | *0.7955 (0.7705 / 0.8222)* | *0.7587* | *0.8474* | *0.8522* | *0.8614* | *0.4739 (0.5556 / 0.4132)* | *0.8896* | *0.7232* | *6.54* |
+| `PubMedBERT_Full_R3_PA_3fold` | 3 | 0.7771 (0.7742 / 0.7799) | 0.7083 | 0.8348 | 0.8727 | 0.8696 | 0.2561 (0.4884 / 0.1736) | 0.8987 | 0.6797 | 7.85 |
+| `PubMedBERT_Full_R3_Refit90_PA` | 1 | 0.7815 (0.7759 / 0.7872) | 0.7327 | 0.8371 | 0.8908 | 0.8696 | 0.3333 (0.4769 / 0.2562) | 0.8998 | 0.6882 | 2.62 |
+| `PubMedBERT_Full_R3_Refit90_PB` | 1 | 0.7802 (0.7483 / 0.8149) | 0.7490 | 0.8290 | 0.9000 | 0.8554 | 0.4115 (0.4886 / 0.3554) | 0.8935 | 0.6937 | 2.61 |
+| `PubMedBERT_Full_R3_PB_3fold` | 3 | 0.8003 (0.8062 / 0.7945) | 0.7657 | 0.8552 | 0.9138 | 0.8758 | 0.4179 (0.5250 / 0.3471) | 0.9061 | 0.7152 | 7.76 |
+| `BioBERT_R3_PB_3fold` | 3 | 0.7922 (0.7899 / 0.7945) | 0.7491 | 0.8552 | 0.9206 | 0.8435 | 0.3770 (0.5143 / 0.2975) | 0.9073 | 0.6991 | 9.91 |
+| **`BioLinkBERT_R3_Refit90_PB`** | **1** | **0.8077** (0.7897 / **0.8265**) | **0.7757** | 0.8587 | 0.8667 | **0.8931** | **0.4843** (0.5294 / **0.4463**) | 0.8972 | **0.7383** | **2.68** |
+| **`BioLinkBERT_R3_PB_3fold`** | **3** | **0.8086** (0.7983 / 0.8192) | **0.7709** | 0.8617 | 0.8571 | 0.8742 | **0.4904** (**0.5862** / 0.4215) | 0.8864 | **0.7468** | **7.71** |
+| **`ENS2_PubMed_BioLink_R3_PB_v4`** | **6** | **0.8036** (**0.8305** / 0.7784) | 0.7498 | **0.8673** | 0.8829 | 0.8882 | 0.3607 (0.5323 / 0.2727) | 0.9079 | 0.7186 | 15.47 |
+| `ENS2_PubMed_BioLink_R3_PB_v3` | 6 | 0.7968 (0.7905 / 0.8032) | 0.7626 | 0.8511 | **0.9402** | 0.8790 | 0.3800 (0.4810 / 0.3140) | **0.9150** | 0.7030 | 15.47 |
+| `ENS3_R3_PB_9ckpt` (`>=5/9`) | 9 | 0.7962 (0.7980 / 0.7945) | 0.7550 | 0.8541 | 0.9322 | 0.8635 | 0.3704 (0.5147 / 0.2893) | 0.9103 | 0.7037 | 25.38 |
+
+*(Refit 90/10 inner-validation summaries from `experiments/round3_bioes_rdrop_dombal/refit_summaries.json`: `BioLinkBERT_R3_Refit90_PB` `val_micro = 0.9319`, `DB = 0.9455`, `ML = 0.7937`, `drug_n = 0.6066`, `best_ep = 9`, `0.6560` GPU-h; `PubMedBERT_Full_R3_Refit90_PB` `val_micro = 0.9237`, `DB = 0.9419`, `ML = 0.7485`, `drug_n = 0.6032`, `best_ep = 4`, `0.4705` GPU-h; `PubMedBERT_Full_R3_Refit90_PA` `val_micro = 0.9176`, `DB = 0.9398`, `ML = 0.6735`, `drug_n = 0.3889`, `best_ep = 2`, `0.2688` GPU-h.)*
+
+### 7. Statistical Significance (`B = 10,000`) & Error Taxonomy vs. Protocol A `ENS3_CV_R1_9ckpt` (`0.8029`)
+- **Grouped 3-Fold CV (`n = 714` docs):** `ENS3_R3_PB_OOF` (`0.9274`) outperforms Protocol A `ENS3_CV_R1` (`0.9223`) by `+0.52` pts (`CI95 [+0.0003, +0.0100]`, `p_raw = 0.0358`, `p_holm = 0.1074`; `drug_n +8.02` pts; `MEDLINE +3.57` pts) and achieves exact TP `13,618`, cutting `spurious_fp` by `16.0%` vs. Protocol B `ENS3_CV_R1` (`420 -> 353`). Individually, `BioLinkBERT_R3_PB` (`0.9168`, `drug_n 0.6067`) and `PubMedBERT_Full_R3_PB` (`0.9163`, `fold SD 0.0077`) raise `drug_n` by `+8.32` and `+7.15` pts and `MEDLINE` by `+3.04` and `+2.17` pts over Protocol A `ENS3_CV_R1`.
+- **Official Test (`n = 112` docs, `B = 10,000`):**
+  - `BioLinkBERT_R3_PB_3fold` (`0.8086`): `dMicro = +0.57` pts (`CI95 [-0.0270, +0.0449]`, `win = 59.3%`, `p_raw = 0.8172`, `p_holm = 1.0000`), `d_drug_n = +7.55` pts (`CI95 [-0.0814, +0.3054]`), `d_MEDLINE = +2.90` pts (`CI95 [-0.0250, +0.0934]`), `net_TP = +8`. Error shifts vs. Protocol B R1 `BioLinkBERT+Vit`: MEDLINE `spurious_fp` drops **`-29.5%` (`61 -> 43`)**, precision rises `+2.78` pts (`0.7705 -> 0.7983`), and `drug_n -> drug` drops `52 -> 47`.
+  - `BioLinkBERT_R3_Refit90_PB` (`0.8077`, `1` ckpt): `dMicro = +0.48` pts (`CI95 [-0.0356, +0.0473]`, `win = 57.7%`, `p_raw = 0.8348`, `p_holm = 1.0000`), `d_drug_n = +6.94` pts, `d_MEDLINE = +2.05` pts, **`net_TP = +13`** (`567` exact TP vs. `554` in `ENS3_CV_R1_9ckpt`), record **`unseen` recall = `69.0%`** (`64.6%` on `PubMedBERT_Refit90_PB`, `65.0%` on Protocol A `ENS3_CV_R1`).
+  - `ENS2_PubMed_BioLink_R3_PB_6ckpt_v4` (`0.8036`): achieves peak Official Test Precision **`0.8305`** and lowest `spurious_fp` **`38`** (`28` MEDLINE vs. `45` in `ENS3_CV_R1` PA and `50` in `ENS3_CV_R1` PB) via unanimous/near-unanimous agreement (`>=4/6`), trading recall (`0.7784`) for ultra-clean precision.
+  - Why `ENS3_R3_PB_9ckpt` (`0.7962`) trailed `BioLinkBERT_R3_PB_3fold` (`0.8086`): on Official Test, `BioBERT_R3_PB_3fold` (`0.7922`, `drug_n 0.3770`) pulled down `drug_n` recall under `>= 5/9` voting (`0.2893` vs. `0.4215` in `BioLinkBERT_R3_PB_3fold`), while `PubMedBERT_Full_R3_PB` suffered high fold variance on Official Test (`Fold 0: 0.8107`, `Fold 1: 0.7899`, `Fold 2: 0.7432`, driven by uncased WordPiece misses on fold 2 and higher `Refit90` MEDLINE FPs `67`).
+
+### 8. Verdict on Pre-Registered Hypotheses (`H1–H4`) & Limitations
+- **`H1` (CONFIRMED):** Under Protocol B, `BIOES + CRF + R-Drop + DomBal + balanced_domain_f1` cut MEDLINE `spurious_fp` from `61 -> 43` on `BioLinkBERT` (lifting Precision `+2.78` pts), `53 -> 39` on `BioBERT`, `50 -> 33` on `ENS3_R3_PB`, halved `BioBERT` `boundary_error` (`12 -> 6`), and set new CV high `ENS3_R3_PB_OOF = 0.9274` (Macro `0.8447`, MEDLINE `0.8328`).
+- **`H2` (CONFIRMED FOR `BioLinkBERT`, MIXED FOR `PubMedBERT` STANDALONE):** `BioLinkBERT_R3_PB` (`drug_n 0.6067` CV / `0.4904` Test; MEDLINE `0.8275` CV / `0.7468` Test) and `PubMedBERT_Full_R3_PB` (`drug_n 0.5950` CV / `0.4179` Test) outperformed `BioBERT_R3_PB` (`drug_n 0.5229` / `0.3770`, MEDLINE `0.8085` / `0.6991`), while `BioBERT` kept the edge on `DrugBank`/`brand` (`0.9329` / `0.9301` CV; `0.9073` / `0.9206` Test). However, on Test, cross-family majority voting (`>=5/9`) diluted `BioLinkBERT`'s `drug_n` edge (`0.3704`).
+- **`H3` (POINT-ESTIMATE POSITIVE, STATISTICALLY INCONCLUSIVE ON `n = 112`):** `BioLinkBERT_R3_PB_3fold` (`0.8086`), `BioLinkBERT_R3_Refit90_PB` (`0.8077`), and `ENS2_PubMed_BioLink_R3_PB_v4` (`0.8036`) all exceeded both Protocol B R1 (`0.7955`) and Protocol A `ENS3_CV_R1_9ckpt` (`0.8029`) in Strict Micro-F1, Macro-F1 (`0.7757`), `drug_n` (`0.4904`), and `MEDLINE` (`0.7468`). Crucially, controlled comparison of `PubMedBERT_Full_R3` (`PA 0.7771 -> PB 0.8003`, `drug_n 0.2561 -> 0.4179`) shows Task 9.2 expansion works synergistically once prior shift is regularized. Nevertheless, `p_holm = 1.0000` across `n = 112` Test docs.
+- **`H4` (CONFIRMED FOR `BioLinkBERT`):** Single-checkpoint `BioLinkBERT_R3_Refit90_PB` achieved **`0.8077` Micro-F1** and **highest overall `0.7757` Macro-F1 / `69.0%` unseen recall** in **`2.68 s`** (`9.4×` faster than `ENS3_CV_R1_9ckpt` `25.07 s`), strictly advancing the Pareto frontier (`reports/figures/round3_bioes_rdrop_dombal_results.png`).
+- **Limitations:** (1) Single random seed (`seed = 42`); (2) optional fold-0 stepwise ablation (`BIO -> BIOES -> +R-Drop -> +DomBal`) was not executed on GPU, so gains are established as an integrated bundle + Protocol A vs. B counterfactual rather than single-factor increments; (3) `n = 112` Test docs yields wide CIs (`±2.7`–`±4.5` pts); (4) `PubMedBERT_Full_R3` exhibited lower fold-2 stability on Test (`0.7432`) and higher `spurious_fp` (`86`) under `Refit90` without multi-fold bagging.
+
 

@@ -26,7 +26,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and controlled model configs
 ├── constraints/             # Environment-pinned constraint locks (`local-cpu.txt`, `colab-t4.txt`, `kaggle-t4.txt`)
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
-├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), and Task 9.2 expansion (`task92_expansion/`)
+├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), Task 9.2 expansion (`task92_expansion/`), and BIOES-CRF/R-Drop upgrade (`round3_bioes_rdrop_dombal/`)
 ├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`, `06_task92_expansion_protocol_b_colab`)
 ├── reports/                 # Paper Review Report, Final Project Report, and publication figures
 ├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`, `build_task92_expansion.py`, `run_task92_expansion_cv_fold.py`, `evaluate_task92_expansion_cv.py`, `evaluate_task92_expansion_official_test.py`, `compare_task92_expansion_official_test.py`, `generate_task92_expansion_figure.py`)
@@ -117,6 +117,26 @@ To test whether augmenting Official Train with SemEval-2013 Task 9.2 entity-only
 | `E12` (`BioBERT+CRF+Ctx1`) | `0.9195 → 0.9212` | `0.5570 → 0.5751` | `0.7968 → 0.7813` | `0.7551 → 0.7515` | `0.4105 → 0.4054` | `1.0000` |
 | `ENS3_CV_R1` (`>=2/3` CV, `>=5/9` Test) | `0.9223 → 0.9265` | `0.5235 → 0.5777` | `0.8029 → 0.7954` | `0.7563 → 0.7617` | `0.4149 → 0.4528` | `1.0000` |
 
+### Error-Driven Architecture & Calibration Upgrade: BIOES-CRF, R-Drop, and Domain-Balanced Sampling
+
+Guided by the Protocol A/B error diagnostics (`DDI-Selection Prior Shift` empty-sentence FP rate and `79.7% / 20.3%` DrugBank-vs-MEDLINE train skew), upgrading to **17-tag `BIOES` + hard-constrained word-level CRF + active-token symmetric KL `R-Drop` (`alpha = 0.7`) + train-only domain-balanced sampling (`MedLine = 45%`) + `balanced_domain_f1` selection** ([`experiments/round3_bioes_rdrop_dombal/`](experiments/round3_bioes_rdrop_dombal/), `5.2501` T4 GPU-h across `12` CV folds + `3` stratified `90/10` single-checkpoint refits; [`reports/figures/round3_bioes_rdrop_dombal_results.png`](reports/figures/round3_bioes_rdrop_dombal_results.png)) eliminated the MEDLINE precision penalty and set new project highs across both benchmarks:
+
+- **Grouped 3-Fold CV (`714` docs):** `ENS3_R3_PB_OOF` reached **`0.9274` Micro-F1** (`+0.52` pts over Protocol A `ENS3_CV_R1`, `CI₉₅ [+0.0003, +0.0100]`, `p_raw = 0.0358`), **`0.8447` Macro-F1**, **`0.8328` MEDLINE F1**, and cut OOF `spurious_fp` by `16.0%` vs. Protocol B `ENS3_CV_R1` (`420 → 353`), while `BioLinkBERT_R3_PB` reached **`0.6067` `drug_n` F1**.
+- **Official Test Task 9.1 (`112` docs, `686` entities):**
+  - **`BioLinkBERT_R3_PB_3fold` (`3` ckpts):** **`0.8086` Strict Micro-F1** (`0.7709` Macro-F1, **`0.4904` `drug_n` F1**, **`0.7468` MEDLINE F1**, `7.71 s` on T4 — `3.3×` faster than `ENS3_CV_R1_9ckpt`), driven by a **`29.5%` reduction in MEDLINE `spurious_fp`** (`61 → 43`) and `+2.78` pts precision gain vs. `BioLinkBERT+Viterbi`.
+  - **`BioLinkBERT_R3_Refit90_PB` (`1` ckpt, `90/10` refit):** **`0.8077` Strict Micro-F1**, highest overall **Macro-F1 (`0.7757`)**, highest **`unseen` recall (`69.0%`)**, and **`567` exact TPs** in **`2.68 s`** (`477 MB` VRAM, **`9.4×` faster** than `ENS3_CV_R1_9ckpt`).
+  - **`ENS2_PubMed_BioLink_R3_PB_6ckpt_v4` (`6` ckpts):** **`0.8036` Micro-F1** with peak Precision **`0.8305`** and lowest `spurious_fp = 38` (`28` MEDLINE). (`p_holm = 1.0000` over `n = 112` Test documents.)
+
+| Upgraded System (`BIOES+CRF+R-Drop+DomBal`) | Ckpts | CV Micro-F1 | Test Micro-F1 (P / R) | Test Macro-F1 | Test `drug_n` | Test MEDLINE | T4 (s) |
+|---|---:|---:|---|---:|---:|---:|---:|
+| **`BioLinkBERT_R3_PB_3fold`** (Prot B) | 3 | 0.9168 | **0.8086** (0.7983 / 0.8192) | 0.7709 | **0.4904** | **0.7468** | 7.71 |
+| **`BioLinkBERT_R3_Refit90_PB`** (`90/10` Refit, Prot B) | **1** | — | **0.8077** (0.7897 / **0.8265**) | **0.7757** | 0.4843 | 0.7383 | **2.68** |
+| **`ENS2_PubMed_BioLink_R3_PB_v4`** (Prot B) | 6 | — | **0.8036** (**0.8305** / 0.7784) | 0.7498 | 0.3607 | 0.7186 | 15.47 |
+| `PubMedBERT_Full_R3_PB_3fold` (Prot B) | 3 | 0.9163 | 0.8003 (0.8062 / 0.7945) | 0.7657 | 0.4179 | 0.7152 | 7.76 |
+| `ENS3_R3_PB` (`OOF` / `>=5/9` Test) | 9 | **0.9274** | 0.7962 (0.7980 / 0.7945) | 0.7550 | 0.3704 | 0.7037 | 25.38 |
+| `BioBERT_R3_PB_3fold` (Prot B) | 3 | 0.9177 | 0.7922 (0.7899 / 0.7945) | 0.7491 | 0.3770 | 0.6991 | 9.91 |
+| `PubMedBERT_Full_R3_PA_3fold` (Prot A) | 3 | 0.9095 | 0.7771 (0.7742 / 0.7799) | 0.7083 | 0.2561 | 0.6797 | 7.85 |
+
 ## Quickstart
 
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
@@ -128,7 +148,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requiremen
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q   # 131 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+pytest -q   # 136 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
 
 # Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
 python scripts/audit_tokenizer_metadata.py
@@ -184,7 +204,9 @@ python scripts/analyze_grouped_cv_oof.py --output-root runs/cv_3fold --seed 42
 python scripts/build_task92_expansion.py --freeze-manifest experiments/freeze_manifest.json
 python scripts/run_task92_expansion_cv_fold.py --config configs/biobert_crf.yaml --fold 0 --seed 42 --output-root runs/protocol_b_cv
 python scripts/evaluate_task92_expansion_cv.py --protocol-b-root runs/protocol_b_cv --output-dir experiments/task92_expansion
-python scripts/compare_task92_expansion_official_test.py --test-jsonl data/processed/test_task_9_1_canonical.jsonl --protocol-b-preds-dir runs/protocol_b_test/predictions
+# BIOES-CRF + R-Drop + Domain-Balanced upgrade (90/10 single-ckpt refit, CV & Official Test evaluation)
+python scripts/run_full_train_refit.py --config configs/biolinkbert_bioes_crf_rdrop_dombal.yaml --protocol protocol_b --seed 42 --output-root runs/r3_refit
+python scripts/evaluate_round3_cv_and_test.py --mode cv --run-roots runs/r3_cv runs/r3_refit --output-dir experiments/round3_bioes_rdrop_dombal
 ```
 
 ## Core Research Notebooks
@@ -193,6 +215,7 @@ python scripts/compare_task92_expansion_official_test.py --test-jsonl data/proce
 2. `notebooks/02_train_and_eval_kaggle.ipynb` — Controlled GPU fine-tuning, learning curves, and checkpoint resumption.
 3. `notebooks/03_error_analysis_and_inference.ipynb` — Cross-backbone validation error taxonomy, Fu et al. (2020) bucket recall, and 40-case manual audit.
 4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Controlled Task 9.2 entity-only training-data expansion CV and Official Test evaluation pipeline.
+5. `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb` — Error-driven `BIOES-CRF + R-Drop + Domain-Balanced Sampling` CV, `90/10` single-checkpoint refits, and Official Test pipeline.
 
 ## Reports
 

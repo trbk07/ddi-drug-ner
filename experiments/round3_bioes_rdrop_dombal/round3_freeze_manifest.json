@@ -1,0 +1,246 @@
+{
+  "experiment": "round3_bioes_rdrop_dombal",
+  "seed": 42,
+  "checkpoints": {
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "ec463347c0a7c5480a4ae3ed2236b14a0ace94bb906ac681b6f0f6436d122b99",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "d8ed269d938c9ceb402042871dfc405c4824dd17dc3c52ad1db31ef2e4c6af69",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "75ab91248c32db4de7e17a417f419d178d473331d5e112223ffa7a3a950b4094",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "443c2017c35c42ae34697706c521cbf163675f8fab81761d4a5cc71ed9b38207",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "c91de83be4c0449d7d8afb57034a45fcb8f298217140d423a21728ef4c56929e",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "4cc5ca1dc192159d07f68855d8c9a8012e01b749d25da0b4580a73bf5dabcaf0",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "kind": "cv_fold",
+      "family": "BioLinkBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "config_path": "configs/biolinkbert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42",
+      "files_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "5f0eb5441c2e777f89f224857db92c22bab5c6ea823812a45cc345c4953325f1",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "3ec4bc9a602220d13151d68251f3362395d9e826aac34418d5c0689a08a9ef03",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      }
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "kind": "cv_fold",
+      "family": "BioLinkBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "config_path": "configs/biolinkbert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42",
+      "files_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "9ec7ca069c839e393709e2f705b66804ef787b3558d7f896b5eecb5adb33f858",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "e9af5232e060838346ddb834d3cdad61cdae0671ed473a76bbd3866dfbba9575",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      }
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "kind": "cv_fold",
+      "family": "BioLinkBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "config_path": "configs/biolinkbert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42",
+      "files_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "648d261b69cacf3d50f5ac26fcfb639f6578cf54b999b0b4aec7d3e760b3253d",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "bba377034b659b978ae95ec8aef3983fa1f322e6eb5d018974573608f0d7f2eb",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      }
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "kind": "cv_fold",
+      "family": "BioBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "config_path": "configs/biobert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42",
+      "files_sha256": {
+        "config.json": "ffb1729656dcbaba053ec539afa62a18a5e41781b39acdca658fc8b8e1d3aa8d",
+        "crf_state.pt": "5ab4fa4dae773f5d5158959c6ec5b99ba587490b5f2bc58c0ae2e5c0a1932a7a",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "302479a128ca7d71c2bfc9e15a757e4e49ef252e08609bc9f85fa69de1a60b95",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "kind": "cv_fold",
+      "family": "BioBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "config_path": "configs/biobert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42",
+      "files_sha256": {
+        "config.json": "ffb1729656dcbaba053ec539afa62a18a5e41781b39acdca658fc8b8e1d3aa8d",
+        "crf_state.pt": "1f6e44e80ebdc852099a3b14a65f4372d98fdc11ded9b46d979ce9d0ab70c656",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "1dc497010d5dfaecb8c05ad453fe82e8a4018ada8f3a0775443c472c8966cbf0",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "kind": "cv_fold",
+      "family": "BioBERT_R3_PB",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "config_path": "configs/biobert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42",
+      "files_sha256": {
+        "config.json": "ffb1729656dcbaba053ec539afa62a18a5e41781b39acdca658fc8b8e1d3aa8d",
+        "crf_state.pt": "718014ab3b543cd1d0314b63ae7d064e5966b182bad5115e39ceaf3f69e498a5",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "fe1b09b0472f71a1acf4efbbe8f1d5c3f6020f4512dffbeddc9b8dff9ab6e39f",
+        "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+        "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold0_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PA",
+      "protocol": "protocol_a",
+      "fold": 0,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold0_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "12b3ef236091fc2fc6213f36c45ed9ff81301244da0e8f1b060b40e5709ea69f",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "0cabc8812ded8f4076a5da02076409dfacd35c25a95ef3200760f4a245590299",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold1_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PA",
+      "protocol": "protocol_a",
+      "fold": 1,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold1_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "0f5ddf4c0c7f4168adc9c01e5f4f09d66f7b5cd9ec3ba512553e92aacd7c7fb9",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "e291b42c69b0484f185785b73a6d8598d8d7ecc587bf61c1ea0537af1d30b823",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold2_seed42": {
+      "kind": "cv_fold",
+      "family": "PubMedBERT_Full_R3_PA",
+      "protocol": "protocol_a",
+      "fold": 2,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold2_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "3348725a4b619b446a6f04f94964052c70247386924a9224dfb8939a925c4a86",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "43f1e7fb884e6910ba1c687932e6effe0a1667ab7b699ba81cc167c2efcb3b1b",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42": {
+      "kind": "refit90",
+      "family": "PubMedBERT_Full_R3_Refit90_PB",
+      "protocol": "protocol_b",
+      "fold": null,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/refit_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "224c146325975d5bc399451b8d0ebc2a042ec6ea11173571544032b2c8999ec0",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "450e0948dba0633b56c9903db2efeadd55306a1305b2b15a15541a83cc83af8d",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42": {
+      "kind": "refit90",
+      "family": "BioLinkBERT_R3_Refit90_PB",
+      "protocol": "protocol_b",
+      "fold": null,
+      "config_path": "configs/biolinkbert_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/refit_runs/biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42",
+      "files_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "088a95b6a3befb54a436814df5b681146c8d9eac86900695ef17f89b2e6a5350",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "92445cfbaaff823f285667c0aeab30efef27c49b3fff36df4867c4ef4cf962f2",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      }
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_a_refit90_seed42": {
+      "kind": "refit90",
+      "family": "PubMedBERT_Full_R3_Refit90_PA",
+      "protocol": "protocol_a",
+      "fold": null,
+      "config_path": "configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_dir": "/content/drive/.shortcut-targets-by-id/1pRJMFJgwhbOX0Vgn0Kbh2nxJb_JI8SAH/ddi_ner_runs/round3_bioes_rdrop_dombal/refit_runs/pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_a_refit90_seed42",
+      "files_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "0e9ce00dc13f4d40fe84848adadb4cc3af6022601cf1260890143f0540282e2d",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "9c08159286aabf1fec5fae880d376ff1722f157f7872ff47493a6b3070afacdd",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    }
+  }
+}

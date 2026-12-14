@@ -1,0 +1,3498 @@
+{
+  "experiment": "round3_bioes_rdrop_dombal",
+  "mode": "official_test",
+  "gpu_name": "Tesla T4",
+  "test_documents": 112,
+  "test_sentences": 665,
+  "test_entities": 686,
+  "bootstrap_samples": 10000,
+  "seed": 42,
+  "rows": [
+    {
+      "system": "PubMedBERT_Full_R3_Refit90_PB",
+      "scope": "Test_112_PROTOCOL_B_1ckpt",
+      "n_checkpoints": 1,
+      "micro_f1": 0.780181,
+      "micro_precision": 0.748327,
+      "micro_recall": 0.814869,
+      "macro_f1": 0.74898,
+      "drug_f1": 0.829016,
+      "brand_f1": 0.9,
+      "group_f1": 0.855422,
+      "drug_n_f1": 0.411483,
+      "drug_n_precision": 0.488636,
+      "drug_n_recall": 0.355372,
+      "drugbank_f1": 0.893548,
+      "medline_f1": 0.693727,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 2.61,
+      "ms_per_sent": 3.9251,
+      "peak_vram_mb": 484.7
+    },
+    {
+      "system": "BioLinkBERT_R3_Refit90_PB",
+      "scope": "Test_112_PROTOCOL_B_1ckpt",
+      "n_checkpoints": 1,
+      "micro_f1": 0.807692,
+      "micro_precision": 0.789694,
+      "micro_recall": 0.826531,
+      "macro_f1": 0.775684,
+      "drug_f1": 0.858681,
+      "brand_f1": 0.866667,
+      "group_f1": 0.893082,
+      "drug_n_f1": 0.484305,
+      "drug_n_precision": 0.529412,
+      "drug_n_recall": 0.446281,
+      "drugbank_f1": 0.897227,
+      "medline_f1": 0.738306,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 2.681,
+      "ms_per_sent": 4.0316,
+      "peak_vram_mb": 476.5
+    },
+    {
+      "system": "PubMedBERT_Full_R3_Refit90_PA",
+      "scope": "Test_112_PROTOCOL_A_1ckpt",
+      "n_checkpoints": 1,
+      "micro_f1": 0.781476,
+      "micro_precision": 0.775862,
+      "micro_recall": 0.787172,
+      "macro_f1": 0.732685,
+      "drug_f1": 0.837086,
+      "brand_f1": 0.890756,
+      "group_f1": 0.869565,
+      "drug_n_f1": 0.333333,
+      "drug_n_precision": 0.476923,
+      "drug_n_recall": 0.256198,
+      "drugbank_f1": 0.899836,
+      "medline_f1": 0.688228,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 2.623,
+      "ms_per_sent": 3.9449,
+      "peak_vram_mb": 484.7
+    },
+    {
+      "system": "PubMedBERT_Full_R3_PB_3fold",
+      "scope": "Test_112_PROTOCOL_B_3fold",
+      "n_checkpoints": 3,
+      "micro_f1": 0.800294,
+      "micro_precision": 0.806213,
+      "micro_recall": 0.794461,
+      "macro_f1": 0.765683,
+      "drug_f1": 0.85521,
+      "brand_f1": 0.913793,
+      "group_f1": 0.875817,
+      "drug_n_f1": 0.41791,
+      "drug_n_precision": 0.525,
+      "drug_n_recall": 0.347107,
+      "drugbank_f1": 0.906096,
+      "medline_f1": 0.715232,
+      "fold_sd_f1": 0.034565,
+      "gpu_hours": null,
+      "infer_seconds": 7.764,
+      "ms_per_sent": 11.6759,
+      "peak_vram_mb": 484.7
+    },
+    {
+      "system": "BioLinkBERT_R3_PB_3fold",
+      "scope": "Test_112_PROTOCOL_B_3fold",
+      "n_checkpoints": 3,
+      "micro_f1": 0.808633,
+      "micro_precision": 0.798295,
+      "micro_recall": 0.819242,
+      "macro_f1": 0.770861,
+      "drug_f1": 0.861702,
+      "brand_f1": 0.857143,
+      "group_f1": 0.874214,
+      "drug_n_f1": 0.490385,
+      "drug_n_precision": 0.586207,
+      "drug_n_recall": 0.421488,
+      "drugbank_f1": 0.886364,
+      "medline_f1": 0.74677,
+      "fold_sd_f1": 0.026426,
+      "gpu_hours": null,
+      "infer_seconds": 7.709,
+      "ms_per_sent": 11.5928,
+      "peak_vram_mb": 476.5
+    },
+    {
+      "system": "BioBERT_R3_PB_3fold",
+      "scope": "Test_112_PROTOCOL_B_3fold",
+      "n_checkpoints": 3,
+      "micro_f1": 0.792151,
+      "micro_precision": 0.789855,
+      "micro_recall": 0.794461,
+      "macro_f1": 0.749069,
+      "drug_f1": 0.855228,
+      "brand_f1": 0.920635,
+      "group_f1": 0.84345,
+      "drug_n_f1": 0.376963,
+      "drug_n_precision": 0.514286,
+      "drug_n_recall": 0.297521,
+      "drugbank_f1": 0.907317,
+      "medline_f1": 0.69908,
+      "fold_sd_f1": 0.005049,
+      "gpu_hours": null,
+      "infer_seconds": 9.909,
+      "ms_per_sent": 14.9009,
+      "peak_vram_mb": 507.3
+    },
+    {
+      "system": "PubMedBERT_Full_R3_PA_3fold",
+      "scope": "Test_112_PROTOCOL_A_3fold",
+      "n_checkpoints": 3,
+      "micro_f1": 0.777052,
+      "micro_precision": 0.77424,
+      "micro_recall": 0.779883,
+      "macro_f1": 0.708304,
+      "drug_f1": 0.834827,
+      "brand_f1": 0.872727,
+      "group_f1": 0.869565,
+      "drug_n_f1": 0.256098,
+      "drug_n_precision": 0.488372,
+      "drug_n_recall": 0.173554,
+      "drugbank_f1": 0.898693,
+      "medline_f1": 0.679739,
+      "fold_sd_f1": 0.012695,
+      "gpu_hours": null,
+      "infer_seconds": 7.847,
+      "ms_per_sent": 11.7995,
+      "peak_vram_mb": 484.7
+    },
+    {
+      "system": "ENS3_R3_PB_9ckpt",
+      "scope": "Test_112_PROTOCOL_B_9ckpt",
+      "n_checkpoints": 9,
+      "micro_f1": 0.796202,
+      "micro_precision": 0.79795,
+      "micro_recall": 0.794461,
+      "macro_f1": 0.755037,
+      "drug_f1": 0.854083,
+      "brand_f1": 0.932203,
+      "group_f1": 0.863492,
+      "drug_n_f1": 0.37037,
+      "drug_n_precision": 0.514706,
+      "drug_n_recall": 0.289256,
+      "drugbank_f1": 0.910277,
+      "medline_f1": 0.703704,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 25.383,
+      "ms_per_sent": 38.1696,
+      "peak_vram_mb": 507.3
+    },
+    {
+      "system": "ENS2_PubMed_BioLink_R3_PB_6ckpt_v3",
+      "scope": "Test_112_PROTOCOL_B_6ckpt",
+      "n_checkpoints": 6,
+      "micro_f1": 0.796819,
+      "micro_precision": 0.790531,
+      "micro_recall": 0.803207,
+      "macro_f1": 0.762554,
+      "drug_f1": 0.851064,
+      "brand_f1": 0.940171,
+      "group_f1": 0.878981,
+      "drug_n_f1": 0.38,
+      "drug_n_precision": 0.481013,
+      "drug_n_recall": 0.31405,
+      "drugbank_f1": 0.915033,
+      "medline_f1": 0.702983,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 15.474,
+      "ms_per_sent": 23.2687,
+      "peak_vram_mb": 484.7
+    },
+    {
+      "system": "ENS2_PubMed_BioLink_R3_PB_6ckpt_v4",
+      "scope": "Test_112_PROTOCOL_B_6ckpt",
+      "n_checkpoints": 6,
+      "micro_f1": 0.803612,
+      "micro_precision": 0.830482,
+      "micro_recall": 0.778426,
+      "macro_f1": 0.74975,
+      "drug_f1": 0.867305,
+      "brand_f1": 0.882883,
+      "group_f1": 0.888158,
+      "drug_n_f1": 0.360656,
+      "drug_n_precision": 0.532258,
+      "drug_n_recall": 0.272727,
+      "drugbank_f1": 0.907873,
+      "medline_f1": 0.718579,
+      "fold_sd_f1": null,
+      "gpu_hours": null,
+      "infer_seconds": 15.474,
+      "ms_per_sent": 23.2687,
+      "peak_vram_mb": 484.7
+    }
+  ],
+  "per_checkpoint_timing": {
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "family": "PubMedBERT_Full_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "infer_seconds": 2.7428,
+      "ms_per_sentence": 4.1245,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.810655
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "family": "PubMedBERT_Full_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "infer_seconds": 2.5067,
+      "ms_per_sentence": 3.7694,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.789892
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "family": "PubMedBERT_Full_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "infer_seconds": 2.515,
+      "ms_per_sentence": 3.7819,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.743169
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "family": "BioLinkBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "infer_seconds": 2.6984,
+      "ms_per_sentence": 4.0577,
+      "peak_vram_mb": 476.52,
+      "micro_f1": 0.810504
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "family": "BioLinkBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "infer_seconds": 2.5094,
+      "ms_per_sentence": 3.7736,
+      "peak_vram_mb": 476.52,
+      "micro_f1": 0.803116
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "family": "BioLinkBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "infer_seconds": 2.5014,
+      "ms_per_sentence": 3.7615,
+      "peak_vram_mb": 476.52,
+      "micro_f1": 0.761488
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold0_seed42": {
+      "family": "BioBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 0,
+      "infer_seconds": 3.3289,
+      "ms_per_sentence": 5.0058,
+      "peak_vram_mb": 507.3,
+      "micro_f1": 0.781116
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold1_seed42": {
+      "family": "BioBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 1,
+      "infer_seconds": 3.2033,
+      "ms_per_sentence": 4.817,
+      "peak_vram_mb": 507.3,
+      "micro_f1": 0.786325
+    },
+    "biobert_v1_1_cased_bioes_crf_rdrop_dombal_protocol_b_cv_fold2_seed42": {
+      "family": "BioBERT_R3_PB",
+      "kind": "cv_fold",
+      "protocol": "protocol_b",
+      "fold": 2,
+      "infer_seconds": 3.3769,
+      "ms_per_sentence": 5.078,
+      "peak_vram_mb": 507.3,
+      "micro_f1": 0.776229
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold0_seed42": {
+      "family": "PubMedBERT_Full_R3_PA",
+      "kind": "cv_fold",
+      "protocol": "protocol_a",
+      "fold": 0,
+      "infer_seconds": 2.6044,
+      "ms_per_sentence": 3.9164,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.76581
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold1_seed42": {
+      "family": "PubMedBERT_Full_R3_PA",
+      "kind": "cv_fold",
+      "protocol": "protocol_a",
+      "fold": 1,
+      "infer_seconds": 2.5862,
+      "ms_per_sentence": 3.889,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.778902
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_cv_fold2_seed42": {
+      "family": "PubMedBERT_Full_R3_PA",
+      "kind": "cv_fold",
+      "protocol": "protocol_a",
+      "fold": 2,
+      "infer_seconds": 2.6561,
+      "ms_per_sentence": 3.9942,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.753516
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42": {
+      "family": "PubMedBERT_Full_R3_Refit90_PB",
+      "kind": "refit90",
+      "protocol": "protocol_b",
+      "fold": null,
+      "infer_seconds": 2.6102,
+      "ms_per_sentence": 3.9251,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.780181
+    },
+    "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42": {
+      "family": "BioLinkBERT_R3_Refit90_PB",
+      "kind": "refit90",
+      "protocol": "protocol_b",
+      "fold": null,
+      "infer_seconds": 2.681,
+      "ms_per_sentence": 4.0316,
+      "peak_vram_mb": 476.52,
+      "micro_f1": 0.807692
+    },
+    "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_a_refit90_seed42": {
+      "family": "PubMedBERT_Full_R3_Refit90_PA",
+      "kind": "refit90",
+      "protocol": "protocol_a",
+      "fold": null,
+      "infer_seconds": 2.6234,
+      "ms_per_sentence": 3.9449,
+      "peak_vram_mb": 484.72,
+      "micro_f1": 0.781476
+    }
+  },
+  "paired_vs_protocol_a_ens3_9ckpt": {
+    "PubMedBERT_Full_R3_Refit90_PB": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.780181,
+        "observed_diff_b_minus_a": -0.022717,
+        "ci_95_low": -0.062398,
+        "ci_95_high": 0.018729,
+        "bootstrap_win_proportion": 0.1371
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.780181,
+        "observed_diff_b_minus_a": -0.022717,
+        "extreme_count": 2890,
+        "raw_p_value": 0.289071,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.411483,
+        "observed_diff_b_minus_a": -0.00341,
+        "ci_95_low": -0.154497,
+        "ci_95_high": 0.204587,
+        "bootstrap_win_proportion": 0.469
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.693727,
+        "observed_diff_b_minus_a": -0.024088,
+        "ci_95_low": -0.090358,
+        "ci_95_high": 0.042407,
+        "bootstrap_win_proportion": 0.2321
+      },
+      "tp_diff": {
+        "gained_tp": 38,
+        "lost_tp": 33,
+        "net_tp": 5
+      }
+    },
+    "BioLinkBERT_R3_Refit90_PB": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.807692,
+        "observed_diff_b_minus_a": 0.004794,
+        "ci_95_low": -0.035555,
+        "ci_95_high": 0.047264,
+        "bootstrap_win_proportion": 0.5769
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.807692,
+        "observed_diff_b_minus_a": 0.004794,
+        "extreme_count": 8348,
+        "raw_p_value": 0.834817,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.484305,
+        "observed_diff_b_minus_a": 0.069411,
+        "ci_95_low": -0.077444,
+        "ci_95_high": 0.280683,
+        "bootstrap_win_proportion": 0.7782
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.738306,
+        "observed_diff_b_minus_a": 0.020491,
+        "ci_95_low": -0.048261,
+        "ci_95_high": 0.094679,
+        "bootstrap_win_proportion": 0.7122
+      },
+      "tp_diff": {
+        "gained_tp": 40,
+        "lost_tp": 27,
+        "net_tp": 13
+      }
+    },
+    "PubMedBERT_Full_R3_Refit90_PA": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.781476,
+        "observed_diff_b_minus_a": -0.021422,
+        "ci_95_low": -0.056158,
+        "ci_95_high": 0.006164,
+        "bootstrap_win_proportion": 0.0732
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.781476,
+        "observed_diff_b_minus_a": -0.021422,
+        "extreme_count": 1968,
+        "raw_p_value": 0.19688,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.333333,
+        "observed_diff_b_minus_a": -0.08156,
+        "ci_95_low": -0.236189,
+        "ci_95_high": 0.045455,
+        "bootstrap_win_proportion": 0.1181
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.688228,
+        "observed_diff_b_minus_a": -0.029588,
+        "ci_95_low": -0.08833,
+        "ci_95_high": 0.015123,
+        "bootstrap_win_proportion": 0.123
+      },
+      "tp_diff": {
+        "gained_tp": 19,
+        "lost_tp": 33,
+        "net_tp": -14
+      }
+    },
+    "PubMedBERT_Full_R3_PB_3fold": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.800294,
+        "observed_diff_b_minus_a": -0.002605,
+        "ci_95_low": -0.037437,
+        "ci_95_high": 0.028702,
+        "bootstrap_win_proportion": 0.4506
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.800294,
+        "observed_diff_b_minus_a": -0.002605,
+        "extreme_count": 8965,
+        "raw_p_value": 0.89651,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.41791,
+        "observed_diff_b_minus_a": 0.003017,
+        "ci_95_low": -0.154409,
+        "ci_95_high": 0.129238,
+        "bootstrap_win_proportion": 0.5469
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.715232,
+        "observed_diff_b_minus_a": -0.002584,
+        "ci_95_low": -0.062819,
+        "ci_95_high": 0.050078,
+        "bootstrap_win_proportion": 0.4725
+      },
+      "tp_diff": {
+        "gained_tp": 22,
+        "lost_tp": 31,
+        "net_tp": -9
+      }
+    },
+    "BioLinkBERT_R3_PB_3fold": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.808633,
+        "observed_diff_b_minus_a": 0.005735,
+        "ci_95_low": -0.026953,
+        "ci_95_high": 0.044883,
+        "bootstrap_win_proportion": 0.5933
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.808633,
+        "observed_diff_b_minus_a": 0.005735,
+        "extreme_count": 8172,
+        "raw_p_value": 0.817218,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.490385,
+        "observed_diff_b_minus_a": 0.075491,
+        "ci_95_low": -0.081358,
+        "ci_95_high": 0.305447,
+        "bootstrap_win_proportion": 0.784
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.74677,
+        "observed_diff_b_minus_a": 0.028955,
+        "ci_95_low": -0.024977,
+        "ci_95_high": 0.093422,
+        "bootstrap_win_proportion": 0.8194
+      },
+      "tp_diff": {
+        "gained_tp": 34,
+        "lost_tp": 26,
+        "net_tp": 8
+      }
+    },
+    "BioBERT_R3_PB_3fold": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.792151,
+        "observed_diff_b_minus_a": -0.010747,
+        "ci_95_low": -0.037999,
+        "ci_95_high": 0.013042,
+        "bootstrap_win_proportion": 0.2106
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.792151,
+        "observed_diff_b_minus_a": -0.010747,
+        "extreme_count": 4405,
+        "raw_p_value": 0.440556,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.376963,
+        "observed_diff_b_minus_a": -0.03793,
+        "ci_95_low": -0.172662,
+        "ci_95_high": 0.066112,
+        "bootstrap_win_proportion": 0.2826
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.69908,
+        "observed_diff_b_minus_a": -0.018735,
+        "ci_95_low": -0.068647,
+        "ci_95_high": 0.022786,
+        "bootstrap_win_proportion": 0.2031
+      },
+      "tp_diff": {
+        "gained_tp": 13,
+        "lost_tp": 22,
+        "net_tp": -9
+      }
+    },
+    "PubMedBERT_Full_R3_PA_3fold": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.777052,
+        "observed_diff_b_minus_a": -0.025847,
+        "ci_95_low": -0.068566,
+        "ci_95_high": 0.009075,
+        "bootstrap_win_proportion": 0.0838
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.777052,
+        "observed_diff_b_minus_a": -0.025847,
+        "extreme_count": 2205,
+        "raw_p_value": 0.220578,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.256098,
+        "observed_diff_b_minus_a": -0.158796,
+        "ci_95_low": -0.336735,
+        "ci_95_high": 0.039216,
+        "bootstrap_win_proportion": 0.0794
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.679739,
+        "observed_diff_b_minus_a": -0.038077,
+        "ci_95_low": -0.11079,
+        "ci_95_high": 0.019859,
+        "bootstrap_win_proportion": 0.1242
+      },
+      "tp_diff": {
+        "gained_tp": 19,
+        "lost_tp": 38,
+        "net_tp": -19
+      }
+    },
+    "ENS3_R3_PB_9ckpt": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.796202,
+        "observed_diff_b_minus_a": -0.006697,
+        "ci_95_low": -0.034777,
+        "ci_95_high": 0.017606,
+        "bootstrap_win_proportion": 0.3241
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.796202,
+        "observed_diff_b_minus_a": -0.006697,
+        "extreme_count": 6363,
+        "raw_p_value": 0.636336,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.37037,
+        "observed_diff_b_minus_a": -0.044523,
+        "ci_95_low": -0.156752,
+        "ci_95_high": 0.040909,
+        "bootstrap_win_proportion": 0.184
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.703704,
+        "observed_diff_b_minus_a": -0.014112,
+        "ci_95_low": -0.062836,
+        "ci_95_high": 0.02693,
+        "bootstrap_win_proportion": 0.2743
+      },
+      "tp_diff": {
+        "gained_tp": 14,
+        "lost_tp": 23,
+        "net_tp": -9
+      }
+    },
+    "ENS2_PubMed_BioLink_R3_PB_6ckpt_v3": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.796819,
+        "observed_diff_b_minus_a": -0.00608,
+        "ci_95_low": -0.033073,
+        "ci_95_high": 0.01972,
+        "bootstrap_win_proportion": 0.3271
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.796819,
+        "observed_diff_b_minus_a": -0.00608,
+        "extreme_count": 6759,
+        "raw_p_value": 0.675932,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.38,
+        "observed_diff_b_minus_a": -0.034894,
+        "ci_95_low": -0.1336,
+        "ci_95_high": 0.093333,
+        "bootstrap_win_proportion": 0.2657
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.702983,
+        "observed_diff_b_minus_a": -0.014832,
+        "ci_95_low": -0.06081,
+        "ci_95_high": 0.027952,
+        "bootstrap_win_proportion": 0.2508
+      },
+      "tp_diff": {
+        "gained_tp": 21,
+        "lost_tp": 24,
+        "net_tp": -3
+      }
+    },
+    "ENS2_PubMed_BioLink_R3_PB_6ckpt_v4": {
+      "micro_f1_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.803612,
+        "observed_diff_b_minus_a": 0.000713,
+        "ci_95_low": -0.029841,
+        "ci_95_high": 0.029589,
+        "bootstrap_win_proportion": 0.5165
+      },
+      "micro_f1_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 112,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.802899,
+        "f1_b": 0.803612,
+        "observed_diff_b_minus_a": 0.000713,
+        "extreme_count": 9587,
+        "raw_p_value": 0.958704,
+        "holm_adjusted_p": 1.0
+      },
+      "drug_n_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 112,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.414894,
+        "f1_b": 0.360656,
+        "observed_diff_b_minus_a": -0.054238,
+        "ci_95_low": -0.190122,
+        "ci_95_high": 0.110252,
+        "bootstrap_win_proportion": 0.2475
+      },
+      "medline_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 58,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.717815,
+        "f1_b": 0.718579,
+        "observed_diff_b_minus_a": 0.000764,
+        "ci_95_low": -0.052865,
+        "ci_95_high": 0.050117,
+        "bootstrap_win_proportion": 0.5085
+      },
+      "tp_diff": {
+        "gained_tp": 17,
+        "lost_tp": 37,
+        "net_tp": -20
+      }
+    }
+  },
+  "error_summaries": {
+    "PubMedBERT_Full_R3_Refit90_PB": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 747,
+      "exact_tp": 559,
+      "total_error_records": 213,
+      "error_category_counts": {
+        "type_error": 87,
+        "boundary_error": 8,
+        "boundary_and_type_error": 7,
+        "spurious_fp": 86,
+        "missed_fn": 25
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 13,
+          "boundary_error": 5,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 19,
+          "missed_fn": 7
+        },
+        "MedLine": {
+          "type_error": 74,
+          "boundary_error": 3,
+          "boundary_and_type_error": 5,
+          "spurious_fp": 67,
+          "missed_fn": 18
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 21,
+          "boundary_error": 2,
+          "boundary_and_type_error": 4,
+          "missed_fn": 4
+        },
+        "brand": {
+          "type_error": 5,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 0
+        },
+        "group": {
+          "type_error": 1,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 8
+        },
+        "drug_n": {
+          "type_error": 60,
+          "boundary_error": 2,
+          "boundary_and_type_error": 3,
+          "missed_fn": 13
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 5,
+        "drug->brand": 2,
+        "drug->drug_n": 19,
+        "drug->group": 4,
+        "drug_n->drug": 58,
+        "drug_n->group": 5,
+        "group->brand": 1
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 36,
+          "gold_count": 49,
+          "recall": 0.734694
+        },
+        "casing:all_lower": {
+          "tp": 405,
+          "gold_count": 504,
+          "recall": 0.803571
+        },
+        "casing:mixed_case": {
+          "tp": 29,
+          "gold_count": 35,
+          "recall": 0.828571
+        },
+        "casing:title_case": {
+          "tp": 89,
+          "gold_count": 98,
+          "recall": 0.908163
+        },
+        "contiguous": {
+          "tp": 559,
+          "gold_count": 684,
+          "recall": 0.817251
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 277,
+          "gold_count": 304,
+          "recall": 0.911184
+        },
+        "domain:MedLine": {
+          "tp": 282,
+          "gold_count": 382,
+          "recall": 0.73822
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 48,
+          "gold_count": 53,
+          "recall": 0.90566
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 169,
+          "gold_count": 180,
+          "recall": 0.938889
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 60,
+          "gold_count": 65,
+          "recall": 0.923077
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 6,
+          "gold_count": 6,
+          "recall": 1.0
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 151,
+          "gold_count": 171,
+          "recall": 0.883041
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 43,
+          "gold_count": 115,
+          "recall": 0.373913
+        },
+        "domain_type:MedLine:group": {
+          "tp": 82,
+          "gold_count": 90,
+          "recall": 0.911111
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 39,
+          "gold_count": 42,
+          "recall": 0.928571
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 318,
+          "gold_count": 333,
+          "recall": 0.954955
+        },
+        "exposure:unseen": {
+          "tp": 192,
+          "gold_count": 297,
+          "recall": 0.646465
+        },
+        "len:1_word": {
+          "tp": 465,
+          "gold_count": 559,
+          "recall": 0.831843
+        },
+        "len:2_words": {
+          "tp": 76,
+          "gold_count": 103,
+          "recall": 0.737864
+        },
+        "len:3plus_words": {
+          "tp": 18,
+          "gold_count": 24,
+          "recall": 0.75
+        },
+        "morph:has_digit": {
+          "tp": 16,
+          "gold_count": 20,
+          "recall": 0.8
+        },
+        "morph:has_hyphen": {
+          "tp": 21,
+          "gold_count": 30,
+          "recall": 0.7
+        },
+        "morph:no_digit": {
+          "tp": 543,
+          "gold_count": 666,
+          "recall": 0.815315
+        },
+        "morph:no_hyphen": {
+          "tp": 538,
+          "gold_count": 656,
+          "recall": 0.820122
+        },
+        "multiword": {
+          "tp": 94,
+          "gold_count": 127,
+          "recall": 0.740157
+        },
+        "seen_exact": {
+          "tp": 342,
+          "gold_count": 362,
+          "recall": 0.944751
+        },
+        "seen_lower": {
+          "tp": 367,
+          "gold_count": 389,
+          "recall": 0.943445
+        },
+        "single_word": {
+          "tp": 465,
+          "gold_count": 559,
+          "recall": 0.831843
+        },
+        "type:brand": {
+          "tp": 54,
+          "gold_count": 59,
+          "recall": 0.915254
+        },
+        "type:drug": {
+          "tp": 320,
+          "gold_count": 351,
+          "recall": 0.911681
+        },
+        "type:drug_n": {
+          "tp": 43,
+          "gold_count": 121,
+          "recall": 0.355372
+        },
+        "type:group": {
+          "tp": 142,
+          "gold_count": 155,
+          "recall": 0.916129
+        },
+        "unseen_exact": {
+          "tp": 217,
+          "gold_count": 324,
+          "recall": 0.669753
+        },
+        "unseen_lower": {
+          "tp": 192,
+          "gold_count": 297,
+          "recall": 0.646465
+        }
+      }
+    },
+    "BioLinkBERT_R3_Refit90_PB": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 718,
+      "exact_tp": 567,
+      "total_error_records": 184,
+      "error_category_counts": {
+        "type_error": 74,
+        "boundary_error": 8,
+        "boundary_and_type_error": 4,
+        "spurious_fp": 65,
+        "missed_fn": 33
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 14,
+          "boundary_error": 4,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 14,
+          "missed_fn": 9
+        },
+        "MedLine": {
+          "type_error": 60,
+          "boundary_error": 4,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 51,
+          "missed_fn": 24
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 23,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "missed_fn": 6
+        },
+        "brand": {
+          "type_error": 6,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 1
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 9
+        },
+        "drug_n": {
+          "type_error": 45,
+          "boundary_error": 3,
+          "boundary_and_type_error": 2,
+          "missed_fn": 17
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 6,
+        "drug->brand": 1,
+        "drug->drug_n": 20,
+        "drug->group": 4,
+        "drug_n->brand": 1,
+        "drug_n->drug": 44,
+        "drug_n->group": 2
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 36,
+          "gold_count": 49,
+          "recall": 0.734694
+        },
+        "casing:all_lower": {
+          "tp": 414,
+          "gold_count": 504,
+          "recall": 0.821429
+        },
+        "casing:mixed_case": {
+          "tp": 27,
+          "gold_count": 35,
+          "recall": 0.771429
+        },
+        "casing:title_case": {
+          "tp": 90,
+          "gold_count": 98,
+          "recall": 0.918367
+        },
+        "contiguous": {
+          "tp": 567,
+          "gold_count": 684,
+          "recall": 0.828947
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 275,
+          "gold_count": 304,
+          "recall": 0.904605
+        },
+        "domain:MedLine": {
+          "tp": 292,
+          "gold_count": 382,
+          "recall": 0.764398
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 46,
+          "gold_count": 53,
+          "recall": 0.867925
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 170,
+          "gold_count": 180,
+          "recall": 0.944444
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 59,
+          "gold_count": 65,
+          "recall": 0.907692
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 6,
+          "gold_count": 6,
+          "recall": 1.0
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 149,
+          "gold_count": 171,
+          "recall": 0.871345
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 54,
+          "gold_count": 115,
+          "recall": 0.469565
+        },
+        "domain_type:MedLine:group": {
+          "tp": 83,
+          "gold_count": 90,
+          "recall": 0.922222
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 39,
+          "gold_count": 42,
+          "recall": 0.928571
+        },
+        "exposure:seen_different_label": {
+          "tp": 2,
+          "gold_count": 14,
+          "recall": 0.142857
+        },
+        "exposure:seen_same_label": {
+          "tp": 321,
+          "gold_count": 333,
+          "recall": 0.963964
+        },
+        "exposure:unseen": {
+          "tp": 205,
+          "gold_count": 297,
+          "recall": 0.690236
+        },
+        "len:1_word": {
+          "tp": 483,
+          "gold_count": 559,
+          "recall": 0.864043
+        },
+        "len:2_words": {
+          "tp": 65,
+          "gold_count": 103,
+          "recall": 0.631068
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 15,
+          "gold_count": 20,
+          "recall": 0.75
+        },
+        "morph:has_hyphen": {
+          "tp": 20,
+          "gold_count": 30,
+          "recall": 0.666667
+        },
+        "morph:no_digit": {
+          "tp": 552,
+          "gold_count": 666,
+          "recall": 0.828829
+        },
+        "morph:no_hyphen": {
+          "tp": 547,
+          "gold_count": 656,
+          "recall": 0.833841
+        },
+        "multiword": {
+          "tp": 84,
+          "gold_count": 127,
+          "recall": 0.661417
+        },
+        "seen_exact": {
+          "tp": 338,
+          "gold_count": 362,
+          "recall": 0.933702
+        },
+        "seen_lower": {
+          "tp": 362,
+          "gold_count": 389,
+          "recall": 0.930591
+        },
+        "single_word": {
+          "tp": 483,
+          "gold_count": 559,
+          "recall": 0.864043
+        },
+        "type:brand": {
+          "tp": 52,
+          "gold_count": 59,
+          "recall": 0.881356
+        },
+        "type:drug": {
+          "tp": 319,
+          "gold_count": 351,
+          "recall": 0.908832
+        },
+        "type:drug_n": {
+          "tp": 54,
+          "gold_count": 121,
+          "recall": 0.446281
+        },
+        "type:group": {
+          "tp": 142,
+          "gold_count": 155,
+          "recall": 0.916129
+        },
+        "unseen_exact": {
+          "tp": 229,
+          "gold_count": 324,
+          "recall": 0.70679
+        },
+        "unseen_lower": {
+          "tp": 205,
+          "gold_count": 297,
+          "recall": 0.690236
+        }
+      }
+    },
+    "PubMedBERT_Full_R3_Refit90_PA": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 696,
+      "exact_tp": 540,
+      "total_error_records": 204,
+      "error_category_counts": {
+        "type_error": 82,
+        "boundary_error": 8,
+        "boundary_and_type_error": 8,
+        "spurious_fp": 58,
+        "missed_fn": 48
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 9,
+          "boundary_error": 4,
+          "boundary_and_type_error": 3,
+          "spurious_fp": 15,
+          "missed_fn": 14
+        },
+        "MedLine": {
+          "type_error": 73,
+          "boundary_error": 4,
+          "boundary_and_type_error": 5,
+          "spurious_fp": 43,
+          "missed_fn": 34
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 18,
+          "boundary_error": 1,
+          "boundary_and_type_error": 3,
+          "missed_fn": 13
+        },
+        "brand": {
+          "type_error": 3,
+          "boundary_error": 1,
+          "boundary_and_type_error": 0,
+          "missed_fn": 2
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 11
+        },
+        "drug_n": {
+          "type_error": 61,
+          "boundary_error": 2,
+          "boundary_and_type_error": 5,
+          "missed_fn": 22
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 3,
+        "drug->brand": 3,
+        "drug->drug_n": 14,
+        "drug->group": 4,
+        "drug_n->drug": 63,
+        "drug_n->group": 3
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 33,
+          "gold_count": 49,
+          "recall": 0.673469
+        },
+        "casing:all_lower": {
+          "tp": 393,
+          "gold_count": 504,
+          "recall": 0.779762
+        },
+        "casing:mixed_case": {
+          "tp": 27,
+          "gold_count": 35,
+          "recall": 0.771429
+        },
+        "casing:title_case": {
+          "tp": 87,
+          "gold_count": 98,
+          "recall": 0.887755
+        },
+        "contiguous": {
+          "tp": 540,
+          "gold_count": 684,
+          "recall": 0.789474
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 274,
+          "gold_count": 304,
+          "recall": 0.901316
+        },
+        "domain:MedLine": {
+          "tp": 266,
+          "gold_count": 382,
+          "recall": 0.696335
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 48,
+          "gold_count": 53,
+          "recall": 0.90566
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 167,
+          "gold_count": 180,
+          "recall": 0.927778
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 59,
+          "gold_count": 65,
+          "recall": 0.907692
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 149,
+          "gold_count": 171,
+          "recall": 0.871345
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 31,
+          "gold_count": 115,
+          "recall": 0.269565
+        },
+        "domain_type:MedLine:group": {
+          "tp": 81,
+          "gold_count": 90,
+          "recall": 0.9
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 38,
+          "gold_count": 42,
+          "recall": 0.904762
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 314,
+          "gold_count": 333,
+          "recall": 0.942943
+        },
+        "exposure:unseen": {
+          "tp": 178,
+          "gold_count": 297,
+          "recall": 0.599327
+        },
+        "len:1_word": {
+          "tp": 451,
+          "gold_count": 559,
+          "recall": 0.806798
+        },
+        "len:2_words": {
+          "tp": 72,
+          "gold_count": 103,
+          "recall": 0.699029
+        },
+        "len:3plus_words": {
+          "tp": 17,
+          "gold_count": 24,
+          "recall": 0.708333
+        },
+        "morph:has_digit": {
+          "tp": 12,
+          "gold_count": 20,
+          "recall": 0.6
+        },
+        "morph:has_hyphen": {
+          "tp": 16,
+          "gold_count": 30,
+          "recall": 0.533333
+        },
+        "morph:no_digit": {
+          "tp": 528,
+          "gold_count": 666,
+          "recall": 0.792793
+        },
+        "morph:no_hyphen": {
+          "tp": 524,
+          "gold_count": 656,
+          "recall": 0.79878
+        },
+        "multiword": {
+          "tp": 89,
+          "gold_count": 127,
+          "recall": 0.700787
+        },
+        "seen_exact": {
+          "tp": 338,
+          "gold_count": 362,
+          "recall": 0.933702
+        },
+        "seen_lower": {
+          "tp": 362,
+          "gold_count": 389,
+          "recall": 0.930591
+        },
+        "single_word": {
+          "tp": 451,
+          "gold_count": 559,
+          "recall": 0.806798
+        },
+        "type:brand": {
+          "tp": 53,
+          "gold_count": 59,
+          "recall": 0.898305
+        },
+        "type:drug": {
+          "tp": 316,
+          "gold_count": 351,
+          "recall": 0.900285
+        },
+        "type:drug_n": {
+          "tp": 31,
+          "gold_count": 121,
+          "recall": 0.256198
+        },
+        "type:group": {
+          "tp": 140,
+          "gold_count": 155,
+          "recall": 0.903226
+        },
+        "unseen_exact": {
+          "tp": 202,
+          "gold_count": 324,
+          "recall": 0.623457
+        },
+        "unseen_lower": {
+          "tp": 178,
+          "gold_count": 297,
+          "recall": 0.599327
+        }
+      }
+    },
+    "PubMedBERT_Full_R3_PB_3fold": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 676,
+      "exact_tp": 545,
+      "total_error_records": 188,
+      "error_category_counts": {
+        "type_error": 75,
+        "boundary_error": 6,
+        "boundary_and_type_error": 3,
+        "spurious_fp": 47,
+        "missed_fn": 57
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 11,
+          "boundary_error": 4,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 11,
+          "missed_fn": 12
+        },
+        "MedLine": {
+          "type_error": 64,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 36,
+          "missed_fn": 45
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 19,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "missed_fn": 13
+        },
+        "brand": {
+          "type_error": 5,
+          "boundary_error": 1,
+          "boundary_and_type_error": 0,
+          "missed_fn": 0
+        },
+        "group": {
+          "type_error": 1,
+          "boundary_error": 3,
+          "boundary_and_type_error": 0,
+          "missed_fn": 17
+        },
+        "drug_n": {
+          "type_error": 50,
+          "boundary_error": 1,
+          "boundary_and_type_error": 1,
+          "missed_fn": 27
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 5,
+        "drug->drug_n": 17,
+        "drug->group": 4,
+        "drug_n->drug": 49,
+        "drug_n->group": 2,
+        "group->drug": 1
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 35,
+          "gold_count": 49,
+          "recall": 0.714286
+        },
+        "casing:all_lower": {
+          "tp": 396,
+          "gold_count": 504,
+          "recall": 0.785714
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 86,
+          "gold_count": 98,
+          "recall": 0.877551
+        },
+        "contiguous": {
+          "tp": 545,
+          "gold_count": 684,
+          "recall": 0.796784
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 275,
+          "gold_count": 304,
+          "recall": 0.904605
+        },
+        "domain:MedLine": {
+          "tp": 270,
+          "gold_count": 382,
+          "recall": 0.706806
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 48,
+          "gold_count": 53,
+          "recall": 0.90566
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 169,
+          "gold_count": 180,
+          "recall": 0.938889
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 58,
+          "gold_count": 65,
+          "recall": 0.892308
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 147,
+          "gold_count": 171,
+          "recall": 0.859649
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 42,
+          "gold_count": 115,
+          "recall": 0.365217
+        },
+        "domain_type:MedLine:group": {
+          "tp": 76,
+          "gold_count": 90,
+          "recall": 0.844444
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 36,
+          "gold_count": 42,
+          "recall": 0.857143
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 313,
+          "gold_count": 333,
+          "recall": 0.93994
+        },
+        "exposure:unseen": {
+          "tp": 186,
+          "gold_count": 297,
+          "recall": 0.626263
+        },
+        "len:1_word": {
+          "tp": 457,
+          "gold_count": 559,
+          "recall": 0.817531
+        },
+        "len:2_words": {
+          "tp": 70,
+          "gold_count": 103,
+          "recall": 0.679612
+        },
+        "len:3plus_words": {
+          "tp": 18,
+          "gold_count": 24,
+          "recall": 0.75
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 18,
+          "gold_count": 30,
+          "recall": 0.6
+        },
+        "morph:no_digit": {
+          "tp": 532,
+          "gold_count": 666,
+          "recall": 0.798799
+        },
+        "morph:no_hyphen": {
+          "tp": 527,
+          "gold_count": 656,
+          "recall": 0.803354
+        },
+        "multiword": {
+          "tp": 88,
+          "gold_count": 127,
+          "recall": 0.692913
+        },
+        "seen_exact": {
+          "tp": 335,
+          "gold_count": 362,
+          "recall": 0.925414
+        },
+        "seen_lower": {
+          "tp": 359,
+          "gold_count": 389,
+          "recall": 0.922879
+        },
+        "single_word": {
+          "tp": 457,
+          "gold_count": 559,
+          "recall": 0.817531
+        },
+        "type:brand": {
+          "tp": 53,
+          "gold_count": 59,
+          "recall": 0.898305
+        },
+        "type:drug": {
+          "tp": 316,
+          "gold_count": 351,
+          "recall": 0.900285
+        },
+        "type:drug_n": {
+          "tp": 42,
+          "gold_count": 121,
+          "recall": 0.347107
+        },
+        "type:group": {
+          "tp": 134,
+          "gold_count": 155,
+          "recall": 0.864516
+        },
+        "unseen_exact": {
+          "tp": 210,
+          "gold_count": 324,
+          "recall": 0.648148
+        },
+        "unseen_lower": {
+          "tp": 186,
+          "gold_count": 297,
+          "recall": 0.626263
+        }
+      }
+    },
+    "BioLinkBERT_R3_PB_3fold": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 704,
+      "exact_tp": 562,
+      "total_error_records": 185,
+      "error_category_counts": {
+        "type_error": 71,
+        "boundary_error": 8,
+        "boundary_and_type_error": 2,
+        "spurious_fp": 61,
+        "missed_fn": 43
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 15,
+          "boundary_error": 5,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 18,
+          "missed_fn": 10
+        },
+        "MedLine": {
+          "type_error": 56,
+          "boundary_error": 3,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 43,
+          "missed_fn": 33
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 13,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "missed_fn": 11
+        },
+        "brand": {
+          "type_error": 10,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 1
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 12
+        },
+        "drug_n": {
+          "type_error": 48,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "missed_fn": 19
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 9,
+        "brand->drug_n": 1,
+        "drug->drug_n": 11,
+        "drug->group": 3,
+        "drug_n->drug": 47,
+        "drug_n->group": 2
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 31,
+          "gold_count": 49,
+          "recall": 0.632653
+        },
+        "casing:all_lower": {
+          "tp": 412,
+          "gold_count": 504,
+          "recall": 0.81746
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 91,
+          "gold_count": 98,
+          "recall": 0.928571
+        },
+        "contiguous": {
+          "tp": 562,
+          "gold_count": 684,
+          "recall": 0.821637
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 273,
+          "gold_count": 304,
+          "recall": 0.898026
+        },
+        "domain:MedLine": {
+          "tp": 289,
+          "gold_count": 382,
+          "recall": 0.756545
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 43,
+          "gold_count": 53,
+          "recall": 0.811321
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 171,
+          "gold_count": 180,
+          "recall": 0.95
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 59,
+          "gold_count": 65,
+          "recall": 0.907692
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 153,
+          "gold_count": 171,
+          "recall": 0.894737
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 51,
+          "gold_count": 115,
+          "recall": 0.443478
+        },
+        "domain_type:MedLine:group": {
+          "tp": 80,
+          "gold_count": 90,
+          "recall": 0.888889
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 36,
+          "gold_count": 42,
+          "recall": 0.857143
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 318,
+          "gold_count": 333,
+          "recall": 0.954955
+        },
+        "exposure:unseen": {
+          "tp": 198,
+          "gold_count": 297,
+          "recall": 0.666667
+        },
+        "len:1_word": {
+          "tp": 468,
+          "gold_count": 559,
+          "recall": 0.837209
+        },
+        "len:2_words": {
+          "tp": 75,
+          "gold_count": 103,
+          "recall": 0.728155
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 17,
+          "gold_count": 20,
+          "recall": 0.85
+        },
+        "morph:has_hyphen": {
+          "tp": 22,
+          "gold_count": 30,
+          "recall": 0.733333
+        },
+        "morph:no_digit": {
+          "tp": 545,
+          "gold_count": 666,
+          "recall": 0.818318
+        },
+        "morph:no_hyphen": {
+          "tp": 540,
+          "gold_count": 656,
+          "recall": 0.823171
+        },
+        "multiword": {
+          "tp": 94,
+          "gold_count": 127,
+          "recall": 0.740157
+        },
+        "seen_exact": {
+          "tp": 340,
+          "gold_count": 362,
+          "recall": 0.939227
+        },
+        "seen_lower": {
+          "tp": 364,
+          "gold_count": 389,
+          "recall": 0.935733
+        },
+        "single_word": {
+          "tp": 468,
+          "gold_count": 559,
+          "recall": 0.837209
+        },
+        "type:brand": {
+          "tp": 48,
+          "gold_count": 59,
+          "recall": 0.813559
+        },
+        "type:drug": {
+          "tp": 324,
+          "gold_count": 351,
+          "recall": 0.923077
+        },
+        "type:drug_n": {
+          "tp": 51,
+          "gold_count": 121,
+          "recall": 0.421488
+        },
+        "type:group": {
+          "tp": 139,
+          "gold_count": 155,
+          "recall": 0.896774
+        },
+        "unseen_exact": {
+          "tp": 222,
+          "gold_count": 324,
+          "recall": 0.685185
+        },
+        "unseen_lower": {
+          "tp": 198,
+          "gold_count": 297,
+          "recall": 0.666667
+        }
+      }
+    },
+    "BioBERT_R3_PB_3fold": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 690,
+      "exact_tp": 545,
+      "total_error_records": 197,
+      "error_category_counts": {
+        "type_error": 79,
+        "boundary_error": 6,
+        "boundary_and_type_error": 4,
+        "spurious_fp": 56,
+        "missed_fn": 52
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 8,
+          "boundary_error": 5,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 17,
+          "missed_fn": 10
+        },
+        "MedLine": {
+          "type_error": 71,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 39,
+          "missed_fn": 42
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 17,
+          "boundary_error": 2,
+          "boundary_and_type_error": 2,
+          "missed_fn": 11
+        },
+        "brand": {
+          "type_error": 1,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 0
+        },
+        "group": {
+          "type_error": 1,
+          "boundary_error": 3,
+          "boundary_and_type_error": 0,
+          "missed_fn": 19
+        },
+        "drug_n": {
+          "type_error": 60,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "missed_fn": 22
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 1,
+        "drug->brand": 2,
+        "drug->drug_n": 13,
+        "drug->group": 4,
+        "drug_n->brand": 1,
+        "drug_n->drug": 56,
+        "drug_n->group": 5,
+        "group->drug": 1
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 39,
+          "gold_count": 49,
+          "recall": 0.795918
+        },
+        "casing:all_lower": {
+          "tp": 394,
+          "gold_count": 504,
+          "recall": 0.781746
+        },
+        "casing:mixed_case": {
+          "tp": 26,
+          "gold_count": 35,
+          "recall": 0.742857
+        },
+        "casing:title_case": {
+          "tp": 86,
+          "gold_count": 98,
+          "recall": 0.877551
+        },
+        "contiguous": {
+          "tp": 545,
+          "gold_count": 684,
+          "recall": 0.796784
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 279,
+          "gold_count": 304,
+          "recall": 0.917763
+        },
+        "domain:MedLine": {
+          "tp": 266,
+          "gold_count": 382,
+          "recall": 0.696335
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 53,
+          "gold_count": 53,
+          "recall": 1.0
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 169,
+          "gold_count": 180,
+          "recall": 0.938889
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 57,
+          "gold_count": 65,
+          "recall": 0.876923
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 150,
+          "gold_count": 171,
+          "recall": 0.877193
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 36,
+          "gold_count": 115,
+          "recall": 0.313043
+        },
+        "domain_type:MedLine:group": {
+          "tp": 75,
+          "gold_count": 90,
+          "recall": 0.833333
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 37,
+          "gold_count": 42,
+          "recall": 0.880952
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 313,
+          "gold_count": 333,
+          "recall": 0.93994
+        },
+        "exposure:unseen": {
+          "tp": 185,
+          "gold_count": 297,
+          "recall": 0.622896
+        },
+        "len:1_word": {
+          "tp": 457,
+          "gold_count": 559,
+          "recall": 0.817531
+        },
+        "len:2_words": {
+          "tp": 69,
+          "gold_count": 103,
+          "recall": 0.669903
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 18,
+          "gold_count": 30,
+          "recall": 0.6
+        },
+        "morph:no_digit": {
+          "tp": 532,
+          "gold_count": 666,
+          "recall": 0.798799
+        },
+        "morph:no_hyphen": {
+          "tp": 527,
+          "gold_count": 656,
+          "recall": 0.803354
+        },
+        "multiword": {
+          "tp": 88,
+          "gold_count": 127,
+          "recall": 0.692913
+        },
+        "seen_exact": {
+          "tp": 336,
+          "gold_count": 362,
+          "recall": 0.928177
+        },
+        "seen_lower": {
+          "tp": 360,
+          "gold_count": 389,
+          "recall": 0.92545
+        },
+        "single_word": {
+          "tp": 457,
+          "gold_count": 559,
+          "recall": 0.817531
+        },
+        "type:brand": {
+          "tp": 58,
+          "gold_count": 59,
+          "recall": 0.983051
+        },
+        "type:drug": {
+          "tp": 319,
+          "gold_count": 351,
+          "recall": 0.908832
+        },
+        "type:drug_n": {
+          "tp": 36,
+          "gold_count": 121,
+          "recall": 0.297521
+        },
+        "type:group": {
+          "tp": 132,
+          "gold_count": 155,
+          "recall": 0.851613
+        },
+        "unseen_exact": {
+          "tp": 209,
+          "gold_count": 324,
+          "recall": 0.645062
+        },
+        "unseen_lower": {
+          "tp": 185,
+          "gold_count": 297,
+          "recall": 0.622896
+        }
+      }
+    },
+    "PubMedBERT_Full_R3_PA_3fold": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 691,
+      "exact_tp": 535,
+      "total_error_records": 208,
+      "error_category_counts": {
+        "type_error": 90,
+        "boundary_error": 5,
+        "boundary_and_type_error": 4,
+        "spurious_fp": 57,
+        "missed_fn": 52
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 14,
+          "boundary_error": 3,
+          "boundary_and_type_error": 3,
+          "spurious_fp": 13,
+          "missed_fn": 9
+        },
+        "MedLine": {
+          "type_error": 76,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 44,
+          "missed_fn": 43
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 8,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "missed_fn": 14
+        },
+        "brand": {
+          "type_error": 9,
+          "boundary_error": 0,
+          "boundary_and_type_error": 1,
+          "missed_fn": 1
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 3,
+          "boundary_and_type_error": 0,
+          "missed_fn": 12
+        },
+        "drug_n": {
+          "type_error": 73,
+          "boundary_error": 1,
+          "boundary_and_type_error": 1,
+          "missed_fn": 25
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 10,
+        "drug->drug_n": 6,
+        "drug->group": 4,
+        "drug_n->drug": 70,
+        "drug_n->group": 4
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 29,
+          "gold_count": 49,
+          "recall": 0.591837
+        },
+        "casing:all_lower": {
+          "tp": 393,
+          "gold_count": 504,
+          "recall": 0.779762
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 85,
+          "gold_count": 98,
+          "recall": 0.867347
+        },
+        "contiguous": {
+          "tp": 535,
+          "gold_count": 684,
+          "recall": 0.782164
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 275,
+          "gold_count": 304,
+          "recall": 0.904605
+        },
+        "domain:MedLine": {
+          "tp": 260,
+          "gold_count": 382,
+          "recall": 0.680628
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 43,
+          "gold_count": 53,
+          "recall": 0.811321
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 171,
+          "gold_count": 180,
+          "recall": 0.95
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 61,
+          "gold_count": 65,
+          "recall": 0.938462
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 155,
+          "gold_count": 171,
+          "recall": 0.906433
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 21,
+          "gold_count": 115,
+          "recall": 0.182609
+        },
+        "domain_type:MedLine:group": {
+          "tp": 79,
+          "gold_count": 90,
+          "recall": 0.877778
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 38,
+          "gold_count": 42,
+          "recall": 0.904762
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 316,
+          "gold_count": 333,
+          "recall": 0.948949
+        },
+        "exposure:unseen": {
+          "tp": 171,
+          "gold_count": 297,
+          "recall": 0.575758
+        },
+        "len:1_word": {
+          "tp": 445,
+          "gold_count": 559,
+          "recall": 0.796064
+        },
+        "len:2_words": {
+          "tp": 72,
+          "gold_count": 103,
+          "recall": 0.699029
+        },
+        "len:3plus_words": {
+          "tp": 18,
+          "gold_count": 24,
+          "recall": 0.75
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 19,
+          "gold_count": 30,
+          "recall": 0.633333
+        },
+        "morph:no_digit": {
+          "tp": 522,
+          "gold_count": 666,
+          "recall": 0.783784
+        },
+        "morph:no_hyphen": {
+          "tp": 516,
+          "gold_count": 656,
+          "recall": 0.786585
+        },
+        "multiword": {
+          "tp": 90,
+          "gold_count": 127,
+          "recall": 0.708661
+        },
+        "seen_exact": {
+          "tp": 340,
+          "gold_count": 362,
+          "recall": 0.939227
+        },
+        "seen_lower": {
+          "tp": 364,
+          "gold_count": 389,
+          "recall": 0.935733
+        },
+        "single_word": {
+          "tp": 445,
+          "gold_count": 559,
+          "recall": 0.796064
+        },
+        "type:brand": {
+          "tp": 48,
+          "gold_count": 59,
+          "recall": 0.813559
+        },
+        "type:drug": {
+          "tp": 326,
+          "gold_count": 351,
+          "recall": 0.928775
+        },
+        "type:drug_n": {
+          "tp": 21,
+          "gold_count": 121,
+          "recall": 0.173554
+        },
+        "type:group": {
+          "tp": 140,
+          "gold_count": 155,
+          "recall": 0.903226
+        },
+        "unseen_exact": {
+          "tp": 195,
+          "gold_count": 324,
+          "recall": 0.601852
+        },
+        "unseen_lower": {
+          "tp": 171,
+          "gold_count": 297,
+          "recall": 0.575758
+        }
+      }
+    },
+    "ENS3_R3_PB_9ckpt": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 683,
+      "exact_tp": 545,
+      "total_error_records": 190,
+      "error_category_counts": {
+        "type_error": 81,
+        "boundary_error": 5,
+        "boundary_and_type_error": 3,
+        "spurious_fp": 49,
+        "missed_fn": 52
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 8,
+          "boundary_error": 4,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 16,
+          "missed_fn": 11
+        },
+        "MedLine": {
+          "type_error": 73,
+          "boundary_error": 1,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 33,
+          "missed_fn": 41
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 17,
+          "boundary_error": 1,
+          "boundary_and_type_error": 2,
+          "missed_fn": 12
+        },
+        "brand": {
+          "type_error": 3,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 1
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 15
+        },
+        "drug_n": {
+          "type_error": 61,
+          "boundary_error": 0,
+          "boundary_and_type_error": 1,
+          "missed_fn": 24
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 3,
+        "drug->drug_n": 15,
+        "drug->group": 4,
+        "drug_n->drug": 58,
+        "drug_n->group": 4
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 38,
+          "gold_count": 49,
+          "recall": 0.77551
+        },
+        "casing:all_lower": {
+          "tp": 394,
+          "gold_count": 504,
+          "recall": 0.781746
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 85,
+          "gold_count": 98,
+          "recall": 0.867347
+        },
+        "contiguous": {
+          "tp": 545,
+          "gold_count": 684,
+          "recall": 0.796784
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 279,
+          "gold_count": 304,
+          "recall": 0.917763
+        },
+        "domain:MedLine": {
+          "tp": 266,
+          "gold_count": 382,
+          "recall": 0.696335
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 50,
+          "gold_count": 53,
+          "recall": 0.943396
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 171,
+          "gold_count": 180,
+          "recall": 0.95
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 58,
+          "gold_count": 65,
+          "recall": 0.892308
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 148,
+          "gold_count": 171,
+          "recall": 0.865497
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 35,
+          "gold_count": 115,
+          "recall": 0.304348
+        },
+        "domain_type:MedLine:group": {
+          "tp": 78,
+          "gold_count": 90,
+          "recall": 0.866667
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 36,
+          "gold_count": 42,
+          "recall": 0.857143
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 314,
+          "gold_count": 333,
+          "recall": 0.942943
+        },
+        "exposure:unseen": {
+          "tp": 185,
+          "gold_count": 297,
+          "recall": 0.622896
+        },
+        "len:1_word": {
+          "tp": 454,
+          "gold_count": 559,
+          "recall": 0.812165
+        },
+        "len:2_words": {
+          "tp": 72,
+          "gold_count": 103,
+          "recall": 0.699029
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 18,
+          "gold_count": 30,
+          "recall": 0.6
+        },
+        "morph:no_digit": {
+          "tp": 532,
+          "gold_count": 666,
+          "recall": 0.798799
+        },
+        "morph:no_hyphen": {
+          "tp": 527,
+          "gold_count": 656,
+          "recall": 0.803354
+        },
+        "multiword": {
+          "tp": 91,
+          "gold_count": 127,
+          "recall": 0.716535
+        },
+        "seen_exact": {
+          "tp": 336,
+          "gold_count": 362,
+          "recall": 0.928177
+        },
+        "seen_lower": {
+          "tp": 360,
+          "gold_count": 389,
+          "recall": 0.92545
+        },
+        "single_word": {
+          "tp": 454,
+          "gold_count": 559,
+          "recall": 0.812165
+        },
+        "type:brand": {
+          "tp": 55,
+          "gold_count": 59,
+          "recall": 0.932203
+        },
+        "type:drug": {
+          "tp": 319,
+          "gold_count": 351,
+          "recall": 0.908832
+        },
+        "type:drug_n": {
+          "tp": 35,
+          "gold_count": 121,
+          "recall": 0.289256
+        },
+        "type:group": {
+          "tp": 136,
+          "gold_count": 155,
+          "recall": 0.877419
+        },
+        "unseen_exact": {
+          "tp": 209,
+          "gold_count": 324,
+          "recall": 0.645062
+        },
+        "unseen_lower": {
+          "tp": 185,
+          "gold_count": 297,
+          "recall": 0.622896
+        }
+      }
+    },
+    "ENS2_PubMed_BioLink_R3_PB_6ckpt_v3": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 697,
+      "exact_tp": 551,
+      "total_error_records": 192,
+      "error_category_counts": {
+        "type_error": 78,
+        "boundary_error": 8,
+        "boundary_and_type_error": 3,
+        "spurious_fp": 57,
+        "missed_fn": 46
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 8,
+          "boundary_error": 5,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 14,
+          "missed_fn": 10
+        },
+        "MedLine": {
+          "type_error": 70,
+          "boundary_error": 3,
+          "boundary_and_type_error": 2,
+          "spurious_fp": 43,
+          "missed_fn": 36
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 16,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "missed_fn": 12
+        },
+        "brand": {
+          "type_error": 3,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 1
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 4,
+          "boundary_and_type_error": 0,
+          "missed_fn": 13
+        },
+        "drug_n": {
+          "type_error": 59,
+          "boundary_error": 2,
+          "boundary_and_type_error": 2,
+          "missed_fn": 20
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 3,
+        "drug->drug_n": 14,
+        "drug->group": 3,
+        "drug_n->drug": 58,
+        "drug_n->group": 3
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 38,
+          "gold_count": 49,
+          "recall": 0.77551
+        },
+        "casing:all_lower": {
+          "tp": 399,
+          "gold_count": 504,
+          "recall": 0.791667
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 86,
+          "gold_count": 98,
+          "recall": 0.877551
+        },
+        "contiguous": {
+          "tp": 551,
+          "gold_count": 684,
+          "recall": 0.805556
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 280,
+          "gold_count": 304,
+          "recall": 0.921053
+        },
+        "domain:MedLine": {
+          "tp": 271,
+          "gold_count": 382,
+          "recall": 0.709424
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 50,
+          "gold_count": 53,
+          "recall": 0.943396
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 171,
+          "gold_count": 180,
+          "recall": 0.95
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 59,
+          "gold_count": 65,
+          "recall": 0.907692
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 149,
+          "gold_count": 171,
+          "recall": 0.871345
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 38,
+          "gold_count": 115,
+          "recall": 0.330435
+        },
+        "domain_type:MedLine:group": {
+          "tp": 79,
+          "gold_count": 90,
+          "recall": 0.877778
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 37,
+          "gold_count": 42,
+          "recall": 0.880952
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 315,
+          "gold_count": 333,
+          "recall": 0.945946
+        },
+        "exposure:unseen": {
+          "tp": 189,
+          "gold_count": 297,
+          "recall": 0.636364
+        },
+        "len:1_word": {
+          "tp": 459,
+          "gold_count": 559,
+          "recall": 0.821109
+        },
+        "len:2_words": {
+          "tp": 73,
+          "gold_count": 103,
+          "recall": 0.708738
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 18,
+          "gold_count": 30,
+          "recall": 0.6
+        },
+        "morph:no_digit": {
+          "tp": 538,
+          "gold_count": 666,
+          "recall": 0.807808
+        },
+        "morph:no_hyphen": {
+          "tp": 533,
+          "gold_count": 656,
+          "recall": 0.8125
+        },
+        "multiword": {
+          "tp": 92,
+          "gold_count": 127,
+          "recall": 0.724409
+        },
+        "seen_exact": {
+          "tp": 338,
+          "gold_count": 362,
+          "recall": 0.933702
+        },
+        "seen_lower": {
+          "tp": 362,
+          "gold_count": 389,
+          "recall": 0.930591
+        },
+        "single_word": {
+          "tp": 459,
+          "gold_count": 559,
+          "recall": 0.821109
+        },
+        "type:brand": {
+          "tp": 55,
+          "gold_count": 59,
+          "recall": 0.932203
+        },
+        "type:drug": {
+          "tp": 320,
+          "gold_count": 351,
+          "recall": 0.911681
+        },
+        "type:drug_n": {
+          "tp": 38,
+          "gold_count": 121,
+          "recall": 0.31405
+        },
+        "type:group": {
+          "tp": 138,
+          "gold_count": 155,
+          "recall": 0.890323
+        },
+        "unseen_exact": {
+          "tp": 213,
+          "gold_count": 324,
+          "recall": 0.657407
+        },
+        "unseen_lower": {
+          "tp": 189,
+          "gold_count": 297,
+          "recall": 0.636364
+        }
+      }
+    },
+    "ENS2_PubMed_BioLink_R3_PB_6ckpt_v4": {
+      "total_gold_entities": 686,
+      "total_predicted_entities": 643,
+      "exact_tp": 534,
+      "total_error_records": 190,
+      "error_category_counts": {
+        "type_error": 64,
+        "boundary_error": 5,
+        "boundary_and_type_error": 2,
+        "spurious_fp": 38,
+        "missed_fn": 81
+      },
+      "by_source": {
+        "DrugBank": {
+          "type_error": 8,
+          "boundary_error": 3,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 10,
+          "missed_fn": 21
+        },
+        "MedLine": {
+          "type_error": 56,
+          "boundary_error": 2,
+          "boundary_and_type_error": 1,
+          "spurious_fp": 28,
+          "missed_fn": 60
+        }
+      },
+      "by_gold_type": {
+        "drug": {
+          "type_error": 15,
+          "boundary_error": 1,
+          "boundary_and_type_error": 1,
+          "missed_fn": 17
+        },
+        "brand": {
+          "type_error": 3,
+          "boundary_error": 0,
+          "boundary_and_type_error": 0,
+          "missed_fn": 7
+        },
+        "group": {
+          "type_error": 0,
+          "boundary_error": 3,
+          "boundary_and_type_error": 0,
+          "missed_fn": 17
+        },
+        "drug_n": {
+          "type_error": 46,
+          "boundary_error": 1,
+          "boundary_and_type_error": 1,
+          "missed_fn": 40
+        }
+      },
+      "type_confusion": {
+        "brand->drug": 3,
+        "drug->drug_n": 13,
+        "drug->group": 3,
+        "drug_n->drug": 45,
+        "drug_n->group": 2
+      },
+      "gold_bucket_recall": {
+        "casing:all_caps": {
+          "tp": 31,
+          "gold_count": 49,
+          "recall": 0.632653
+        },
+        "casing:all_lower": {
+          "tp": 389,
+          "gold_count": 504,
+          "recall": 0.771825
+        },
+        "casing:mixed_case": {
+          "tp": 28,
+          "gold_count": 35,
+          "recall": 0.8
+        },
+        "casing:title_case": {
+          "tp": 86,
+          "gold_count": 98,
+          "recall": 0.877551
+        },
+        "contiguous": {
+          "tp": 534,
+          "gold_count": 684,
+          "recall": 0.780702
+        },
+        "discontinuous": {
+          "tp": 0,
+          "gold_count": 2,
+          "recall": 0.0
+        },
+        "domain:DrugBank": {
+          "tp": 271,
+          "gold_count": 304,
+          "recall": 0.891447
+        },
+        "domain:MedLine": {
+          "tp": 263,
+          "gold_count": 382,
+          "recall": 0.688482
+        },
+        "domain_type:DrugBank:brand": {
+          "tp": 44,
+          "gold_count": 53,
+          "recall": 0.830189
+        },
+        "domain_type:DrugBank:drug": {
+          "tp": 169,
+          "gold_count": 180,
+          "recall": 0.938889
+        },
+        "domain_type:DrugBank:drug_n": {
+          "tp": 0,
+          "gold_count": 6,
+          "recall": 0.0
+        },
+        "domain_type:DrugBank:group": {
+          "tp": 58,
+          "gold_count": 65,
+          "recall": 0.892308
+        },
+        "domain_type:MedLine:brand": {
+          "tp": 5,
+          "gold_count": 6,
+          "recall": 0.833333
+        },
+        "domain_type:MedLine:drug": {
+          "tp": 148,
+          "gold_count": 171,
+          "recall": 0.865497
+        },
+        "domain_type:MedLine:drug_n": {
+          "tp": 33,
+          "gold_count": 115,
+          "recall": 0.286957
+        },
+        "domain_type:MedLine:group": {
+          "tp": 77,
+          "gold_count": 90,
+          "recall": 0.855556
+        },
+        "exposure:seen_ambiguous_label": {
+          "tp": 35,
+          "gold_count": 42,
+          "recall": 0.833333
+        },
+        "exposure:seen_different_label": {
+          "tp": 10,
+          "gold_count": 14,
+          "recall": 0.714286
+        },
+        "exposure:seen_same_label": {
+          "tp": 313,
+          "gold_count": 333,
+          "recall": 0.93994
+        },
+        "exposure:unseen": {
+          "tp": 176,
+          "gold_count": 297,
+          "recall": 0.592593
+        },
+        "len:1_word": {
+          "tp": 444,
+          "gold_count": 559,
+          "recall": 0.794275
+        },
+        "len:2_words": {
+          "tp": 71,
+          "gold_count": 103,
+          "recall": 0.68932
+        },
+        "len:3plus_words": {
+          "tp": 19,
+          "gold_count": 24,
+          "recall": 0.791667
+        },
+        "morph:has_digit": {
+          "tp": 13,
+          "gold_count": 20,
+          "recall": 0.65
+        },
+        "morph:has_hyphen": {
+          "tp": 18,
+          "gold_count": 30,
+          "recall": 0.6
+        },
+        "morph:no_digit": {
+          "tp": 521,
+          "gold_count": 666,
+          "recall": 0.782282
+        },
+        "morph:no_hyphen": {
+          "tp": 516,
+          "gold_count": 656,
+          "recall": 0.786585
+        },
+        "multiword": {
+          "tp": 90,
+          "gold_count": 127,
+          "recall": 0.708661
+        },
+        "seen_exact": {
+          "tp": 334,
+          "gold_count": 362,
+          "recall": 0.922652
+        },
+        "seen_lower": {
+          "tp": 358,
+          "gold_count": 389,
+          "recall": 0.920308
+        },
+        "single_word": {
+          "tp": 444,
+          "gold_count": 559,
+          "recall": 0.794275
+        },
+        "type:brand": {
+          "tp": 49,
+          "gold_count": 59,
+          "recall": 0.830508
+        },
+        "type:drug": {
+          "tp": 317,
+          "gold_count": 351,
+          "recall": 0.903134
+        },
+        "type:drug_n": {
+          "tp": 33,
+          "gold_count": 121,
+          "recall": 0.272727
+        },
+        "type:group": {
+          "tp": 135,
+          "gold_count": 155,
+          "recall": 0.870968
+        },
+        "unseen_exact": {
+          "tp": 200,
+          "gold_count": 324,
+          "recall": 0.617284
+        },
+        "unseen_lower": {
+          "tp": 176,
+          "gold_count": 297,
+          "recall": 0.592593
+        }
+      }
+    }
+  }
+}

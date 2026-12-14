@@ -1,0 +1,256 @@
+{
+  "refits": [
+    {
+      "protocol": "protocol_b",
+      "seed": 42,
+      "smoke": false,
+      "inner_val_fraction": 0.1,
+      "config_path": "/content/ddi-drug-ner/configs/biolinkbert_bioes_crf_rdrop_dombal.yaml",
+      "run_name": "biolinkbert_base_uncased_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42",
+      "base_run_name": "biolinkbert_base_uncased_bioes_crf_rdrop_dombal",
+      "tag_scheme": "bioes",
+      "use_crf": true,
+      "rdrop_alpha": 0.7,
+      "domain_balance_target_medline": 0.45,
+      "selection_metric": "balanced_domain_f1",
+      "expansion_docs_added": 188,
+      "expansion_sha256": "55ac5f6ea02c7356f9fd31a01da10070c05841d40fda1532a3a2240b3ea5641c",
+      "split_summary": {
+        "inner_train": {
+          "documents": 830,
+          "sentences": 7364,
+          "entities": 15872,
+          "documents_by_source": {
+            "DrugBank": 670,
+            "MedLine": 160
+          },
+          "entities_by_type": {
+            "drug": 9991,
+            "brand": 1664,
+            "group": 3640,
+            "drug_n": 577
+          },
+          "drug_n_by_source": {
+            "DrugBank": 116,
+            "MedLine": 461
+          }
+        },
+        "inner_val": {
+          "documents": 72,
+          "sentences": 835,
+          "entities": 1776,
+          "documents_by_source": {
+            "DrugBank": 57,
+            "MedLine": 15
+          },
+          "entities_by_type": {
+            "drug": 1230,
+            "brand": 132,
+            "group": 347,
+            "drug_n": 67
+          },
+          "drug_n_by_source": {
+            "DrugBank": 8,
+            "MedLine": 59
+          }
+        },
+        "inner_train_sha256": "24648be680bb58919605bf4ff136ed5e6c0c7a30b6547b11685ce8645be1b2d6",
+        "inner_val_sha256": "ff8e552a093c9d808ce499cc1aeccaf01feeb88c740c37db67e5f9d8238e5f1f"
+      },
+      "best_epoch": 9,
+      "global_steps": 4603,
+      "inner_val_best_micro_f1": 0.931934,
+      "inner_val_best_selection_score": 0.8695755000000001,
+      "inner_val_macro_f1": 0.855441,
+      "inner_val_per_class_f1": {
+        "drug": 0.953248,
+        "brand": 0.954887,
+        "group": 0.907074,
+        "drug_n": 0.606557
+      },
+      "inner_val_per_domain_f1": {
+        "DrugBank": 0.9455,
+        "MedLine": 0.793651
+      },
+      "wall_seconds": 2413.837,
+      "gpu_hours": 0.656,
+      "peak_vram_mb": 3382.5,
+      "best_model_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "088a95b6a3befb54a436814df5b681146c8d9eac86900695ef17f89b2e6a5350",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "92445cfbaaff823f285667c0aeab30efef27c49b3fff36df4867c4ef4cf962f2",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      }
+    },
+    {
+      "protocol": "protocol_a",
+      "seed": 42,
+      "smoke": false,
+      "inner_val_fraction": 0.1,
+      "config_path": "/content/ddi-drug-ner/configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_a_refit90_seed42",
+      "base_run_name": "pubmedbert_fulltext_bioes_crf_rdrop_dombal",
+      "tag_scheme": "bioes",
+      "use_crf": true,
+      "rdrop_alpha": 0.7,
+      "domain_balance_target_medline": 0.45,
+      "selection_metric": "balanced_domain_f1",
+      "expansion_docs_added": 0,
+      "expansion_sha256": null,
+      "split_summary": {
+        "inner_train": {
+          "documents": 642,
+          "sentences": 6141,
+          "entities": 12989,
+          "documents_by_source": {
+            "DrugBank": 515,
+            "MedLine": 127
+          },
+          "entities_by_type": {
+            "drug": 8195,
+            "brand": 1305,
+            "group": 3052,
+            "drug_n": 437
+          },
+          "drug_n_by_source": {
+            "DrugBank": 95,
+            "MedLine": 342
+          }
+        },
+        "inner_val": {
+          "documents": 72,
+          "sentences": 835,
+          "entities": 1776,
+          "documents_by_source": {
+            "DrugBank": 57,
+            "MedLine": 15
+          },
+          "entities_by_type": {
+            "drug": 1230,
+            "brand": 132,
+            "group": 347,
+            "drug_n": 67
+          },
+          "drug_n_by_source": {
+            "DrugBank": 8,
+            "MedLine": 59
+          }
+        },
+        "inner_train_sha256": "e29a7df3279c8604bedf210ab4cdf7acf2dca35b13870c4163dccbf6e1ff63fc",
+        "inner_val_sha256": "ff8e552a093c9d808ce499cc1aeccaf01feeb88c740c37db67e5f9d8238e5f1f"
+      },
+      "best_epoch": 2,
+      "global_steps": 1912,
+      "inner_val_best_micro_f1": 0.917552,
+      "inner_val_best_selection_score": 0.806676,
+      "inner_val_macro_f1": 0.787688,
+      "inner_val_per_class_f1": {
+        "drug": 0.9475,
+        "brand": 0.91791,
+        "group": 0.896454,
+        "drug_n": 0.388889
+      },
+      "inner_val_per_domain_f1": {
+        "DrugBank": 0.939812,
+        "MedLine": 0.67354
+      },
+      "wall_seconds": 1006.742,
+      "gpu_hours": 0.2688,
+      "peak_vram_mb": 3532.2,
+      "best_model_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "0e9ce00dc13f4d40fe84848adadb4cc3af6022601cf1260890143f0540282e2d",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "9c08159286aabf1fec5fae880d376ff1722f157f7872ff47493a6b3070afacdd",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    },
+    {
+      "protocol": "protocol_b",
+      "seed": 42,
+      "smoke": false,
+      "inner_val_fraction": 0.1,
+      "config_path": "/content/ddi-drug-ner/configs/pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_dombal_protocol_b_refit90_seed42",
+      "base_run_name": "pubmedbert_fulltext_bioes_crf_rdrop_dombal",
+      "tag_scheme": "bioes",
+      "use_crf": true,
+      "rdrop_alpha": 0.7,
+      "domain_balance_target_medline": 0.45,
+      "selection_metric": "balanced_domain_f1",
+      "expansion_docs_added": 188,
+      "expansion_sha256": "55ac5f6ea02c7356f9fd31a01da10070c05841d40fda1532a3a2240b3ea5641c",
+      "split_summary": {
+        "inner_train": {
+          "documents": 830,
+          "sentences": 7364,
+          "entities": 15872,
+          "documents_by_source": {
+            "DrugBank": 670,
+            "MedLine": 160
+          },
+          "entities_by_type": {
+            "drug": 9991,
+            "brand": 1664,
+            "group": 3640,
+            "drug_n": 577
+          },
+          "drug_n_by_source": {
+            "DrugBank": 116,
+            "MedLine": 461
+          }
+        },
+        "inner_val": {
+          "documents": 72,
+          "sentences": 835,
+          "entities": 1776,
+          "documents_by_source": {
+            "DrugBank": 57,
+            "MedLine": 15
+          },
+          "entities_by_type": {
+            "drug": 1230,
+            "brand": 132,
+            "group": 347,
+            "drug_n": 67
+          },
+          "drug_n_by_source": {
+            "DrugBank": 8,
+            "MedLine": 59
+          }
+        },
+        "inner_train_sha256": "24648be680bb58919605bf4ff136ed5e6c0c7a30b6547b11685ce8645be1b2d6",
+        "inner_val_sha256": "ff8e552a093c9d808ce499cc1aeccaf01feeb88c740c37db67e5f9d8238e5f1f"
+      },
+      "best_epoch": 4,
+      "global_steps": 3219,
+      "inner_val_best_micro_f1": 0.923683,
+      "inner_val_best_selection_score": 0.845187,
+      "inner_val_macro_f1": 0.850248,
+      "inner_val_per_class_f1": {
+        "drug": 0.946502,
+        "brand": 0.962121,
+        "group": 0.889193,
+        "drug_n": 0.603175
+      },
+      "inner_val_per_domain_f1": {
+        "DrugBank": 0.941871,
+        "MedLine": 0.748503
+      },
+      "wall_seconds": 1711.582,
+      "gpu_hours": 0.4705,
+      "peak_vram_mb": 3545.6,
+      "best_model_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "224c146325975d5bc399451b8d0ebc2a042ec6ea11173571544032b2c8999ec0",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "450e0948dba0633b56c9903db2efeadd55306a1305b2b15a15541a83cc83af8d",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      }
+    }
+  ]
+}
