@@ -26,15 +26,15 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── configs/                 # Data provenance (`data.yaml`), protocol (`protocol.yaml`), and controlled model configs
 ├── constraints/             # Environment-pinned constraint locks (`local-cpu.txt`, `colab-t4.txt`, `kaggle-t4.txt`)
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
-├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), Task 9.2 expansion (`task92_expansion/`), and BIOES-CRF/R-Drop upgrade (`round3_bioes_rdrop_dombal/`)
-├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`, `06_task92_expansion_protocol_b_colab`)
+├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), Task 9.2 expansion (`task92_expansion/`), BIOES-CRF/R-Drop upgrade (`round3_bioes_rdrop_dombal/`), stabilized scaling & LLRD OOF (`stabilized_scaling/`), and candidate union oracle (`span_verification_kb/`)
+├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`, `06_task92_expansion_protocol_b_colab`, `07_round3_bioes_rdrop_dombal_colab`, `08_stabilized_training_llrd_scaling_gpu`)
 ├── reports/                 # Paper Review Report, Final Project Report, and publication figures
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`, `build_task92_expansion.py`, `run_task92_expansion_cv_fold.py`, `evaluate_task92_expansion_cv.py`, `evaluate_task92_expansion_official_test.py`, `compare_task92_expansion_official_test.py`, `generate_task92_expansion_figure.py`)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`, `build_task92_expansion.py`, `run_task92_expansion_cv_fold.py`, `evaluate_task92_expansion_cv.py`, `evaluate_task92_expansion_official_test.py`, `compare_task92_expansion_official_test.py`, `generate_task92_expansion_figure.py`, `compute_stress_views.py`, `evaluate_stabilized_scaling_cv.py`, `build_span_candidates.py`, `mine_crossfit_hard_negatives.py`, `train_staged_span_verifier.py`, `calibrate_span_verifier.py`)
 ├── src/
-│   ├── data/                # XML parser, audit, stratified split, BIO representation, constrained Viterbi decoder, augmentation, Task 9.2 decontamination (`training_data_expansion.py`)
-│   ├── models/              # Token classifier loader (with BioBERT v1.1 fallback) and pure-PyTorch word-level LinearChainCRF
-│   ├── training/            # Shared resumable PyTorch training/validation engine and train-only weighted/focal losses
-│   └── evaluation/          # Custom strict entity-level span evaluator, Fu et al. (2020) error analysis, span ensemble & bootstrap CI
+│   ├── data/                # XML parser, audit, stratified split, BIO/BIOES representation, constrained Viterbi decoder, augmentation, Task 9.2 decontamination (`training_data_expansion.py`), cross-fit hard-negative mining (`hard_negative_mining.py`)
+│   ├── models/              # Token classifier loader, word-level LinearChainCRF, span candidate union (`span_candidate_union.py`), and staged 5-class contrastive span verifier (`staged_span_verifier.py`)
+│   ├── training/            # Shared resumable PyTorch training/validation engine, layer-wise LR decay (`layerwise_decay.py`), and losses
+│   └── evaluation/          # Custom strict entity-level span evaluator, Fu et al. (2020) error analysis, domain/class-aware fusion (`class_aware_ensemble.py`), span calibration (`span_calibration.py`), & bootstrap CI
 ├── tests/                   # Unit and end-to-end integration tests (pytest)
 ├── research_log.md          # Research protocol, decisions, and experiment log
 ├── requirements.txt         # CPU baseline dependencies
@@ -137,6 +137,26 @@ Guided by the Protocol A/B error diagnostics (`DDI-Selection Prior Shift` empty-
 | `BioBERT_R3_PB_3fold` (Prot B) | 3 | 0.9177 | 0.7922 (0.7899 / 0.7945) | 0.7491 | 0.3770 | 0.6991 | 9.91 |
 | `PubMedBERT_Full_R3_PA_3fold` (Prot A) | 3 | 0.9095 | 0.7771 (0.7742 / 0.7799) | 0.7083 | 0.2561 | 0.6797 | 7.85 |
 
+### Stabilized Convergence, LLRD `BioLinkBERT-large`, Domain-Class Fusion & Candidate Union (`714`-Doc Grouped CV)
+
+Building on the BIOES-CRF + R-Drop + Task 9.2 Protocol B baseline ([`experiments/stabilized_scaling/`](experiments/stabilized_scaling/), [`notebooks/08_stabilized_training_llrd_scaling_gpu.ipynb`](notebooks/08_stabilized_training_llrd_scaling_gpu.ipynb), `7.7994` Kaggle `GPU T4 x2` GPU-h across `12` full 3-fold runs + `6` Colab Fold-0 runs with verified byte-for-byte cross-platform checkpoint parity), adding `min_epochs = 5` with cosine LR warmup, `target_medline = 0.35`, **`LLRD = 0.9` on `340M` `BioLinkBERT-large`** (non-reentrant gradient checkpointing), and fold-local `inner_val` **Domain- & Class-Aware Fusion** advanced the Grouped 3-Fold CV benchmark while lifting 4-backbone candidate coverage for Stage-2 verification:
+
+- **`BioLinkBERT_Large_LLRD_m35_e15_OOF` (`340M`, 3 folds):** Reached **`0.9215` Micro-F1**, **`0.8406` Macro-F1** (highest single family), **`0.6122` `drug_n` F1**, and `0.8936` worst-stress F1 (`fold_sd = 0.0110`).
+- **Cosine + `min_epochs = 5` Stabilization:** Lifted cased `BioBERT_Cosine_m35_e10_OOF` to **`0.9233` Micro-F1** (`0.9443` `brand`, `0.9390` DrugBank, `0.5592` `drug_n`), while Fold-0 stepwise ablation confirmed `R-Drop` cut empty-sentence FPs by **31.4%** (`7.14 -> 4.90` / 100 empty sentences).
+- **`ENS4_DomainClassAware_OOF` (`12` ckpts, Stage-1 Track 1 Champion):** Reached **`0.9300` Micro-F1**, **`0.8558` Macro-F1**, **`0.6326` `drug_n` F1** (`+3.42` pts over `ENS4_UniformMajority_OOF` `0.5984`), **`0.9330` `brand`**, **`0.9429` DrugBank**, and **`0.8376` MEDLINE** (`87.02%` document bootstrap win vs. unweighted majority).
+- **4-Backbone Candidate Union Oracle ([`experiments/span_verification_kb/candidate_oracle.json`](experiments/span_verification_kb/candidate_oracle.json)):** Reached **`97.37%` Exact Span Recall** (`14,377 / 14,765`), **`94.84%` `drug_n` recall** (`478 / 504`), **`94.83%` MEDLINE recall**, and **`98.67%` Oracle F1 ceiling** at just **`2.21` candidates/sentence** (`15,389` total candidates across `6,976` sentences).
+- **Single-Batch Official Test Evaluation ([`experiments/stabilized_scaling/stabilized_scaling_official_test_table.csv`](experiments/stabilized_scaling/stabilized_scaling_official_test_table.csv)):** `ENS4_DomainClassAware_Bagged_12ckpt` achieved **`0.8029` Micro-F1** and **`0.7754` Macro-F1** (`brand 0.9153`, `drug_n 0.4434`, `32` `drug_n->drug`), outperforming `ENS4_UniformMajority_12ckpt` (`0.7888`, `drug_n 0.3191`) by **`+1.42` pts Micro-F1** (`89.99%` bootstrap win) and `+12.43` pts `drug_n`, while `BioLinkBERT_Cosine_m35_e15_3fold` reached **`0.8018` Micro-F1** with record **`46.28%` `drug_n` recall**. However, `BioLinkBERT_Large_LLRD_m35_e15_3fold` (`340M`) dropped to `0.7692` on Official Test (`-3.94` pts vs. Round 3 `0.8086`, `CI95 [-0.0805, -0.0011]`), leaving Round 3 **`BioLinkBERT_R3_PB_3fold` (`0.8086`)** and **`BioLinkBERT_R3_Refit90_PB` (`0.8077`, `2.68s`)** as the highest Official Test baselines. On Test, the 4-backbone top-1 union already achieves **`94.75%` Exact Span Recall (`650/686`, `Oracle F1 = 0.9731`)** at `1.16` candidates/sentence — confirming that remaining gains require Stage-2 span verification (`src/models/staged_span_verifier.py`) and calibration (`src/evaluation/span_calibration.py`) rather than Stage-1 taggers.
+
+| Stabilized System (`714`-Doc CV OOF & `112`-Doc Test, Prot B) | Ckpts | CV Micro-F1 | CV Macro-F1 | CV `drug_n` | Test Micro-F1 | Test Macro-F1 | Test `drug_n` | Test MEDLINE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Ref: `BioLinkBERT_R3_PB_3fold` / `ENS3_R3_PB_OOF` (R3)* | *3 / 9* | *0.9274 (ENS3)* | *0.8447* | *0.6037* | ***0.8086*** | *0.7709* | ***0.4904*** | ***0.7468*** |
+| `BioLinkBERT_Cosine_m35_e15` (`3fold`) | 3 | 0.9172 | 0.8328 | 0.5987 | **0.8018** | **0.7738** | **0.4870** | **0.7237** |
+| `PubMedBERT_Full_Cosine_m35_e15` (`3fold`) | 3 | 0.9173 | 0.8337 | **0.6154** | 0.7857 | 0.7511 | 0.4037 | 0.6927 |
+| `BioLinkBERT_Large_LLRD_m35_e15` (`340M`, `3fold`) | 3 | 0.9215 | **0.8406** | 0.6122 | 0.7692 | 0.7268 | 0.3524 | 0.6752 |
+| `BioBERT_Cosine_m35_e10` (`3fold`) | 3 | **0.9233** | 0.8355 | 0.5592 | 0.7890 | 0.7489 | 0.3922 | 0.7008 |
+| `ENS4_UniformMajority` (`>= 3/4` votes) | 12 | 0.9288 | 0.8428 | 0.5984 | 0.7888 | 0.7395 | 0.3191 | 0.6927 |
+| **`ENS4_DomainClassAware` (`OOF` / `Bagged Test`)** | **12** | **0.9300** | **0.8558** | **0.6326** | **0.8029** | **0.7754** | 0.4434 | 0.7175 |
+
 ## Quickstart
 
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
@@ -148,7 +168,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requiremen
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q   # 136 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+pytest -q   # 148 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
 
 # Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
 python scripts/audit_tokenizer_metadata.py
@@ -216,6 +236,7 @@ python scripts/evaluate_round3_cv_and_test.py --mode cv --run-roots runs/r3_cv r
 3. `notebooks/03_error_analysis_and_inference.ipynb` — Cross-backbone validation error taxonomy, Fu et al. (2020) bucket recall, and 40-case manual audit.
 4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Controlled Task 9.2 entity-only training-data expansion CV and Official Test evaluation pipeline.
 5. `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb` — Error-driven `BIOES-CRF + R-Drop + Domain-Balanced Sampling` CV, `90/10` single-checkpoint refits, and Official Test pipeline.
+6. `notebooks/08_stabilized_training_llrd_scaling_gpu.ipynb` — Dual-GPU Kaggle/Colab stabilized convergence, `2x2` sampling screening, `340M` `BioLinkBERT-large` LLRD scaling, and domain/class-aware OOF evaluation.
 
 ## Reports
 

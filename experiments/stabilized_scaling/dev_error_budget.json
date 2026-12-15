@@ -1,0 +1,411 @@
+{
+  "scope": "CV_3Fold_OOF_714_docs_Protocol_B",
+  "bundle_source": "outputs\\round3_bioes_rdrop_dombal\\round3_results_bundle.tar.gz",
+  "reconciled_with": "experiments\\round3_bioes_rdrop_dombal\\round3_cv_comparison.json",
+  "systems": {
+    "BioLinkBERT_R3_PB": {
+      "strict_micro": {
+        "tp": 13539,
+        "fp": 1232,
+        "fn": 1226,
+        "gold_count": 14765,
+        "pred_count": 14771,
+        "precision": 0.916593,
+        "recall": 0.916966,
+        "f1": 0.91678
+      },
+      "strict_macro": {
+        "precision": 0.850807,
+        "recall": 0.812986,
+        "f1": 0.830109,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class_f1": {
+        "drug": 0.948285,
+        "brand": 0.878315,
+        "group": 0.88712,
+        "drug_n": 0.606717
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.92915,
+        "MedLine": 0.82749
+      },
+      "error_category_counts": {
+        "type_error": 578,
+        "boundary_error": 186,
+        "boundary_and_type_error": 49,
+        "spurious_fp": 419,
+        "missed_fn": 413
+      },
+      "type_confusion_top": {
+        "brand->drug": 191,
+        "drug_n->drug": 135,
+        "drug->group": 108,
+        "drug->drug_n": 79,
+        "drug->brand": 56,
+        "group->drug": 23,
+        "drug_n->brand": 15,
+        "drug_n->group": 7
+      },
+      "stress_views": {
+        "n_sentences": 6976,
+        "empty_sentences_total": 1416,
+        "empty_sentences_with_fp": 64,
+        "empty_sentence_fp_total": 75,
+        "fp_per_100_empty_sents": 5.2966,
+        "medline_empty_sentences_total": 424,
+        "medline_empty_fp_total": 33,
+        "medline_fp_per_100_empty_sents": 7.783,
+        "views": {
+          "uniform": {
+            "weighted_tp": 13539.0,
+            "weighted_fp": 1232.0,
+            "weighted_fn": 1226.0,
+            "precision": 0.916593,
+            "recall": 0.916966,
+            "f1": 0.91678
+          },
+          "equal_domain": {
+            "weighted_tp": 18538.3374,
+            "weighted_fp": 2143.1099,
+            "weighted_fn": 2399.3482,
+            "precision": 0.896375,
+            "recall": 0.885405,
+            "f1": 0.890856
+          },
+          "medline_x2": {
+            "weighted_tp": 15026.0,
+            "weighted_fp": 1503.0,
+            "weighted_fn": 1575.0,
+            "precision": 0.909069,
+            "recall": 0.905126,
+            "f1": 0.907093
+          },
+          "empty_x2": {
+            "weighted_tp": 13539.0,
+            "weighted_fp": 1307.0,
+            "weighted_fn": 1226.0,
+            "precision": 0.911963,
+            "recall": 0.916966,
+            "f1": 0.914457
+          },
+          "empty_x4": {
+            "weighted_tp": 13539.0,
+            "weighted_fp": 1457.0,
+            "weighted_fn": 1226.0,
+            "precision": 0.902841,
+            "recall": 0.916966,
+            "f1": 0.909848
+          }
+        },
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.890856
+      }
+    },
+    "PubMedBERT_Full_R3_PB": {
+      "strict_micro": {
+        "tp": 13420,
+        "fp": 1108,
+        "fn": 1345,
+        "gold_count": 14765,
+        "pred_count": 14528,
+        "precision": 0.923733,
+        "recall": 0.908906,
+        "f1": 0.91626
+      },
+      "strict_macro": {
+        "precision": 0.85156,
+        "recall": 0.808125,
+        "f1": 0.82835,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class_f1": {
+        "drug": 0.946541,
+        "brand": 0.881912,
+        "group": 0.889942,
+        "drug_n": 0.595005
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.929647,
+        "MedLine": 0.818773
+      },
+      "error_category_counts": {
+        "type_error": 560,
+        "boundary_error": 161,
+        "boundary_and_type_error": 47,
+        "spurious_fp": 340,
+        "missed_fn": 577
+      },
+      "type_confusion_top": {
+        "brand->drug": 155,
+        "drug_n->drug": 118,
+        "drug->drug_n": 90,
+        "drug->group": 90,
+        "drug->brand": 81,
+        "group->drug": 31,
+        "drug_n->brand": 14,
+        "drug_n->group": 10
+      },
+      "stress_views": {
+        "n_sentences": 6976,
+        "empty_sentences_total": 1416,
+        "empty_sentences_with_fp": 57,
+        "empty_sentence_fp_total": 62,
+        "fp_per_100_empty_sents": 4.3785,
+        "medline_empty_sentences_total": 424,
+        "medline_empty_fp_total": 30,
+        "medline_fp_per_100_empty_sents": 7.0755,
+        "views": {
+          "uniform": {
+            "weighted_tp": 13420.0,
+            "weighted_fp": 1108.0,
+            "weighted_fn": 1345.0,
+            "precision": 0.923733,
+            "recall": 0.908906,
+            "f1": 0.91626
+          },
+          "equal_domain": {
+            "weighted_tp": 18288.2183,
+            "weighted_fp": 1958.5934,
+            "weighted_fn": 2649.4673,
+            "precision": 0.903264,
+            "recall": 0.873459,
+            "f1": 0.888112
+          },
+          "medline_x2": {
+            "weighted_tp": 14868.0,
+            "weighted_fp": 1361.0,
+            "weighted_fn": 1733.0,
+            "precision": 0.916138,
+            "recall": 0.895609,
+            "f1": 0.905757
+          },
+          "empty_x2": {
+            "weighted_tp": 13420.0,
+            "weighted_fp": 1170.0,
+            "weighted_fn": 1345.0,
+            "precision": 0.919808,
+            "recall": 0.908906,
+            "f1": 0.914325
+          },
+          "empty_x4": {
+            "weighted_tp": 13420.0,
+            "weighted_fp": 1294.0,
+            "weighted_fn": 1345.0,
+            "precision": 0.912057,
+            "recall": 0.908906,
+            "f1": 0.910479
+          }
+        },
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.888112
+      }
+    },
+    "BioBERT_R3_PB": {
+      "strict_micro": {
+        "tp": 13549,
+        "fp": 1215,
+        "fn": 1216,
+        "gold_count": 14765,
+        "pred_count": 14764,
+        "precision": 0.917705,
+        "recall": 0.917643,
+        "f1": 0.917674
+      },
+      "strict_macro": {
+        "precision": 0.86189,
+        "recall": 0.79524,
+        "f1": 0.819831,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class_f1": {
+        "drug": 0.946183,
+        "brand": 0.930183,
+        "group": 0.880035,
+        "drug_n": 0.522924
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.932896,
+        "MedLine": 0.808522
+      },
+      "error_category_counts": {
+        "type_error": 483,
+        "boundary_error": 205,
+        "boundary_and_type_error": 50,
+        "spurious_fp": 477,
+        "missed_fn": 478
+      },
+      "type_confusion_top": {
+        "drug_n->drug": 202,
+        "drug->group": 98,
+        "brand->drug": 80,
+        "group->drug": 53,
+        "drug->drug_n": 43,
+        "drug->brand": 42,
+        "drug_n->group": 7,
+        "drug_n->brand": 3
+      },
+      "stress_views": {
+        "n_sentences": 6976,
+        "empty_sentences_total": 1416,
+        "empty_sentences_with_fp": 68,
+        "empty_sentence_fp_total": 80,
+        "fp_per_100_empty_sents": 5.6497,
+        "medline_empty_sentences_total": 424,
+        "medline_empty_fp_total": 41,
+        "medline_fp_per_100_empty_sents": 9.6698,
+        "views": {
+          "uniform": {
+            "weighted_tp": 13549.0,
+            "weighted_fp": 1215.0,
+            "weighted_fn": 1216.0,
+            "precision": 0.917705,
+            "recall": 0.917643,
+            "f1": 0.917674
+          },
+          "equal_domain": {
+            "weighted_tp": 18460.9247,
+            "weighted_fp": 2280.7633,
+            "weighted_fn": 2476.761,
+            "precision": 0.89004,
+            "recall": 0.881708,
+            "f1": 0.885854
+          },
+          "medline_x2": {
+            "weighted_tp": 15010.0,
+            "weighted_fp": 1532.0,
+            "weighted_fn": 1591.0,
+            "precision": 0.907387,
+            "recall": 0.904162,
+            "f1": 0.905772
+          },
+          "empty_x2": {
+            "weighted_tp": 13549.0,
+            "weighted_fp": 1295.0,
+            "weighted_fn": 1216.0,
+            "precision": 0.912759,
+            "recall": 0.917643,
+            "f1": 0.915195
+          },
+          "empty_x4": {
+            "weighted_tp": 13549.0,
+            "weighted_fp": 1455.0,
+            "weighted_fn": 1216.0,
+            "precision": 0.903026,
+            "recall": 0.917643,
+            "f1": 0.910276
+          }
+        },
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.885854
+      }
+    },
+    "ENS3_R3_PB_OOF": {
+      "strict_micro": {
+        "tp": 13618,
+        "fp": 984,
+        "fn": 1147,
+        "gold_count": 14765,
+        "pred_count": 14602,
+        "precision": 0.932612,
+        "recall": 0.922316,
+        "f1": 0.927436
+      },
+      "strict_macro": {
+        "precision": 0.881901,
+        "recall": 0.817372,
+        "f1": 0.844709,
+        "num_classes": 4,
+        "supported_classes": 4,
+        "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+      },
+      "per_class_f1": {
+        "drug": 0.953319,
+        "brand": 0.923901,
+        "group": 0.897887,
+        "drug_n": 0.60373
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.940384,
+        "MedLine": 0.832815
+      },
+      "error_category_counts": {
+        "type_error": 440,
+        "boundary_error": 147,
+        "boundary_and_type_error": 44,
+        "spurious_fp": 353,
+        "missed_fn": 516
+      },
+      "type_confusion_top": {
+        "drug_n->drug": 139,
+        "brand->drug": 113,
+        "drug->group": 90,
+        "drug->drug_n": 59,
+        "drug->brand": 42,
+        "group->drug": 27,
+        "drug_n->brand": 5,
+        "drug_n->group": 4
+      },
+      "stress_views": {
+        "n_sentences": 6976,
+        "empty_sentences_total": 1416,
+        "empty_sentences_with_fp": 53,
+        "empty_sentence_fp_total": 61,
+        "fp_per_100_empty_sents": 4.3079,
+        "medline_empty_sentences_total": 424,
+        "medline_empty_fp_total": 29,
+        "medline_fp_per_100_empty_sents": 6.8396,
+        "views": {
+          "uniform": {
+            "weighted_tp": 13618.0,
+            "weighted_fp": 984.0,
+            "weighted_fn": 1147.0,
+            "precision": 0.932612,
+            "recall": 0.922316,
+            "f1": 0.927436
+          },
+          "equal_domain": {
+            "weighted_tp": 18566.907,
+            "weighted_fp": 1747.1806,
+            "weighted_fn": 2370.7786,
+            "precision": 0.913992,
+            "recall": 0.88677,
+            "f1": 0.900175
+          },
+          "medline_x2": {
+            "weighted_tp": 15090.0,
+            "weighted_fp": 1211.0,
+            "weighted_fn": 1511.0,
+            "precision": 0.92571,
+            "recall": 0.908981,
+            "f1": 0.917269
+          },
+          "empty_x2": {
+            "weighted_tp": 13618.0,
+            "weighted_fp": 1045.0,
+            "weighted_fn": 1147.0,
+            "precision": 0.928732,
+            "recall": 0.922316,
+            "f1": 0.925513
+          },
+          "empty_x4": {
+            "weighted_tp": 13618.0,
+            "weighted_fp": 1167.0,
+            "weighted_fn": 1147.0,
+            "precision": 0.921069,
+            "recall": 0.922316,
+            "f1": 0.921692
+          }
+        },
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.900175
+      }
+    }
+  }
+}

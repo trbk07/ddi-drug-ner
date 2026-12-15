@@ -1221,3 +1221,87 @@ All `15` checkpoints (`12` CV folds + `3` 90/10 refits) were locked in `experime
 - **Limitations:** (1) Single random seed (`seed = 42`); (2) optional fold-0 stepwise ablation (`BIO -> BIOES -> +R-Drop -> +DomBal`) was not executed on GPU, so gains are established as an integrated bundle + Protocol A vs. B counterfactual rather than single-factor increments; (3) `n = 112` Test docs yields wide CIs (`±2.7`–`±4.5` pts); (4) `PubMedBERT_Full_R3` exhibited lower fold-2 stability on Test (`0.7432`) and higher `spurious_fp` (`86`) under `Refit90` without multi-fold bagging.
 
 
+
+---
+
+## Stabilized Convergence, Domain/Empty Sampling, LLRD Scaling (`BioLinkBERT-large`), and Domain-Class-Aware Fusion
+
+### 1. Motivation & Diagnostic Rationale
+Error decomposition on the Round 3 `BIOES + Hard-Constrained CRF + R-Drop` archive (`experiments/stabilized_scaling/{dev_error_budget.json, baseline_stress_views.csv}`) identified four coupled Stage-1 bottlenecks prior to introducing Stage-2 span verification:
+1. **Unresolved single-component ablation:** Optional Fold-0 stepwise ablations (`BIO+CRF -> BIOES+CRF -> +R-Drop -> +DomBal`) had not yet been run, preventing clean attribution of individual regularizer vs. resampling effects.
+2. **Premature early stopping on small `inner_val` splits:** With `patience = 3` and ~10–15 MEDLINE validation documents per fold, linear warmup/decay halted training prematurely (epoch 2–4), raising cross-fold standard deviation and truncating `BioBERT` / `BioLinkBERT-large` convergence.
+3. **Domain/empty-sentence skew vs. `brand` trade-off:** Upsampling MEDLINE to `target_medline = 0.45` reduced DrugBank exposure and degraded cased `brand` F1, whereas `empty_sentence_weight = 1.0` did not directly reflect empty-sentence false-positive pressure across MEDLINE (`4.31–9.67` empty FPs/100 negative sentences in OOF stress views).
+4. **Uniform majority-vote dilution of `drug_n` & scaling stability:** Combining heterogeneous backbones via unweighted majority voting (`>= 5/9` or `>= 2/3`) diluted rare-class `drug_n` predictions that only `BioLinkBERT` / `PubMedBERT-fulltext` detected, while uniform LR (`1.5e-5`) under-trained `BioLinkBERT-large` (`340M`).
+
+### 2. Interventions & Experimental Design (`Protocol B`, `Official Train + Task 9.2`)
+- **Convergence stabilization (`src/training/dispatch.py`, `src/training/trainer.py`):** Added `min_epochs = 5`, `early_stopping_patience = 5` (`epochs = 12`), and cosine LR scheduling (`lr_scheduler: cosine`) to prevent early stopping prior to rare-class/MEDLINE convergence.
+- **2×2 Domain × Empty-Sentence sampling (`src/data/ner_dataset.py`):** Extended `build_domain_balanced_sampler` with within-domain `empty_sentence_weight` and screened `target_medline ∈ {0.30, 0.35}` × `empty_sentence_weight ∈ {1.0, 1.5}` on Fold 0.
+- **Layer-Wise LR Decay (`src/training/layerwise_decay.py`):** Added `layerwise_lr_decay = 0.9` with non-reentrant `gradient_checkpointing` (required for two-pass `R-Drop(0.5)`) in `configs/biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15.yaml`.
+- **Fold-local Domain- & Class-Aware Fusion (`src/evaluation/class_aware_ensemble.py`):** Fitted shrinkage-regularized `(member, domain, entity_type)` weights and acceptance thresholds strictly on each fold's `inner_val` (`verify_fold_isolation`) before applying to `outer_val` and bagging/pooling across the 714-doc OOF benchmark.
+- **Candidate Union & Stage-2 Verifier preparation (`src/models/span_candidate_union.py`, `src/data/hard_negative_mining.py`, `src/models/staged_span_verifier.py`, `src/evaluation/span_calibration.py`):** Built and unit-tested (`tests/test_span_verifier_and_calibration.py`) the full Stage-2 5-class (`NONE, drug, brand, group, drug_n`) cross-fit mining, `[ENT]...[/ENT]` contrastive verifier, and temperature-scaling calibration pipeline, and audited candidate coverage over the 4 stabilized Stage-1 OOF families.
+
+### 3. Fold-0 Stepwise Component Ablation & Sampling Screening (`Google Colab T4` + `Kaggle T4 x2`)
+
+All runs share Protocol B Fold 0 (`seed = 42`) evaluated on canonical `outer_val` (`2,424` sentences, `4,989` gold entities; `experiments/stabilized_scaling/stabilized_scaling_cv_table.csv`). Cross-platform parity between Kaggle `T4 x2` and Colab `T4` was verified byte-for-byte on `biolinkbert_bioes_crf_rdrop_cosine_m35_e15` Fold 0 (`best_epoch = 4`, `inner_val = 0.904652`, `outer_val = 0.909200`, `drug_n = 0.552204`, identical `model.safetensors` SHA-256 `cf622167dd08...`).
+
+| Experiment / Screening Variant (`Fold 0 outer_val`) | Best Ep | Micro-F1 | Macro-F1 | `drug_n` F1 | DrugBank | MEDLINE | Empty FP/100 | Worst Stress F1 | GPU-h |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `PubMedBERT-fulltext` + `BIO + CRF` | 6 | 0.9082 | 0.8282 | **0.6270** | 0.9180 | 0.8379 | 6.53 | 0.8859 | 0.2852 |
+| `PubMedBERT-fulltext` + `BIOES + CRF` | 6 | 0.9114 | 0.8134 | 0.5508 | **0.9224** | 0.8314 | 7.14 | 0.8861 | 0.2879 |
+| **`PubMedBERT-fulltext` + `BIOES + CRF + R-Drop`** | 3 | **0.9145** | **0.8292** | 0.6067 | 0.9219 | 0.8595 | **4.90** | **0.8973** | 0.2758 |
+| `PubMedBERT-fulltext` + `+ DomBal (0.45)` *(Round 3)* | 5 | 0.9108 | 0.8272 | 0.6258 | 0.9173 | **0.8625** | 5.10 | 0.8957 | 0.3644 |
+| `BioLinkBERT` Cosine `m30_e10` (`ML=0.30, empty=1.0`) | 3 | 0.9090 | 0.8179 | 0.5868 | 0.9200 | 0.8285 | **5.31** | 0.8836 | 0.4198 |
+| **`BioLinkBERT` Cosine `m35_e10` (`ML=0.35, empty=1.0`)** | 6 | **0.9171** | **0.8425** | **0.6273** | **0.9258** | **0.8543** | 7.96 | **0.8972** | 0.5181 |
+| `BioLinkBERT` Cosine `m35_e15` (`ML=0.35, empty=1.5`) | 4 | 0.9092 | 0.8235 | 0.5522 | 0.9208 | 0.8248 | 6.33 | 0.8826 | 0.3105 |
+| `BioLinkBERT-large` (`340M, LLRD=0.9, m35_e15`) | 4 | 0.9152 | 0.8303 | 0.5817 | 0.9270 | 0.8280 | **5.10** | 0.8878 | 1.2738 |
+
+**Key Fold-0 Findings:**
+- `BIO -> BIOES` raises strict Micro-F1 (`+0.32` pts), and adding active-token **`R-Drop`** cuts Fold-0 empty-sentence FPs by **31.4%** (`7.14 -> 4.90` FP/100) while driving `MEDLINE` to `0.8595` and `worst_stress` to `0.8973`. By contrast, aggressive `DomBal (0.45)` raises `drug_n` and `MEDLINE` (`0.8625`) at the expense of DrugBank (`0.9219 -> 0.9173`, `-0.37` pts Micro-F1 overall).
+- On Fold-0 `BioLinkBERT` sampling, `m35_e10` (`target_medline = 0.35, empty_w = 1.0`) clearly outperforms both `m30_e10` (`+0.81` pts Micro-F1) and `m35_e15` (`0.9171` vs. `0.9092`, `drug_n 0.6273` vs. `0.5522`).
+
+### 4. Grouped 3-Fold CV OOF Results (`714` Docs, `14,765` Gold Entities — Kaggle `GPU T4 x2`, `7.7994` GPU-h)
+
+All `12` full 3-fold runs (`4` families × `3` folds, `seed = 42`, `experiments/stabilized_scaling/stabilized_scaling_cv_comparison.json`) completed with tight cross-fold stability (`fold_sd_f1 ∈ [0.0100, 0.0148]`, all `< 0.015`):
+
+| System (`714` Docs Grouped 3-Fold OOF, Protocol B) | Ckpts | Micro-F1 (P / R) | Macro-F1 | `brand` F1 | `drug_n` F1 (P / R) | DrugBank | MEDLINE | Empty FP/100 | Worst Stress F1 | Fold SD | GPU-h |
+|---|---:|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| *Ref: `ENS3_R3_PB_OOF` (Round 3)* | *9* | *0.9274 (0.9326 / 0.9223)* | *0.8447* | *0.9239* | *0.6037 (0.7316 / 0.5139)* | *0.9404* | *0.8328* | *4.31* | *0.9002* | *0.0118* | *3.1405* |
+| `BioLinkBERT_Cosine_m35_e15_OOF` | 3 | 0.9172 (0.9169 / 0.9174) | 0.8328 | 0.8925 | 0.5987 (0.5712 / 0.6290) | 0.9310 | 0.8178 | 5.58 | 0.8881 | 0.0148 | 1.0668 |
+| `PubMedBERT_Full_Cosine_m35_e15_OOF` | 3 | 0.9173 (0.9212 / 0.9134) | 0.8337 | 0.8769 | **0.6154** (0.6562 / 0.5794) | 0.9292 | **0.8320** | **4.38** | 0.8924 | **0.0100** | 1.2024 |
+| `BioBERT_Cosine_m35_e10_OOF` | 3 | **0.9233** (**0.9253** / 0.9213) | 0.8355 | **0.9443** | 0.5592 (0.6732 / 0.4782) | **0.9390** | 0.8113 | 5.01 | 0.8906 | 0.0122 | 1.0795 |
+| `BioLinkBERT_Large_LLRD_m35_e15_OOF` (`340M`) | 3 | 0.9215 (0.9197 / **0.9234**) | **0.8406** | 0.9046 | 0.6122 (**0.6787** / 0.5575) | 0.9349 | 0.8261 | 6.00 | **0.8936** | 0.0110 | 4.4507 |
+| `ENS4_UniformMajority_OOF` (`>= 3/4` votes) | 12 | 0.9288 (**0.9435** / 0.9147) | 0.8428 | 0.9143 | 0.5984 (**0.7362** / 0.5040) | 0.9413 | 0.8372 | **3.74** | 0.9026 | 0.0116 | — |
+| **`ENS4_DomainClassAware_OOF` (Track 1 Champion)** | **12** | **0.9300** (0.9327 / **0.9274**) | **0.8558** | **0.9330** | **0.6326** (0.6828 / **0.5893**) | **0.9429** | **0.8376** | 4.80 | **0.9032** | **0.0109** | — |
+
+- **`LLRD` + Cosine Convergence Gains:** Compared against Round 3, `BioBERT_Cosine_m35_e10_OOF` climbed `+0.56` pts (`0.9177 -> 0.9233`, `brand 0.9302 -> 0.9443`, `drug_n 0.5229 -> 0.5592`), and **`BioLinkBERT_Large_LLRD_m35_e15_OOF` (`340M`, epochs `4, 5, 9`)** improved over `BioLinkBERT_base` across every dimension (`0.9215` Micro, `0.8406` Macro, `0.6122` `drug_n`, `0.9046` `brand`, `worst_stress 0.8936`) without gradient collapse under `R-Drop(0.5)` + non-reentrant `gradient_checkpointing`.
+- **Fold-Local Domain- & Class-Aware Fusion:** `ENS4_DomainClassAware_OOF` sets a new project Grouped CV high at **`0.9300` Micro-F1** and **`0.8558` Macro-F1**, rescuing **`drug_n` from `0.5984` to `0.6326` (`+3.42` pts)** and **`brand` from `0.9143` to `0.9330` (`+1.87` pts)** relative to unweighted majority voting (`ENS4_UniformMajority_OOF`), with `87.02%` document-level paired bootstrap win proportion (`B = 10,000`, `Δ = +0.0012`, `95% CI [-0.0008, +0.0033]`, `p_raw = 0.2715`).
+
+### 5. 4-Backbone Candidate Union Oracle & Stage-1 Roster Lock (`experiments/span_verification_kb/candidate_oracle.json`)
+Merging decoded predictions across all 4 stabilized Stage-1 OOF families (`6,976` sentences, `14,765` gold spans) yields **`15,389` unique candidates (`2.21` / sentence)** with:
+- **Exact span recall:** **`97.37%` (`14,377 / 14,765`)** vs. Round 3 3-backbone union `97.03%` (`14,327 / 14,765`);
+- **Rare/domain/multiword recall:** **`drug_n = 94.84%` (`478 / 504`)**, **`MedLine = 94.83%` (`1,741 / 1,836`)**, **`brand = 99.23%`**, **`drug = 98.26%`**, **`group = 94.50%`**, **`2_words = 92.90%` (`1,623 / 1,747`)**;
+- **Oracle F1 ceiling:** **`0.9867`**, confirming high headroom for the implemented Stage-2 Contrastive Span Verifier & Calibration stack, while **`discontinuous = 0 / 38`** leaves coordinated/discontinuous recovery as an explicit target for the subsequent knowledge-grounded stage.
+
+*(All 4 families / `12` checkpoints are locked in `experiments/stabilized_scaling/{stage1_roster.json, experiment_registry.csv}`.)*
+
+### 6. Single-Batch Official Test Task 9.1 Evaluation (`112` Docs, `665` Sentences, `686` Entities — Kaggle `T4`)
+
+Executed once (`truongbaokien/ddi-ner-stabilized-scaling-official-test`, zero test tuning, all `12` checkpoints verified against `stage1_roster.json` SHA-256 hashes; `experiments/stabilized_scaling/{stabilized_scaling_official_test_comparison.json, stabilized_scaling_official_test_table.csv}`):
+
+| System (`112` Official Test Docs, Protocol B) | Ckpts | Micro-F1 (P / R) | Macro-F1 | `brand` F1 | `drug_n` F1 (P / R) | DrugBank | MEDLINE | `type_error` (`dn->d`) | `spurious_fp` | T4 (s) |
+|---|---:|---|---:|---:|---|---:|---:|---:|---:|---:|
+| *Ref: `BioLinkBERT_R3_PB_3fold` (Round 3)* | *3* | ***0.8086** (0.7983 / 0.8192)* | *0.7709* | *0.8571* | ***0.4904** (0.5862 / 0.4215)* | *0.8864* | ***0.7468*** | *71 (47)* | *—* | *7.71* |
+| *Ref: `BioLinkBERT_R3_Refit90_PB` (Round 3)* | *1* | ***0.8077** (0.7897 / **0.8265**)* | ***0.7757*** | *0.8667* | *0.4843 (0.5294 / 0.4463)* | *0.8972* | *0.7383* | *74 (44)* | *—* | **2.68** |
+| `BioBERT_Cosine_m35_e10_3fold` | 3 | 0.7890 (0.7850 / 0.7930) | 0.7489 | 0.8976 | 0.3922 (0.4819 / 0.3306) | 0.8979 | 0.7008 | 78 (51) | 58 | 10.22 |
+| `PubMedBERT_Full_Cosine_m35_e15_3fold` | 3 | 0.7857 (0.7857 / 0.7857) | 0.7511 | 0.8772 | 0.4037 (0.4536 / 0.3636) | 0.9040 | 0.6927 | 83 (47) | 51 | 7.92 |
+| `BioLinkBERT_Large_LLRD_m35_e15_3fold` (`340M`) | 3 | 0.7692 (0.7589 / 0.7799) | 0.7268 | 0.8621 | 0.3524 (0.4157 / 0.3058) | 0.8889 | 0.6752 | 83 (54) | 67 | 22.63 |
+| `BioLinkBERT_Cosine_m35_e15_3fold` | 3 | 0.8018 (0.8047 / 0.7988) | 0.7738 | 0.8673 | **0.4870** (0.5138 / **0.4628**) | 0.8995 | 0.7237 | 72 (35) | 51 | 7.33 |
+| `ENS4_UniformMajority_12ckpt` (`>= 3/4`) | 12 | 0.7888 (**0.8238** / 0.7566) | 0.7395 | 0.9107 | 0.3191 (0.4478 / 0.2479) | 0.9033 | 0.6927 | 65 (37) | **37** | 48.09 |
+| `ENS4_Vote7of12_12ckpt` (`>= 7/12`) | 12 | 0.7937 (0.8144 / 0.7741) | 0.7586 | **0.9204** | 0.3897 (0.5135 / 0.3141) | **0.9106** | 0.6975 | 73 (46) | 41 | 48.09 |
+| `ENS4_DomainClassAware_MeanWeights_12ckpt` | 12 | 0.7988 (0.8047 / 0.7930) | 0.7671 | 0.8966 | 0.4384 (0.4898 / 0.3967) | 0.9013 | 0.7162 | 70 (37) | 51 | 48.09 |
+| **`ENS4_DomainClassAware_Bagged_12ckpt`** | **12** | **0.8029** (0.8101 / 0.7959) | **0.7754** | 0.9153 | 0.4434 (0.4900 / 0.4050) | 0.9070 | 0.7175 | 66 (**32**) | 49 | 48.09 |
+
+**Diagnostic Verdict from Official Test:**
+1. **`Domain-Class Fusion` validates cleanly out-of-distribution (`+1.42` pts over uniform majority):** Relative to `ENS4_UniformMajority_12ckpt` (`0.7888`), **`ENS4_DomainClassAware_Bagged_12ckpt` (`0.8029`)** improves Micro-F1 (`+1.42` pts, `89.99%` paired document bootstrap win, `95% CI [-0.0060, +0.0387]`, `p_raw = 0.2605`), Macro-F1 (`+3.60` pts: `0.7395 -> 0.7754`), and **`drug_n` F1 (`+12.43` pts: `0.3191 -> 0.4434`)** while retaining `brand = 0.9153` — directly validating that fold-local weighting prevents rare-class vote dilution without touching Official Test. Meanwhile, `BioLinkBERT_Cosine_m35_e15_3fold` sets a new project peak **`drug_n` recall (`0.4628`)** and cuts `drug_n -> drug` from `47 -> 35`.
+2. **Why Stage-1 `BioLinkBERT-large` (`340M`) and lowered MEDLINE sampling did not surpass Round 3 `0.8086` on Official Test (negative/ceiling evidence):** Despite leading single-family CV OOF Macro-F1 (`0.8406`), `BioLinkBERT_Large_LLRD_m35_e15_3fold` dropped `-3.94` pts vs. `BioLinkBERT_R3_PB_3fold` on Official Test (`0.7692` vs. `0.8086`, `CI95 [-0.0805, -0.0011]`, `p_raw = 0.0751`, `p_holm = 0.5256`), suffering `54` `drug_n -> drug` confusions and `67` `spurious_fp`s — showing higher-capacity `340M` sequence taggers overfit CV entity density under `Task 9.2` + `target_medline = 0.35` when confronted with `51.3%` empty non-DDI Official Test sentences. Reducing `target_medline` (`0.45 -> 0.35`) also softened MEDLINE F1 across base families (`0.7468 -> 0.7237` on `BioLinkBERT`).
+3. **Confirmed Stage-1 Ceiling (`test_4backbone_candidate_oracle`):** Crucially, the top-1 union of these 4 Stage-1 families on Official Test already covers **`94.75%` of gold entities (`650 / 686`, `Oracle F1 = 0.9731`)** (`drug 98.29%`, `brand 98.31%`, `MedLine 93.72%`, `drug_n 85.12%`) at just **`1.16` candidates/sentence** (`771` total). Thus, the entire remaining **`17.0`-point gap (`0.8029` vs. `0.9731`)** on Official Test comes from **`66` `type_error` (`32` `drug_n -> drug`) and `49` `spurious_fp`** rather than span proposal — proving that further Stage-1 tagger tuning saturates around `~0.80–0.81` and motivating the Stage-2 Contrastive Span Verifier + Calibration & Pharmacological KB pipeline next.

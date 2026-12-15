@@ -1,0 +1,5 @@
+system,micro_f1,macro_f1,drugbank_f1,medline_f1,drug_n_f1,exact_tp,spurious_fp,type_error,empty_sentence_fp_total,fp_per_100_empty_sents,medline_fp_per_100_empty_sents,view_uniform_f1,view_equal_domain_f1,view_medline_x2_f1,view_empty_x2_f1,view_empty_x4_f1,worst_stress_view,worst_stress_f1
+BioLinkBERT_R3_PB,0.91678,0.830109,0.92915,0.82749,0.606717,13539,419,578,75,5.2966,7.783,0.91678,0.890856,0.907093,0.914457,0.909848,equal_domain,0.890856
+PubMedBERT_Full_R3_PB,0.91626,0.82835,0.929647,0.818773,0.595005,13420,340,560,62,4.3785,7.0755,0.91626,0.888112,0.905757,0.914325,0.910479,equal_domain,0.888112
+BioBERT_R3_PB,0.917674,0.819831,0.932896,0.808522,0.522924,13549,477,483,80,5.6497,9.6698,0.917674,0.885854,0.905772,0.915195,0.910276,equal_domain,0.885854
+ENS3_R3_PB_OOF,0.927436,0.844709,0.940384,0.832815,0.60373,13618,353,440,61,4.3079,6.8396,0.927436,0.900175,0.917269,0.925513,0.921692,equal_domain,0.900175

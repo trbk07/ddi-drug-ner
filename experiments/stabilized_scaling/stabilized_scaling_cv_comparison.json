@@ -1,0 +1,1449 @@
+{
+  "experiment": "stabilized_training_and_llrd_scaling",
+  "seed": 42,
+  "fold0_screening_rows": [
+    {
+      "system": "Ablation_PubMed_BIO_CRF (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.908217,
+      "micro_precision": 0.907037,
+      "micro_recall": 0.909401,
+      "macro_f1": 0.828226,
+      "drug_f1": 0.935874,
+      "brand_f1": 0.862613,
+      "group_f1": 0.887457,
+      "drug_n_f1": 0.626959,
+      "drug_n_precision": 0.662252,
+      "drug_n_recall": 0.595238,
+      "drugbank_f1": 0.917958,
+      "medline_f1": 0.83786,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.2852,
+      "empty_fp_total": 32,
+      "fp_per_100_empty": 6.5306,
+      "medline_fp_per_100_empty": 9.6,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.885873
+    },
+    {
+      "system": "Ablation_PubMed_BIO_CRF (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.905423,
+      "micro_precision": 0.909031,
+      "micro_recall": 0.901845,
+      "macro_f1": 0.79145,
+      "drug_f1": 0.942208,
+      "brand_f1": 0.912,
+      "group_f1": 0.880556,
+      "drug_n_f1": 0.431034,
+      "drug_n_precision": 0.471698,
+      "drug_n_recall": 0.396825,
+      "drugbank_f1": 0.933928,
+      "medline_f1": 0.779174,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.2852,
+      "empty_fp_total": 13,
+      "fp_per_100_empty": 9.0909,
+      "medline_fp_per_100_empty": 13.7255,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.871794
+    },
+    {
+      "system": "Ablation_PubMed_BIOES_CRF (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.91143,
+      "micro_precision": 0.907088,
+      "micro_recall": 0.915815,
+      "macro_f1": 0.813363,
+      "drug_f1": 0.940147,
+      "brand_f1": 0.868327,
+      "group_f1": 0.894157,
+      "drug_n_f1": 0.55082,
+      "drug_n_precision": 0.613139,
+      "drug_n_recall": 0.5,
+      "drugbank_f1": 0.922414,
+      "medline_f1": 0.831405,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.2879,
+      "empty_fp_total": 35,
+      "fp_per_100_empty": 7.1429,
+      "medline_fp_per_100_empty": 11.2,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.886147
+    },
+    {
+      "system": "Ablation_PubMed_BIOES_CRF (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.908432,
+      "micro_precision": 0.908432,
+      "micro_recall": 0.908432,
+      "macro_f1": 0.785682,
+      "drug_f1": 0.945863,
+      "brand_f1": 0.918033,
+      "group_f1": 0.882434,
+      "drug_n_f1": 0.396396,
+      "drug_n_precision": 0.458333,
+      "drug_n_recall": 0.349206,
+      "drugbank_f1": 0.940274,
+      "medline_f1": 0.767025,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.2879,
+      "empty_fp_total": 12,
+      "fp_per_100_empty": 8.3916,
+      "medline_fp_per_100_empty": 11.7647,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.870825
+    },
+    {
+      "system": "Ablation_PubMed_BIOES_CRF_RDrop (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.914475,
+      "micro_precision": 0.915946,
+      "micro_recall": 0.913009,
+      "macro_f1": 0.829157,
+      "drug_f1": 0.942293,
+      "brand_f1": 0.875283,
+      "group_f1": 0.892386,
+      "drug_n_f1": 0.606667,
+      "drug_n_precision": 0.689394,
+      "drug_n_recall": 0.541667,
+      "drugbank_f1": 0.92192,
+      "medline_f1": 0.859546,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        3
+      ],
+      "gpu_hours": 0.2758,
+      "empty_fp_total": 24,
+      "fp_per_100_empty": 4.898,
+      "medline_fp_per_100_empty": 7.2,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.897252
+    },
+    {
+      "system": "Ablation_PubMed_BIOES_CRF_RDrop (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.907652,
+      "micro_precision": 0.908851,
+      "micro_recall": 0.906456,
+      "macro_f1": 0.782654,
+      "drug_f1": 0.948125,
+      "brand_f1": 0.918033,
+      "group_f1": 0.871935,
+      "drug_n_f1": 0.392523,
+      "drug_n_precision": 0.477273,
+      "drug_n_recall": 0.333333,
+      "drugbank_f1": 0.938232,
+      "medline_f1": 0.771171,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        3
+      ],
+      "gpu_hours": 0.2758,
+      "empty_fp_total": 12,
+      "fp_per_100_empty": 8.3916,
+      "medline_fp_per_100_empty": 11.7647,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.871463
+    },
+    {
+      "system": "Ablation_PubMed_BIOES_CRF_RDrop_DomBal45 (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.910777,
+      "micro_precision": 0.916227,
+      "micro_recall": 0.905392,
+      "macro_f1": 0.827228,
+      "drug_f1": 0.942302,
+      "brand_f1": 0.854945,
+      "group_f1": 0.8859,
+      "drug_n_f1": 0.625767,
+      "drug_n_precision": 0.64557,
+      "drug_n_recall": 0.607143,
+      "drugbank_f1": 0.917286,
+      "medline_f1": 0.862479,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        5
+      ],
+      "gpu_hours": 0.3644,
+      "empty_fp_total": 25,
+      "fp_per_100_empty": 5.102,
+      "medline_fp_per_100_empty": 9.6,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.895685
+    },
+    {
+      "system": "Sampling_BioLink_m30_e10 (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.908982,
+      "micro_precision": 0.905188,
+      "micro_recall": 0.912808,
+      "macro_f1": 0.817888,
+      "drug_f1": 0.941705,
+      "brand_f1": 0.863061,
+      "group_f1": 0.880034,
+      "drug_n_f1": 0.586751,
+      "drug_n_precision": 0.624161,
+      "drug_n_recall": 0.553571,
+      "drugbank_f1": 0.920005,
+      "medline_f1": 0.8285,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        3
+      ],
+      "gpu_hours": 0.4198,
+      "empty_fp_total": 26,
+      "fp_per_100_empty": 5.3061,
+      "medline_fp_per_100_empty": 12.0,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.883588
+    },
+    {
+      "system": "Sampling_BioLink_m30_e10 (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.903034,
+      "micro_precision": 0.904227,
+      "micro_recall": 0.901845,
+      "macro_f1": 0.778609,
+      "drug_f1": 0.944529,
+      "brand_f1": 0.9,
+      "group_f1": 0.857534,
+      "drug_n_f1": 0.412371,
+      "drug_n_precision": 0.588235,
+      "drug_n_recall": 0.31746,
+      "drugbank_f1": 0.933603,
+      "medline_f1": 0.768683,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        3
+      ],
+      "gpu_hours": 0.4198,
+      "empty_fp_total": 14,
+      "fp_per_100_empty": 9.7902,
+      "medline_fp_per_100_empty": 19.6078,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.867081
+    },
+    {
+      "system": "Sampling_BioLink_m35_e10 (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.917089,
+      "micro_precision": 0.908697,
+      "micro_recall": 0.925636,
+      "macro_f1": 0.842536,
+      "drug_f1": 0.944575,
+      "brand_f1": 0.905125,
+      "group_f1": 0.893098,
+      "drug_n_f1": 0.627346,
+      "drug_n_precision": 0.570732,
+      "drug_n_recall": 0.696429,
+      "drugbank_f1": 0.925754,
+      "medline_f1": 0.854337,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.5181,
+      "empty_fp_total": 39,
+      "fp_per_100_empty": 7.9592,
+      "medline_fp_per_100_empty": 13.6,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.89719
+    },
+    {
+      "system": "Sampling_BioLink_m35_e10 (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.900396,
+      "micro_precision": 0.901585,
+      "micro_recall": 0.899209,
+      "macro_f1": 0.794288,
+      "drug_f1": 0.941299,
+      "brand_f1": 0.889796,
+      "group_f1": 0.872777,
+      "drug_n_f1": 0.473282,
+      "drug_n_precision": 0.455882,
+      "drug_n_recall": 0.492063,
+      "drugbank_f1": 0.924888,
+      "medline_f1": 0.794376,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        6
+      ],
+      "gpu_hours": 0.5181,
+      "empty_fp_total": 16,
+      "fp_per_100_empty": 11.1888,
+      "medline_fp_per_100_empty": 19.6078,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.871766
+    },
+    {
+      "system": "Sampling_BioLink_m35_e15 (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.9092,
+      "micro_precision": 0.903264,
+      "micro_recall": 0.915213,
+      "macro_f1": 0.82351,
+      "drug_f1": 0.940992,
+      "brand_f1": 0.914221,
+      "group_f1": 0.886624,
+      "drug_n_f1": 0.552204,
+      "drug_n_precision": 0.452471,
+      "drug_n_recall": 0.708333,
+      "drugbank_f1": 0.920761,
+      "medline_f1": 0.824793,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        4
+      ],
+      "gpu_hours": 0.3105,
+      "empty_fp_total": 31,
+      "fp_per_100_empty": 6.3265,
+      "medline_fp_per_100_empty": 12.8,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.882565
+    },
+    {
+      "system": "Sampling_BioLink_m35_e15 (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.904652,
+      "micro_precision": 0.906147,
+      "micro_recall": 0.903162,
+      "macro_f1": 0.809658,
+      "drug_f1": 0.944184,
+      "brand_f1": 0.889831,
+      "group_f1": 0.884615,
+      "drug_n_f1": 0.52,
+      "drug_n_precision": 0.448276,
+      "drug_n_recall": 0.619048,
+      "drugbank_f1": 0.927066,
+      "medline_f1": 0.806394,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        4
+      ],
+      "gpu_hours": 0.3105,
+      "empty_fp_total": 12,
+      "fp_per_100_empty": 8.3916,
+      "medline_fp_per_100_empty": 15.6863,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.878317
+    },
+    {
+      "system": "Scale_BioLink_Large_LLRD_m35_e15 (outer_val_f0)",
+      "scope": "Fold0_OuterVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.915187,
+      "micro_precision": 0.911186,
+      "micro_recall": 0.919222,
+      "macro_f1": 0.830306,
+      "drug_f1": 0.944037,
+      "brand_f1": 0.915966,
+      "group_f1": 0.879523,
+      "drug_n_f1": 0.581699,
+      "drug_n_precision": 0.644928,
+      "drug_n_recall": 0.529762,
+      "drugbank_f1": 0.927017,
+      "medline_f1": 0.828047,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        4
+      ],
+      "gpu_hours": 1.2738,
+      "empty_fp_total": 25,
+      "fp_per_100_empty": 5.102,
+      "medline_fp_per_100_empty": 8.0,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.887836
+    },
+    {
+      "system": "Scale_BioLink_Large_LLRD_m35_e15 (inner_val_f0)",
+      "scope": "Fold0_InnerVal",
+      "n_checkpoints": 1,
+      "micro_f1": 0.908611,
+      "micro_precision": 0.910112,
+      "micro_recall": 0.907115,
+      "macro_f1": 0.793635,
+      "drug_f1": 0.947911,
+      "brand_f1": 0.875,
+      "group_f1": 0.886111,
+      "drug_n_f1": 0.465517,
+      "drug_n_precision": 0.509434,
+      "drug_n_recall": 0.428571,
+      "drugbank_f1": 0.932361,
+      "medline_f1": 0.80427,
+      "fold_sd_f1": null,
+      "best_epochs": [
+        4
+      ],
+      "gpu_hours": 1.2738,
+      "empty_fp_total": 7,
+      "fp_per_100_empty": 4.8951,
+      "medline_fp_per_100_empty": 7.8431,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.880682
+    }
+  ],
+  "cv_3fold_oof_rows": [
+    {
+      "system": "BioLinkBERT_Cosine_m35_e15_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 3,
+      "micro_f1": 0.917155,
+      "micro_precision": 0.916937,
+      "micro_recall": 0.917372,
+      "macro_f1": 0.832765,
+      "drug_f1": 0.947591,
+      "brand_f1": 0.892465,
+      "group_f1": 0.892326,
+      "drug_n_f1": 0.598678,
+      "drug_n_precision": 0.571171,
+      "drug_n_recall": 0.628968,
+      "drugbank_f1": 0.931044,
+      "medline_f1": 0.81778,
+      "fold_sd_f1": 0.01482,
+      "best_epochs": [
+        4,
+        5,
+        6
+      ],
+      "gpu_hours": 1.0668,
+      "empty_fp_total": 79,
+      "fp_per_100_empty": 5.5791,
+      "medline_fp_per_100_empty": 9.6698,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.888145
+    },
+    {
+      "system": "PubMedBERT_Full_Cosine_m35_e15_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 3,
+      "micro_f1": 0.917296,
+      "micro_precision": 0.92118,
+      "micro_recall": 0.913444,
+      "macro_f1": 0.833735,
+      "drug_f1": 0.945412,
+      "brand_f1": 0.876883,
+      "group_f1": 0.897262,
+      "drug_n_f1": 0.615385,
+      "drug_n_precision": 0.65618,
+      "drug_n_recall": 0.579365,
+      "drugbank_f1": 0.9292,
+      "medline_f1": 0.831991,
+      "fold_sd_f1": 0.009957,
+      "best_epochs": [
+        3,
+        8,
+        7
+      ],
+      "gpu_hours": 1.2024,
+      "empty_fp_total": 62,
+      "fp_per_100_empty": 4.3785,
+      "medline_fp_per_100_empty": 7.0755,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.892418
+    },
+    {
+      "system": "BioBERT_Cosine_m35_e10_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 3,
+      "micro_f1": 0.923301,
+      "micro_precision": 0.925311,
+      "micro_recall": 0.9213,
+      "macro_f1": 0.835476,
+      "drug_f1": 0.949135,
+      "brand_f1": 0.944327,
+      "group_f1": 0.889277,
+      "drug_n_f1": 0.559165,
+      "drug_n_precision": 0.673184,
+      "drug_n_recall": 0.478175,
+      "drugbank_f1": 0.93896,
+      "medline_f1": 0.811289,
+      "fold_sd_f1": 0.012199,
+      "best_epochs": [
+        6,
+        5,
+        4
+      ],
+      "gpu_hours": 1.0795,
+      "empty_fp_total": 71,
+      "fp_per_100_empty": 5.0141,
+      "medline_fp_per_100_empty": 9.6698,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.890598
+    },
+    {
+      "system": "BioLinkBERT_Large_LLRD_m35_e15_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 3,
+      "micro_f1": 0.921528,
+      "micro_precision": 0.919663,
+      "micro_recall": 0.9234,
+      "macro_f1": 0.840599,
+      "drug_f1": 0.94763,
+      "brand_f1": 0.904611,
+      "group_f1": 0.897953,
+      "drug_n_f1": 0.6122,
+      "drug_n_precision": 0.678744,
+      "drug_n_recall": 0.55754,
+      "drugbank_f1": 0.934911,
+      "medline_f1": 0.826147,
+      "fold_sd_f1": 0.010984,
+      "best_epochs": [
+        4,
+        5,
+        9
+      ],
+      "gpu_hours": 4.4507,
+      "empty_fp_total": 85,
+      "fp_per_100_empty": 6.0028,
+      "medline_fp_per_100_empty": 11.5566,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.893616
+    },
+    {
+      "system": "ENS4_UniformMajority_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 12,
+      "micro_f1": 0.928849,
+      "micro_precision": 0.943482,
+      "micro_recall": 0.914663,
+      "macro_f1": 0.842763,
+      "drug_f1": 0.955186,
+      "brand_f1": 0.914307,
+      "group_f1": 0.903207,
+      "drug_n_f1": 0.598351,
+      "drug_n_precision": 0.736232,
+      "drug_n_recall": 0.503968,
+      "drugbank_f1": 0.941268,
+      "medline_f1": 0.837223,
+      "fold_sd_f1": 0.011633,
+      "best_epochs": null,
+      "gpu_hours": null,
+      "empty_fp_total": 53,
+      "fp_per_100_empty": 3.7429,
+      "medline_fp_per_100_empty": 5.6604,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.902609
+    },
+    {
+      "system": "ENS4_DomainClassAware_OOF",
+      "scope": "CV_3Fold_OOF_714",
+      "n_checkpoints": 12,
+      "micro_f1": 0.930041,
+      "micro_precision": 0.932702,
+      "micro_recall": 0.927396,
+      "macro_f1": 0.855767,
+      "drug_f1": 0.954016,
+      "brand_f1": 0.933048,
+      "group_f1": 0.903415,
+      "drug_n_f1": 0.632588,
+      "drug_n_precision": 0.682759,
+      "drug_n_recall": 0.589286,
+      "drugbank_f1": 0.942851,
+      "medline_f1": 0.837612,
+      "fold_sd_f1": 0.010942,
+      "best_epochs": null,
+      "gpu_hours": null,
+      "empty_fp_total": 68,
+      "fp_per_100_empty": 4.8023,
+      "medline_fp_per_100_empty": 7.5472,
+      "worst_stress_view": "equal_domain",
+      "worst_stress_f1": 0.903202
+    }
+  ],
+  "domain_class_fusion_details": {
+    "fold_0": {
+      "weights": {
+        "BioBERT_Cosine_m35_e10": {
+          "DrugBank": {
+            "drug": 1.002691,
+            "brand": 1.029753,
+            "group": 0.989129,
+            "drug_n": 1.001444
+          },
+          "MedLine": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.102257,
+            "drug_n": 0.858295
+          }
+        },
+        "BioLinkBERT_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 0.99543,
+            "brand": 1.002384,
+            "group": 1.004368,
+            "drug_n": 0.625725
+          },
+          "MedLine": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 0.951859,
+            "drug_n": 1.151178
+          }
+        },
+        "BioLinkBERT_Large_LLRD_m35_e15": {
+          "DrugBank": {
+            "drug": 0.998441,
+            "brand": 0.982012,
+            "group": 1.000576,
+            "drug_n": 1.6026
+          },
+          "MedLine": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.010347,
+            "drug_n": 0.954045
+          }
+        },
+        "PubMedBERT_Full_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 1.003438,
+            "brand": 0.985851,
+            "group": 1.005927,
+            "drug_n": 0.77023
+          },
+          "MedLine": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 0.935537,
+            "drug_n": 1.036482
+          }
+        }
+      },
+      "thresholds": {
+        "DrugBank": {
+          "drug": 1.2,
+          "brand": 2.0,
+          "group": 2.0,
+          "drug_n": 2.399999
+        },
+        "MedLine": {
+          "drug": 2.0,
+          "brand": 2.0,
+          "group": 2.4,
+          "drug_n": 2.0
+        }
+      },
+      "conflict_stats": {
+        "same_span_multi_type_conflicts": 41,
+        "overlap_conflicts_dropped": 4
+      },
+      "fit_log": {
+        "DrugBank": {
+          "drug": {
+            "support": 762,
+            "baseline_f1": 0.968668,
+            "best_f1": 0.972727,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.970091,
+              "BioLinkBERT_Cosine_m35_e15": 0.960733,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.964613,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.971053
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.002691,
+              "BioLinkBERT_Cosine_m35_e15": 0.99543,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.998441,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.003438
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.972727,
+              "0.35": 0.972727,
+              "0.45": 0.972727,
+              "0.5": 0.972549,
+              "0.6": 0.967742,
+              "0.67": 0.967742
+            },
+            "selected_threshold": 1.2,
+            "reason": "accepted_domain_class_weights"
+          },
+          "brand": {
+            "support": 120,
+            "baseline_f1": 0.916667,
+            "best_f1": 0.935622,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.930435,
+              "BioLinkBERT_Cosine_m35_e15": 0.897778,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.873469,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.878049
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.029753,
+              "BioLinkBERT_Cosine_m35_e15": 1.002384,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.982012,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.985851
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.916667,
+              "0.35": 0.916667,
+              "0.45": 0.916667,
+              "0.5": 0.935622,
+              "0.6": 0.935065,
+              "0.67": 0.935065
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          },
+          "group": {
+            "support": 339,
+            "baseline_f1": 0.902077,
+            "best_f1": 0.912593,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.888889,
+              "BioLinkBERT_Cosine_m35_e15": 0.907216,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.902655,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.909091
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.989129,
+              "BioLinkBERT_Cosine_m35_e15": 1.004368,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.000576,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.005927
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.909897,
+              "0.35": 0.909897,
+              "0.45": 0.909897,
+              "0.5": 0.912593,
+              "0.6": 0.904977,
+              "0.67": 0.904977
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          },
+          "drug_n": {
+            "support": 11,
+            "baseline_f1": 0.090909,
+            "best_f1": 0.125,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.111111,
+              "BioLinkBERT_Cosine_m35_e15": 0.055556,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.2,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.076923
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.001444,
+              "BioLinkBERT_Cosine_m35_e15": 0.625725,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.6026,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.77023
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.074074,
+              "0.35": 0.095238,
+              "0.45": 0.111111,
+              "0.5": 0.111111,
+              "0.6": 0.125,
+              "0.67": 0.125
+            },
+            "selected_threshold": 2.399999,
+            "reason": "accepted_domain_class_weights"
+          }
+        },
+        "MedLine": {
+          "drug": {
+            "support": 202,
+            "baseline_f1": 0.887255,
+            "best_f1": 0.887255,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.853012,
+              "BioLinkBERT_Cosine_m35_e15": 0.879177,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.886199,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.857895
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.0,
+              "BioLinkBERT_Cosine_m35_e15": 1.0,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.0,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.0
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.885086,
+              "0.35": 0.885086,
+              "0.45": 0.885086,
+              "0.5": 0.887255,
+              "0.6": 0.871134,
+              "0.67": 0.871134
+            },
+            "selected_threshold": 2.0,
+            "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+          },
+          "brand": {
+            "support": 5,
+            "baseline_f1": 0.769231,
+            "reason": "fallback_uniform (support 5 < 8)",
+            "threshold": 2.0
+          },
+          "group": {
+            "support": 27,
+            "baseline_f1": 0.608696,
+            "best_f1": 0.651163,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.693878,
+              "BioLinkBERT_Cosine_m35_e15": 0.571429,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.619048,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.55814
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.102257,
+              "BioLinkBERT_Cosine_m35_e15": 0.951859,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.010347,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.935537
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.608696,
+              "0.35": 0.608696,
+              "0.45": 0.608696,
+              "0.5": 0.636364,
+              "0.6": 0.651163,
+              "0.67": 0.651163
+            },
+            "selected_threshold": 2.4,
+            "reason": "accepted_domain_class_weights"
+          },
+          "drug_n": {
+            "support": 52,
+            "baseline_f1": 0.565217,
+            "best_f1": 0.594059,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.45,
+              "BioLinkBERT_Cosine_m35_e15": 0.666667,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.520833,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.581818
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.858295,
+              "BioLinkBERT_Cosine_m35_e15": 1.151178,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.954045,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.036482
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.582524,
+              "0.35": 0.582524,
+              "0.45": 0.582524,
+              "0.5": 0.594059,
+              "0.6": 0.545455,
+              "0.67": 0.545455
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          }
+        }
+      }
+    },
+    "fold_1": {
+      "weights": {
+        "BioBERT_Cosine_m35_e10": {
+          "DrugBank": {
+            "drug": 1.003803,
+            "brand": 1.0,
+            "group": 0.999855,
+            "drug_n": 0.408854
+          },
+          "MedLine": {
+            "drug": 0.998043,
+            "brand": 1.0,
+            "group": 1.033392,
+            "drug_n": 0.9776
+          }
+        },
+        "BioLinkBERT_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 0.991462,
+            "brand": 1.0,
+            "group": 0.980814,
+            "drug_n": 1.463074
+          },
+          "MedLine": {
+            "drug": 1.006488,
+            "brand": 1.0,
+            "group": 0.996633,
+            "drug_n": 1.042797
+          }
+        },
+        "BioLinkBERT_Large_LLRD_m35_e15": {
+          "DrugBank": {
+            "drug": 1.007846,
+            "brand": 1.0,
+            "group": 1.006065,
+            "drug_n": 1.376425
+          },
+          "MedLine": {
+            "drug": 0.984909,
+            "brand": 1.0,
+            "group": 1.017429,
+            "drug_n": 0.92586
+          }
+        },
+        "PubMedBERT_Full_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 0.996889,
+            "brand": 1.0,
+            "group": 1.013265,
+            "drug_n": 0.751647
+          },
+          "MedLine": {
+            "drug": 1.01056,
+            "brand": 1.0,
+            "group": 0.952546,
+            "drug_n": 1.053743
+          }
+        }
+      },
+      "thresholds": {
+        "DrugBank": {
+          "drug": 2.4,
+          "brand": 2.0,
+          "group": 2.399999,
+          "drug_n": 1.2
+        },
+        "MedLine": {
+          "drug": 2.4,
+          "brand": 2.0,
+          "group": 1.2,
+          "drug_n": 2.0
+        }
+      },
+      "conflict_stats": {
+        "same_span_multi_type_conflicts": 10,
+        "overlap_conflicts_dropped": 1
+      },
+      "fit_log": {
+        "DrugBank": {
+          "drug": {
+            "support": 802,
+            "baseline_f1": 0.934094,
+            "best_f1": 0.938177,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.926675,
+              "BioLinkBERT_Cosine_m35_e15": 0.911504,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.931646,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.918176
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.003803,
+              "BioLinkBERT_Cosine_m35_e15": 0.991462,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.007846,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.996889
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.925392,
+              "0.35": 0.925392,
+              "0.45": 0.925392,
+              "0.5": 0.933502,
+              "0.6": 0.938177,
+              "0.67": 0.938177
+            },
+            "selected_threshold": 2.4,
+            "reason": "accepted_domain_class_weights"
+          },
+          "brand": {
+            "support": 128,
+            "baseline_f1": 0.956175,
+            "best_f1": 0.956175,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.948617,
+              "BioLinkBERT_Cosine_m35_e15": 0.826446,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.930612,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.823529
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.0,
+              "BioLinkBERT_Cosine_m35_e15": 1.0,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.0,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.0
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.956175,
+              "0.35": 0.956175,
+              "0.45": 0.956175,
+              "0.5": 0.951613,
+              "0.6": 0.886957,
+              "0.67": 0.886957
+            },
+            "selected_threshold": 2.0,
+            "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+          },
+          "group": {
+            "support": 338,
+            "baseline_f1": 0.90113,
+            "best_f1": 0.904694,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.892608,
+              "BioLinkBERT_Cosine_m35_e15": 0.869942,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.9,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.908571
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.999855,
+              "BioLinkBERT_Cosine_m35_e15": 0.980814,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.006065,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.013265
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.90113,
+              "0.35": 0.90113,
+              "0.45": 0.90113,
+              "0.5": 0.902128,
+              "0.6": 0.904694,
+              "0.67": 0.904694
+            },
+            "selected_threshold": 2.399999,
+            "reason": "accepted_domain_class_weights"
+          },
+          "drug_n": {
+            "support": 18,
+            "baseline_f1": 0.432432,
+            "best_f1": 0.652174,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.083333,
+              "BioLinkBERT_Cosine_m35_e15": 0.636364,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.590909,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.263158
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.408854,
+              "BioLinkBERT_Cosine_m35_e15": 1.463074,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.376425,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.751647
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.652174,
+              "0.35": 0.622222,
+              "0.45": 0.590909,
+              "0.5": 0.590909,
+              "0.6": 0.6,
+              "0.67": 0.6
+            },
+            "selected_threshold": 1.2,
+            "reason": "accepted_domain_class_weights"
+          }
+        },
+        "MedLine": {
+          "drug": {
+            "support": 128,
+            "baseline_f1": 0.904215,
+            "best_f1": 0.936508,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.909091,
+              "BioLinkBERT_Cosine_m35_e15": 0.919355,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.89313,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.924303
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.998043,
+              "BioLinkBERT_Cosine_m35_e15": 1.006488,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.984909,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.01056
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.904215,
+              "0.35": 0.904215,
+              "0.45": 0.904215,
+              "0.5": 0.932806,
+              "0.6": 0.936508,
+              "0.67": 0.936508
+            },
+            "selected_threshold": 2.4,
+            "reason": "accepted_domain_class_weights"
+          },
+          "brand": {
+            "support": 0,
+            "baseline_f1": 0.0,
+            "reason": "fallback_uniform (support 0 < 8)",
+            "threshold": 2.0
+          },
+          "group": {
+            "support": 29,
+            "baseline_f1": 0.830189,
+            "best_f1": 0.836364,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.847458,
+              "BioLinkBERT_Cosine_m35_e15": 0.807692,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.830189,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.76
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.033392,
+              "BioLinkBERT_Cosine_m35_e15": 0.996633,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.017429,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.952546
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.836364,
+              "0.35": 0.836364,
+              "0.45": 0.836364,
+              "0.5": 0.814815,
+              "0.6": 0.784314,
+              "0.67": 0.784314
+            },
+            "selected_threshold": 1.2,
+            "reason": "accepted_domain_class_weights"
+          },
+          "drug_n": {
+            "support": 44,
+            "baseline_f1": 0.634146,
+            "best_f1": 0.735632,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.631579,
+              "BioLinkBERT_Cosine_m35_e15": 0.688172,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.586667,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.697674
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.9776,
+              "BioLinkBERT_Cosine_m35_e15": 1.042797,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.92586,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.053743
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.733333,
+              "0.35": 0.733333,
+              "0.45": 0.733333,
+              "0.5": 0.735632,
+              "0.6": 0.621622,
+              "0.67": 0.621622
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          }
+        }
+      }
+    },
+    "fold_2": {
+      "weights": {
+        "BioBERT_Cosine_m35_e10": {
+          "DrugBank": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.0,
+            "drug_n": 0.771728
+          },
+          "MedLine": {
+            "drug": 0.993239,
+            "brand": 1.0,
+            "group": 1.02855,
+            "drug_n": 0.81728
+          }
+        },
+        "BioLinkBERT_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.0,
+            "drug_n": 0.970933
+          },
+          "MedLine": {
+            "drug": 1.003736,
+            "brand": 1.0,
+            "group": 1.0001,
+            "drug_n": 0.911825
+          }
+        },
+        "BioLinkBERT_Large_LLRD_m35_e15": {
+          "DrugBank": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.0,
+            "drug_n": 1.111986
+          },
+          "MedLine": {
+            "drug": 1.003736,
+            "brand": 1.0,
+            "group": 0.985675,
+            "drug_n": 1.031456
+          }
+        },
+        "PubMedBERT_Full_Cosine_m35_e15": {
+          "DrugBank": {
+            "drug": 1.0,
+            "brand": 1.0,
+            "group": 1.0,
+            "drug_n": 1.145353
+          },
+          "MedLine": {
+            "drug": 0.999288,
+            "brand": 1.0,
+            "group": 0.985675,
+            "drug_n": 1.239439
+          }
+        }
+      },
+      "thresholds": {
+        "DrugBank": {
+          "drug": 2.0,
+          "brand": 2.0,
+          "group": 2.0,
+          "drug_n": 2.0
+        },
+        "MedLine": {
+          "drug": 1.999999,
+          "brand": 2.0,
+          "group": 2.0,
+          "drug_n": 2.0
+        }
+      },
+      "conflict_stats": {
+        "same_span_multi_type_conflicts": 31,
+        "overlap_conflicts_dropped": 5
+      },
+      "fit_log": {
+        "DrugBank": {
+          "drug": {
+            "support": 865,
+            "baseline_f1": 0.970218,
+            "best_f1": 0.970218,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.950667,
+              "BioLinkBERT_Cosine_m35_e15": 0.957167,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.955832,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.933999
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.0,
+              "BioLinkBERT_Cosine_m35_e15": 1.0,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.0,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.0
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.950028,
+              "0.35": 0.950028,
+              "0.45": 0.950028,
+              "0.5": 0.964922,
+              "0.6": 0.965876,
+              "0.67": 0.965876
+            },
+            "selected_threshold": 2.0,
+            "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+          },
+          "brand": {
+            "support": 193,
+            "baseline_f1": 0.9375,
+            "best_f1": 0.9375,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.916667,
+              "BioLinkBERT_Cosine_m35_e15": 0.899729,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.861789,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.721003
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.0,
+              "BioLinkBERT_Cosine_m35_e15": 1.0,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.0,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.0
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.9375,
+              "0.35": 0.9375,
+              "0.45": 0.9375,
+              "0.5": 0.934726,
+              "0.6": 0.843931,
+              "0.67": 0.843931
+            },
+            "selected_threshold": 2.0,
+            "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+          },
+          "group": {
+            "support": 307,
+            "baseline_f1": 0.932897,
+            "best_f1": 0.932897,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.920266,
+              "BioLinkBERT_Cosine_m35_e15": 0.917763,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.92635,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.921053
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.0,
+              "BioLinkBERT_Cosine_m35_e15": 1.0,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.0,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.0
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.925081,
+              "0.35": 0.925081,
+              "0.45": 0.925081,
+              "0.5": 0.928105,
+              "0.6": 0.93178,
+              "0.67": 0.93178
+            },
+            "selected_threshold": 2.0,
+            "reason": "fallback_uniform (gain 0.000000 < 0.002)"
+          },
+          "drug_n": {
+            "support": 11,
+            "baseline_f1": 0.428571,
+            "best_f1": 0.5,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.263158,
+              "BioLinkBERT_Cosine_m35_e15": 0.363636,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.434783,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.451613
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.771728,
+              "BioLinkBERT_Cosine_m35_e15": 0.970933,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.111986,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.145353
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.4,
+              "0.35": 0.4,
+              "0.45": 0.4375,
+              "0.5": 0.5,
+              "0.6": 0.48,
+              "0.67": 0.48
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          }
+        },
+        "MedLine": {
+          "drug": {
+            "support": 154,
+            "baseline_f1": 0.89769,
+            "best_f1": 0.90301,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.89404,
+              "BioLinkBERT_Cosine_m35_e15": 0.906667,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.906667,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.901316
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.993239,
+              "BioLinkBERT_Cosine_m35_e15": 1.003736,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.003736,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.999288
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.901316,
+              "0.35": 0.901316,
+              "0.45": 0.901316,
+              "0.5": 0.90301,
+              "0.6": 0.901024,
+              "0.67": 0.901024
+            },
+            "selected_threshold": 1.999999,
+            "reason": "accepted_domain_class_weights"
+          },
+          "brand": {
+            "support": 4,
+            "baseline_f1": 0.888889,
+            "reason": "fallback_uniform (support 4 < 8)",
+            "threshold": 2.0
+          },
+          "group": {
+            "support": 24,
+            "baseline_f1": 0.884615,
+            "best_f1": 0.901961,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.93617,
+              "BioLinkBERT_Cosine_m35_e15": 0.901961,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.884615,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.884615
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 1.02855,
+              "BioLinkBERT_Cosine_m35_e15": 1.0001,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.985675,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.985675
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.884615,
+              "0.35": 0.884615,
+              "0.45": 0.884615,
+              "0.5": 0.901961,
+              "0.6": 0.901961,
+              "0.67": 0.901961
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          },
+          "drug_n": {
+            "support": 18,
+            "baseline_f1": 0.311111,
+            "best_f1": 0.409091,
+            "member_f1s": {
+              "BioBERT_Cosine_m35_e10": 0.266667,
+              "BioLinkBERT_Cosine_m35_e15": 0.311111,
+              "BioLinkBERT_Large_LLRD_m35_e15": 0.367347,
+              "PubMedBERT_Full_Cosine_m35_e15": 0.465116
+            },
+            "weights": {
+              "BioBERT_Cosine_m35_e10": 0.81728,
+              "BioLinkBERT_Cosine_m35_e15": 0.911825,
+              "BioLinkBERT_Large_LLRD_m35_e15": 1.031456,
+              "PubMedBERT_Full_Cosine_m35_e15": 1.239439
+            },
+            "tried_ratios_f1": {
+              "0.3": 0.377358,
+              "0.35": 0.377358,
+              "0.45": 0.384615,
+              "0.5": 0.409091,
+              "0.6": 0.315789,
+              "0.67": 0.315789
+            },
+            "selected_threshold": 2.0,
+            "reason": "accepted_domain_class_weights"
+          }
+        }
+      }
+    }
+  },
+  "paired_bootstrap": {
+    "aware_vs_uniform_majority": {
+      "micro_bootstrap": {
+        "unit_of_resampling": "document_id",
+        "stratified_by_domain": false,
+        "n_documents": 714,
+        "n_resamples": 10000,
+        "seed": 42,
+        "f1_a": 0.928849,
+        "f1_b": 0.930041,
+        "observed_diff_b_minus_a": 0.001192,
+        "ci_95_low": -0.00084,
+        "ci_95_high": 0.003347,
+        "bootstrap_win_proportion": 0.8702
+      },
+      "micro_permutation": {
+        "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+        "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+        "alternative_hypothesis": "H1: F1(B) != F1(A)",
+        "unit_of_resampling": "document_id",
+        "n_documents": 714,
+        "n_permutations": 10000,
+        "seed": 42,
+        "f1_a": 0.928849,
+        "f1_b": 0.930041,
+        "observed_diff_b_minus_a": 0.001192,
+        "extreme_count": 2714,
+        "raw_p_value": 0.271473
+      }
+    }
+  }
+}

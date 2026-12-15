@@ -1,0 +1,1007 @@
+{
+  "roster_name": "stage1_stabilized_track1_locked",
+  "locked_on": "2026-12-15",
+  "protocol": "Protocol_B_OfficialTrain_plus_Task92_902docs",
+  "official_test_status": "LOCKED",
+  "provenance": {
+    "kaggle_kernel": "truongbaokien/ddi-ner-stabilized-scaling-and-llrd-cv",
+    "kaggle_accelerator": "NvidiaTeslaT4 (GPU T4 x2)",
+    "kaggle_completed_runs": 12,
+    "kaggle_total_gpu_hours": 7.7994,
+    "colab_drive_folder_id": "1Sf1tsyYxcJUKhGiLsCwRd67NO8wNpIpi",
+    "colab_completed_runs": 6,
+    "cross_platform_fold0_parity_verified": "biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold0_seed42 (identical model.safetensors sha256)"
+  },
+  "track1_champion": {
+    "system": "ENS4_DomainClassAware_OOF",
+    "scope": "CV_3Fold_OOF_714",
+    "n_checkpoints": 12,
+    "micro_f1": 0.930041,
+    "micro_precision": 0.932702,
+    "micro_recall": 0.927396,
+    "macro_f1": 0.855767,
+    "drug_f1": 0.954016,
+    "brand_f1": 0.933048,
+    "group_f1": 0.903415,
+    "drug_n_f1": 0.632588,
+    "drug_n_precision": 0.682759,
+    "drug_n_recall": 0.589286,
+    "drugbank_f1": 0.942851,
+    "medline_f1": 0.837612,
+    "fold_sd_f1": 0.010942,
+    "best_epochs": null,
+    "gpu_hours": null,
+    "empty_fp_total": 68,
+    "fp_per_100_empty": 4.8023,
+    "medline_fp_per_100_empty": 7.5472,
+    "worst_stress_view": "equal_domain",
+    "worst_stress_f1": 0.903202
+  },
+  "track1_uniform_control": {
+    "system": "ENS4_UniformMajority_OOF",
+    "scope": "CV_3Fold_OOF_714",
+    "n_checkpoints": 12,
+    "micro_f1": 0.928849,
+    "micro_precision": 0.943482,
+    "micro_recall": 0.914663,
+    "macro_f1": 0.842763,
+    "drug_f1": 0.955186,
+    "brand_f1": 0.914307,
+    "group_f1": 0.903207,
+    "drug_n_f1": 0.598351,
+    "drug_n_precision": 0.736232,
+    "drug_n_recall": 0.503968,
+    "drugbank_f1": 0.941268,
+    "medline_f1": 0.837223,
+    "fold_sd_f1": 0.011633,
+    "best_epochs": null,
+    "gpu_hours": null,
+    "empty_fp_total": 53,
+    "fp_per_100_empty": 3.7429,
+    "medline_fp_per_100_empty": 5.6604,
+    "worst_stress_view": "equal_domain",
+    "worst_stress_f1": 0.902609
+  },
+  "paired_bootstrap_aware_vs_uniform": {
+    "micro_bootstrap": {
+      "unit_of_resampling": "document_id",
+      "stratified_by_domain": false,
+      "n_documents": 714,
+      "n_resamples": 10000,
+      "seed": 42,
+      "f1_a": 0.928849,
+      "f1_b": 0.930041,
+      "observed_diff_b_minus_a": 0.001192,
+      "ci_95_low": -0.00084,
+      "ci_95_high": 0.003347,
+      "bootstrap_win_proportion": 0.8702
+    },
+    "micro_permutation": {
+      "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+      "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+      "alternative_hypothesis": "H1: F1(B) != F1(A)",
+      "unit_of_resampling": "document_id",
+      "n_documents": 714,
+      "n_permutations": 10000,
+      "seed": 42,
+      "f1_a": 0.928849,
+      "f1_b": 0.930041,
+      "observed_diff_b_minus_a": 0.001192,
+      "extreme_count": 2714,
+      "raw_p_value": 0.271473
+    }
+  },
+  "stage1_4backbone_candidate_oracle": {
+    "n_sentences": 6976,
+    "total_candidates": 15389,
+    "avg_candidates_per_sentence": 2.206,
+    "total_gold": 14765,
+    "exact_span_covered": 14377,
+    "exact_span_recall": 0.973722,
+    "overlap_span_recall": 0.987267,
+    "oracle_accept_and_type_f1_ceiling": 0.986686,
+    "by_type": {
+      "drug": {
+        "covered": 9261,
+        "gold": 9425,
+        "recall": 0.982599
+      },
+      "brand": {
+        "covered": 1426,
+        "gold": 1437,
+        "recall": 0.992345
+      },
+      "group": {
+        "covered": 3212,
+        "gold": 3399,
+        "recall": 0.944984
+      },
+      "drug_n": {
+        "covered": 478,
+        "gold": 504,
+        "recall": 0.948413
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "covered": 12636,
+        "gold": 12929,
+        "recall": 0.977338
+      },
+      "MedLine": {
+        "covered": 1741,
+        "gold": 1836,
+        "recall": 0.948257
+      }
+    },
+    "by_word_length": {
+      "1_word": {
+        "covered": 12302,
+        "gold": 12523,
+        "recall": 0.982352
+      },
+      "2_words": {
+        "covered": 1623,
+        "gold": 1747,
+        "recall": 0.929021
+      },
+      "3plus_words": {
+        "covered": 452,
+        "gold": 495,
+        "recall": 0.913131
+      }
+    },
+    "discontinuous": {
+      "covered": 0,
+      "gold": 38,
+      "recall": 0.0
+    }
+  },
+  "confirmed_families": {
+    "BioBERT_Cosine_m35_e10": {
+      "config": "configs/biobert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+      "config_sha256": "7d790d8a2eaa46c2",
+      "oof_summary": {
+        "system": "BioBERT_Cosine_m35_e10_OOF",
+        "scope": "CV_3Fold_OOF_714",
+        "n_checkpoints": 3,
+        "micro_f1": 0.923301,
+        "micro_precision": 0.925311,
+        "micro_recall": 0.9213,
+        "macro_f1": 0.835476,
+        "drug_f1": 0.949135,
+        "brand_f1": 0.944327,
+        "group_f1": 0.889277,
+        "drug_n_f1": 0.559165,
+        "drug_n_precision": 0.673184,
+        "drug_n_recall": 0.478175,
+        "drugbank_f1": 0.93896,
+        "medline_f1": 0.811289,
+        "fold_sd_f1": 0.012199,
+        "best_epochs": [
+          6,
+          5,
+          4
+        ],
+        "gpu_hours": 1.0795,
+        "empty_fp_total": 71,
+        "fp_per_100_empty": 5.0141,
+        "medline_fp_per_100_empty": 9.6698,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.890598
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "run_name": "biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold0_seed42",
+          "best_epoch": 6,
+          "global_steps": 3491,
+          "gpu_hours": 0.401,
+          "inner_val_best_micro_f1": 0.908549,
+          "outer_val_micro_f1": 0.915544,
+          "outer_val_macro_f1": 0.82577,
+          "outer_val_per_class_f1": {
+            "drug": 0.942428,
+            "brand": 0.944321,
+            "group": 0.878916,
+            "drug_n": 0.537415
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.926974,
+            "MedLine": 0.830795
+          },
+          "best_model_sha256": {
+            "config.json": "ac52fea457440ac82cc197d1ed46c7016017fca1c4470c267e28e7c2236a8fbf",
+            "crf_state.pt": "99ef9fc2fe8841ff123f01b3ad7ab516c7e7f25d351745e794c4111e32d72b18",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "9f1edd4ff8a29afd51e18b552a3a9e860fead436c7f888e3be0a5c24dda0ff8a",
+            "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+            "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold0_seed42"
+        },
+        {
+          "fold": 1,
+          "run_name": "biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold1_seed42",
+          "best_epoch": 5,
+          "global_steps": 3243,
+          "gpu_hours": 0.3684,
+          "inner_val_best_micro_f1": 0.902857,
+          "outer_val_micro_f1": 0.917077,
+          "outer_val_macro_f1": 0.829371,
+          "outer_val_per_class_f1": {
+            "drug": 0.943724,
+            "brand": 0.937815,
+            "group": 0.878453,
+            "drug_n": 0.557491
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.934998,
+            "MedLine": 0.795527
+          },
+          "best_model_sha256": {
+            "config.json": "ac52fea457440ac82cc197d1ed46c7016017fca1c4470c267e28e7c2236a8fbf",
+            "crf_state.pt": "8c02729a2a140cbdb7f38dfb48cc3fad05908fb88b19210d4bd426fda7f71131",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "d293b9943a43a0fccbd6a6aeaea62dd91dd09fe0fa6fbcf2eb5341c99702c983",
+            "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+            "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold1_seed42"
+        },
+        {
+          "fold": 2,
+          "run_name": "biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold2_seed42",
+          "best_epoch": 4,
+          "global_steps": 2927,
+          "gpu_hours": 0.3101,
+          "inner_val_best_micro_f1": 0.917117,
+          "outer_val_micro_f1": 0.937398,
+          "outer_val_macro_f1": 0.852266,
+          "outer_val_per_class_f1": {
+            "drug": 0.960974,
+            "brand": 0.954667,
+            "group": 0.909791,
+            "drug_n": 0.58363
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.955095,
+            "MedLine": 0.808475
+          },
+          "best_model_sha256": {
+            "config.json": "ac52fea457440ac82cc197d1ed46c7016017fca1c4470c267e28e7c2236a8fbf",
+            "crf_state.pt": "243a2a8aa3e1bab9cdfd1a89bc9869e19b1a56b36ee8407a0351a19b497bc39c",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "7ab25f9200dc5f29cdcf188cecd5e906d0e2f0c451cf5077f2e26c50ad325ae2",
+            "tokenizer.json": "cb26b43c98e8266ae3e99c2a583cf8315d73b33a17e6b20b4df7ff1f22392d34",
+            "tokenizer_config.json": "4462f2399527c65c2eaaa75bf548f35fd0bf321f28c2d48e52b409767b6f4c86"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biobert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold2_seed42"
+        }
+      ]
+    },
+    "BioLinkBERT_Cosine_m35_e15": {
+      "config": "configs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15.yaml",
+      "config_sha256": "3ec7919871f27a3e",
+      "oof_summary": {
+        "system": "BioLinkBERT_Cosine_m35_e15_OOF",
+        "scope": "CV_3Fold_OOF_714",
+        "n_checkpoints": 3,
+        "micro_f1": 0.917155,
+        "micro_precision": 0.916937,
+        "micro_recall": 0.917372,
+        "macro_f1": 0.832765,
+        "drug_f1": 0.947591,
+        "brand_f1": 0.892465,
+        "group_f1": 0.892326,
+        "drug_n_f1": 0.598678,
+        "drug_n_precision": 0.571171,
+        "drug_n_recall": 0.628968,
+        "drugbank_f1": 0.931044,
+        "medline_f1": 0.81778,
+        "fold_sd_f1": 0.01482,
+        "best_epochs": [
+          4,
+          5,
+          6
+        ],
+        "gpu_hours": 1.0668,
+        "empty_fp_total": 79,
+        "fp_per_100_empty": 5.5791,
+        "medline_fp_per_100_empty": 9.6698,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.888145
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "run_name": "biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold0_seed42",
+          "best_epoch": 4,
+          "global_steps": 2855,
+          "gpu_hours": 0.3105,
+          "inner_val_best_micro_f1": 0.904652,
+          "outer_val_micro_f1": 0.9092,
+          "outer_val_macro_f1": 0.82351,
+          "outer_val_per_class_f1": {
+            "drug": 0.940992,
+            "brand": 0.914221,
+            "group": 0.886624,
+            "drug_n": 0.552204
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.920761,
+            "MedLine": 0.824793
+          },
+          "best_model_sha256": {
+            "config.json": "158118d0c29d9ed32624e928c7435face6a5c20001bc6ac59a953ed0dc35d684",
+            "crf_state.pt": "bc8964a1d721f4f6c1d84bc02e38165d386d887e27e9b8e22a9014111cbb4b6e",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "cf622167dd08d97ddc459ffc3c3b6f0874c356201c64969e1129b284f6aaa044",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold0_seed42"
+        },
+        {
+          "fold": 1,
+          "run_name": "biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold1_seed42",
+          "best_epoch": 5,
+          "global_steps": 3243,
+          "gpu_hours": 0.3591,
+          "inner_val_best_micro_f1": 0.882492,
+          "outer_val_micro_f1": 0.908098,
+          "outer_val_macro_f1": 0.839228,
+          "outer_val_per_class_f1": {
+            "drug": 0.939925,
+            "brand": 0.867925,
+            "group": 0.876699,
+            "drug_n": 0.672365
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.919958,
+            "MedLine": 0.825838
+          },
+          "best_model_sha256": {
+            "config.json": "158118d0c29d9ed32624e928c7435face6a5c20001bc6ac59a953ed0dc35d684",
+            "crf_state.pt": "eb45d08eb2c2c48065bbfeef04deba6df69b198f7a66abda000099b96713f599",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "c094b93ac32bbec9cf43248304043da72d892afc59cb6249a3200388428b034c",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold1_seed42"
+        },
+        {
+          "fold": 2,
+          "run_name": "biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold2_seed42",
+          "best_epoch": 6,
+          "global_steps": 3579,
+          "gpu_hours": 0.3972,
+          "inner_val_best_micro_f1": 0.921377,
+          "outer_val_micro_f1": 0.934301,
+          "outer_val_macro_f1": 0.838642,
+          "outer_val_per_class_f1": {
+            "drug": 0.96146,
+            "brand": 0.903401,
+            "group": 0.912088,
+            "drug_n": 0.577617
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.952547,
+            "MedLine": 0.802355
+          },
+          "best_model_sha256": {
+            "config.json": "158118d0c29d9ed32624e928c7435face6a5c20001bc6ac59a953ed0dc35d684",
+            "crf_state.pt": "2c8ec878d8abd4bcf5cf20c0e4c0caaf420a71c05a2d3fe2f52f3b5ecffbfb9c",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "6a57f47d4aabb39d5f4e7d5068ff8965abbfb953b0f9c7499349c10025577819",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold2_seed42"
+        }
+      ]
+    },
+    "PubMedBERT_Full_Cosine_m35_e15": {
+      "config": "configs/pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15.yaml",
+      "config_sha256": "a4b239669bbad0b1",
+      "oof_summary": {
+        "system": "PubMedBERT_Full_Cosine_m35_e15_OOF",
+        "scope": "CV_3Fold_OOF_714",
+        "n_checkpoints": 3,
+        "micro_f1": 0.917296,
+        "micro_precision": 0.92118,
+        "micro_recall": 0.913444,
+        "macro_f1": 0.833735,
+        "drug_f1": 0.945412,
+        "brand_f1": 0.876883,
+        "group_f1": 0.897262,
+        "drug_n_f1": 0.615385,
+        "drug_n_precision": 0.65618,
+        "drug_n_recall": 0.579365,
+        "drugbank_f1": 0.9292,
+        "medline_f1": 0.831991,
+        "fold_sd_f1": 0.009957,
+        "best_epochs": [
+          3,
+          8,
+          7
+        ],
+        "gpu_hours": 1.2024,
+        "empty_fp_total": 62,
+        "fp_per_100_empty": 4.3785,
+        "medline_fp_per_100_empty": 7.0755,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.892418
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold0_seed42",
+          "best_epoch": 3,
+          "global_steps": 2854,
+          "gpu_hours": 0.3299,
+          "inner_val_best_micro_f1": 0.906312,
+          "outer_val_micro_f1": 0.913859,
+          "outer_val_macro_f1": 0.841222,
+          "outer_val_per_class_f1": {
+            "drug": 0.943824,
+            "brand": 0.879913,
+            "group": 0.882327,
+            "drug_n": 0.658824
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.920188,
+            "MedLine": 0.867062
+          },
+          "best_model_sha256": {
+            "config.json": "84d20e986c22d9980a1082da4bc7182f224ffcbf8c5a62061ec32f1b036ea51e",
+            "crf_state.pt": "b85ba646fbe127511c1c624f02e90a8715315b78933e6b6000c11ca964813ecd",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "0469772ad67d7b1baac51c7a6d697b15744cdf17c0735e6f2742e07a0821feb1",
+            "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+            "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold0_seed42"
+        },
+        {
+          "fold": 1,
+          "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold1_seed42",
+          "best_epoch": 8,
+          "global_steps": 3892,
+          "gpu_hours": 0.4406,
+          "inner_val_best_micro_f1": 0.891754,
+          "outer_val_micro_f1": 0.909467,
+          "outer_val_macro_f1": 0.836863,
+          "outer_val_per_class_f1": {
+            "drug": 0.937694,
+            "brand": 0.866242,
+            "group": 0.892351,
+            "drug_n": 0.651163
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.921239,
+            "MedLine": 0.827869
+          },
+          "best_model_sha256": {
+            "config.json": "84d20e986c22d9980a1082da4bc7182f224ffcbf8c5a62061ec32f1b036ea51e",
+            "crf_state.pt": "1aaff9af3053a8fd6b4554d0386c59b09870886323b25aeb47c20289c08827eb",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "879789f6a978c3efbf4a38cd61bbecb1a48aacdb3b026b605a87787779b980eb",
+            "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+            "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold1_seed42"
+        },
+        {
+          "fold": 2,
+          "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold2_seed42",
+          "best_epoch": 7,
+          "global_steps": 3903,
+          "gpu_hours": 0.4319,
+          "inner_val_best_micro_f1": 0.89492,
+          "outer_val_micro_f1": 0.928484,
+          "outer_val_macro_f1": 0.818283,
+          "outer_val_per_class_f1": {
+            "drug": 0.954265,
+            "brand": 0.889518,
+            "group": 0.91614,
+            "drug_n": 0.513208
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.946147,
+            "MedLine": 0.801667
+          },
+          "best_model_sha256": {
+            "config.json": "84d20e986c22d9980a1082da4bc7182f224ffcbf8c5a62061ec32f1b036ea51e",
+            "crf_state.pt": "fef5279797eebf1680899cc0fadc6526343ebc13d8d662161f61f7922e220c67",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "4fb32a960f03b1789d35929589052745cb78e4255babcec132ec469294ba072e",
+            "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+            "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15_protocol_b_cv_fold2_seed42"
+        }
+      ]
+    },
+    "BioLinkBERT_Large_LLRD_m35_e15": {
+      "config": "configs/biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15.yaml",
+      "config_sha256": "63ee574f1ba3ff4b",
+      "oof_summary": {
+        "system": "BioLinkBERT_Large_LLRD_m35_e15_OOF",
+        "scope": "CV_3Fold_OOF_714",
+        "n_checkpoints": 3,
+        "micro_f1": 0.921528,
+        "micro_precision": 0.919663,
+        "micro_recall": 0.9234,
+        "macro_f1": 0.840599,
+        "drug_f1": 0.94763,
+        "brand_f1": 0.904611,
+        "group_f1": 0.897953,
+        "drug_n_f1": 0.6122,
+        "drug_n_precision": 0.678744,
+        "drug_n_recall": 0.55754,
+        "drugbank_f1": 0.934911,
+        "medline_f1": 0.826147,
+        "fold_sd_f1": 0.010984,
+        "best_epochs": [
+          4,
+          5,
+          9
+        ],
+        "gpu_hours": 4.4507,
+        "empty_fp_total": 85,
+        "fp_per_100_empty": 6.0028,
+        "medline_fp_per_100_empty": 11.5566,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.893616
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "run_name": "biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold0_seed42",
+          "best_epoch": 4,
+          "global_steps": 2853,
+          "gpu_hours": 1.2738,
+          "inner_val_best_micro_f1": 0.908611,
+          "outer_val_micro_f1": 0.915187,
+          "outer_val_macro_f1": 0.830306,
+          "outer_val_per_class_f1": {
+            "drug": 0.944037,
+            "brand": 0.915966,
+            "group": 0.879523,
+            "drug_n": 0.581699
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.927017,
+            "MedLine": 0.828047
+          },
+          "best_model_sha256": {
+            "config.json": "90b5fbb6c729c1a720c426f5f9c8144aefcd0b5ad2e22b45f99309e75e222727",
+            "crf_state.pt": "8cee984dd89103d4f934ce80d3a77f7e5e50685bb3eda018a2450263ce2a3a12",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "63fd401fcddbcd1b76bc39039e504ec3f91a8aa89cb7233c23751214eef61109",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold0_seed42"
+        },
+        {
+          "fold": 1,
+          "run_name": "biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold1_seed42",
+          "best_epoch": 5,
+          "global_steps": 3240,
+          "gpu_hours": 1.5016,
+          "inner_val_best_micro_f1": 0.905035,
+          "outer_val_micro_f1": 0.915219,
+          "outer_val_macro_f1": 0.851449,
+          "outer_val_per_class_f1": {
+            "drug": 0.940519,
+            "brand": 0.881533,
+            "group": 0.896998,
+            "drug_n": 0.686747
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.925247,
+            "MedLine": 0.845462
+          },
+          "best_model_sha256": {
+            "config.json": "90b5fbb6c729c1a720c426f5f9c8144aefcd0b5ad2e22b45f99309e75e222727",
+            "crf_state.pt": "1c3f96919dd9968991e06bdf079791a72df2d3f53faf00dedb3b9173a28d9e9f",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "20bef458f002db85755c54ca674d09a869367e705c3cae4b5c725144ad80a498",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold1_seed42"
+        },
+        {
+          "fold": 2,
+          "run_name": "biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold2_seed42",
+          "best_epoch": 9,
+          "global_steps": 3900,
+          "gpu_hours": 1.6753,
+          "inner_val_best_micro_f1": 0.920415,
+          "outer_val_micro_f1": 0.934228,
+          "outer_val_macro_f1": 0.839475,
+          "outer_val_per_class_f1": {
+            "drug": 0.957926,
+            "brand": 0.925776,
+            "group": 0.917053,
+            "drug_n": 0.557143
+          },
+          "outer_val_per_domain_f1": {
+            "DrugBank": 0.952536,
+            "MedLine": 0.804918
+          },
+          "best_model_sha256": {
+            "config.json": "90b5fbb6c729c1a720c426f5f9c8144aefcd0b5ad2e22b45f99309e75e222727",
+            "crf_state.pt": "d82c57f3663c121c4f1f84a7fe689725229e4a82ce1f63dbd565f80e91d82d4b",
+            "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+            "model.safetensors": "8c7ac699db2acba86e1a9892b0f5a8923fcdeb9e507c02d9c2324c946337391d",
+            "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+            "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+          },
+          "artifact_dir": "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15_protocol_b_cv_fold2_seed42"
+        }
+      ]
+    }
+  },
+  "colab_fold0_screening": {
+    "Ablation_PubMed_BIO_CRF": {
+      "hypothesis_id": "H-ABL",
+      "config": "configs/pubmedbert_fulltext_bio_crf.yaml",
+      "run_name": "pubmedbert_fulltext_bio_crf_protocol_b_cv_fold0_seed42",
+      "best_epoch": 6,
+      "global_steps": 2854,
+      "gpu_hours": 0.2852,
+      "outer_val_f0": {
+        "system": "Ablation_PubMed_BIO_CRF (outer_val_f0)",
+        "scope": "Fold0_OuterVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.908217,
+        "micro_precision": 0.907037,
+        "micro_recall": 0.909401,
+        "macro_f1": 0.828226,
+        "drug_f1": 0.935874,
+        "brand_f1": 0.862613,
+        "group_f1": 0.887457,
+        "drug_n_f1": 0.626959,
+        "drug_n_precision": 0.662252,
+        "drug_n_recall": 0.595238,
+        "drugbank_f1": 0.917958,
+        "medline_f1": 0.83786,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.2852,
+        "empty_fp_total": 32,
+        "fp_per_100_empty": 6.5306,
+        "medline_fp_per_100_empty": 9.6,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.885873
+      },
+      "inner_val_f0": {
+        "system": "Ablation_PubMed_BIO_CRF (inner_val_f0)",
+        "scope": "Fold0_InnerVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.905423,
+        "micro_precision": 0.909031,
+        "micro_recall": 0.901845,
+        "macro_f1": 0.79145,
+        "drug_f1": 0.942208,
+        "brand_f1": 0.912,
+        "group_f1": 0.880556,
+        "drug_n_f1": 0.431034,
+        "drug_n_precision": 0.471698,
+        "drug_n_recall": 0.396825,
+        "drugbank_f1": 0.933928,
+        "medline_f1": 0.779174,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.2852,
+        "empty_fp_total": 13,
+        "fp_per_100_empty": 9.0909,
+        "medline_fp_per_100_empty": 13.7255,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.871794
+      },
+      "best_model_sha256": {
+        "config.json": "9b0904d938d4b39a5255720ace011e3ef4c30e6260cde9374bbca6887c3a12d6",
+        "crf_state.pt": "3f06e54a449c7666e7ce0d645d3e42666aae0a4c0704bdfe3b5b7fe69383f8e7",
+        "label_mapping.json": "8876206bbffcd0ef4790da00b4ce114496622540487ab18149534cb1fd580b06",
+        "model.safetensors": "7cfd0c233a9c49f567b466dc2ae3d1e0fdaa145b6eb8252fef1633db00f9cc5c",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      },
+      "artifact_dir": "outputs/stabilized_scaling_colab/cv_runs/pubmedbert_fulltext_bio_crf_protocol_b_cv_fold0_seed42"
+    },
+    "Ablation_PubMed_BIOES_CRF": {
+      "hypothesis_id": "H-ABL",
+      "config": "configs/pubmedbert_fulltext_bioes_crf.yaml",
+      "run_name": "pubmedbert_fulltext_bioes_crf_protocol_b_cv_fold0_seed42",
+      "best_epoch": 6,
+      "global_steps": 2853,
+      "gpu_hours": 0.2879,
+      "outer_val_f0": {
+        "system": "Ablation_PubMed_BIOES_CRF (outer_val_f0)",
+        "scope": "Fold0_OuterVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.91143,
+        "micro_precision": 0.907088,
+        "micro_recall": 0.915815,
+        "macro_f1": 0.813363,
+        "drug_f1": 0.940147,
+        "brand_f1": 0.868327,
+        "group_f1": 0.894157,
+        "drug_n_f1": 0.55082,
+        "drug_n_precision": 0.613139,
+        "drug_n_recall": 0.5,
+        "drugbank_f1": 0.922414,
+        "medline_f1": 0.831405,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.2879,
+        "empty_fp_total": 35,
+        "fp_per_100_empty": 7.1429,
+        "medline_fp_per_100_empty": 11.2,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.886147
+      },
+      "inner_val_f0": {
+        "system": "Ablation_PubMed_BIOES_CRF (inner_val_f0)",
+        "scope": "Fold0_InnerVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.908432,
+        "micro_precision": 0.908432,
+        "micro_recall": 0.908432,
+        "macro_f1": 0.785682,
+        "drug_f1": 0.945863,
+        "brand_f1": 0.918033,
+        "group_f1": 0.882434,
+        "drug_n_f1": 0.396396,
+        "drug_n_precision": 0.458333,
+        "drug_n_recall": 0.349206,
+        "drugbank_f1": 0.940274,
+        "medline_f1": 0.767025,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.2879,
+        "empty_fp_total": 12,
+        "fp_per_100_empty": 8.3916,
+        "medline_fp_per_100_empty": 11.7647,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.870825
+      },
+      "best_model_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "09d79a5380ac53279675cf743a44c0a8bc4e5fe04cd1b5adb5ae594522691371",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "dfa9ca56c81b9cd4cad8df105e8a4382823a36d3d200f5093166ca89980f233d",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      },
+      "artifact_dir": "outputs/stabilized_scaling_colab/cv_runs/pubmedbert_fulltext_bioes_crf_protocol_b_cv_fold0_seed42"
+    },
+    "Ablation_PubMed_BIOES_CRF_RDrop": {
+      "hypothesis_id": "H-ABL",
+      "config": "configs/pubmedbert_fulltext_bioes_crf_rdrop.yaml",
+      "run_name": "pubmedbert_fulltext_bioes_crf_rdrop_protocol_b_cv_fold0_seed42",
+      "best_epoch": 3,
+      "global_steps": 1900,
+      "gpu_hours": 0.2758,
+      "outer_val_f0": {
+        "system": "Ablation_PubMed_BIOES_CRF_RDrop (outer_val_f0)",
+        "scope": "Fold0_OuterVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.914475,
+        "micro_precision": 0.915946,
+        "micro_recall": 0.913009,
+        "macro_f1": 0.829157,
+        "drug_f1": 0.942293,
+        "brand_f1": 0.875283,
+        "group_f1": 0.892386,
+        "drug_n_f1": 0.606667,
+        "drug_n_precision": 0.689394,
+        "drug_n_recall": 0.541667,
+        "drugbank_f1": 0.92192,
+        "medline_f1": 0.859546,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          3
+        ],
+        "gpu_hours": 0.2758,
+        "empty_fp_total": 24,
+        "fp_per_100_empty": 4.898,
+        "medline_fp_per_100_empty": 7.2,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.897252
+      },
+      "inner_val_f0": {
+        "system": "Ablation_PubMed_BIOES_CRF_RDrop (inner_val_f0)",
+        "scope": "Fold0_InnerVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.907652,
+        "micro_precision": 0.908851,
+        "micro_recall": 0.906456,
+        "macro_f1": 0.782654,
+        "drug_f1": 0.948125,
+        "brand_f1": 0.918033,
+        "group_f1": 0.871935,
+        "drug_n_f1": 0.392523,
+        "drug_n_precision": 0.477273,
+        "drug_n_recall": 0.333333,
+        "drugbank_f1": 0.938232,
+        "medline_f1": 0.771171,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          3
+        ],
+        "gpu_hours": 0.2758,
+        "empty_fp_total": 12,
+        "fp_per_100_empty": 8.3916,
+        "medline_fp_per_100_empty": 11.7647,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.871463
+      },
+      "best_model_sha256": {
+        "config.json": "6dcf7e63d5b808f056235bbe6032272e937eab3f8c9186fb0a6ae6f2992e0091",
+        "crf_state.pt": "c49ce7565e387630e8013365b74e0d9aad2dddacf5a626146683ee1a0ebc704b",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "75b27bc20b6623820cdac7d380224e1bf1d1f3eb540b3419c830d9526d3237d0",
+        "tokenizer.json": "af642d812bf0d334d107f608506cf7dc90295481c9e037bfbd472426664996cc",
+        "tokenizer_config.json": "9f0c2c65a70ea18113ffa2e717103e7210ea826e7acc3442b69b346686b55a48"
+      },
+      "artifact_dir": "outputs/stabilized_scaling_colab/cv_runs/pubmedbert_fulltext_bioes_crf_rdrop_protocol_b_cv_fold0_seed42"
+    },
+    "Sampling_BioLink_m30_e10": {
+      "hypothesis_id": "H-SAMP",
+      "config": "configs/biolinkbert_bioes_crf_rdrop_cosine_m30_e10.yaml",
+      "run_name": "biolinkbert_bioes_crf_rdrop_cosine_m30_e10_protocol_b_cv_fold0_seed42",
+      "best_epoch": 3,
+      "global_steps": 2855,
+      "gpu_hours": 0.4198,
+      "outer_val_f0": {
+        "system": "Sampling_BioLink_m30_e10 (outer_val_f0)",
+        "scope": "Fold0_OuterVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.908982,
+        "micro_precision": 0.905188,
+        "micro_recall": 0.912808,
+        "macro_f1": 0.817888,
+        "drug_f1": 0.941705,
+        "brand_f1": 0.863061,
+        "group_f1": 0.880034,
+        "drug_n_f1": 0.586751,
+        "drug_n_precision": 0.624161,
+        "drug_n_recall": 0.553571,
+        "drugbank_f1": 0.920005,
+        "medline_f1": 0.8285,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          3
+        ],
+        "gpu_hours": 0.4198,
+        "empty_fp_total": 26,
+        "fp_per_100_empty": 5.3061,
+        "medline_fp_per_100_empty": 12.0,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.883588
+      },
+      "inner_val_f0": {
+        "system": "Sampling_BioLink_m30_e10 (inner_val_f0)",
+        "scope": "Fold0_InnerVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.903034,
+        "micro_precision": 0.904227,
+        "micro_recall": 0.901845,
+        "macro_f1": 0.778609,
+        "drug_f1": 0.944529,
+        "brand_f1": 0.9,
+        "group_f1": 0.857534,
+        "drug_n_f1": 0.412371,
+        "drug_n_precision": 0.588235,
+        "drug_n_recall": 0.31746,
+        "drugbank_f1": 0.933603,
+        "medline_f1": 0.768683,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          3
+        ],
+        "gpu_hours": 0.4198,
+        "empty_fp_total": 14,
+        "fp_per_100_empty": 9.7902,
+        "medline_fp_per_100_empty": 19.6078,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.867081
+      },
+      "best_model_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "b7cfd43083448d74d66b071af2bca1778b64abb932a2aa7e027e8dd9dc938fbd",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "aa90a6d79e5058de9374cf02b2ff94a292442f7b526a7fdbabe82e97c574f6fc",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      },
+      "artifact_dir": "outputs/stabilized_scaling_colab/cv_runs/biolinkbert_bioes_crf_rdrop_cosine_m30_e10_protocol_b_cv_fold0_seed42"
+    },
+    "Sampling_BioLink_m35_e10": {
+      "hypothesis_id": "H-SAMP",
+      "config": "configs/biolinkbert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+      "run_name": "biolinkbert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold0_seed42",
+      "best_epoch": 6,
+      "global_steps": 3491,
+      "gpu_hours": 0.5181,
+      "outer_val_f0": {
+        "system": "Sampling_BioLink_m35_e10 (outer_val_f0)",
+        "scope": "Fold0_OuterVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.917089,
+        "micro_precision": 0.908697,
+        "micro_recall": 0.925636,
+        "macro_f1": 0.842536,
+        "drug_f1": 0.944575,
+        "brand_f1": 0.905125,
+        "group_f1": 0.893098,
+        "drug_n_f1": 0.627346,
+        "drug_n_precision": 0.570732,
+        "drug_n_recall": 0.696429,
+        "drugbank_f1": 0.925754,
+        "medline_f1": 0.854337,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.5181,
+        "empty_fp_total": 39,
+        "fp_per_100_empty": 7.9592,
+        "medline_fp_per_100_empty": 13.6,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.89719
+      },
+      "inner_val_f0": {
+        "system": "Sampling_BioLink_m35_e10 (inner_val_f0)",
+        "scope": "Fold0_InnerVal",
+        "n_checkpoints": 1,
+        "micro_f1": 0.900396,
+        "micro_precision": 0.901585,
+        "micro_recall": 0.899209,
+        "macro_f1": 0.794288,
+        "drug_f1": 0.941299,
+        "brand_f1": 0.889796,
+        "group_f1": 0.872777,
+        "drug_n_f1": 0.473282,
+        "drug_n_precision": 0.455882,
+        "drug_n_recall": 0.492063,
+        "drugbank_f1": 0.924888,
+        "medline_f1": 0.794376,
+        "fold_sd_f1": null,
+        "best_epochs": [
+          6
+        ],
+        "gpu_hours": 0.5181,
+        "empty_fp_total": 16,
+        "fp_per_100_empty": 11.1888,
+        "medline_fp_per_100_empty": 19.6078,
+        "worst_stress_view": "equal_domain",
+        "worst_stress_f1": 0.871766
+      },
+      "best_model_sha256": {
+        "config.json": "f8d3e713e556dc04953ff927796369775edd6c71276be5c1618f64e632811b72",
+        "crf_state.pt": "3afcf7e0957e3659206197a7d637f0b0ca67a3b49237bcea5593384f418c1547",
+        "label_mapping.json": "304d27da7876960d17b33611528ecf689e10c3a2bb079ded23b2dddcbf61086c",
+        "model.safetensors": "07164b4de1f2daaa5c8cb464864c8b436047f2d21f981d9f9d3cd973eea300b3",
+        "tokenizer.json": "fd172cee21573f3e9625a3f55302246f39a83aa14e6ac7f02308060761a4d098",
+        "tokenizer_config.json": "a65197c074e6f2e024076eed2c93f71b32b67bbbd6fbb91fed27bdab1e3b515b"
+      },
+      "artifact_dir": "outputs/stabilized_scaling_colab/cv_runs/biolinkbert_bioes_crf_rdrop_cosine_m35_e10_protocol_b_cv_fold0_seed42"
+    }
+  }
+}

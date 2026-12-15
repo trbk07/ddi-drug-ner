@@ -1,0 +1,276 @@
+{
+  "scope": "CV_3Fold_OOF_714_docs_Round3_Protocol_B",
+  "bundle_path": "outputs\\round3_bioes_rdrop_dombal\\round3_results_bundle.tar.gz",
+  "members": [
+    "BioBERT_R3_PB",
+    "BioLinkBERT_R3_PB",
+    "PubMedBERT_Full_R3_PB"
+  ],
+  "include_discontinuous_ellipsis": true,
+  "union_oracle": {
+    "n_sentences": 6976,
+    "total_candidates": 15311,
+    "avg_candidates_per_sentence": 2.1948,
+    "total_gold": 14765,
+    "exact_span_covered": 14327,
+    "exact_span_recall": 0.970335,
+    "overlap_span_recall": 0.9851,
+    "oracle_accept_and_type_f1_ceiling": 0.984944,
+    "by_type": {
+      "drug": {
+        "covered": 9254,
+        "gold": 9425,
+        "recall": 0.981857
+      },
+      "brand": {
+        "covered": 1423,
+        "gold": 1437,
+        "recall": 0.990257
+      },
+      "group": {
+        "covered": 3184,
+        "gold": 3399,
+        "recall": 0.936746
+      },
+      "drug_n": {
+        "covered": 466,
+        "gold": 504,
+        "recall": 0.924603
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "covered": 12604,
+        "gold": 12929,
+        "recall": 0.974863
+      },
+      "MedLine": {
+        "covered": 1723,
+        "gold": 1836,
+        "recall": 0.938453
+      }
+    },
+    "by_word_length": {
+      "1_word": {
+        "covered": 12274,
+        "gold": 12523,
+        "recall": 0.980117
+      },
+      "2_words": {
+        "covered": 1605,
+        "gold": 1747,
+        "recall": 0.918718
+      },
+      "3plus_words": {
+        "covered": 448,
+        "gold": 495,
+        "recall": 0.905051
+      }
+    },
+    "discontinuous": {
+      "covered": 0,
+      "gold": 38,
+      "recall": 0.0
+    }
+  },
+  "per_member_oracles": {
+    "BioLinkBERT_R3_PB": {
+      "n_sentences": 6976,
+      "total_candidates": 14771,
+      "avg_candidates_per_sentence": 2.1174,
+      "total_gold": 14765,
+      "exact_span_covered": 14117,
+      "exact_span_recall": 0.956112,
+      "overlap_span_recall": 0.975415,
+      "oracle_accept_and_type_f1_ceiling": 0.977564,
+      "by_type": {
+        "drug": {
+          "covered": 9192,
+          "gold": 9425,
+          "recall": 0.975279
+        },
+        "brand": {
+          "covered": 1409,
+          "gold": 1437,
+          "recall": 0.980515
+        },
+        "group": {
+          "covered": 3084,
+          "gold": 3399,
+          "recall": 0.907326
+        },
+        "drug_n": {
+          "covered": 432,
+          "gold": 504,
+          "recall": 0.857143
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "covered": 12468,
+          "gold": 12929,
+          "recall": 0.964344
+        },
+        "MedLine": {
+          "covered": 1649,
+          "gold": 1836,
+          "recall": 0.898148
+        }
+      },
+      "by_word_length": {
+        "1_word": {
+          "covered": 12125,
+          "gold": 12523,
+          "recall": 0.968218
+        },
+        "2_words": {
+          "covered": 1558,
+          "gold": 1747,
+          "recall": 0.891815
+        },
+        "3plus_words": {
+          "covered": 434,
+          "gold": 495,
+          "recall": 0.876768
+        }
+      },
+      "discontinuous": {
+        "covered": 0,
+        "gold": 38,
+        "recall": 0.0
+      }
+    },
+    "PubMedBERT_Full_R3_PB": {
+      "n_sentences": 6976,
+      "total_candidates": 14528,
+      "avg_candidates_per_sentence": 2.0826,
+      "total_gold": 14765,
+      "exact_span_covered": 13980,
+      "exact_span_recall": 0.946834,
+      "overlap_span_recall": 0.964578,
+      "oracle_accept_and_type_f1_ceiling": 0.972691,
+      "by_type": {
+        "drug": {
+          "covered": 9136,
+          "gold": 9425,
+          "recall": 0.969337
+        },
+        "brand": {
+          "covered": 1401,
+          "gold": 1437,
+          "recall": 0.974948
+        },
+        "group": {
+          "covered": 3034,
+          "gold": 3399,
+          "recall": 0.892615
+        },
+        "drug_n": {
+          "covered": 409,
+          "gold": 504,
+          "recall": 0.811508
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "covered": 12374,
+          "gold": 12929,
+          "recall": 0.957073
+        },
+        "MedLine": {
+          "covered": 1606,
+          "gold": 1836,
+          "recall": 0.874728
+        }
+      },
+      "by_word_length": {
+        "1_word": {
+          "covered": 12022,
+          "gold": 12523,
+          "recall": 0.959994
+        },
+        "2_words": {
+          "covered": 1533,
+          "gold": 1747,
+          "recall": 0.877504
+        },
+        "3plus_words": {
+          "covered": 425,
+          "gold": 495,
+          "recall": 0.858586
+        }
+      },
+      "discontinuous": {
+        "covered": 0,
+        "gold": 38,
+        "recall": 0.0
+      }
+    },
+    "BioBERT_R3_PB": {
+      "n_sentences": 6976,
+      "total_candidates": 14764,
+      "avg_candidates_per_sentence": 2.1164,
+      "total_gold": 14765,
+      "exact_span_covered": 14032,
+      "exact_span_recall": 0.950356,
+      "overlap_span_recall": 0.97108,
+      "oracle_accept_and_type_f1_ceiling": 0.974546,
+      "by_type": {
+        "drug": {
+          "covered": 9146,
+          "gold": 9425,
+          "recall": 0.970398
+        },
+        "brand": {
+          "covered": 1400,
+          "gold": 1437,
+          "recall": 0.974252
+        },
+        "group": {
+          "covered": 3072,
+          "gold": 3399,
+          "recall": 0.903795
+        },
+        "drug_n": {
+          "covered": 414,
+          "gold": 504,
+          "recall": 0.821429
+        }
+      },
+      "by_domain": {
+        "DrugBank": {
+          "covered": 12393,
+          "gold": 12929,
+          "recall": 0.958543
+        },
+        "MedLine": {
+          "covered": 1639,
+          "gold": 1836,
+          "recall": 0.892702
+        }
+      },
+      "by_word_length": {
+        "1_word": {
+          "covered": 12085,
+          "gold": 12523,
+          "recall": 0.965024
+        },
+        "2_words": {
+          "covered": 1536,
+          "gold": 1747,
+          "recall": 0.879222
+        },
+        "3plus_words": {
+          "covered": 411,
+          "gold": 495,
+          "recall": 0.830303
+        }
+      },
+      "discontinuous": {
+        "covered": 0,
+        "gold": 38,
+        "recall": 0.0
+      }
+    }
+  }
+}
