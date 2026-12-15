@@ -518,14 +518,17 @@ def test_preflight_freeze_manifest_hash_verification_and_corruption_rejection(tm
         "target_split": "official_test_task_9_1",
         "evaluator": "custom_strict_span_f1",
         "kb_snapshot_sha256": kb_sha,
+        "stage1_prediction_hashes": {path.name: sha256_file(path) for path in s1_dir.iterdir()},
         "frozen_models": [
             {
                 "run_id": run_id,
                 "config": str(cfg_path),
                 "config_sha256": sha256_file(cfg_path),
                 "checkpoint_artifact_hashes": {
-                    "verifier_state.pt": sha256_file(bm_dir / "verifier_state.pt"),
-                    "verifier_config.json": sha256_file(bm_dir / "verifier_config.json"),
+                    path.name: sha256_file(path) for path in bm_dir.iterdir()
+                },
+                "calibrator_hashes": {
+                    name: sha256_file(run_dir / name) for name in ("calibrator.json", "calibrator_k2.json")
                 },
             }
         ],
@@ -547,10 +550,8 @@ def test_preflight_freeze_manifest_hash_verification_and_corruption_rejection(tm
     assert res["verified_artifacts_count"] >= 4
     assert res["missing_artifacts"] == []
 
-    # Tamper checkpoint file -> fail fast on SHA-256 mismatch
-    (bm_dir / "verifier_state.pt").write_bytes(b"tampered-state")
-    with pytest.raises(ValueError, match="Frozen checkpoint file SHA-256 mismatch"):
-        _preflight_validate_frozen_roster(
+    def run_preflight() -> dict:
+        return _preflight_validate_frozen_roster(
             evaluation_mode="frozen",
             freeze_manifest=manifest_p,
             stage1_preds_dir=s1_dir,
@@ -563,8 +564,25 @@ def test_preflight_freeze_manifest_hash_verification_and_corruption_rejection(tm
             seed=42,
         )
 
-    # Restore file and tamper expected KB hash in freeze_manifest -> fail fast
-    (bm_dir / "verifier_state.pt").write_bytes(b"state-bytes-v1")
+    for path, role in (
+        (s1_dir / STAGE1_MEMBER_FILES[0][1], "stage1_member"),
+        (s1_dir / "ENS3_CV_R1_9ckpt.jsonl", "reference_baseline"),
+        (bm_dir / "verifier_state.pt", "Frozen checkpoint file"),
+        (bm_dir / "tokenizer_config.json", "Frozen checkpoint file"),
+        (run_dir / "calibrator_k2.json", "calibrator"),
+    ):
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with pytest.raises(ValueError, match=rf"{role}.* SHA-256 mismatch"):
+            run_preflight()
+        path.write_bytes(original)
+
+    missing_hash_manifest = dict(base_manifest)
+    missing_hash_manifest.pop("stage1_prediction_hashes")
+    manifest_p.write_text(json.dumps(missing_hash_manifest), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="expected_sha256:stage1_member"):
+        run_preflight()
+
     bad_kb_manifest = dict(base_manifest)
     bad_kb_manifest["kb_snapshot_sha256"] = "0" * 64
     manifest_p.write_text(json.dumps(bad_kb_manifest), encoding="utf-8")
@@ -660,7 +678,7 @@ def test_stage_a_member_and_stage_b_shard_manifest_invalidation(
     roster = {
         "confirmed_families": {
             fam_name: {
-                "config": "configs/biobert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+                "config": str(tmp_path / "stage1.yaml"),
                 "folds": [
                     {
                         "fold": f,
@@ -673,6 +691,8 @@ def test_stage_a_member_and_stage_b_shard_manifest_invalidation(
             }
         }
     }
+    stage1_config = tmp_path / "stage1.yaml"
+    stage1_config.write_text("model: {max_length: 128}\n", encoding="utf-8")
     decode_calls: list[str] = []
 
     def _fake_decode(*, cfg, best_dir, sentences, device):
@@ -714,6 +734,19 @@ def test_stage_a_member_and_stage_b_shard_manifest_invalidation(
         device="cpu",
     )
     assert len(decode_calls) == 2  # only fold 0 re-decoded
+
+    # Keep every checkpoint and nested cache in place, then change the decode config.
+    for fold_entry in roster["confirmed_families"][fam_name]["folds"]:
+        fold_entry["best_model_sha256"] = {"model.safetensors": sha2}
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits, roster=roster, ckpt_roots=[tmp_path / "ckpts"], out_root=out_root, device="cpu",
+    )
+    decode_calls.clear()
+    stage1_config.write_text("model: {max_length: 256}\n", encoding="utf-8")
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits, roster=roster, ckpt_roots=[tmp_path / "ckpts"], out_root=out_root, device="cpu",
+    )
+    assert len(decode_calls) == 6
 
     # Stage B shard cache manifest must fail verification if legacy/missing manifest or seed mismatch
     shard_man_path = tmp_path / "cache_manifest_BioLinkBERT_Miner_shard0.json"

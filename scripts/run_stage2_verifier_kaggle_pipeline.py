@@ -268,6 +268,20 @@ def stage_a_decode_stage1_candidates(
     """Decode the 12 verified Stage-1 checkpoints onto fold ``inner_val`` and ``outer_val``."""
     confirmed = roster["confirmed_families"]
     ordered_families = sorted(confirmed.keys())
+    member_configs = {
+        fam: load_yaml_config(_resolve(Path(confirmed[fam]["config"])))
+        for fam in ordered_families
+    }
+    decoder_sources = [
+        REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+        REPO_ROOT / "src" / "training" / "evaluator_loop.py",
+        REPO_ROOT / "src" / "data" / "ner_dataset.py",
+        REPO_ROOT / "src" / "data" / "entity_representation.py",
+        REPO_ROOT / "src" / "data" / "bio_decoder.py",
+        REPO_ROOT / "src" / "data" / "tokenizer_utils.py",
+        REPO_ROOT / "src" / "models" / "crf_token_classifier.py",
+        REPO_ROOT / "src" / "models" / "token_classifier.py",
+    ]
     stage_a_summary: dict[int, dict[str, Any]] = {}
 
     for fold in (0, 1, 2):
@@ -289,12 +303,13 @@ def stage_a_decode_stage1_candidates(
             "stage_a_stage1_candidates",
             source_paths=[
                 REPO_ROOT / "src" / "models" / "span_candidate_union.py",
-                REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+                *decoder_sources,
             ],
             config_payload={
                 "families": ordered_families,
                 "fold": fold,
                 "member_ckpt_sha256": member_ckpt_hashes,
+                "member_configs": member_configs,
             },
             input_files={
                 "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
@@ -316,17 +331,14 @@ def stage_a_decode_stage1_candidates(
 
         for fam in ordered_families:
             fam_spec = confirmed[fam]
-            cfg = load_yaml_config(_resolve(Path(fam_spec["config"])))
+            cfg = member_configs[fam]
             fold_meta = [m for m in fam_spec["folds"] if int(m["fold"]) == fold][0]
             iv_pred_cache = fold_dir / f"inner_val_{fam}.jsonl"
             ov_pred_cache = fold_dir / f"outer_val_{fam}.jsonl"
             member_manifest_path = fold_dir / f"cache_manifest_{fam}.json"
             expected_member_manifest = build_cache_manifest(
                 f"stage_a_member_{fam}_fold{fold}",
-                source_paths=[
-                    REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
-                    REPO_ROOT / "src" / "training" / "evaluator_loop.py",
-                ],
+                source_paths=decoder_sources,
                 config_payload={
                     "family": fam,
                     "fold": fold,
@@ -431,6 +443,20 @@ def stage_b_crossfit_hard_negative_mining(
         "cuda" if torch.cuda.is_available() else "cpu"
     )
     mining_summaries: dict[int, dict[str, Any]] = {}
+    miner_configs = {name: load_yaml_config(_resolve(path)) for name, path in MINER_CONFIGS.items()}
+    mining_sources = [
+        REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+        REPO_ROOT / "src" / "data" / "hard_negative_mining.py",
+        REPO_ROOT / "src" / "data" / "ner_dataset.py",
+        REPO_ROOT / "src" / "data" / "entity_representation.py",
+        REPO_ROOT / "src" / "data" / "bio_decoder.py",
+        REPO_ROOT / "src" / "data" / "tokenizer_utils.py",
+        REPO_ROOT / "src" / "models" / "crf_token_classifier.py",
+        REPO_ROOT / "src" / "models" / "token_classifier.py",
+        REPO_ROOT / "src" / "training" / "dispatch.py",
+        REPO_ROOT / "src" / "training" / "evaluator_loop.py",
+        REPO_ROOT / "src" / "training" / "trainer.py",
+    ]
     for fold in (0, 1, 2):
         fold_dir = out_root / "mined" / f"fold_{fold}"
         fold_dir.mkdir(parents=True, exist_ok=True)
@@ -441,12 +467,12 @@ def stage_b_crossfit_hard_negative_mining(
         expected_manifest = build_cache_manifest(
             "stage_b_crossfit_mining",
             source_paths=[
-                REPO_ROOT / "src" / "data" / "hard_negative_mining.py",
-                REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+                REPO_ROOT / "src" / "models" / "span_candidate_union.py",
+                *mining_sources,
             ],
             config_payload={
                 "fold": fold,
-                "miners": {k: str(v) for k, v in sorted(MINER_CONFIGS.items())},
+                "miners": miner_configs,
             },
             input_files={"inner_train": inner_train_path},
             extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
@@ -525,8 +551,7 @@ def stage_b_crossfit_hard_negative_mining(
                 "target_shard_used_for_checkpoint_selection": False,
             }
 
-        for miner_name, miner_cfg_rel in MINER_CONFIGS.items():
-            base_cfg = load_yaml_config(_resolve(miner_cfg_rel))
+        for miner_name, base_cfg in miner_configs.items():
             miner_all_preds: list[EntitySpanRecord] = []
             for target_idx in range(2):
                 other_idx = 1 - target_idx
@@ -552,11 +577,7 @@ def stage_b_crossfit_hard_negative_mining(
                 shard_manifest_path = fold_dir / f"cache_manifest_{miner_name}_shard{target_idx}.json"
                 expected_shard_manifest = build_cache_manifest(
                     f"stage_b_miner_{miner_name}_fold{fold}_shard{target_idx}",
-                    source_paths=[
-                        REPO_ROOT / "src" / "data" / "hard_negative_mining.py",
-                        REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
-                        REPO_ROOT / "src" / "training" / "trainer.py",
-                    ],
+                    source_paths=mining_sources,
                     config_payload=cfg,
                     input_files={
                         "miner_train": miner_train_path,

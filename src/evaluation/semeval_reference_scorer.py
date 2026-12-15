@@ -11,10 +11,10 @@ Implements the four SemEval-2013 Task 9.1 evaluation scenarios defined by
 Segura-Bedmar et al. (SemEval-2013, p. 343):
   - ``strict``: exact entity boundary (inclusive charOffset string) + exact entity type
   - ``exact``: exact entity boundary regardless of entity type
-  - ``partial``: overlapping boundary within the same sentence + exact entity type
-  - ``type``: overlapping boundary + exact entity type (in SemEval-2013 Table 2,
-    ``partial`` checks boundary overlap regardless of type vs ``type`` requiring type match
-    on overlap; both are reported transparently alongside exact 1-to-1 greedy matching)
+  - ``partial``: overlapping boundary within the same sentence, regardless of entity type
+  - ``type``: overlapping boundary within the same sentence and exact entity type
+
+All four modes use one-to-one greedy matching.
 """
 
 from __future__ import annotations

@@ -7,6 +7,24 @@
   - Full GPU / QLoRA notebooks: `requirements.txt` and `requirements-train.txt`
 - Offline verification flag: `HF_HUB_OFFLINE=1` ensures unit/integration tests run with zero external downloads.
 
+### Historical Protocol A reference and submission selection
+
+`ENS3_CV_R1_9ckpt` is the initial frozen Protocol A reference. The freeze was approved on 2026-12-14 at 01:11:29 UTC+7 with source commit `336ac2dd953d4ae5fc5f292a3ff0bdc098d365aa`. The manifest records nine members and a five-vote threshold. Archived predictions score 554 TP, 140 FP and 132 FN (strict micro-F1 0.802899) on the 686 gold mentions in 112 documents.
+
+Obtain the archived manifest from the [official-test artifact folder](https://drive.google.com/drive/folders/1O8wZNVt-bItE_ufPfZHsAZlaKkVgq7C-), and the checkpoints from the [grouped CV artifact folder](https://drive.google.com/drive/folders/1XqVkiH1rsedn9rKBZWJJg5sMlSe9MmaB). Start at the historical source commit if current config hashes differ. If the archived manifest uses absolute Colab paths, preserve its original copy and update only the checkpoint paths in a local copy. The evaluator checks checkpoint files and config hashes before loading weights. Evaluating a whole freeze manifest runs its entire roster. For an ENS3-only replay, make a local manifest copy retaining the nine `member_run_ids` and just the `ENS3_CV_R1_9ckpt` ensemble, leaving approval, config and digest fields intact, and pass `--baseline-run-id ENS3_CV_R1_9ckpt`. Use a fresh output directory.
+
+```bash
+python scripts/evaluate_frozen_roster.py --manifest /path/to/local-ens3-manifest.json \
+  --gold-jsonl /path/to/test_task_9_1_canonical.jsonl --split test --allow-test \
+  --baseline-run-id ENS3_CV_R1_9ckpt --output-dir /path/to/new-replay
+```
+
+This command replays a historical evaluation. Keep candidate selection and threshold fitting on development data. A submission model remains pending while training continues. Rank completed runs by strict micro-F1 within their validation or grouped OOF protocol, with domain and rare-class metrics, stability and compute as context. Keep Protocol A, B/B2 and C/v3 in separate comparison groups. A new submission manifest should identify the selected roster, checkpoint hashes, code revision, calibration settings and replay scope.
+
+### Stage-2 frozen artifact requirements
+
+For a new Stage-2 freeze, retain the normal approval and roster fields. Also record `stage1_prediction_hashes` keyed by the Stage-1 and reference baseline prediction filenames, `kb_snapshot_sha256` for KB variants, and for each roster member the resolved config path and hash, `checkpoint_artifact_hashes` for the checkpoint files (including model weights, verifier configuration and tokenizer), and `calibrator_hashes` for the K1/K2 files selected by inference. The runner also requires `test_jsonl_sha256` and `inference_settings` with `folds`, `seed`, `context_window`, `max_length`, `batch_size` and `bootstrap_samples`. Compute these hashes when approving the roster and retain the manifest independently of the run output. An older archive lacking those fields can be inspected in exploratory mode; its existing approval metadata remains historical evidence.
+
 ## 2. Verification & CPU Audit Commands
 ```powershell
 # 1. Run full offline regression & parity suite

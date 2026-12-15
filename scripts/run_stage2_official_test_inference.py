@@ -114,20 +114,27 @@ def _find_checkpoint_dir(ckpts_root: Path, run_dir_name: str) -> Path | None:
     return None
 
 
+def _calibrator_path(
+    ckpt_best_dir: Path,
+    calibrators_dir: Path | None,
+    run_dir_name: str,
+    filename: str,
+) -> Path | None:
+    candidates = [ckpt_best_dir.parent / filename]
+    if calibrators_dir is not None:
+        candidates.append(calibrators_dir / run_dir_name / filename)
+        candidates.append(calibrators_dir / f"{run_dir_name}_{filename}")
+    return next((path for path in candidates if path.is_file()), None)
+
+
 def _load_calibrator(
     ckpt_best_dir: Path,
     calibrators_dir: Path | None,
     run_dir_name: str,
     filename: str,
 ) -> dict[str, Any] | None:
-    candidates = [ckpt_best_dir.parent / filename]
-    if calibrators_dir is not None:
-        candidates.append(calibrators_dir / run_dir_name / filename)
-        candidates.append(calibrators_dir / f"{run_dir_name}_{filename}")
-    for path in candidates:
-        if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
-    return None
+    path = _calibrator_path(ckpt_best_dir, calibrators_dir, run_dir_name, filename)
+    return json.loads(path.read_text(encoding="utf-8")) if path is not None else None
 
 
 def _calibrated_probs(
@@ -455,48 +462,50 @@ def _preflight_validate_frozen_roster(
             if rid:
                 frozen_entries_by_id[rid] = entry
 
+    frozen = evaluation_mode == "frozen"
     missing_required: list[str] = []
+    if frozen and not manifest_data:
+        missing_required.append("freeze_manifest")
     verified_artifacts: list[dict[str, Any]] = []
 
+    def verify_file(role: str, path: Path | None, expected: Any) -> str | None:
+        expected_sha = str(expected or "").strip().lower()
+        if frozen and not expected_sha:
+            missing_required.append(f"expected_sha256:{role}")
+        if path is None or not path.is_file():
+            missing_required.append(f"{role}:{path}")
+            return None
+        actual_sha = sha256_file(path)
+        if expected_sha and actual_sha != expected_sha:
+            raise ValueError(
+                f"{role} SHA-256 mismatch ({path}): actual={actual_sha}, expected={expected_sha}"
+            )
+        verified_artifacts.append({
+            "role": role, "path": str(path),
+            "expected_sha256": expected_sha or None, "actual_sha256": actual_sha,
+            "hash_verified": bool(expected_sha),
+        })
+        return actual_sha
+
+    stage1_hashes = manifest_data.get("stage1_prediction_hashes") or {}
     for fam_name, fname in STAGE1_MEMBER_FILES:
-        p = stage1_preds_dir / fname
-        if not p.is_file():
-            missing_required.append(f"stage1_member:{fam_name}:{p}")
-        else:
-            verified_artifacts.append({"role": f"stage1_{fam_name}", "path": str(p), "sha256": sha256_file(p)})
+        verify_file(f"stage1_member:{fam_name}", stage1_preds_dir / fname, stage1_hashes.get(fname))
 
     for base_name, _, _, fname in REFERENCE_BASELINE_SPECS:
-        p = stage1_preds_dir / fname
-        if not p.is_file():
-            missing_required.append(f"reference_baseline:{base_name}:{p}")
-        else:
-            verified_artifacts.append({"role": f"baseline_{base_name}", "path": str(p), "sha256": sha256_file(p)})
+        verify_file(f"reference_baseline:{base_name}", stage1_preds_dir / fname, stage1_hashes.get(fname))
 
-    kb_digest = sha256_file(kb_snapshot_json) if (kb_snapshot_json and kb_snapshot_json.is_file()) else None
-    exp_kb_sha = str(manifest_data.get("kb_snapshot_sha256") or "").strip().lower()
-    if exp_kb_sha and kb_digest is not None:
-        if kb_digest.lower() != exp_kb_sha:
-            raise ValueError(
-                f"KB snapshot SHA-256 mismatch vs freeze_manifest: actual={kb_digest}, expected={exp_kb_sha}"
-            )
-        verified_artifacts.append(
-            {
-                "role": "kb_snapshot",
-                "path": str(kb_snapshot_json),
-                "expected_sha256": exp_kb_sha,
-                "actual_sha256": kb_digest,
-                "hash_verified": True,
-            }
+    kb_digest = None
+    if kb_snapshot_json or manifest_data.get("kb_snapshot_sha256") or any(v[3] for v in variant_specs):
+        kb_digest = verify_file(
+            "KB snapshot", kb_snapshot_json, manifest_data.get("kb_snapshot_sha256"),
         )
-    elif evaluation_mode == "frozen" and exp_kb_sha and kb_digest is None:
-        missing_required.append("kb_snapshot_required_by_freeze_manifest")
 
     for full_prefix, _, _, _ in variant_specs:
         for fold in expected_folds:
             run_dir_name = f"{full_prefix}_fold{fold}_seed{int(seed)}"
-            frozen_entry = frozen_entries_by_id.get(run_dir_name)
-            if evaluation_mode == "frozen" and frozen_entry is None:
+            if frozen and run_dir_name not in frozen_entries_by_id:
                 missing_required.append(f"freeze_manifest_entry:{run_dir_name}")
+            frozen_entry = frozen_entries_by_id.get(run_dir_name, {})
 
             bm_dir = _find_checkpoint_dir(stage2_ckpts_root, run_dir_name)
             if bm_dir is None:
@@ -524,81 +533,30 @@ def _preflight_validate_frozen_roster(
                             f"checkpoint expects {req_kb_dim}, loaded KB schema v{kb.schema_version} has {kb.feature_dim}."
                         )
 
-            state_actual_sha = sha256_file(state_p) if state_p.is_file() else None
-            exp_ckpt_sha = (
-                str(frozen_entry.get("checkpoint_sha256") or "").strip().lower()
-                if frozen_entry is not None
-                else ""
-            )
-            if exp_ckpt_sha and state_actual_sha is not None and state_actual_sha.lower() != exp_ckpt_sha:
-                raise ValueError(
-                    f"Checkpoint SHA-256 mismatch for {run_dir_name}/verifier_state.pt: "
-                    f"actual={state_actual_sha}, expected={exp_ckpt_sha}"
-                )
+            raw_cfg_rel = frozen_entry.get("config")
+            if frozen or frozen_entry.get("config_sha256"):
+                cfg_file = _resolve(Path(str(raw_cfg_rel))) if raw_cfg_rel else None
+                verify_file(f"config:{run_dir_name}", cfg_file, frozen_entry.get("config_sha256"))
 
-            if frozen_entry is not None:
-                exp_cfg_sha = str(frozen_entry.get("config_sha256") or "").strip().lower()
-                raw_cfg_rel = frozen_entry.get("config")
-                if exp_cfg_sha and raw_cfg_rel:
-                    cfg_file = _resolve(Path(str(raw_cfg_rel)))
-                    if not cfg_file.is_file():
-                        missing_required.append(f"frozen_config:{run_dir_name}:{cfg_file}")
-                    else:
-                        act_cfg_sha = sha256_file(cfg_file)
-                        if act_cfg_sha.lower() != exp_cfg_sha:
-                            raise ValueError(
-                                f"Config SHA-256 mismatch for {run_dir_name} ({cfg_file}): "
-                                f"actual={act_cfg_sha}, expected={exp_cfg_sha}"
-                            )
-                        verified_artifacts.append(
-                            {
-                                "role": f"stage2_config:{run_dir_name}",
-                                "path": str(cfg_file),
-                                "expected_sha256": exp_cfg_sha,
-                                "actual_sha256": act_cfg_sha,
-                                "hash_verified": True,
-                            }
-                        )
+            artifact_hashes = dict(frozen_entry.get("checkpoint_artifact_hashes") or {})
+            state_hash = frozen_entry.get("checkpoint_sha256")
+            if state_hash:
+                if artifact_hashes.get(state_p.name, state_hash) != state_hash:
+                    raise ValueError(f"Conflicting checkpoint hashes for {run_dir_name}/{state_p.name}")
+                artifact_hashes[state_p.name] = state_hash
+            if frozen:
+                for file in bm_dir.iterdir():
+                    if file.is_file():
+                        artifact_hashes.setdefault(file.name, None)
+            for name, expected_hash in sorted(artifact_hashes.items()):
+                if Path(name).name != name or name in (".", ".."):
+                    raise ValueError(f"Invalid checkpoint artifact name: {name!r}")
+                verify_file(f"Frozen checkpoint file:{run_dir_name}/{name}", bm_dir / name, expected_hash)
 
-                art_hashes = frozen_entry.get("checkpoint_artifact_hashes") or {}
-                if evaluation_mode == "frozen" and not art_hashes:
-                    missing_required.append(f"freeze_manifest_artifact_hashes:{run_dir_name}")
-                for fname, exp_art_sha in dict(art_hashes).items():
-                    fpath = bm_dir / fname
-                    if not fpath.is_file():
-                        missing_required.append(f"frozen_ckpt_file:{run_dir_name}:{fname}")
-                    else:
-                        act_art_sha = sha256_file(fpath)
-                        if act_art_sha.lower() != str(exp_art_sha).strip().lower():
-                            raise ValueError(
-                                f"Frozen checkpoint file SHA-256 mismatch for {run_dir_name}/{fname}: "
-                                f"actual={act_art_sha}, expected={exp_art_sha}"
-                            )
-                        verified_artifacts.append(
-                            {
-                                "role": f"stage2_ckpt_file:{run_dir_name}/{fname}",
-                                "path": str(fpath),
-                                "expected_sha256": str(exp_art_sha).strip().lower(),
-                                "actual_sha256": act_art_sha,
-                                "hash_verified": True,
-                            }
-                        )
-
-            verified_artifacts.append(
-                {
-                    "role": f"stage2_ckpt:{run_dir_name}",
-                    "path": str(state_p),
-                    "expected_sha256": exp_ckpt_sha or None,
-                    "actual_sha256": state_actual_sha,
-                    "hash_verified": bool(state_actual_sha is not None and (not exp_ckpt_sha or state_actual_sha.lower() == exp_ckpt_sha)),
-                }
-            )
-            k1_cal = _load_calibrator(bm_dir, calibrators_dir, run_dir_name, "calibrator.json")
-            if k1_cal is None:
-                missing_required.append(f"calibrator_k1:{run_dir_name}")
-            k2_cal = _load_calibrator(bm_dir, calibrators_dir, run_dir_name, "calibrator_k2.json")
-            if k2_cal is None:
-                missing_required.append(f"calibrator_k2:{run_dir_name}")
+            calibrator_hashes = frozen_entry.get("calibrator_hashes") or {}
+            for filename in ("calibrator.json", "calibrator_k2.json"):
+                cal_path = _calibrator_path(bm_dir, calibrators_dir, run_dir_name, filename)
+                verify_file(f"calibrator:{run_dir_name}/{filename}", cal_path, calibrator_hashes.get(filename))
 
     if evaluation_mode == "frozen" and missing_required:
         raise FileNotFoundError(
@@ -607,13 +565,13 @@ def _preflight_validate_frozen_roster(
         )
 
     return {
-        "evaluation_mode": "FROZEN_CONFIRMATORY_OR_ROSTER" if evaluation_mode == "frozen" else "EXPLORATORY_PARTIAL_INFERENCE",
+        "evaluation_mode": "FROZEN_HASH_VERIFIED_ROSTER" if frozen else "EXPLORATORY_PARTIAL_INFERENCE",
         "requested_mode": evaluation_mode,
         "freeze_manifest": str(freeze_manifest) if freeze_manifest else None,
         "expected_folds": list(expected_folds),
         "kb_snapshot_sha256": kb_digest,
         "missing_artifacts": missing_required,
-        "verified_artifacts_count": len(verified_artifacts),
+        "verified_artifacts_count": sum(item["hash_verified"] for item in verified_artifacts),
         "verified_artifacts": verified_artifacts,
     }
 
@@ -645,13 +603,6 @@ def run_stage2_official_test(
         freeze_manifest=freeze_manifest,
         data_path=test_jsonl,
     )
-    preds_dir = output_dir / "predictions"
-    logits_dir = output_dir / "logits"
-    preds_dir.mkdir(parents=True, exist_ok=True)
-    logits_dir.mkdir(parents=True, exist_ok=True)
-
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    test_sents = read_canonical_jsonl(test_jsonl)
     kb = PharmacologicalKB.load_json(kb_snapshot_json) if kb_snapshot_json else None
     kb_sha = (
         sha256_file(kb_snapshot_json)
@@ -674,6 +625,26 @@ def run_stage2_official_test(
         expected_folds=expected_folds,
         seed=seed,
     )
+    if evaluation_mode == "frozen":
+        manifest_data = json.loads(freeze_manifest.read_text(encoding="utf-8"))
+        expected_test_hash = manifest_data.get("test_jsonl_sha256")
+        if not expected_test_hash:
+            raise ValueError("Frozen Official Test manifest requires test_jsonl_sha256.")
+        if sha256_file(test_jsonl) != expected_test_hash:
+            raise ValueError(f"Frozen Official Test SHA-256 mismatch ({test_jsonl}).")
+        settings = {
+            "folds": list(expected_folds), "seed": int(seed),
+            "context_window": context_window, "max_length": max_length,
+            "batch_size": batch_size, "bootstrap_samples": bootstrap_samples,
+        }
+        if manifest_data.get("inference_settings") != settings:
+            raise ValueError("Stage-2 inference settings differ from the frozen manifest.")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    test_sents = read_canonical_jsonl(test_jsonl)
+    preds_dir = output_dir / "predictions"
+    logits_dir = output_dir / "logits"
+    preds_dir.mkdir(parents=True, exist_ok=True)
+    logits_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "evaluated_roster_manifest.json").write_text(
         json.dumps(roster_manifest, indent=2) + "\n", encoding="utf-8"
     )
