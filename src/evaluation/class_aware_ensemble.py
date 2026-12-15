@@ -325,3 +325,201 @@ def fit_regularized_class_weights(
         }
 
     return weights, class_thresholds, fit_log
+
+
+def apply_domain_class_aware_fusion(
+    member_preds: Mapping[str, Sequence[EntitySpanRecord]],
+    *,
+    sentence_sources: Mapping[str, str],
+    domain_class_thresholds: Mapping[str, Mapping[str, float]],
+    member_domain_class_weights: Mapping[str, Mapping[str, Mapping[str, float]]] | None = None,
+    default_threshold: float = 2.0,
+    resolve_overlaps: bool = True,
+) -> tuple[list[EntitySpanRecord], dict[str, int]]:
+    """Combine heterogeneous predictions using (domain, entity_type) weights & thresholds.
+
+    This preserves DrugBank/brand strength from cased models (such as BioBERT)
+    alongside MedLine/drug_n strength from PubMed-pretrained models (such as
+    BioLinkBERT and PubMedBERT-fulltext) instead of diluting rare classes under
+    uniform unweighted majority voting.
+    """
+    ordered_members = sorted(member_preds.keys())
+    if not ordered_members:
+        raise ValueError("member_preds must contain at least one member.")
+
+    voters_by_item: dict[tuple[str, tuple[tuple[int, int], ...], str], list[str]] = defaultdict(list)
+    for m in ordered_members:
+        seen_in_member: set[tuple[str, tuple[tuple[int, int], ...], str]] = set()
+        for rec in member_preds[m]:
+            norm_spans = tuple((int(s), int(e)) for s, e in rec.spans)
+            key = (rec.sentence_id, norm_spans, rec.type)
+            if key in seen_in_member:
+                continue
+            seen_in_member.add(key)
+            voters_by_item[key].append(m)
+
+    candidates: list[CandidateVote] = []
+    for (sid, spans, etype), voters in voters_by_item.items():
+        dom = sentence_sources.get(sid) or "Unknown"
+        if member_domain_class_weights is None:
+            raw_score = float(len(voters))
+        else:
+            raw_score = sum(
+                float(member_domain_class_weights[m].get(dom, {}).get(etype, 1.0))
+                for m in voters
+            )
+        thr = float(domain_class_thresholds.get(dom, {}).get(etype, default_threshold))
+        if raw_score + 1e-9 >= thr:
+            # Normalize score by the accepted threshold (>= 1.0) so calibrated
+            # low-threshold specialists (e.g., drug_n / brand) are not automatically
+            # overridden by high-threshold consensus collisions on the same span.
+            norm_score = (raw_score / thr) if thr > 1e-9 else raw_score
+            candidates.append(
+                CandidateVote(
+                    sentence_id=sid,
+                    spans=spans,
+                    entity_type=etype,
+                    score=norm_score,
+                    raw_votes=len(voters),
+                    source=sentence_sources.get(sid),
+                )
+            )
+
+    return resolve_span_conflicts_deterministic(candidates, resolve_overlaps=resolve_overlaps)
+
+
+def fit_domain_class_weights(
+    inner_val_sents: Sequence[CanonicalSentence],
+    member_inner_preds: Mapping[str, Sequence[EntitySpanRecord]],
+    *,
+    alpha: float = 0.75,
+    min_support: int = 8,
+    threshold_ratios: Sequence[float] = (0.30, 0.35, 0.45, 0.50, 0.60, 0.67),
+    min_gain: float = 0.002,
+    default_ratio: float = 0.55,
+) -> tuple[
+    dict[str, dict[str, dict[str, float]]],
+    dict[str, dict[str, float]],
+    dict[str, Any],
+]:
+    """Fit shrinkage-regularized (domain, entity_type) fusion weights strictly on inner_val.
+
+    Falls back deterministically to uniform weights and default threshold for any
+    (domain, entity_type) cell whose inner_val gold support is below ``min_support``
+    or whose inner_val F1 improvement is below ``min_gain``.
+    """
+    gold_records, sources = gold_records_from_sentences(inner_val_sents)
+    ordered_members = sorted(member_inner_preds.keys())
+    if not ordered_members:
+        raise ValueError("member_inner_preds must contain at least one member.")
+    domains = sorted({s.source for s in inner_val_sents})
+
+    uniform_thr = float(max(1, (len(ordered_members) + 1) // 2))
+    uniform_weights = {
+        m: {d: {c: 1.0 for c in VALID_ENTITY_TYPES} for d in domains}
+        for m in ordered_members
+    }
+    base_thrs = {d: {c: uniform_thr for c in VALID_ENTITY_TYPES} for d in domains}
+
+    # Precompute per-domain evaluations on inner_val for every member and baseline.
+    weights: dict[str, dict[str, dict[str, float]]] = {
+        m: {d: {c: 1.0 for c in VALID_ENTITY_TYPES} for d in domains}
+        for m in ordered_members
+    }
+    domain_thresholds: dict[str, dict[str, float]] = {
+        d: {c: uniform_thr for c in VALID_ENTITY_TYPES} for d in domains
+    }
+    fit_log: dict[str, Any] = {d: {} for d in domains}
+
+    for dom in domains:
+        dom_sids = {s.sentence_id for s in inner_val_sents if s.source == dom}
+        dom_gold = [r for r in gold_records if r.sentence_id in dom_sids]
+        dom_sources = {sid: dom for sid in dom_sids}
+        dom_member_preds = {
+            m: [r for r in member_inner_preds[m] if r.sentence_id in dom_sids]
+            for m in ordered_members
+        }
+        base_preds, _ = apply_domain_class_aware_fusion(
+            dom_member_preds,
+            sentence_sources=dom_sources,
+            domain_class_thresholds=base_thrs,
+            member_domain_class_weights=uniform_weights,
+            default_threshold=uniform_thr,
+        )
+        base_eval = evaluate_strict_spans(dom_gold, base_preds, dom_sources)
+        member_dom_evals = {
+            m: evaluate_strict_spans(dom_gold, dom_member_preds[m], dom_sources)
+            for m in ordered_members
+        }
+
+        for etype in VALID_ENTITY_TYPES:
+            support = int(base_eval["per_class"][etype]["gold_count"])
+            base_f1 = float(base_eval["per_class"][etype]["f1"])
+            if support < min_support:
+                fit_log[dom][etype] = {
+                    "support": support,
+                    "baseline_f1": base_f1,
+                    "reason": f"fallback_uniform (support {support} < {min_support})",
+                    "threshold": uniform_thr,
+                }
+                continue
+
+            f1_map = {
+                m: float(member_dom_evals[m]["per_class"][etype]["f1"])
+                for m in ordered_members
+            }
+            mean_f1 = sum(f1_map.values()) / len(ordered_members)
+            cell_weights: dict[str, float] = {}
+            for m in ordered_members:
+                rel = (f1_map[m] / mean_f1) if mean_f1 > 1e-9 else 1.0
+                w_val = max(0.25, (1.0 - alpha) * 1.0 + alpha * rel)
+                cell_weights[m] = round(w_val, 6)
+                weights[m][dom][etype] = cell_weights[m]
+
+            total_w = sum(cell_weights.values())
+            best_thr = total_w * default_ratio
+            best_f1 = base_f1
+            tried_ratios: dict[str, float] = {}
+            for ratio in threshold_ratios:
+                thr_val = total_w * float(ratio)
+                probe_thrs = {
+                    dom: {
+                        c: (thr_val if c == etype else uniform_thr)
+                        for c in VALID_ENTITY_TYPES
+                    }
+                }
+                probe_preds, _ = apply_domain_class_aware_fusion(
+                    dom_member_preds,
+                    sentence_sources=dom_sources,
+                    domain_class_thresholds=probe_thrs,
+                    member_domain_class_weights=weights,
+                    default_threshold=uniform_thr,
+                )
+                probe_eval = evaluate_strict_spans(dom_gold, probe_preds, dom_sources)
+                f1 = float(probe_eval["per_class"][etype]["f1"])
+                tried_ratios[str(ratio)] = f1
+                if f1 > best_f1 + 1e-12:
+                    best_f1 = f1
+                    best_thr = thr_val
+
+            if (best_f1 - base_f1) < min_gain:
+                for m in ordered_members:
+                    weights[m][dom][etype] = 1.0
+                domain_thresholds[dom][etype] = uniform_thr
+                reason = f"fallback_uniform (gain {(best_f1 - base_f1):.6f} < {min_gain})"
+            else:
+                domain_thresholds[dom][etype] = round(best_thr, 6)
+                reason = "accepted_domain_class_weights"
+
+            fit_log[dom][etype] = {
+                "support": support,
+                "baseline_f1": base_f1,
+                "best_f1": best_f1,
+                "member_f1s": f1_map,
+                "weights": {m: weights[m][dom][etype] for m in ordered_members},
+                "tried_ratios_f1": tried_ratios,
+                "selected_threshold": domain_thresholds[dom][etype],
+                "reason": reason,
+            }
+
+    return weights, domain_thresholds, fit_log

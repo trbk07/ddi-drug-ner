@@ -100,10 +100,123 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path("data/processed/official_train_canonical.jsonl"),
     )
     parser.add_argument("--cv-dir", type=Path, default=Path("data/processed/cv_3fold"))
-    parser.add_argument("--freeze-manifest", type=Path, required=True)
+    parser.add_argument("--freeze-manifest", type=Path, default=None)
+    parser.add_argument("--materialize-only", action="store_true")
     parser.add_argument("--extract-root", type=Path, default=None)
     parser.add_argument("--allow-overwrite", action="store_true")
     return parser.parse_args(argv)
+
+
+def _materialize_protocol_b_folds(
+    *,
+    folds_sorted: list[dict[str, Any]],
+    cv_dir: Path,
+    b_dir: Path,
+    kept: list[Any],
+    expected_folds: dict[int, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    fold_records: list[dict[str, Any]] = []
+    for fold in folds_sorted:
+        k = int(fold["fold"])
+        src_dir = cv_dir / f"fold_{k}"
+        dst_dir = b_dir / f"fold_{k}"
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        for part in ("inner_train", "inner_val", "outer_val"):
+            src = src_dir / f"{part}.jsonl"
+            if _sha256(src) != fold["split_files"][part]["sha256"]:
+                raise ValueError(f"Protocol A file {src} does not match locked manifest hash.")
+        base_inner = read_canonical_jsonl(src_dir / "inner_train.jsonl")
+        merged = merge_training_partitions(base_inner, kept)
+        write_canonical_jsonl(merged, dst_dir / "inner_train.jsonl")
+        for part in ("inner_val", "outer_val"):
+            shutil.copyfile(src_dir / f"{part}.jsonl", dst_dir / f"{part}.jsonl")
+
+        rec: dict[str, Any] = {"fold": k, "split_files": {}}
+        for part in ("inner_train", "inner_val", "outer_val"):
+            p = dst_dir / f"{part}.jsonl"
+            sha = _sha256(p)
+            if expected_folds is not None:
+                exp_sha = expected_folds[k]["split_files"][part]["sha256"]
+                if sha != exp_sha:
+                    raise RuntimeError(
+                        f"Materialized {p} SHA mismatch: {sha} != {exp_sha}"
+                    )
+            rec["split_files"][part] = {
+                "path": (PROTOCOL_B_DIR_REL / f"fold_{k}" / f"{part}.jsonl").as_posix(),
+                "sha256": sha,
+                "protocol_a_sha256": fold["split_files"][part]["sha256"],
+                "identical_to_protocol_a": sha == fold["split_files"][part]["sha256"],
+            }
+        rec["inner_train_protocol_a"] = _counts(base_inner)
+        rec["inner_train_protocol_b"] = _counts(merged)
+        rec["expansion_share_of_inner_train_sentences"] = round(len(kept) / len(merged), 4)
+        fold_records.append(rec)
+    return fold_records
+
+
+def _parse_and_validate_task92(data_cfg: dict[str, Any], extract_root: Path) -> tuple[list[Any], dict[str, Any]]:
+    t92_spec = data_cfg["splits"]["test_task_9_2_excluded"]
+    t92_sents = parse_corpus_split(extract_root=extract_root, split_spec=t92_spec)
+    t92_audit = audit_sentences(t92_sents)
+    by_src = t92_audit["counts"]["documents_by_source"]
+    exp = t92_spec["expected_counts"]
+    if by_src.get("DrugBank") != exp["drugbank"] or by_src.get("MedLine") != exp["medline"]:
+        raise ValueError(f"Task 9.2 document counts {by_src} differ from expected {exp}")
+    return t92_sents, t92_audit
+
+
+def _run_materialize_only(
+    *,
+    data_cfg: dict[str, Any],
+    extract_root: Path,
+    locked: dict[str, Any],
+    train_path: Path,
+    cv_dir: Path,
+) -> int:
+    out_manifest = _resolve(PROTOCOL_B_MANIFEST_REL)
+    if not out_manifest.is_file():
+        raise FileNotFoundError(
+            f"Missing locked Protocol B manifest required for --materialize-only: {out_manifest}"
+        )
+    pb_manifest = json.loads(out_manifest.read_text(encoding="utf-8"))
+
+    train_sha = _sha256(train_path)
+    expected_train_sha = pb_manifest["official_train_sha256"]
+    if train_sha != expected_train_sha or train_sha != locked["corpus_sha256"]:
+        raise ValueError(
+            f"Official Train JSONL hash {train_sha} != expected ({expected_train_sha} / {locked['corpus_sha256']})"
+        )
+    train_sents = read_canonical_jsonl(train_path)
+    t92_sents, _ = _parse_and_validate_task92(data_cfg, extract_root)
+
+    # In materialize-only mode, decontaminate strictly against Official Train without reading Test 9.1.
+    kept, _ = decontaminate_expansion(t92_sents, {"official_train": train_sents})
+    kept_audit = audit_sentences(kept)
+    if kept_audit["text_reconstruction_audit"]["mismatch_count"]:
+        raise RuntimeError("Entity text reconstruction mismatches in expansion set.")
+
+    expansion_path = _resolve(EXPANSION_REL)
+    write_canonical_jsonl(kept, expansion_path)
+    expansion_sha = _sha256(expansion_path)
+    expected_exp_sha = pb_manifest["expansion_sha256"]
+    if expansion_sha != expected_exp_sha:
+        raise RuntimeError(
+            f"Materialized expansion JSONL SHA mismatch: {expansion_sha} != {expected_exp_sha}"
+        )
+
+    folds_sorted = sorted(locked["folds"], key=lambda f: int(f["fold"]))
+    expected_folds = {int(f["fold"]): f for f in pb_manifest["folds"]}
+    _materialize_protocol_b_folds(
+        folds_sorted=folds_sorted,
+        cv_dir=cv_dir,
+        b_dir=_resolve(PROTOCOL_B_DIR_REL),
+        kept=kept,
+        expected_folds=expected_folds,
+    )
+    print(
+        f"Materialized verified Protocol B Task 9.2 splits ({len(kept)} sentences, SHA-256 verified) -> {_resolve(PROTOCOL_B_DIR_REL)}"
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,6 +225,20 @@ def main(argv: list[str] | None = None) -> int:
     extract_root = _resolve(args.extract_root or Path(data_cfg["dataset"]["extract_root"]))
     locked_manifest_path = _resolve(args.locked_manifest)
     locked = json.loads(locked_manifest_path.read_text(encoding="utf-8"))
+    train_path = _resolve(args.official_train_jsonl)
+    cv_dir = _resolve(args.cv_dir)
+
+    if args.materialize_only:
+        return _run_materialize_only(
+            data_cfg=data_cfg,
+            extract_root=extract_root,
+            locked=locked,
+            train_path=train_path,
+            cv_dir=cv_dir,
+        )
+
+    if args.freeze_manifest is None:
+        raise ValueError("--freeze-manifest is required unless --materialize-only is set.")
 
     out_manifest = _resolve(PROTOCOL_B_MANIFEST_REL)
     if out_manifest.is_file() and not args.allow_overwrite:
@@ -119,7 +246,6 @@ def main(argv: list[str] | None = None) -> int:
             f"{out_manifest} already exists; pass --allow-overwrite to rebuild intentionally."
         )
 
-    train_path = _resolve(args.official_train_jsonl)
     train_sha = _sha256(train_path)
     if train_sha != locked["corpus_sha256"]:
         raise ValueError(
@@ -129,12 +255,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Parse Task 9.2 test documents (entity annotations only; <pair> tags ignored).
     t92_spec = data_cfg["splits"]["test_task_9_2_excluded"]
-    t92_sents = parse_corpus_split(extract_root=extract_root, split_spec=t92_spec)
-    t92_audit = audit_sentences(t92_sents)
-    by_src = t92_audit["counts"]["documents_by_source"]
-    exp = t92_spec["expected_counts"]
-    if by_src.get("DrugBank") != exp["drugbank"] or by_src.get("MedLine") != exp["medline"]:
-        raise ValueError(f"Task 9.2 document counts {by_src} differ from expected {exp}")
+    t92_sents, t92_audit = _parse_and_validate_task92(data_cfg, extract_root)
 
     # Read Official Test Task 9.1 text through the owner-approved freeze gate for decontamination.
     freeze_path = _resolve(args.freeze_manifest)
@@ -206,38 +327,13 @@ def main(argv: list[str] | None = None) -> int:
     expansion_sha = _sha256(expansion_path)
 
     # Materialize Protocol B CV folds with byte-identical inner_val and outer_val.
-    cv_dir = _resolve(args.cv_dir)
     b_dir = _resolve(PROTOCOL_B_DIR_REL)
-    fold_records: list[dict[str, Any]] = []
-    for fold in folds_sorted:
-        k = int(fold["fold"])
-        src_dir = cv_dir / f"fold_{k}"
-        dst_dir = b_dir / f"fold_{k}"
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        for part in ("inner_train", "inner_val", "outer_val"):
-            src = src_dir / f"{part}.jsonl"
-            if _sha256(src) != fold["split_files"][part]["sha256"]:
-                raise ValueError(f"Protocol A file {src} does not match locked manifest hash.")
-        base_inner = read_canonical_jsonl(src_dir / "inner_train.jsonl")
-        merged = merge_training_partitions(base_inner, kept)
-        write_canonical_jsonl(merged, dst_dir / "inner_train.jsonl")
-        for part in ("inner_val", "outer_val"):
-            shutil.copyfile(src_dir / f"{part}.jsonl", dst_dir / f"{part}.jsonl")
-
-        rec: dict[str, Any] = {"fold": k, "split_files": {}}
-        for part in ("inner_train", "inner_val", "outer_val"):
-            p = dst_dir / f"{part}.jsonl"
-            sha = _sha256(p)
-            rec["split_files"][part] = {
-                "path": (PROTOCOL_B_DIR_REL / f"fold_{k}" / f"{part}.jsonl").as_posix(),
-                "sha256": sha,
-                "protocol_a_sha256": fold["split_files"][part]["sha256"],
-                "identical_to_protocol_a": sha == fold["split_files"][part]["sha256"],
-            }
-        rec["inner_train_protocol_a"] = _counts(base_inner)
-        rec["inner_train_protocol_b"] = _counts(merged)
-        rec["expansion_share_of_inner_train_sentences"] = round(len(kept) / len(merged), 4)
-        fold_records.append(rec)
+    fold_records = _materialize_protocol_b_folds(
+        folds_sorted=folds_sorted,
+        cv_dir=cv_dir,
+        b_dir=b_dir,
+        kept=kept,
+    )
 
     manifest = {
         "experiment": "task92_training_data_expansion",

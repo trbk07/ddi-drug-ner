@@ -12,6 +12,7 @@ SUPPORTED_LOSS_TYPES = ("ce", "weighted_ce", "focal")
 SUPPORTED_EVAL_DECODINGS = ("auto", "argmax", "viterbi", "crf")
 SUPPORTED_TAG_SCHEMES = ("bio", "bioes")
 SUPPORTED_SELECTION_METRICS = ("strict_entity_micro_f1", "balanced_domain_f1")
+SUPPORTED_LR_SCHEDULERS = ("linear", "cosine")
 
 
 def seed_everything(seed: int) -> None:
@@ -167,6 +168,45 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
             f"Expected one of {SUPPORTED_SELECTION_METRICS}."
         )
 
+    # Convergence-stability controls. Defaults reproduce the Round 3 behavior
+    # exactly (no minimum epoch floor, linear decay, uniform layer LR).
+    epochs = int(train_cfg.get("epochs", 1))
+    min_epochs = int(train_cfg.get("min_epochs", 0))
+    if min_epochs < 0:
+        raise ValueError(f"training.min_epochs must be >= 0, got {min_epochs}")
+    if min_epochs > epochs:
+        raise ValueError(
+            f"training.min_epochs ({min_epochs}) cannot exceed training.epochs ({epochs})."
+        )
+
+    lr_scheduler = str(train_cfg.get("lr_scheduler", "linear"))
+    if lr_scheduler not in SUPPORTED_LR_SCHEDULERS:
+        raise ValueError(
+            f"Unsupported training.lr_scheduler '{lr_scheduler}'. "
+            f"Expected one of {SUPPORTED_LR_SCHEDULERS}."
+        )
+
+    layerwise_lr_decay = float(train_cfg.get("layerwise_lr_decay", 1.0))
+    if not (0.0 < layerwise_lr_decay <= 1.0):
+        raise ValueError(
+            f"training.layerwise_lr_decay must be in (0, 1], got {layerwise_lr_decay}"
+        )
+    if use_span_refiner and layerwise_lr_decay != 1.0:
+        raise ValueError(
+            "Incompatible config: layerwise_lr_decay < 1 is not supported with the span refiner."
+        )
+
+    gradient_checkpointing = bool(train_cfg.get("gradient_checkpointing", False))
+
+    # Train-only multiplier applied to sentences without any gold entity. It
+    # counteracts the low empty-sentence share of DDI-selected training text;
+    # it is never fitted to the empty-sentence share of any evaluation split.
+    empty_sentence_weight = float(train_cfg.get("empty_sentence_weight", 1.0))
+    if not (0.0 < empty_sentence_weight <= 4.0):
+        raise ValueError(
+            f"training.empty_sentence_weight must be in (0, 4], got {empty_sentence_weight}"
+        )
+
     return {
         "tag_scheme": tag_scheme,
         "use_crf": use_crf,
@@ -186,4 +226,9 @@ def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
         "rdrop_alpha": rdrop_alpha,
         "domain_balance_target_medline": dom_bal,
         "selection_metric": selection_metric,
+        "min_epochs": min_epochs,
+        "lr_scheduler": lr_scheduler,
+        "layerwise_lr_decay": layerwise_lr_decay,
+        "gradient_checkpointing": gradient_checkpointing,
+        "empty_sentence_weight": empty_sentence_weight,
     }

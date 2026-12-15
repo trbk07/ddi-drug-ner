@@ -178,6 +178,7 @@ def prepare_encoded_examples(
                 "document_id": sent.document_id,
                 "source": sent.source,
                 "text": sent.text,
+                "has_entity": bool(sent.entities),
                 "input_ids": list(enc["input_ids"]),
                 "attention_mask": list(enc["attention_mask"]),
                 "labels": list(encoded.label_ids),
@@ -261,41 +262,88 @@ class DrugNERDataset:
         return self._examples[idx]
 
 
+def _example_has_entity(example: dict[str, Any]) -> bool:
+    """Return True when an encoded example contains at least one gold entity."""
+    if "has_entity" in example:
+        return bool(example["has_entity"])
+    if "labels" in example:
+        return any(int(lbl) > 0 for lbl in example["labels"])
+    return True
+
+
 def build_domain_balanced_sampler(
     examples: Sequence[dict[str, Any]],
     target_medline_ratio: float,
     seed: int,
     epoch: int = 1,
+    empty_sentence_weight: float = 1.0,
 ) -> tuple[Any | None, dict[str, Any]]:
-    """Build a deterministic WeightedRandomSampler balancing MedLine vs. DrugBank sentences.
+    """Build a deterministic WeightedRandomSampler balancing domain and empty sentences.
 
     Operates strictly on training examples so validation/test splits are untouched.
-    Falls back cleanly to ``None`` if a subset contains only a single domain.
+    When ``target_medline_ratio > 0`` and ``empty_sentence_weight != 1.0``, empty
+    sentence multipliers are normalized *within* each domain so the expected epoch
+    MedLine fraction remains ``target_medline_ratio``.
     """
-    if not (0.0 < float(target_medline_ratio) < 1.0):
+    dom_ratio = float(target_medline_ratio)
+    empty_mult = float(empty_sentence_weight)
+    if not (0.0 <= dom_ratio < 1.0):
         raise ValueError(
-            f"target_medline_ratio must be in (0, 1), got {target_medline_ratio}"
+            f"target_medline_ratio must be in [0, 1), got {target_medline_ratio}"
+        )
+    if not (0.0 < empty_mult <= 4.0):
+        raise ValueError(
+            f"empty_sentence_weight must be in (0, 4], got {empty_sentence_weight}"
         )
     if not examples:
         return None, {"applied": False, "reason": "empty_examples", "n_total": 0}
+    if dom_ratio == 0.0 and empty_mult == 1.0:
+        return None, {"applied": False, "reason": "disabled", "n_total": len(examples)}
 
+    is_empty = [not _example_has_entity(ex) for ex in examples]
+    n_empty = sum(1 for flag in is_empty if flag)
     n_medline = sum(1 for ex in examples if ex.get("source") == "MedLine")
     n_other = len(examples) - n_medline
-    if n_medline == 0 or n_other == 0:
-        return None, {
-            "applied": False,
-            "reason": "single_domain_subset",
-            "n_total": len(examples),
-            "n_medline": n_medline,
-            "n_other": n_other,
-            "target_medline_ratio": float(target_medline_ratio),
-        }
 
-    w_medline = float(target_medline_ratio) / float(n_medline)
-    w_other = (1.0 - float(target_medline_ratio)) / float(n_other)
-    weights = [
-        w_medline if ex.get("source") == "MedLine" else w_other for ex in examples
-    ]
+    if dom_ratio > 0.0:
+        if n_medline == 0 or n_other == 0:
+            return None, {
+                "applied": False,
+                "reason": "single_domain_subset",
+                "n_total": len(examples),
+                "n_medline": n_medline,
+                "n_other": n_other,
+                "target_medline_ratio": dom_ratio,
+                "empty_sentence_weight": empty_mult,
+            }
+        med_raw = [
+            (empty_mult if emp else 1.0)
+            for ex, emp in zip(examples, is_empty)
+            if ex.get("source") == "MedLine"
+        ]
+        oth_raw = [
+            (empty_mult if emp else 1.0)
+            for ex, emp in zip(examples, is_empty)
+            if ex.get("source") != "MedLine"
+        ]
+        med_sum = float(sum(med_raw))
+        oth_sum = float(sum(oth_raw))
+        weights = [
+            (
+                dom_ratio * (empty_mult if emp else 1.0) / med_sum
+                if ex.get("source") == "MedLine"
+                else (1.0 - dom_ratio) * (empty_mult if emp else 1.0) / oth_sum
+            )
+            for ex, emp in zip(examples, is_empty)
+        ]
+    else:
+        raw = [empty_mult if emp else 1.0 for emp in is_empty]
+        total_raw = float(sum(raw))
+        weights = [w / total_raw for w in raw]
+
+    total_w = float(sum(weights))
+    eff_medline = sum(w for w, ex in zip(weights, examples) if ex.get("source") == "MedLine") / total_w
+    eff_empty = sum(w for w, emp in zip(weights, is_empty) if emp) / total_w
 
     import torch
     from torch.utils.data import WeightedRandomSampler
@@ -313,8 +361,11 @@ def build_domain_balanced_sampler(
         "n_total": len(examples),
         "n_medline": n_medline,
         "n_other": n_other,
+        "n_empty": n_empty,
         "raw_medline_ratio": round(n_medline / len(examples), 6),
-        "target_medline_ratio": float(target_medline_ratio),
-        "medline_per_example_weight": round(w_medline, 8),
-        "other_per_example_weight": round(w_other, 8),
+        "raw_empty_ratio": round(n_empty / len(examples), 6),
+        "target_medline_ratio": dom_ratio,
+        "empty_sentence_weight": empty_mult,
+        "effective_medline_ratio": round(eff_medline, 6),
+        "effective_empty_ratio": round(eff_empty, 6),
     }

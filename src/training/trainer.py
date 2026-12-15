@@ -70,25 +70,41 @@ def _build_optimizer_and_scheduler(
     total_optimizer_steps: int,
     span_refiner: Any | None = None,
 ) -> tuple[Any, Any, list[Any]]:
-    """Build AdamW with decoupled weight decay, optional differential CRF/refiner LR, and warmup."""
+    """Build AdamW with optional LLRD, differential CRF/refiner LR, and linear/cosine warmup."""
     import torch
-    from transformers import get_linear_schedule_with_warmup
+    from transformers import get_cosine_schedule_with_warmup, get_linear_schedule_with_warmup
 
     base_lr = float(train_cfg["learning_rate"])
     wd = float(train_cfg.get("weight_decay", 0.01))
-    no_decay = ("bias", "LayerNorm.weight")
-    grouped_params: list[dict[str, Any]] = [
-        {
-            "params": [p for n, p in model.named_parameters() if not any(nd in n for nd in no_decay)],
-            "weight_decay": wd,
-            "lr": base_lr,
-        },
-        {
-            "params": [p for n, p in model.named_parameters() if any(nd in n for nd in no_decay)],
-            "weight_decay": 0.0,
-            "lr": base_lr,
-        },
-    ]
+    llrd = float(dispatch.get("layerwise_lr_decay", 1.0))
+    if llrd < 1.0:
+        from src.training.layerwise_decay import (
+            build_layerwise_param_groups,
+            resolve_num_hidden_layers,
+        )
+
+        num_layers = resolve_num_hidden_layers(model)
+        grouped_params = build_layerwise_param_groups(
+            model.named_parameters(),
+            num_layers=num_layers,
+            base_lr=base_lr,
+            decay=llrd,
+            weight_decay=wd,
+        )
+    else:
+        no_decay = ("bias", "LayerNorm.weight")
+        grouped_params = [
+            {
+                "params": [p for n, p in model.named_parameters() if not any(nd in n for nd in no_decay)],
+                "weight_decay": wd,
+                "lr": base_lr,
+            },
+            {
+                "params": [p for n, p in model.named_parameters() if any(nd in n for nd in no_decay)],
+                "weight_decay": 0.0,
+                "lr": base_lr,
+            },
+        ]
     if crf is not None:
         grouped_params.append(
             {"params": list(crf.parameters()), "weight_decay": 0.0, "lr": float(dispatch["crf_learning_rate"])}
@@ -105,9 +121,15 @@ def _build_optimizer_and_scheduler(
     )
     optimizer = torch.optim.AdamW(grouped_params, lr=base_lr)
     warmup_steps = int(round(total_optimizer_steps * float(train_cfg.get("warmup_ratio", 0.1))))
-    scheduler = get_linear_schedule_with_warmup(
-        optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_optimizer_steps
-    )
+    lr_sched_type = str(dispatch.get("lr_scheduler", "linear"))
+    if lr_sched_type == "cosine":
+        scheduler = get_cosine_schedule_with_warmup(
+            optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_optimizer_steps
+        )
+    else:
+        scheduler = get_linear_schedule_with_warmup(
+            optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_optimizer_steps
+        )
     return optimizer, scheduler, all_params
 
 
@@ -417,10 +439,16 @@ def run_training(
     collate_fn = partial(collate_ner_batch, pad_token_id=pad_token_id, return_tensors="pt")
     num_workers = int(train_cfg.get("num_workers", 0))
     dom_bal_ratio = float(dispatch.get("domain_balance_target_medline", 0.0))
+    empty_sent_weight = float(dispatch.get("empty_sentence_weight", 1.0))
+    use_weighted_sampler = (dom_bal_ratio > 0.0) or (empty_sent_weight != 1.0)
     domain_sampling_meta: dict[str, Any] | None = None
-    if dom_bal_ratio > 0.0:
+    if use_weighted_sampler:
         _, domain_sampling_meta = build_domain_balanced_sampler(
-            train_examples, target_medline_ratio=dom_bal_ratio, seed=seed, epoch=1
+            train_examples,
+            target_medline_ratio=dom_bal_ratio,
+            seed=seed,
+            epoch=1,
+            empty_sentence_weight=empty_sent_weight,
         )
         (output_dir / "domain_sampling_stats.json").write_text(
             json.dumps(domain_sampling_meta, indent=2) + "\n", encoding="utf-8"
@@ -430,6 +458,12 @@ def run_training(
     val_loader = DataLoader(DrugNERDataset(val_examples), batch_size=int(train_cfg["eval_batch_size"]), shuffle=False, num_workers=num_workers, collate_fn=collate_fn)
 
     model = load_token_classifier(model_cfg["checkpoint"], revision=model_cfg.get("revision_sha"), dropout=model_cfg.get("dropout"), tag_scheme=tag_scheme).to(device)
+    if dispatch.get("gradient_checkpointing", False) and hasattr(model, "gradient_checkpointing_enable"):
+        try:
+            # Non-reentrant checkpointing is required when two-pass R-Drop executes twice per batch.
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        except TypeError:
+            model.gradient_checkpointing_enable()
     crf = None
     if dispatch["use_crf"]:
         from src.models.crf_token_classifier import build_crf_module
@@ -479,7 +513,12 @@ def run_training(
         "eval_decoding": dispatch["eval_decoding"],
         "rdrop_alpha": float(dispatch["rdrop_alpha"]),
         "domain_balance_target_medline": dom_bal_ratio,
+        "empty_sentence_weight": empty_sent_weight,
         "selection_metric": dispatch["selection_metric"],
+        "min_epochs": int(dispatch.get("min_epochs", 0)),
+        "lr_scheduler": str(dispatch.get("lr_scheduler", "linear")),
+        "layerwise_lr_decay": float(dispatch.get("layerwise_lr_decay", 1.0)),
+        "gradient_checkpointing": bool(dispatch.get("gradient_checkpointing", False)),
         "seed": seed,
         "learning_rate": float(train_cfg["learning_rate"]),
         "weight_decay": float(train_cfg.get("weight_decay", 0.01)),
@@ -525,12 +564,17 @@ def run_training(
         torch.cuda.reset_peak_memory_stats(device)
 
     selection_metric = str(dispatch["selection_metric"])
+    effective_min_epochs = 0 if smoke else min(int(dispatch.get("min_epochs", 0)), epochs)
     for epoch in range(start_epoch, epochs + 1):
         epoch_start = time.perf_counter()
         epoch_train_loader = train_loader
-        if dom_bal_ratio > 0.0:
+        if use_weighted_sampler:
             epoch_sampler, _ = build_domain_balanced_sampler(
-                train_examples, target_medline_ratio=dom_bal_ratio, seed=seed, epoch=epoch
+                train_examples,
+                target_medline_ratio=dom_bal_ratio,
+                seed=seed,
+                epoch=epoch,
+                empty_sentence_weight=empty_sent_weight,
             )
             if epoch_sampler is not None:
                 epoch_train_loader = DataLoader(
@@ -578,7 +622,7 @@ def run_training(
             save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner, tag_scheme=tag_scheme)
             (output_dir / "val_metrics.json").write_text(json.dumps(val_metrics, indent=2) + "\n", encoding="utf-8")
             write_predictions_jsonl(val_preds, output_dir / "val_predictions.jsonl")
-        else:
+        elif epoch >= effective_min_epochs:
             patience_counter += 1
 
         save_resumable_checkpoint(
@@ -597,8 +641,8 @@ def run_training(
             best_val_metrics=best_val_metrics,
             config_signature=config_signature,
         )
-        if patience_counter >= patience:
-            print(f"Early stopping triggered at epoch {epoch} (patience={patience}).")
+        if epoch >= effective_min_epochs and patience_counter >= patience:
+            print(f"Early stopping triggered at epoch {epoch} (patience={patience}, min_epochs={effective_min_epochs}).")
             break
 
     wall_seconds = round(time.perf_counter() - run_start_time, 2)

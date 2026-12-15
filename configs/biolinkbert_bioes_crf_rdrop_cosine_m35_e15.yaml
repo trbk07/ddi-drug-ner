@@ -1,0 +1,42 @@
+# Stabilized BioLinkBERT-base + BIOES + Hard-Constrained CRF + R-Drop + Cosine + Domain(0.35)/Empty(1.5)
+experiment:
+  run_name: "biolinkbert_bioes_crf_rdrop_cosine_m35_e15"
+  model_id: "M16"
+  variant: "bioes_crf_rdrop_cosine_m35_e15"
+
+model:
+  checkpoint: "michiyasunaga/BioLinkBERT-base"
+  revision_sha: "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe"
+  casing: "uncased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  tag_scheme: "bioes"
+  dropout: 0.1
+  use_crf: true
+
+data:
+  train_jsonl: "data/processed/train_canonical.jsonl"
+  val_jsonl: "data/processed/val_canonical.jsonl"
+  test_jsonl: "data/processed/test_task_9_1_canonical.jsonl"
+
+training:
+  seed: 42
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  crf_learning_rate: 1.0e-3
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  lr_scheduler: "cosine"
+  max_grad_norm: 1.0
+  epochs: 12
+  min_epochs: 5
+  early_stopping_patience: 5
+  fp16: true
+  num_workers: 2
+  rdrop_alpha: 0.7
+  domain_balance_target_medline: 0.35
+  empty_sentence_weight: 1.5
+  eval_decoding: "crf"
+  selection_metric: "balanced_domain_f1"
