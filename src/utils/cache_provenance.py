@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import tempfile
 from typing import Any, Mapping, Sequence
 
 
@@ -23,12 +25,22 @@ def sha256_json(payload: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def compute_source_fingerprint(paths: Sequence[Path]) -> dict[str, str]:
-    """Return ``{path_name: sha256}`` fingerprint map for relevant source files."""
+def compute_source_fingerprint(
+    paths: Sequence[Path],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, str]:
+    """Return ``{relative_posix_path: sha256}`` fingerprint map avoiding basename collisions."""
+    root = repo_root or Path(__file__).resolve().parents[2]
     out: dict[str, str] = {}
     for p in sorted(paths, key=lambda x: x.as_posix()):
-        if p.is_file():
-            out[p.name] = sha256_file(p)
+        if not p.is_file():
+            continue
+        try:
+            key = p.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            key = p.resolve().as_posix()
+        out[key] = sha256_file(p)
     return out
 
 
@@ -62,9 +74,27 @@ def build_cache_manifest(
 
 
 def write_cache_manifest(manifest_path: Path, manifest: Mapping[str, Any]) -> None:
-    """Persist cache manifest atomically as formatted UTF-8 JSON."""
+    """Persist cache manifest atomically via a sibling temp file, fsync, and ``os.replace``."""
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(dict(manifest), indent=2) + "\n", encoding="utf-8")
+    payload = json.dumps(dict(manifest), indent=2) + "\n"
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=manifest_path.parent,
+            prefix=f".{manifest_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as tmp_handle:
+            tmp_path = Path(tmp_handle.name)
+            tmp_handle.write(payload)
+            tmp_handle.flush()
+            os.fsync(tmp_handle.fileno())
+        os.replace(tmp_path, manifest_path)
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
 
 
 def verify_cache_manifest(

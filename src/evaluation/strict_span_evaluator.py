@@ -123,6 +123,7 @@ def evaluate_strict_spans(
     sentence_sources: Mapping[str, str] | None = None,
     *,
     strict_sentence_ids: bool = False,
+    validate_records: bool = False,
 ) -> dict[str, Any]:
     """Evaluate predicted entities against canonical gold entities under strict matching.
 
@@ -133,19 +134,38 @@ def evaluate_strict_spans(
             or ``MedLine``) to compute per-domain breakdowns.
         strict_sentence_ids: When True and ``sentence_sources`` is supplied, raise
             ``ValueError`` if any prediction references an unknown ``sentence_id``.
+        validate_records: When True, raise ``ValueError`` on invalid spans (empty,
+            negative, or ``start >= end``) or unknown entity types outside
+            ``VALID_ENTITY_TYPES``.
 
     Returns:
         Structured dictionary with ``evaluator_name``, overall micro/macro/per-class
-        metrics, duplicate prediction count, and optional ``per_domain`` metrics.
+        metrics, invalid-record counts, duplicate count, and optional ``per_domain``.
     """
     gold_list = list(gold_entities)
     pred_list = list(pred_entities)
+
+    invalid_span_count = 0
+    invalid_type_count = 0
+    for rec in pred_list:
+        if rec.type not in VALID_ENTITY_TYPES:
+            invalid_type_count += 1
+            if validate_records:
+                raise ValueError(
+                    f"Invalid predicted entity type '{rec.type}' for sentence '{rec.sentence_id}'."
+                )
+        if not rec.spans or any(int(s) < 0 or int(s) >= int(e) for s, e in rec.spans):
+            invalid_span_count += 1
+            if validate_records:
+                raise ValueError(
+                    f"Invalid predicted character span {rec.spans} for sentence '{rec.sentence_id}'."
+                )
 
     unknown_pred_count = 0
     if sentence_sources is not None:
         unknown_preds = [e for e in pred_list if e.sentence_id not in sentence_sources]
         unknown_pred_count = len(unknown_preds)
-        if strict_sentence_ids and unknown_pred_count > 0:
+        if (strict_sentence_ids or validate_records) and unknown_pred_count > 0:
             sample_ids = sorted({e.sentence_id for e in unknown_preds})[:5]
             raise ValueError(
                 f"Found {unknown_pred_count} prediction(s) with unknown sentence_id "
@@ -158,6 +178,8 @@ def evaluate_strict_spans(
     result: dict[str, Any] = {
         "evaluator_name": "custom_strict_span_f1",
         **_score_key_counters(gold_counter, pred_counter),
+        "invalid_entity_type_predictions_count": invalid_type_count,
+        "invalid_span_predictions_count": invalid_span_count,
     }
 
     if sentence_sources is not None:

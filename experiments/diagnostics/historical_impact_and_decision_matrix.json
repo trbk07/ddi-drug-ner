@@ -1,0 +1,135 @@
+{
+  "historical_impact_matrix": [
+    {
+      "finding_id": "crossfit_target_shard_validation",
+      "severity": "P0",
+      "unaffected_experiments": [
+        "Protocol A Stage-1 (ENS3_CV_R1_9ckpt)",
+        "Protocol B Round 3 (BioLinkBERT_R3_PB_3fold)",
+        "Protocol B2 Stage-1 (ENS4_DomainClassAware)"
+      ],
+      "affected_experiments": [
+        "S3_CE_HardNeg",
+        "S4_Contrastive_HardNeg",
+        "C1_Contrastive_PharmKB"
+      ],
+      "empirical_status": "Code fixed (`split_source_shard_for_miner`); historical Stage-2 outputs marked REQUIRES_REVALIDATION pending post-C2 GPU rerun."
+    },
+    {
+      "finding_id": "kb_v2_ndc_fda_merge_and_chebi_role",
+      "severity": "P1",
+      "unaffected_experiments": [
+        "All Stage-1 models",
+        "S2/S3/S4 (kb_feature_dim=0)"
+      ],
+      "affected_experiments": [
+        "C1_Contrastive_PharmKB (KB v2 12-D)"
+      ],
+      "empirical_status": "KB v3 16-D built (`pharmacological_kb_v3_snapshot.json.gz`); dedicated 16-D YAML configs added; historical C1 preserved with 12-D freeze SHA-256 and queued for KB v3 retraining."
+    },
+    {
+      "finding_id": "entity_truncation_and_cls_fallback",
+      "severity": "P0_resolved_zero_historical_impact",
+      "unaffected_experiments": [
+        "All historical Stage-2 checkpoints"
+      ],
+      "affected_experiments": [],
+      "empirical_status": "Audited 52944 3-fold gold (0 affected) + 15389 OOF candidates (0 affected): 0 legacy [ENT] marker losses; code upgraded to encode_abstract_context_centered."
+    },
+    {
+      "finding_id": "balanced_domain_f1_zero_fallback_and_post_domain_guard",
+      "severity": "P1_resolved_zero_historical_cv_collapse",
+      "unaffected_experiments": [
+        "All Stage-1 models",
+        "Historical Stage-2 CV rows (min domain F1 = 0.8290 > 0)"
+      ],
+      "affected_experiments": [],
+      "empirical_status": "Fixed compute_balanced_domain_f1(gold_count > 0) and post-domain empty_fp_guard_satisfied verification for future training & calibration."
+    }
+  ],
+  "failure_mode_test_coverage_map": [
+    {
+      "failure_mode": "Target-shard exposure in cross-fit mining",
+      "test_module": "tests/test_scientific_correctness_audit.py",
+      "tests": [
+        "test_strict_crossfit_miner_isolates_target_shard"
+      ]
+    },
+    {
+      "failure_mode": "Entity marker loss / CLS fallback during context truncation",
+      "test_module": "tests/test_scientific_correctness_audit.py",
+      "tests": [
+        "test_entity_centered_truncation_preserves_markers_no_cls_fallback"
+      ]
+    },
+    {
+      "failure_mode": "KB v3 FDA vs NDC conflation & ChEBI RO:0000087 roles",
+      "test_module": "tests/test_scientific_correctness_audit.py",
+      "tests": [
+        "test_kb_v3_fda_vs_ndc_separation_and_chebi_roles",
+        "test_kb_v3_16d_vs_legacy_12d_config_compatibility_and_mismatch_guards"
+      ]
+    },
+    {
+      "failure_mode": "Stale member/shard/calibrator cache reuse & basename collision",
+      "test_module": "tests/test_scientific_correctness_audit.py & tests/test_master_hardening_and_parity.py",
+      "tests": [
+        "test_stage_a_member_and_stage_b_shard_manifest_invalidation",
+        "test_calibrator_manifest_invalidation_when_logits_change",
+        "test_cache_provenance_no_basename_collision_and_atomic_write"
+      ]
+    },
+    {
+      "failure_mode": "Freeze-manifest hash bypass or tampered checkpoint/KB",
+      "test_module": "tests/test_scientific_correctness_audit.py",
+      "tests": [
+        "test_cache_provenance_invalidation_and_frozen_eval_fail_fast",
+        "test_preflight_freeze_manifest_hash_verification_and_corruption_rejection"
+      ]
+    },
+    {
+      "failure_mode": "Illegal CRF transitions under extreme logits or math error",
+      "test_module": "tests/test_master_hardening_and_parity.py & tests/test_crf_mathematical_correctness.py",
+      "tests": [
+        "test_crf_log_partition_and_viterbi_match_exact_bruteforce",
+        "test_crf_extreme_logits_and_empty_sequences"
+      ]
+    },
+    {
+      "failure_mode": "Invalid selection metric, spans, unknown types or unknown sentence IDs",
+      "test_module": "tests/test_master_hardening_and_parity.py",
+      "tests": [
+        "test_selection_metric_validation_and_surface_normalization",
+        "test_evaluator_invalid_spans_types_and_unknown_sentences"
+      ]
+    },
+    {
+      "failure_mode": "End-to-end Stage-2 synthetic training + KB v3 + calibration + eval",
+      "test_module": "tests/test_master_hardening_and_parity.py",
+      "tests": [
+        "test_stage2_end_to_end_synthetic_integration_kb_v3"
+      ]
+    }
+  ],
+  "model_selection_decision_record": {
+    "confirmatory_primary_reference": {
+      "system_id": "ENS3_CV_R1_9ckpt",
+      "protocol": "Protocol_A (Official Train 714 docs only, pre-freeze)",
+      "official_test_micro_f1": 0.802899,
+      "status": "FROZEN_CONFIRMATORY_PRIMARY"
+    },
+    "exploratory_in_corpus_leader": {
+      "system_id": "BioLinkBERT_R3_PB_3fold (and 1-ckpt BioLinkBERT_R3_Refit90_PB)",
+      "protocol": "Protocol_B (Official Train + 188 decontaminated Task 9.2 docs, BIOES-CRF+R-Drop+DomBal)",
+      "official_test_micro_f1": 0.808633,
+      "status": "VERIFIED_EXPLORATORY_LEADER_IN_CORPUS"
+    },
+    "exploratory_stage2_kb_leader": {
+      "system_id": "C1_PharmKB_3fold_K2",
+      "protocol": "Protocol_C (12-D KB v2 + K2 calibration; 15 end-to-end checkpoints)",
+      "official_test_micro_f1": 0.811168,
+      "holm_adjusted_p_vs_ens3": 1.0,
+      "status": "REQUIRES_POST_C2_REVALIDATION_STRICT_MINER_AND_KB_V3"
+    }
+  }
+}

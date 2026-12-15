@@ -187,13 +187,18 @@ def _filter_training_candidates(
     return combined
 
 
+def normalize_surface_text(text: str) -> str:
+    """Normalize surface mention string (lowercase + collapsed internal whitespace)."""
+    return " ".join(text.strip().lower().split())
+
+
 def _compute_seen_surface_set(train_sentences: Sequence[CanonicalSentence]) -> frozenset[str]:
-    """Collect lowercase gold entity surfaces present in inner_train for unseen-mention selection."""
+    """Collect normalized gold entity surfaces present in inner_train for unseen-mention selection."""
     return frozenset(
-        ent.text.strip().lower()
+        norm
         for sent in train_sentences
         for ent in sent.entities
-        if ent.text and ent.text.strip()
+        if ent.text and (norm := normalize_surface_text(ent.text))
     )
 
 
@@ -207,7 +212,7 @@ def _compute_unseen_validation_f1(
     """Measure strict F1 strictly on validation mentions whose surface form is unseen in training."""
     sent_texts = {s.sentence_id: s.text for s in val_sentences}
     gold_surfaces = {
-        (s.sentence_id, tuple(sorted(e.spans))): e.text.strip().lower()
+        (s.sentence_id, tuple(sorted(e.spans))): normalize_surface_text(e.text)
         for s in val_sentences
         for e in s.entities
     }
@@ -219,7 +224,7 @@ def _compute_unseen_validation_f1(
         return 0.0
     unseen_preds = [
         r for r in val_preds
-        if reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans).strip().lower()
+        if normalize_surface_text(reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans))
         not in seen_surfaces
     ]
     return float(evaluate_strict_spans(unseen_gold, unseen_preds, val_sources)["micro"]["f1"])
@@ -235,7 +240,7 @@ def _compute_seen_validation_f1(
     """Measure strict F1 strictly on validation mentions whose surface form appears in training."""
     sent_texts = {s.sentence_id: s.text for s in val_sentences}
     gold_surfaces = {
-        (s.sentence_id, tuple(sorted(e.spans))): e.text.strip().lower()
+        (s.sentence_id, tuple(sorted(e.spans))): normalize_surface_text(e.text)
         for s in val_sentences
         for e in s.entities
     }
@@ -247,10 +252,17 @@ def _compute_seen_validation_f1(
         return 0.0
     seen_preds = [
         r for r in val_preds
-        if reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans).strip().lower()
+        if normalize_surface_text(reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans))
         in seen_surfaces
     ]
     return float(evaluate_strict_spans(seen_gold, seen_preds, val_sources)["micro"]["f1"])
+
+
+VALID_SELECTION_METRICS: tuple[str, ...] = (
+    "unseen_balanced_f1",
+    "balanced_domain_f1",
+    "micro_f1",
+)
 
 
 def _score_validation_epoch(
@@ -259,6 +271,10 @@ def _score_validation_epoch(
     sel_metric: str,
 ) -> tuple[float, float, float, float]:
     """Compute (selection_score, DrugBank F1, MedLine F1, drug_n F1) from validation metrics."""
+    if sel_metric not in VALID_SELECTION_METRICS:
+        raise ValueError(
+            f"Invalid selection_metric '{sel_metric}'. Expected one of {VALID_SELECTION_METRICS}."
+        )
     micro_f1 = float(val_eval["micro"]["f1"])
     db_f1 = float(val_eval["per_domain"].get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
     ml_f1 = float(val_eval["per_domain"].get("MedLine", {}).get("micro", {}).get("f1", 0.0))

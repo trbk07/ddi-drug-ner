@@ -71,7 +71,10 @@ def load_token_classifier(
         if revision:
             load_kwargs["revision"] = revision
         return AutoModelForTokenClassification.from_pretrained(checkpoint, **load_kwargs)
-    except ValueError:
+    except ValueError as exc:
+        msg = str(exc).lower()
+        if "model_type" not in msg and "unrecognized model" not in msg:
+            raise
         config = BertConfig.from_pretrained(checkpoint, **common_kwargs)
         if dropout is not None:
             config.classifier_dropout = dropout

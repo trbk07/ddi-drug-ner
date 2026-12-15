@@ -1,0 +1,220 @@
+{
+  "official_train_verification": {
+    "docs": 714,
+    "sentences": 6976,
+    "entities": 14765,
+    "matches_semeval_table1_exact": true,
+    "corpus_zip_sha256": null
+  },
+  "protocol_a_cv_3fold": {
+    "splits_root": "data/processed/cv_3fold",
+    "all_folds_passed": true,
+    "folds": {
+      "fold_0": {
+        "doc_counts": {
+          "inner_train": 400,
+          "inner_val": 75,
+          "outer_val": 239,
+          "union": 714
+        },
+        "sentence_counts": {
+          "inner_train": 3861,
+          "inner_val": 691,
+          "outer_val": 2424
+        },
+        "entity_counts": {
+          "inner_train": 8258,
+          "inner_val": 1518,
+          "outer_val": 4989
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      },
+      "fold_1": {
+        "doc_counts": {
+          "inner_train": 400,
+          "inner_val": 76,
+          "outer_val": 238,
+          "union": 714
+        },
+        "sentence_counts": {
+          "inner_train": 3969,
+          "inner_val": 723,
+          "outer_val": 2284
+        },
+        "entity_counts": {
+          "inner_train": 8422,
+          "inner_val": 1487,
+          "outer_val": 4856
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      },
+      "fold_2": {
+        "doc_counts": {
+          "inner_train": 405,
+          "inner_val": 72,
+          "outer_val": 237,
+          "union": 714
+        },
+        "sentence_counts": {
+          "inner_train": 3981,
+          "inner_val": 727,
+          "outer_val": 2268
+        },
+        "entity_counts": {
+          "inner_train": 8269,
+          "inner_val": 1576,
+          "outer_val": 4920
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      }
+    }
+  },
+  "protocol_b_cv_3fold": {
+    "splits_root": "data/processed/protocol_b_cv_3fold",
+    "all_folds_passed": true,
+    "folds": {
+      "fold_0": {
+        "doc_counts": {
+          "inner_train": 588,
+          "inner_val": 75,
+          "outer_val": 239,
+          "union": 902
+        },
+        "sentence_counts": {
+          "inner_train": 5084,
+          "inner_val": 691,
+          "outer_val": 2424
+        },
+        "entity_counts": {
+          "inner_train": 11141,
+          "inner_val": 1518,
+          "outer_val": 4989
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      },
+      "fold_1": {
+        "doc_counts": {
+          "inner_train": 588,
+          "inner_val": 76,
+          "outer_val": 238,
+          "union": 902
+        },
+        "sentence_counts": {
+          "inner_train": 5192,
+          "inner_val": 723,
+          "outer_val": 2284
+        },
+        "entity_counts": {
+          "inner_train": 11305,
+          "inner_val": 1487,
+          "outer_val": 4856
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      },
+      "fold_2": {
+        "doc_counts": {
+          "inner_train": 593,
+          "inner_val": 72,
+          "outer_val": 237,
+          "union": 902
+        },
+        "sentence_counts": {
+          "inner_train": 5204,
+          "inner_val": 727,
+          "outer_val": 2268
+        },
+        "entity_counts": {
+          "inner_train": 11152,
+          "inner_val": 1576,
+          "outer_val": 4920
+        },
+        "doc_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "sentence_overlaps": {
+          "inner_train_vs_inner_val": 0,
+          "inner_train_vs_outer_val": 0,
+          "inner_val_vs_outer_val": 0
+        },
+        "passed": true
+      }
+    }
+  },
+  "task92_decontamination_audit": {
+    "raw_xml_documents": 191,
+    "excluded_by_decontamination": 3,
+    "retained_decontaminated_docs": 188,
+    "retained_sentences": 1223,
+    "retained_entity_only_annotations": 2883,
+    "doc_overlap_with_official_train": 0,
+    "historical_leakage_audit_path": "experiments/task92_expansion/data_and_leakage_audit.json",
+    "residual_test_overlap_recorded": {}
+  },
+  "bio_91_unrepresentable_entities_breakdown": {
+    "total_unrepresentable_official_train": 91,
+    "discontinuous_mentions": 38,
+    "tokenization_alignment_mismatches": 53,
+    "nested_or_overlap_dropped": 0,
+    "truncated_at_max_length_512": 0,
+    "source_artifact": "data/oracle_roundtrip_summary.json"
+  },
+  "semeval_paper_vs_zenodo_test_count_reconciliation": {
+    "segura_bedmar_2013_table1_printed_entities": 685,
+    "zenodo_official_test_task9_1_actual_xml_entities": 686,
+    "xml_text_reconstruction_mismatches": 0,
+    "explanation": "Canonical Zenodo Test Task 9.1 XML files contain 686 annotated entities across 112 documents (665 sentences), all reconstructing cleanly with 0 text mismatches; Segura-Bedmar et al. (2013) Table 1 printed 685 (a 1-entity discrepancy documented without modifying gold XML).",
+    "source_artifact": "data/test_task_9_1_audit_summary.json"
+  }
+}

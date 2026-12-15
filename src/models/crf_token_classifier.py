@@ -164,15 +164,16 @@ def build_crf_module(
             self.register_buffer("_allowed_end_mask", allowed_end_mask, persistent=False)
             self.register_buffer("_allowed_trans_mask", allowed_trans_mask, persistent=False)
 
-        def _effective_transitions(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        def _effective_transitions(
+            self, *, use_neg_inf: bool = False
+        ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
             """Return FP32 (start, end, trans) with hard BIO/BIOES constraints applied."""
             start_t = self.start_transitions.float()
             end_t = self.end_transitions.float()
             trans = self.transitions.float()
             if self.use_bio_constraints:
-                penalty = torch.tensor(
-                    self.CONSTRAINT_PENALTY, dtype=start_t.dtype, device=start_t.device
-                )
+                fill_val = float("-inf") if use_neg_inf else self.CONSTRAINT_PENALTY
+                penalty = torch.tensor(fill_val, dtype=start_t.dtype, device=start_t.device)
                 start_t = torch.where(self._allowed_start_mask, start_t, penalty)
                 end_t = torch.where(self._allowed_end_mask, end_t, penalty)
                 trans = torch.where(self._allowed_trans_mask, trans, penalty)
@@ -234,9 +235,11 @@ def build_crf_module(
         def decode(self, emissions: torch.Tensor, mask: torch.Tensor) -> list[list[int]]:
             """Exact Viterbi decoding returning a tag-ID list per batch item."""
             emissions = emissions.float()
-            start_t, end_t, trans = self._effective_transitions()
+            start_t, end_t, trans = self._effective_transitions(use_neg_inf=True)
 
             batch_size, seq_len, _ = emissions.shape
+            if seq_len == 0:
+                return [[] for _ in range(batch_size)]
             score = start_t.unsqueeze(0) + emissions[:, 0]
             history: list[torch.Tensor] = []
 

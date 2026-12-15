@@ -1,7 +1,7 @@
 {
   "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
   "git_branch": "main",
-  "base_commit_sha": "f746b8d1a72a56c65a5b6d1b9f05fcedcb3e86eb",
+  "base_commit_sha": "0424f543835e7c427946a5b763916ee015759329",
   "official_test_lock_present": false,
   "queued_post_c2_gpu_tasks": [
     "Collect finished outputs of Kaggle kernel truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 (currently RUNNING)",
@@ -101,9 +101,49 @@
       "sha256": "a11eccbe77436de14be8809d549f7989e2927cf6fc707b767b48065b58d8b890"
     },
     {
+      "path": "docs/BENCHMARK_COMPARABILITY.md",
+      "size_bytes": 3192,
+      "sha256": "7f200040cb2951c1ecb12621712159bb35db191873f763a533d97e33df4f2bc4"
+    },
+    {
+      "path": "docs/CITATION_AUDIT_MATRIX.md",
+      "size_bytes": 5849,
+      "sha256": "2067e6de00b054b4ba25bc7e3c2198af9d6482f21bf91e4d76f54177bca5d47f"
+    },
+    {
+      "path": "docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md",
+      "size_bytes": 5493,
+      "sha256": "6427c846b078c39049edff06589f56d2d06670e162418c89e21486e8f2df1e93"
+    },
+    {
+      "path": "docs/MODEL_AND_DATASET_CARD.md",
+      "size_bytes": 2657,
+      "sha256": "cb49fd54456b936d1aa8af990fa0260d669be62672094e0b885bab8f1caed508"
+    },
+    {
+      "path": "docs/REPRODUCTION_GUIDE.md",
+      "size_bytes": 9817,
+      "sha256": "9d6fa48292a6efb88e557d514285b54bd630723c46658e92e402b2fc0840b878"
+    },
+    {
+      "path": "docs/RESEARCH_PROTOCOLS.md",
+      "size_bytes": 4434,
+      "sha256": "56cb17408d8199aea3de553f7ab8530b817d67c41798766e1f044c16f8f25dd4"
+    },
+    {
       "path": "experiments/diagnostics/c01_truncation_audit.json",
       "size_bytes": 3562,
       "sha256": "f5796777f279761f5acfab9ffc6b56040a5428d92a6cf064dffc05eab0f41a4e"
+    },
+    {
+      "path": "experiments/diagnostics/data_and_split_integrity_audit.json",
+      "size_bytes": 6562,
+      "sha256": "5bc969026a11c27b710a5a301c79f6c20ab1874fee7d569bf76513ec6de71f32"
+    },
+    {
+      "path": "experiments/diagnostics/historical_impact_and_decision_matrix.json",
+      "size_bytes": 5737,
+      "sha256": "fe493087a42a88b857185b87431d3bdbcd1a8240a451ffaebe47921ab5a1c653"
     },
     {
       "path": "experiments/diagnostics/kb_v3_build_audit.json",
