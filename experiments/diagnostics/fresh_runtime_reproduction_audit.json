@@ -1,0 +1,147 @@
+{
+  "environment": {
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch": "2.15.0+cpu",
+    "cuda_available": false,
+    "offline_env": "HF_HUB_OFFLINE=1"
+  },
+  "isolated_fresh_subprocesses": [
+    {
+      "name": "verify_fresh_runtime_parity_stage1",
+      "returncode": 0,
+      "elapsed_seconds": 5.93,
+      "passed": true
+    },
+    {
+      "name": "audit_entity_truncation",
+      "returncode": 0,
+      "elapsed_seconds": 43.96,
+      "passed": true
+    },
+    {
+      "name": "stage2_pipeline_kbv3_dry_run",
+      "returncode": 0,
+      "elapsed_seconds": 6.21,
+      "passed": true
+    },
+    {
+      "name": "antimem_cv_kbv3_dry_run",
+      "returncode": 0,
+      "elapsed_seconds": 6.39,
+      "passed": true
+    }
+  ],
+  "all_subprocesses_passed": true,
+  "stage1_biobert_crf_fold0_parity": {
+    "num_sentences": 50,
+    "exact_sentence_entity_matches": 50,
+    "cpu_micro_f1": 0.933333,
+    "drive_gpu_micro_f1": 0.933333,
+    "abs_f1_diff": 0.0,
+    "cpu_tp_fp_fn": [
+      98,
+      9,
+      5
+    ],
+    "drive_gpu_tp_fp_fn": [
+      98,
+      9,
+      5
+    ],
+    "diff_examples": []
+  },
+  "stage2_c1_fold0_cpu_parity": {
+    "status": "VERIFIED_METADATA_HASHES_AND_CPU_DECODE_PARITY",
+    "checkpoint": "C1_Contrastive_PharmKB_fold0_seed42",
+    "freeze_manifest_artifact_hashes_verified": true,
+    "freeze_manifest_metadata_hashes_passed": "24/24",
+    "per_run_metadata_hash_checks": {
+      "S4_Contrastive_HardNeg_fold0_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      },
+      "S4_Contrastive_HardNeg_fold1_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      },
+      "S4_Contrastive_HardNeg_fold2_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      },
+      "C1_Contrastive_PharmKB_fold0_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      },
+      "C1_Contrastive_PharmKB_fold1_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      },
+      "C1_Contrastive_PharmKB_fold2_seed42": {
+        "all_verified": true,
+        "files": {
+          "config.json": true,
+          "tokenizer.json": true,
+          "tokenizer_config.json": true,
+          "verifier_config.json": true
+        }
+      }
+    },
+    "cpu_logit_decode_parity": {
+      "Raw": {
+        "n_sentences": 2424,
+        "n_preds": 5045,
+        "cpu_decoded_micro_f1": 0.922464,
+        "saved_micro_f1": 0.922464,
+        "abs_f1_diff": 0.0,
+        "exact_prediction_list_match": true
+      },
+      "K2": {
+        "n_sentences": 2424,
+        "n_preds": 4752,
+        "cpu_decoded_micro_f1": 0.915512,
+        "saved_micro_f1": 0.915512,
+        "abs_f1_diff": 0.0,
+        "exact_prediction_list_match": true
+      },
+      "K3": {
+        "n_sentences": 2424,
+        "n_preds": 4761,
+        "cpu_decoded_micro_f1": 0.914872,
+        "saved_micro_f1": 0.914872,
+        "abs_f1_diff": 0.0,
+        "exact_prediction_list_match": true
+      }
+    },
+    "weight_forward_cpu": {
+      "status": "WEIGHTS_RESIDE_ON_KAGGLE_STORAGE",
+      "verifier_state_present_locally": false
+    }
+  },
+  "gpu_full_retraining_status": "BLOCKED_LOCALLY_CUDA_FALSE_QUEUED_POST_C2"
+}

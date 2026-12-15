@@ -6,7 +6,7 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 
 - **Task:** Identify and classify pharmacological substance mentions in English biomedical texts (DrugBank descriptions and MEDLINE abstracts) into four benchmark entity types: `drug`, `brand`, `group`, and `drug_n`.
 - **Out of Scope:** Drug–Drug Interaction relation extraction (SemEval-2013 Task 9.2), drug normalization/linking, multimodal DDI, and clinical advice generation.
-- **Stage-2 Contrastive & Pharmacological KB Verifier (Protocol C Exploratory):** `C1_PharmKB_3fold_K2` (**`15` end-to-end checkpoints**: `12` Stage-1 + `3` Stage-2) achieves `0.8112` Strict Micro-F1 on Official Test (`p_holm = 1.00` vs Protocol A `0.8029` on `n = 112` docs; historical v2 KB & cross-fit miners queued for post-C2 revalidation with Schema v3 + strict target-shard isolation).
+- **Stage-2 Contrastive & Pharmacological KB Verifier (Protocol C Exploratory):** `C1_PharmKB_3fold_K2` (**`15` end-to-end checkpoints**: `12` Stage-1 + `3` Stage-2; `83.19 s` full T4 inference vs. `34.91 s` cached-candidate Stage-2) achieves `0.8112` Strict Micro-F1 on Official Test (`p_holm = 1.00` vs Protocol A `0.8029` on `n = 112` docs; Schema v3 `16-D` `configs/*_kb_v3.yaml` & strict cross-fit miners queued for post-C2 revalidation).
 - **Primary Evaluation Metric:** Strict entity-level micro-averaged F1 (exact span boundary + exact entity type match on canonical gold spans), supplemented by precision, recall, macro-F1, and per-class / per-domain breakdowns.
 - **Technical Documentation:** See [`docs/RESEARCH_PROTOCOLS.md`](docs/RESEARCH_PROTOCOLS.md), [`docs/BENCHMARK_COMPARABILITY.md`](docs/BENCHMARK_COMPARABILITY.md), [`docs/REPRODUCTION_GUIDE.md`](docs/REPRODUCTION_GUIDE.md), [`docs/MODEL_AND_DATASET_CARD.md`](docs/MODEL_AND_DATASET_CARD.md), and [`experiments/diagnostics/master_leaderboard.csv`](experiments/diagnostics/master_leaderboard.csv).
 - **Training Platform:** Kaggle GPU (primary) / Google Colab (fallback).
@@ -195,7 +195,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requiremen
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q   # 170 offline CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+pytest -q   # 174 offline CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
 
 # Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
 python scripts/audit_tokenizer_metadata.py
@@ -203,6 +203,9 @@ python scripts/run_scorer_parity_audit.py
 python scripts/run_statistical_validation.py
 python scripts/run_generalization_and_rare_class_audits.py
 python scripts/verify_fresh_runtime_parity.py
+python scripts/run_methodology_diagnostics.py
+python scripts/benchmark_end_to_end_inference.py
+python scripts/run_fresh_runtime_reproduction_audit.py
 ```
 
 ### 2. Kaggle / Google Colab GPU Training, Evaluation, Ensembling, and Inference

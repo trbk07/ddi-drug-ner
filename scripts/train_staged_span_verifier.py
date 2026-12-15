@@ -511,6 +511,37 @@ def _prepare_verifier_inputs(
     return train_loader, val_items
 
 
+def validate_verifier_kb_compatibility(
+    config: dict[str, Any],
+    *,
+    kb: PharmacologicalKB | None,
+    sample_kb_features: Sequence[float] | None = None,
+) -> int:
+    """Validate that model ``kb_feature_dim`` matches the supplied KB or precomputed vectors."""
+    kb_dim = int(config["model"].get("kb_feature_dim", 0))
+    if kb_dim <= 0:
+        return 0
+    if kb is not None:
+        if int(kb.feature_dim) != kb_dim:
+            raise ValueError(
+                f"KB feature dimension mismatch for '{config['experiment']['run_name']}': "
+                f"config kb_feature_dim={kb_dim}, loaded KB schema v{kb.schema_version} "
+                f"provides feature_dim={kb.feature_dim}."
+            )
+        return kb_dim
+    if sample_kb_features:
+        actual_dim = len(sample_kb_features)
+        if actual_dim != kb_dim:
+            raise ValueError(
+                f"Precomputed KB feature dimension mismatch for '{config['experiment']['run_name']}': "
+                f"config kb_feature_dim={kb_dim}, sample kb_features has len={actual_dim}."
+            )
+        return kb_dim
+    raise ValueError(
+        "kb_feature_dim > 0 requires either --kb-snapshot-json or pre-populated kb_features."
+    )
+
+
 def train_verifier(
     config: dict[str, Any],
     *,
@@ -544,11 +575,10 @@ def train_verifier(
         if val_kb_vectors is not None:
             val_kb_vectors = list(val_kb_vectors[:32])
 
-    kb_dim = int(m_cfg.get("kb_feature_dim", 0))
-    if kb_dim > 0 and kb is None and not (filtered_train and filtered_train[0].kb_features):
-        raise ValueError(
-            "kb_feature_dim > 0 requires either --kb-snapshot-json or pre-populated kb_features."
-        )
+    sample_kb = filtered_train[0].kb_features if filtered_train else None
+    kb_dim = validate_verifier_kb_compatibility(
+        config, kb=kb, sample_kb_features=sample_kb
+    )
 
     verifier, tokenizer, ent_start_id, ent_end_id = build_verifier_model(
         m_cfg["checkpoint"],
@@ -764,6 +794,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -774,25 +805,67 @@ def main(argv: list[str] | None = None) -> int:
     assert_test_split_unlocked(split="train", allow_test=False, freeze_manifest=None, data_path=tr_s)
     assert_test_split_unlocked(split="validation", allow_test=False, freeze_manifest=None, data_path=va_s)
 
+    tr_cands_p = _resolve(args.train_candidates_jsonl)
+    va_cands_p = _resolve(args.val_candidates_jsonl)
+    ov_s = _resolve(args.outer_val_sentences_jsonl) if args.outer_val_sentences_jsonl else None
+    ov_cands_p = _resolve(args.outer_val_candidates_jsonl) if args.outer_val_candidates_jsonl else None
+    if ov_s is not None:
+        assert_test_split_unlocked(split="validation", allow_test=False, freeze_manifest=None, data_path=ov_s)
+
+    cfg_path = _resolve(args.config)
+    cfg = load_yaml_config(cfg_path)
+    kb_path = _resolve(args.kb_snapshot_json) if args.kb_snapshot_json else None
+    kb = PharmacologicalKB.load_json(kb_path) if (kb_path is not None and kb_path.is_file()) else None
+    if args.kb_snapshot_json is not None and kb is None:
+        raise FileNotFoundError(f"KB snapshot not found: {kb_path}")
+
+    if args.dry_run:
+        for req_label, req_p in (
+            ("train_sentences_jsonl", tr_s),
+            ("val_sentences_jsonl", va_s),
+        ):
+            if not req_p.is_file():
+                raise FileNotFoundError(f"Missing required dry-run input '{req_label}': {req_p}")
+        if kb is not None:
+            validate_verifier_kb_compatibility(cfg, kb=kb)
+        else:
+            req_kb_dim = int(cfg["model"].get("kb_feature_dim", 0))
+            if req_kb_dim > 0 and not tr_cands_p.is_file():
+                raise ValueError(
+                    f"Config '{cfg['experiment']['run_name']}' requires kb_feature_dim={req_kb_dim}, "
+                    "but neither --kb-snapshot-json nor existing --train-candidates-jsonl was provided."
+                )
+        print(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "script": "train_staged_span_verifier.py",
+                    "run_name": cfg["experiment"]["run_name"],
+                    "config": str(cfg_path),
+                    "kb_feature_dim": int(cfg["model"].get("kb_feature_dim", 0)),
+                    "loaded_kb_dim": kb.feature_dim if kb is not None else None,
+                    "train_candidates_exists": tr_cands_p.is_file(),
+                    "val_candidates_exists": va_cands_p.is_file(),
+                    "outer_val_ready": bool(ov_s and ov_s.is_file()),
+                    "output_dir": str(_resolve(args.output_dir)),
+                }
+            ),
+            flush=True,
+        )
+        return 0
+
     outer_sents = None
     outer_cands = None
-    if args.outer_val_sentences_jsonl is not None and args.outer_val_candidates_jsonl is not None:
-        ov_s = _resolve(args.outer_val_sentences_jsonl)
-        assert_test_split_unlocked(
-            split="validation", allow_test=False, freeze_manifest=None, data_path=ov_s
-        )
+    if ov_s is not None and ov_cands_p is not None:
         outer_sents = read_canonical_jsonl(ov_s)
-        outer_cands = read_candidates_jsonl(_resolve(args.outer_val_candidates_jsonl))
+        outer_cands = read_candidates_jsonl(ov_cands_p)
 
-    kb = PharmacologicalKB.load_json(_resolve(args.kb_snapshot_json)) if args.kb_snapshot_json else None
-
-    cfg = load_yaml_config(_resolve(args.config))
     train_verifier(
         cfg,
         train_sentences=read_canonical_jsonl(tr_s),
         val_sentences=read_canonical_jsonl(va_s),
-        train_records=read_labeled_candidates_jsonl(_resolve(args.train_candidates_jsonl)),
-        val_candidates=read_candidates_jsonl(_resolve(args.val_candidates_jsonl)),
+        train_records=read_labeled_candidates_jsonl(tr_cands_p),
+        val_candidates=read_candidates_jsonl(va_cands_p),
         kb=kb,
         outer_val_sentences=outer_sents,
         outer_val_candidates=outer_cands,

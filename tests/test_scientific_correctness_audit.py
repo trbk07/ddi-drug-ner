@@ -8,10 +8,18 @@ from pathlib import Path
 import pytest
 import torch
 
+import scripts.run_stage2_antimem_ensemble_cv as antimem_cv
 import scripts.run_stage2_verifier_kaggle_pipeline as stage2_pipe
+import scripts.train_staged_span_verifier as verifier_cli
 from scripts.build_and_audit_pharmacological_kb import parse_chebi_lite_obo
-from scripts.run_stage2_official_test_inference import STAGE1_MEMBER_FILES, run_stage2_official_test
-from scripts.train_staged_span_verifier import _score_validation_epoch
+from scripts.run_stage2_official_test_inference import (
+    STAGE1_MEMBER_FILES,
+    _preflight_validate_frozen_roster,
+    run_stage2_official_test,
+)
+from scripts.train_staged_span_verifier import _score_validation_epoch, validate_verifier_kb_compatibility
+from src.data.corpus_inventory import load_yaml_config
+from src.utils.cache_provenance import build_cache_manifest, sha256_file, verify_cache_manifest, write_cache_manifest
 from src.data.hard_negative_mining import split_source_shard_for_miner
 from src.data.pharmacological_kb import (
     KB_FEATURE_DIM,
@@ -409,3 +417,316 @@ def test_cache_provenance_invalidation_and_frozen_eval_fail_fast(tmp_path: Path)
             output_dir=tmp_path / "frozen_fail_out",
             evaluation_mode="frozen",
         )
+
+
+def test_kb_v3_16d_vs_legacy_12d_config_compatibility_and_mismatch_guards(tmp_path: Path) -> None:
+    """16-D KB v3 vs 12-D config mismatch fails fast and auto-selects matching v3 configs."""
+    kb_v2 = PharmacologicalKB(approved_generics=["aspirin"], schema_version=2)
+    kb_v3 = PharmacologicalKB(approved_generics=["aspirin"], schema_version=3)
+
+    c1_v2_cfg = load_yaml_config(Path("configs/staged_verifier_contrastive_pharmacological_kb.yaml"))
+    c1_v3_cfg = load_yaml_config(Path("configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml"))
+
+    assert validate_verifier_kb_compatibility(c1_v2_cfg, kb=kb_v2) == 12
+    assert validate_verifier_kb_compatibility(c1_v3_cfg, kb=kb_v3) == 16
+
+    with pytest.raises(ValueError, match="KB feature dimension mismatch"):
+        validate_verifier_kb_compatibility(c1_v2_cfg, kb=kb_v3)
+    with pytest.raises(ValueError, match="KB feature dimension mismatch"):
+        validate_verifier_kb_compatibility(c1_v3_cfg, kb=kb_v2)
+
+    assert stage2_pipe.resolve_stage2_variants(16)["C1_Contrastive_PharmKB"] == Path(
+        "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml"
+    )
+    assert stage2_pipe.resolve_stage2_variants(12)["C1_Contrastive_PharmKB"] == Path(
+        "configs/staged_verifier_contrastive_pharmacological_kb.yaml"
+    )
+    with pytest.raises(ValueError, match="does not match loaded KB feature_dim=16"):
+        stage2_pipe.resolve_stage2_variants(
+            16, Path("configs/staged_verifier_contrastive_pharmacological_kb.yaml")
+        )
+    assert antimem_cv.resolve_antimem_variants(16)["C1_AntiMem_BioLinkBase"] == Path(
+        "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml"
+    )
+
+    # Tiny CLI dry-run smoke checks with tiny synthetic KB + splits
+    kb_p = tmp_path / "kb3.json.gz"
+    kb_v3.save_json(kb_p)
+    splits = tmp_path / "splits"
+    for f in (0, 1, 2):
+        (splits / f"fold_{f}").mkdir(parents=True)
+        for sp in ("inner_train.jsonl", "inner_val.jsonl", "outer_val.jsonl"):
+            write_canonical_jsonl([_make_sent(f"D{f}", 0, "DrugBank", "Aspirin.", ())], splits / f"fold_{f}" / sp)
+
+    assert (
+        verifier_cli.main(
+            [
+                "--config",
+                "configs/ablation_antimem_am0_baseline.yaml",
+                "--train-sentences-jsonl",
+                str(splits / "fold_0/inner_train.jsonl"),
+                "--val-sentences-jsonl",
+                str(splits / "fold_0/inner_val.jsonl"),
+                "--train-candidates-jsonl",
+                str(tmp_path / "missing_train_cands.jsonl"),
+                "--val-candidates-jsonl",
+                str(tmp_path / "missing_val_cands.jsonl"),
+                "--kb-snapshot-json",
+                str(kb_p),
+                "--output-dir",
+                str(tmp_path / "out_am0"),
+                "--dry-run",
+            ]
+        )
+        == 0
+    )
+
+
+def test_preflight_freeze_manifest_hash_verification_and_corruption_rejection(tmp_path: Path) -> None:
+    """Frozen preflight validates config, KB, and artifact SHA-256 hashes and rejects tampering."""
+    s1_dir = tmp_path / "s1"
+    s1_dir.mkdir()
+    sample = [PredictedSpan("D1.s0", ((0, 7),), "drug", "Aspirin")]
+    for _, fname in STAGE1_MEMBER_FILES:
+        write_predictions_jsonl(sample, s1_dir / fname)
+    for fname in ("ENS3_CV_R1_9ckpt.jsonl", "BioLinkBERT_R3_PB_3fold.jsonl", "ENS4_DomainClassAware_Bagged_12ckpt.jsonl"):
+        write_predictions_jsonl(sample, s1_dir / fname)
+
+    kb_v3 = PharmacologicalKB(approved_generics=["aspirin"], schema_version=3)
+    kb_p = tmp_path / "kb3.json.gz"
+    kb_v3.save_json(kb_p)
+    kb_sha = sha256_file(kb_p)
+
+    ckpts_root = tmp_path / "ckpts"
+    run_id = "C1_Contrastive_PharmKB_fold0_seed42"
+    run_dir = ckpts_root / run_id
+    bm_dir = run_dir / "best_model"
+    bm_dir.mkdir(parents=True)
+    (bm_dir / "verifier_state.pt").write_bytes(b"state-bytes-v1")
+    (bm_dir / "tokenizer_config.json").write_text('{"tok": 1}\n', encoding="utf-8")
+    (bm_dir / "verifier_config.json").write_text('{"kb_feature_dim": 16}\n', encoding="utf-8")
+    cal_payload = json.dumps({"temperature": 1.0, "global_threshold": 0.5, "domain_thresholds": {}})
+    (run_dir / "calibrator.json").write_text(cal_payload, encoding="utf-8")
+    (run_dir / "calibrator_k2.json").write_text(cal_payload, encoding="utf-8")
+
+    cfg_path = Path("configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml")
+    manifest_p = tmp_path / "freeze_valid.json"
+    base_manifest = {
+        "owner_approved": True,
+        "owner_name": "Tester",
+        "approved_at": "2026-12-15T00:00:00Z",
+        "target_split": "official_test_task_9_1",
+        "evaluator": "custom_strict_span_f1",
+        "kb_snapshot_sha256": kb_sha,
+        "frozen_models": [
+            {
+                "run_id": run_id,
+                "config": str(cfg_path),
+                "config_sha256": sha256_file(cfg_path),
+                "checkpoint_artifact_hashes": {
+                    "verifier_state.pt": sha256_file(bm_dir / "verifier_state.pt"),
+                    "verifier_config.json": sha256_file(bm_dir / "verifier_config.json"),
+                },
+            }
+        ],
+    }
+    manifest_p.write_text(json.dumps(base_manifest), encoding="utf-8")
+
+    res = _preflight_validate_frozen_roster(
+        evaluation_mode="frozen",
+        freeze_manifest=manifest_p,
+        stage1_preds_dir=s1_dir,
+        stage2_ckpts_root=ckpts_root,
+        calibrators_dir=None,
+        kb=kb_v3,
+        kb_snapshot_json=kb_p,
+        variant_specs=(("C1_Contrastive_PharmKB", "C1_PharmKB", "Protocol_C", True),),
+        expected_folds=(0,),
+        seed=42,
+    )
+    assert res["verified_artifacts_count"] >= 4
+    assert res["missing_artifacts"] == []
+
+    # Tamper checkpoint file -> fail fast on SHA-256 mismatch
+    (bm_dir / "verifier_state.pt").write_bytes(b"tampered-state")
+    with pytest.raises(ValueError, match="Frozen checkpoint file SHA-256 mismatch"):
+        _preflight_validate_frozen_roster(
+            evaluation_mode="frozen",
+            freeze_manifest=manifest_p,
+            stage1_preds_dir=s1_dir,
+            stage2_ckpts_root=ckpts_root,
+            calibrators_dir=None,
+            kb=kb_v3,
+            kb_snapshot_json=kb_p,
+            variant_specs=(("C1_Contrastive_PharmKB", "C1_PharmKB", "Protocol_C", True),),
+            expected_folds=(0,),
+            seed=42,
+        )
+
+    # Restore file and tamper expected KB hash in freeze_manifest -> fail fast
+    (bm_dir / "verifier_state.pt").write_bytes(b"state-bytes-v1")
+    bad_kb_manifest = dict(base_manifest)
+    bad_kb_manifest["kb_snapshot_sha256"] = "0" * 64
+    manifest_p.write_text(json.dumps(bad_kb_manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="KB snapshot SHA-256 mismatch"):
+        _preflight_validate_frozen_roster(
+            evaluation_mode="frozen",
+            freeze_manifest=manifest_p,
+            stage1_preds_dir=s1_dir,
+            stage2_ckpts_root=ckpts_root,
+            calibrators_dir=None,
+            kb=kb_v3,
+            kb_snapshot_json=kb_p,
+            variant_specs=(("C1_Contrastive_PharmKB", "C1_PharmKB", "Protocol_C", True),),
+            expected_folds=(0,),
+            seed=42,
+        )
+
+
+def test_calibrator_manifest_invalidation_when_logits_change(tmp_path: Path) -> None:
+    """Cached fold calibrators must refit when input val_logits change."""
+    sents = [_make_sent("D1", 0, "DrugBank", "Aspirin helps.", (CanonicalEntity("e0", "drug", "Aspirin", ((0, 7),), "0-6"),))]
+    cands = [
+        SpanCandidate(
+            "D1.s0",
+            "D1",
+            "DrugBank",
+            ((0, 7),),
+            "Aspirin",
+            stage1_votes=3,
+            stage1_type_counts={"drug": 3},
+            total_models=4,
+        )
+    ]
+    logits_p = tmp_path / "val_logits.pt"
+    logits_1 = torch.tensor([[-2.0, 3.0, -2.0, -2.0, -2.0]], dtype=torch.float32)
+    torch.save(logits_1, logits_p)
+
+    cal_p = tmp_path / "calibrator.json"
+    antimem_cv._load_or_fit_calibrator(
+        cal_path=cal_p,
+        iv_sents=sents,
+        iv_cands=cands,
+        iv_logits=logits_1,
+        objective="prior_shift_stress",
+        max_empty_fp_per_100=None,
+        input_files={"val_logits": logits_p},
+    )
+    assert cal_p.with_suffix(".manifest.json").is_file()
+    first_manifest = json.loads(cal_p.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+
+    # Overwrite logits file -> manifest digest must update after refit
+    logits_2 = torch.tensor([[3.0, -2.0, -2.0, -2.0, -2.0]], dtype=torch.float32)
+    torch.save(logits_2, logits_p)
+    antimem_cv._load_or_fit_calibrator(
+        cal_path=cal_p,
+        iv_sents=sents,
+        iv_cands=cands,
+        iv_logits=logits_2,
+        objective="prior_shift_stress",
+        max_empty_fp_per_100=None,
+        input_files={"val_logits": logits_p},
+    )
+    second_manifest = json.loads(cal_p.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+    assert first_manifest["input_sha256"]["val_logits"] != second_manifest["input_sha256"]["val_logits"]
+
+
+def test_stage_a_member_and_stage_b_shard_manifest_invalidation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stage-A member caches and Stage-B shard caches invalidate selectively on hash changes."""
+    splits = tmp_path / "splits"
+    for f in (0, 1, 2):
+        (splits / f"fold_{f}").mkdir(parents=True)
+        write_canonical_jsonl(
+            [
+                _make_sent(f"IT{f}_A", 0, "DrugBank", "Aspirin.", ()),
+                _make_sent(f"IT{f}_B", 0, "MedLine", "Warfarin.", ()),
+            ],
+            splits / f"fold_{f}/inner_train.jsonl",
+        )
+        write_canonical_jsonl([_make_sent(f"IV{f}", 0, "DrugBank", "Heparin.", ())], splits / f"fold_{f}/inner_val.jsonl")
+        write_canonical_jsonl([_make_sent(f"OV{f}", 0, "MedLine", "Cisplatin.", ())], splits / f"fold_{f}/outer_val.jsonl")
+
+    # Stage A member manifest check: modifying one family's best_model_sha256 invalidates ONLY that member
+    fam_name = "BioBERT_Cosine_m35_e10"
+    ckpt_dir = tmp_path / "ckpts" / "BioBERT_f0"
+    bm = ckpt_dir / "best_model"
+    bm.mkdir(parents=True)
+    w_file = bm / "model.safetensors"
+    w_file.write_bytes(b"weights-v1")
+    sha1 = sha256_file(w_file)
+
+    roster = {
+        "confirmed_families": {
+            fam_name: {
+                "config": "configs/biobert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+                "folds": [
+                    {
+                        "fold": f,
+                        "run_name": "BioBERT_f0",
+                        "artifact_dir": str(ckpt_dir),
+                        "best_model_sha256": {"model.safetensors": sha1},
+                    }
+                    for f in (0, 1, 2)
+                ],
+            }
+        }
+    }
+    decode_calls: list[str] = []
+
+    def _fake_decode(*, cfg, best_dir, sentences, device):
+        decode_calls.append(f"{best_dir.parent.name}:{len(sentences)}")
+        return []
+
+    monkeypatch.setattr(stage2_pipe, "_decode_stage1_on_sentences", _fake_decode)
+    out_root = tmp_path / "out"
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits,
+        roster=roster,
+        ckpt_roots=[tmp_path / "ckpts"],
+        out_root=out_root,
+        device="cpu",
+    )
+    assert len(decode_calls) == 6  # 3 folds x (iv + ov)
+    assert (out_root / "stage1_candidates/fold_0" / f"cache_manifest_{fam_name}.json").is_file()
+
+    # Second call with unchanged hashes -> zero re-decoding
+    decode_calls.clear()
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits,
+        roster=roster,
+        ckpt_roots=[tmp_path / "ckpts"],
+        out_root=out_root,
+        device="cpu",
+    )
+    assert decode_calls == []
+
+    # Change fold 0 checkpoint weight & roster hash -> fold 0 invalidates and re-decodes; folds 1 & 2 stay cached
+    w_file.write_bytes(b"weights-v2")
+    sha2 = sha256_file(w_file)
+    roster["confirmed_families"][fam_name]["folds"][0]["best_model_sha256"]["model.safetensors"] = sha2
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits,
+        roster=roster,
+        ckpt_roots=[tmp_path / "ckpts"],
+        out_root=out_root,
+        device="cpu",
+    )
+    assert len(decode_calls) == 2  # only fold 0 re-decoded
+
+    # Stage B shard cache manifest must fail verification if legacy/missing manifest or seed mismatch
+    shard_man_path = tmp_path / "cache_manifest_BioLinkBERT_Miner_shard0.json"
+    m_shard = build_cache_manifest(
+        "stage_b_miner_BioLinkBERT_Miner_fold0_shard0",
+        config_payload={"seed": 42},
+        extra_metadata={"fold": 0, "target_idx": 0, "seed": 42},
+    )
+    assert verify_cache_manifest(shard_man_path, m_shard, allow_legacy_missing=False)[0] is False
+    write_cache_manifest(shard_man_path, m_shard)
+    m_shard_seed99 = build_cache_manifest(
+        "stage_b_miner_BioLinkBERT_Miner_fold0_shard0",
+        config_payload={"seed": 99},
+        extra_metadata={"fold": 0, "target_idx": 0, "seed": 99},
+    )
+    assert verify_cache_manifest(shard_man_path, m_shard_seed99, allow_legacy_missing=False)[0] is False

@@ -1,0 +1,45 @@
+# Stage-2 Protocol C — Anti-Memorization PubMedBERT-fulltext (110M) + Schema v3 16-D KB
+experiment:
+  run_name: "staged_verifier_antimem_pubmedbert_kb_v3"
+  model_id: "C1_AntiMem_PubMedBERT_KBv3"
+  variant: "abstract_context_contrastive_antimem_kb_v3"
+
+model:
+  checkpoint: "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
+  revision_sha: null
+  max_length: 384
+  context_window: 2
+  stage1_feature_dim: 7
+  stage1_feature_dropout: 0.5
+  kb_feature_dim: 16
+  proj_dim: 256
+  dropout: 0.2
+  unfreeze_top_n_layers: 6
+  entity_mask_prob: 0.25
+  gradient_checkpointing: false
+
+training:
+  seed: 42
+  negative_mode: "mixed_hard"
+  subtype_weights:
+    NONE_EMPTY_SENTENCE: 1.75
+    BOUNDARY_SHIFT: 1.5
+    WRONG_TYPE_DRUG_DRUGN: 2.0
+    RANDOM_NEGATIVE: 0.75
+  batch_size: 32
+  grad_accum_steps: 1
+  eval_batch_size: 64
+  encoder_lr: 1.8e-5
+  head_lr: 4.0e-4
+  weight_decay: 0.03
+  warmup_ratio: 0.1
+  label_smoothing: 0.05
+  class_weights: [1.0, 1.0, 1.0, 1.0, 1.35]
+  epochs: 4
+  min_epochs: 1
+  early_stopping_patience: 2
+  contrastive_weight: 0.1
+  contrastive_temperature: 0.1
+  rdrop_alpha: 0.3
+  fp16: true
+  selection_metric: "unseen_balanced_f1"

@@ -100,10 +100,36 @@ STAGE2_VARIANTS: dict[str, Path] = {
     "C1_Contrastive_PharmKB": Path("configs/staged_verifier_contrastive_pharmacological_kb.yaml"),
 }
 
+C1_KB_V3_CONFIG = Path("configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml")
+
 MINER_CONFIGS: dict[str, Path] = {
     "BioLinkBERT_Miner": Path("configs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15.yaml"),
     "BioBERT_Miner": Path("configs/biobert_bioes_crf_rdrop_cosine_m35_e10.yaml"),
 }
+
+
+def resolve_stage2_variants(
+    kb_feature_dim: int,
+    c1_config_override: Path | None = None,
+) -> dict[str, Path]:
+    """Select compatible Stage-2 variant configs and validate KB dimension alignment."""
+    variants = dict(STAGE2_VARIANTS)
+    if c1_config_override is not None:
+        c1_rel = c1_config_override
+    elif int(kb_feature_dim) == 16:
+        c1_rel = C1_KB_V3_CONFIG
+    else:
+        c1_rel = STAGE2_VARIANTS["C1_Contrastive_PharmKB"]
+
+    c1_cfg = load_yaml_config(_resolve(c1_rel))
+    cfg_dim = int(c1_cfg["model"].get("kb_feature_dim", 0))
+    if cfg_dim != int(kb_feature_dim):
+        raise ValueError(
+            f"C1 config '{c1_rel}' specifies kb_feature_dim={cfg_dim}, which does not match "
+            f"loaded KB feature_dim={kb_feature_dim}. Pass --c1-config with matching dimension."
+        )
+    variants["C1_Contrastive_PharmKB"] = c1_rel
+    return variants
 
 
 def _resolve(path: Path) -> Path:
@@ -255,13 +281,21 @@ def stage_a_decode_stage1_candidates(
         iv_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_val.jsonl")
         ov_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
 
+        member_ckpt_hashes = {
+            fam: [m for m in confirmed[fam]["folds"] if int(m["fold"]) == fold][0]["best_model_sha256"]
+            for fam in ordered_families
+        }
         expected_manifest = build_cache_manifest(
             "stage_a_stage1_candidates",
             source_paths=[
                 REPO_ROOT / "src" / "models" / "span_candidate_union.py",
                 REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
             ],
-            config_payload={"families": ordered_families, "fold": fold},
+            config_payload={
+                "families": ordered_families,
+                "fold": fold,
+                "member_ckpt_sha256": member_ckpt_hashes,
+            },
             input_files={
                 "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
                 "outer_val": splits_dir / f"fold_{fold}" / "outer_val.jsonl",
@@ -286,19 +320,47 @@ def stage_a_decode_stage1_candidates(
             fold_meta = [m for m in fam_spec["folds"] if int(m["fold"]) == fold][0]
             iv_pred_cache = fold_dir / f"inner_val_{fam}.jsonl"
             ov_pred_cache = fold_dir / f"outer_val_{fam}.jsonl"
+            member_manifest_path = fold_dir / f"cache_manifest_{fam}.json"
+            expected_member_manifest = build_cache_manifest(
+                f"stage_a_member_{fam}_fold{fold}",
+                source_paths=[
+                    REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+                    REPO_ROOT / "src" / "training" / "evaluator_loop.py",
+                ],
+                config_payload={
+                    "family": fam,
+                    "fold": fold,
+                    "cfg": cfg,
+                    "best_model_sha256": fold_meta["best_model_sha256"],
+                },
+                input_files={
+                    "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+                    "outer_val": splits_dir / f"fold_{fold}" / "outer_val.jsonl",
+                },
+            )
 
             if iv_pred_cache.is_file() and ov_pred_cache.is_file():
-                iv_src = {s.sentence_id: s.source for s in iv_sents}
-                ov_src = {s.sentence_id: s.source for s in ov_sents}
-                iv_member_preds[fam] = [
-                    EntitySpanRecord(r.sentence_id, r.spans, r.type, iv_src.get(r.sentence_id))
-                    for r in read_predictions_jsonl(iv_pred_cache)
-                ]
-                ov_member_preds[fam] = [
-                    EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
-                    for r in read_predictions_jsonl(ov_pred_cache)
-                ]
-                continue
+                m_ok, m_reasons = verify_cache_manifest(
+                    member_manifest_path,
+                    expected_member_manifest,
+                    allow_legacy_missing=allow_legacy_cache,
+                )
+                if m_ok:
+                    iv_src = {s.sentence_id: s.source for s in iv_sents}
+                    ov_src = {s.sentence_id: s.source for s in ov_sents}
+                    iv_member_preds[fam] = [
+                        EntitySpanRecord(r.sentence_id, r.spans, r.type, iv_src.get(r.sentence_id))
+                        for r in read_predictions_jsonl(iv_pred_cache)
+                    ]
+                    ov_member_preds[fam] = [
+                        EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
+                        for r in read_predictions_jsonl(ov_pred_cache)
+                    ]
+                    continue
+                print(
+                    f"[Stage A] Member {fam} fold {fold} cache invalidated ({m_reasons}); re-decoding...",
+                    flush=True,
+                )
 
             run_dir = _locate_checkpoint_dir(
                 ckpt_roots, str(fold_meta["run_name"]), fold_meta.get("artifact_dir")
@@ -323,6 +385,7 @@ def stage_a_decode_stage1_candidates(
             )
             _save_entity_preds(iv_recs, iv_sents, iv_pred_cache)
             _save_entity_preds(ov_recs, ov_sents, ov_pred_cache)
+            write_cache_manifest(member_manifest_path, expected_member_manifest)
             iv_member_preds[fam] = iv_recs
             ov_member_preds[fam] = ov_recs
 
@@ -466,24 +529,11 @@ def stage_b_crossfit_hard_negative_mining(
             base_cfg = load_yaml_config(_resolve(miner_cfg_rel))
             miner_all_preds: list[EntitySpanRecord] = []
             for target_idx in range(2):
-                cached_shard_pred = fold_dir / f"preds_{miner_name}_shard{target_idx}.jsonl"
-                if cached_shard_pred.is_file() and prov_path.is_file() and json.loads(
-                    prov_path.read_text(encoding="utf-8")
-                ).get("target_shard_used_for_checkpoint_selection") is False:
-                    miner_all_preds.extend(
-                        EntitySpanRecord(
-                            r.sentence_id,
-                            r.spans,
-                            r.type,
-                            source_by_sid.get(r.sentence_id),
-                        )
-                        for r in read_predictions_jsonl(cached_shard_pred)
-                    )
-                    continue
-
                 other_idx = 1 - target_idx
                 miner_train_path = fold_dir / f"miner_train_{other_idx}_for_target{target_idx}.jsonl"
                 miner_val_path = fold_dir / f"miner_val_{other_idx}_for_target{target_idx}.jsonl"
+                target_shard_path = shard_paths[target_idx]
+
                 cfg = deepcopy(base_cfg)
                 cfg["experiment"]["run_name"] = f"crossfit_{miner_name}_f{fold}_s{target_idx}"
                 cfg["data"]["train_jsonl"] = str(miner_train_path)
@@ -497,6 +547,52 @@ def stage_b_crossfit_hard_negative_mining(
                 cfg["training"]["eval_batch_size"] = 16 if smoke else 32
                 if smoke:
                     cfg["training"]["num_workers"] = 0
+
+                cached_shard_pred = fold_dir / f"preds_{miner_name}_shard{target_idx}.jsonl"
+                shard_manifest_path = fold_dir / f"cache_manifest_{miner_name}_shard{target_idx}.json"
+                expected_shard_manifest = build_cache_manifest(
+                    f"stage_b_miner_{miner_name}_fold{fold}_shard{target_idx}",
+                    source_paths=[
+                        REPO_ROOT / "src" / "data" / "hard_negative_mining.py",
+                        REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+                        REPO_ROOT / "src" / "training" / "trainer.py",
+                    ],
+                    config_payload=cfg,
+                    input_files={
+                        "miner_train": miner_train_path,
+                        "miner_val": miner_val_path,
+                        "target_shard": target_shard_path,
+                    },
+                    extra_metadata={
+                        "fold": fold,
+                        "miner_name": miner_name,
+                        "target_idx": target_idx,
+                        "seed": int(seed),
+                        "smoke": bool(smoke),
+                        "target_shard_used_for_checkpoint_selection": False,
+                    },
+                )
+                if cached_shard_pred.is_file():
+                    s_ok, s_reasons = verify_cache_manifest(
+                        shard_manifest_path,
+                        expected_shard_manifest,
+                        allow_legacy_missing=False,
+                    )
+                    if s_ok:
+                        miner_all_preds.extend(
+                            EntitySpanRecord(
+                                r.sentence_id,
+                                r.spans,
+                                r.type,
+                                source_by_sid.get(r.sentence_id),
+                            )
+                            for r in read_predictions_jsonl(cached_shard_pred)
+                        )
+                        continue
+                    print(
+                        f"[Stage B] Shard {target_idx} ({miner_name}, fold {fold}) cache invalidated ({s_reasons}); retraining miner...",
+                        flush=True,
+                    )
 
                 run_dir = fold_dir / f"_tmp_{miner_name}_shard{target_idx}"
                 print(
@@ -517,6 +613,7 @@ def stage_b_crossfit_hard_negative_mining(
                     device=infer_device,
                 )
                 _save_entity_preds(target_preds, shards[target_idx], cached_shard_pred)
+                write_cache_manifest(shard_manifest_path, expected_shard_manifest)
                 miner_all_preds.extend(target_preds)
                 # Remove temporary miner checkpoints immediately to conserve Kaggle disk
                 shutil.rmtree(run_dir, ignore_errors=True)
@@ -836,7 +933,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--kb-snapshot-json",
         type=Path,
-        default=Path("data/external_kb/pharmacological_kb_snapshot.json.gz"),
+        default=Path("data/external_kb/pharmacological_kb_v3_snapshot.json.gz"),
+    )
+    parser.add_argument(
+        "--c1-config",
+        type=Path,
+        default=None,
+        help="Optional override for C1 config; auto-selects KB v3 (16-D) or legacy v2 (12-D) when omitted.",
     )
     parser.add_argument(
         "--output-dir",
@@ -863,14 +966,37 @@ def main(argv: list[str] | None = None) -> int:
     analysis_dir = out_root / "analysis"
     analysis_dir.mkdir(parents=True, exist_ok=True)
 
+    kb_path = _resolve(args.kb_snapshot_json)
+    if not kb_path.is_file():
+        raise FileNotFoundError(f"KB snapshot not found: {kb_path}")
+    kb = PharmacologicalKB.load_json(kb_path)
+    variants = resolve_stage2_variants(kb.feature_dim, args.c1_config)
+
     if args.dry_run_smoke:
-        for name, rel_cfg in STAGE2_VARIANTS.items():
+        for fold in (0, 1, 2):
+            for split_name in ("inner_train.jsonl", "inner_val.jsonl", "outer_val.jsonl"):
+                sp = splits_dir / f"fold_{fold}" / split_name
+                if not sp.is_file():
+                    raise FileNotFoundError(f"Missing required CV split file: {sp}")
+        for req_p in (_resolve(args.stage1_roster), _resolve(args.stage1_cv_comparison)):
+            if not req_p.is_file():
+                raise FileNotFoundError(f"Missing required Stage-1 artifact: {req_p}")
+        for name, rel_cfg in {**MINER_CONFIGS, **variants}.items():
             cfg = load_yaml_config(_resolve(rel_cfg))
-            assert cfg["model"]["checkpoint"]
-        kb_path = _resolve(args.kb_snapshot_json)
+            assert cfg["model"]["checkpoint"], f"Missing checkpoint in {rel_cfg}"
         print(
-            f"Dry-run pipeline validation OK | variants={list(STAGE2_VARIANTS.keys())} "
-            f"| kb_exists={kb_path.is_file()}"
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "script": "run_stage2_verifier_kaggle_pipeline.py",
+                    "kb_schema_version": kb.schema_version,
+                    "kb_feature_dim": kb.feature_dim,
+                    "variants": {k: str(v) for k, v in variants.items()},
+                    "splits_verified": True,
+                    "output_dir": str(out_root),
+                }
+            ),
+            flush=True,
         )
         return 0
 
@@ -883,7 +1009,6 @@ def main(argv: list[str] | None = None) -> int:
     roster = json.loads(_resolve(args.stage1_roster).read_text(encoding="utf-8"))
     s1_cv_comp = json.loads(_resolve(args.stage1_cv_comparison).read_text(encoding="utf-8"))
     fusion_details = s1_cv_comp["domain_class_fusion_details"]
-    kb = PharmacologicalKB.load_json(_resolve(args.kb_snapshot_json))
 
     t_start = time.perf_counter()
 
@@ -955,8 +1080,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
-    kb_snapshot_path = _resolve(args.kb_snapshot_json)
-    for v_name, v_cfg_rel in STAGE2_VARIANTS.items():
+    kb_snapshot_path = kb_path
+    for v_name, v_cfg_rel in variants.items():
         res = _train_and_calibrate_variant_fold(
             variant_name=v_name,
             cfg_path=_resolve(v_cfg_rel),
@@ -1014,7 +1139,7 @@ def main(argv: list[str] | None = None) -> int:
 
     confirm_variants = ("S4_Contrastive_HardNeg", "C1_Contrastive_PharmKB")
     for v_name in confirm_variants:
-        cfg_path = _resolve(STAGE2_VARIANTS[v_name])
+        cfg_path = _resolve(variants[v_name])
         raw_oof: list[EntitySpanRecord] = []
         cal_oof: list[EntitySpanRecord] = []
         fold_f1_raw: list[float] = []

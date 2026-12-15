@@ -34,7 +34,10 @@ from scripts.run_stage2_verifier_kaggle_pipeline import (  # noqa: E402
     _evaluate_predictions_full,
     _sample_sd,
 )
-from scripts.train_staged_span_verifier import train_verifier  # noqa: E402
+from scripts.train_staged_span_verifier import (  # noqa: E402
+    train_verifier,
+    validate_verifier_kb_compatibility,
+)
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
 from src.data.hard_negative_mining import read_labeled_candidates_jsonl  # noqa: E402
 from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
@@ -66,6 +69,17 @@ ANTIMEM_VARIANTS: dict[str, Path] = {
     "C1_AntiMem_PubMedBERT": Path("configs/staged_verifier_antimem_pubmedbert_kb.yaml"),
     "C1_AntiMem_BioLinkBase": Path("configs/staged_verifier_antimem_biolink_base_kb.yaml"),
 }
+
+ANTIMEM_VARIANTS_V3: dict[str, Path] = {
+    "C1_AntiMem_BioLinkLarge": Path("configs/staged_verifier_antimem_biolink_large_kb_v3.yaml"),
+    "C1_AntiMem_PubMedBERT": Path("configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml"),
+    "C1_AntiMem_BioLinkBase": Path("configs/staged_verifier_antimem_biolink_base_kb_v3.yaml"),
+}
+
+
+def resolve_antimem_variants(kb_feature_dim: int) -> dict[str, Path]:
+    """Select KB-v3 (16-D) or legacy KB-v2 (12-D) anti-memorization configs automatically."""
+    return dict(ANTIMEM_VARIANTS_V3 if int(kb_feature_dim) == 16 else ANTIMEM_VARIANTS)
 
 
 def _resolve(path: Path) -> Path:
@@ -114,9 +128,32 @@ def _load_or_fit_calibrator(
     iv_logits: torch.Tensor,
     objective: str,
     max_empty_fp_per_100: float | None,
+    input_files: dict[str, Path | None] | None = None,
+    allow_legacy_cache: bool = False,
 ) -> dict[str, Any]:
+    cal_manifest_path = cal_path.with_suffix(".manifest.json")
+    expected_manifest = build_cache_manifest(
+        f"calibrator_{objective}_{cal_path.stem}",
+        source_paths=[
+            REPO_ROOT / "src" / "evaluation" / "span_calibration.py",
+            REPO_ROOT / "scripts" / "run_stage2_antimem_ensemble_cv.py",
+        ],
+        config_payload={
+            "objective": objective,
+            "max_empty_fp_per_100": max_empty_fp_per_100,
+            "min_domain_support": 50,
+            "tune_logit_adjustments": True,
+        },
+        input_files=input_files or {},
+    )
     if cal_path.is_file():
-        return json.loads(cal_path.read_text(encoding="utf-8"))
+        cal_ok, reasons = verify_cache_manifest(
+            cal_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+        )
+        if cal_ok:
+            return json.loads(cal_path.read_text(encoding="utf-8"))
+        print(f"[CACHE-INVALID] Calibrator {cal_path.name} ({reasons}); refitting...", flush=True)
+
     report = fit_calibrated_acceptance(
         iv_sents,
         iv_cands,
@@ -127,6 +164,7 @@ def _load_or_fit_calibrator(
         min_domain_support=50,
     )
     save_calibrator_json(report, cal_path)
+    write_cache_manifest(cal_manifest_path, expected_manifest)
     return report
 
 
@@ -170,9 +208,12 @@ def _train_or_resume_variant_fold(
     cand_dir = candidates_root / "stage1_candidates" / f"fold_{fold}"
     iv_cands_path = cand_dir / "inner_val_candidates.jsonl"
     ov_cands_path = cand_dir / "outer_val_candidates.jsonl"
-    mined_path = candidates_root / "mined_candidates" / f"fold_{fold}" / "inner_train_mined_candidates.jsonl"
+    strict_mined = candidates_root / "mined" / f"fold_{fold}" / "labeled_hard_negatives.jsonl"
+    legacy_mined = candidates_root / "mined_candidates" / f"fold_{fold}" / "inner_train_mined_candidates.jsonl"
+    mined_path = strict_mined if strict_mined.is_file() else legacy_mined
     iv_cands = read_candidates_jsonl(iv_cands_path)
     ov_cands = read_candidates_jsonl(ov_cands_path)
+    validate_verifier_kb_compatibility(cfg, kb=kb)
 
     cache_manifest_path = ckpt_dir / "cache_manifest.json"
     expected_manifest = build_cache_manifest(
@@ -231,8 +272,14 @@ def _train_or_resume_variant_fold(
         )
         write_cache_manifest(cache_manifest_path, expected_manifest)
 
-    iv_logits = torch.load(ckpt_dir / "val_logits.pt", map_location="cpu", weights_only=True)
+    val_logits_p = ckpt_dir / "val_logits.pt"
+    iv_logits = torch.load(val_logits_p, map_location="cpu", weights_only=True)
     ov_logits = torch.load(ckpt_dir / "outer_val_logits.pt", map_location="cpu", weights_only=True)
+    cal_inputs = {
+        "val_logits": val_logits_p,
+        "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+        "inner_val_candidates": iv_cands_path,
+    }
 
     cal_k1 = _load_or_fit_calibrator(
         cal_path=ckpt_dir / "calibrator.json",
@@ -241,6 +288,8 @@ def _train_or_resume_variant_fold(
         iv_logits=iv_logits,
         objective="prior_shift_stress",
         max_empty_fp_per_100=None,
+        input_files=cal_inputs,
+        allow_legacy_cache=allow_legacy_cache,
     )
     cal_k3 = _load_or_fit_calibrator(
         cal_path=ckpt_dir / "calibrator_k3.json",
@@ -249,6 +298,8 @@ def _train_or_resume_variant_fold(
         iv_logits=iv_logits,
         objective="bounded_empty_guarded",
         max_empty_fp_per_100=4.5,
+        input_files=cal_inputs,
+        allow_legacy_cache=allow_legacy_cache,
     )
 
     ov_raw = _decode_from_calibrator(ov_cands, ov_logits, None)
@@ -309,6 +360,11 @@ def _build_cross_backbone_ensemble_rows(
     fold_sents: dict[int, list[CanonicalSentence]],
     all_ov_sents: list[CanonicalSentence],
     analysis_dir: Path,
+    ckpts_dir: Path,
+    splits_dir: Path,
+    candidates_root: Path,
+    seed: int,
+    allow_legacy_cache: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, list[EntitySpanRecord]]]:
     """Fit fold-local ensemble K1/K3 calibrators on blended inner_val logits and evaluate OOF."""
     ens_rows: list[dict[str, Any]] = []
@@ -329,6 +385,14 @@ def _build_cross_backbone_ensemble_rows(
 
         ens_dir = analysis_dir / "ensemble_calibrators" / ens_name / f"fold_{fold}"
         ens_dir.mkdir(parents=True, exist_ok=True)
+        ens_cal_inputs: dict[str, Path | None] = {
+            "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+            "inner_val_candidates": candidates_root / "stage1_candidates" / f"fold_{fold}" / "inner_val_candidates.jsonl",
+            **{
+                f"val_logits_{m}": ckpts_dir / f"{m}_fold{fold}_seed{seed}" / "val_logits.pt"
+                for m in members
+            },
+        }
         cal_k1 = _load_or_fit_calibrator(
             cal_path=ens_dir / "calibrator_k1.json",
             iv_sents=iv_sents,
@@ -336,6 +400,8 @@ def _build_cross_backbone_ensemble_rows(
             iv_logits=iv_blend,
             objective="prior_shift_stress",
             max_empty_fp_per_100=None,
+            input_files=ens_cal_inputs,
+            allow_legacy_cache=allow_legacy_cache,
         )
         cal_k3 = _load_or_fit_calibrator(
             cal_path=ens_dir / "calibrator_k3.json",
@@ -344,6 +410,8 @@ def _build_cross_backbone_ensemble_rows(
             iv_logits=iv_blend,
             objective="bounded_empty_guarded",
             max_empty_fp_per_100=4.5,
+            input_files=ens_cal_inputs,
+            allow_legacy_cache=allow_legacy_cache,
         )
         preds_by_mode["Raw"][fold] = _decode_from_calibrator(ov_cands, ov_blend, None)
         preds_by_mode["K1"][fold] = _decode_from_calibrator(ov_cands, ov_blend, cal_k1)
@@ -404,7 +472,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--kb-snapshot-json",
         type=Path,
-        default=Path("data/external_kb/pharmacological_kb_snapshot.json.gz"),
+        default=Path("data/external_kb/pharmacological_kb_v3_snapshot.json.gz"),
     )
     parser.add_argument(
         "--stage1-roster",
@@ -428,6 +496,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--allow-legacy-cache", action="store_true")
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -440,11 +509,40 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = _resolve(args.output_dir)
     ckpts_dir = out_dir / "checkpoints"
     analysis_dir = out_dir / "analysis"
-    ckpts_dir.mkdir(parents=True, exist_ok=True)
-    analysis_dir.mkdir(parents=True, exist_ok=True)
 
     kb_snap_path = _resolve(args.kb_snapshot_json)
+    if not kb_snap_path.is_file():
+        raise FileNotFoundError(f"KB snapshot not found: {kb_snap_path}")
     kb = PharmacologicalKB.load_json(kb_snap_path)
+    variant_map = resolve_antimem_variants(kb.feature_dim)
+    for variant in args.variants:
+        v_cfg = load_yaml_config(_resolve(variant_map[variant]))
+        validate_verifier_kb_compatibility(v_cfg, kb=kb)
+
+    if args.dry_run:
+        for fold in (0, 1, 2):
+            for split_name in ("inner_train.jsonl", "inner_val.jsonl", "outer_val.jsonl"):
+                sp = splits_dir / f"fold_{fold}" / split_name
+                if not sp.is_file():
+                    raise FileNotFoundError(f"Missing required CV split file: {sp}")
+        print(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "script": "run_stage2_antimem_ensemble_cv.py",
+                    "kb_schema_version": kb.schema_version,
+                    "kb_feature_dim": kb.feature_dim,
+                    "variants": {v: str(variant_map[v]) for v in args.variants},
+                    "candidates_root_exists": _resolve(args.candidates_root).exists(),
+                    "output_dir": str(out_dir),
+                }
+            ),
+            flush=True,
+        )
+        return 0
+
+    ckpts_dir.mkdir(parents=True, exist_ok=True)
+    analysis_dir.mkdir(parents=True, exist_ok=True)
     all_ov_sents, ens4_oof, ens4_fold_f1s = _reconstruct_stage1_ens4_oof(
         splits_dir, _resolve(args.stage1_roster), _resolve(args.stage1_cv_comparison)
     )
@@ -486,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fold_artifacts: dict[str, dict[int, dict[str, Any]]] = {}
     for variant in args.variants:
-        cfg = load_yaml_config(_resolve(ANTIMEM_VARIANTS[variant]))
+        cfg = load_yaml_config(_resolve(variant_map[variant]))
         fold_artifacts[variant] = {
             fold: _train_or_resume_variant_fold(
                 variant=variant,
@@ -530,6 +628,11 @@ def main(argv: list[str] | None = None) -> int:
                 fold_sents=fold_sents,
                 all_ov_sents=all_ov_sents,
                 analysis_dir=analysis_dir,
+                ckpts_dir=ckpts_dir,
+                splits_dir=splits_dir,
+                candidates_root=_resolve(args.candidates_root),
+                seed=int(args.seed),
+                allow_legacy_cache=bool(args.allow_legacy_cache),
             )
             rows.extend(e_rows)
             oof_pred_map.update(e_preds)

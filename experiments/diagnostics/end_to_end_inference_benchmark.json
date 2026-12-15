@@ -1,0 +1,147 @@
+{
+  "benchmark_scope": "Validation-only live CPU timing + reconciled frozen T4 GPU end-to-end cost accounting",
+  "environment": {
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch": "2.15.0+cpu",
+    "cuda_available": false
+  },
+  "stage1_candidate_union_fold0": {
+    "n_sentences": 2424,
+    "n_members": 4,
+    "n_candidates": 5349,
+    "total_seconds": 0.0578,
+    "ms_per_sentence": 0.0239,
+    "sentences_per_second": 41919.8
+  },
+  "kb_lookup_benchmarks": {
+    "kb_v2_12d": {
+      "kb_path": "data/external_kb/pharmacological_kb_snapshot.json.gz",
+      "schema_version": 2,
+      "feature_dim": 12,
+      "disk_mb": 2.77,
+      "load_seconds": 3.5663,
+      "batch_featurize_seconds": 0.1061,
+      "n_candidates": 5249,
+      "single_lookup_p50_ms": 0.014,
+      "single_lookup_p95_ms": 0.03,
+      "batch_cands_per_second": 49464.5
+    },
+    "kb_v3_16d": {
+      "kb_path": "data/external_kb/pharmacological_kb_v3_snapshot.json.gz",
+      "schema_version": 3,
+      "feature_dim": 16,
+      "disk_mb": 2.88,
+      "load_seconds": 3.7505,
+      "batch_featurize_seconds": 0.1291,
+      "n_candidates": 5249,
+      "single_lookup_p50_ms": 0.015,
+      "single_lookup_p95_ms": 0.025,
+      "batch_cands_per_second": 40643.9
+    }
+  },
+  "calibration_decoding_fold0": {
+    "n_candidates": 5249,
+    "Raw": {
+      "decode_ms": 80.02,
+      "predicted_entities": 5045
+    },
+    "K1": {
+      "decode_ms": 188.081,
+      "predicted_entities": 5080
+    },
+    "K2": {
+      "decode_ms": 159.433,
+      "predicted_entities": 4752
+    },
+    "K3": {
+      "decode_ms": 111.77,
+      "predicted_entities": 4761
+    }
+  },
+  "cpu_checkpoint_forward_50sents": {
+    "device": "cpu",
+    "n_val_sentences": 50,
+    "n_subset_candidates": 108,
+    "stage1_single_ckpt_cpu": {
+      "checkpoint": "outputs/audit_cache/ckpt_biobert_crf_fold0/best_model",
+      "disk_mb": 411.61,
+      "load_seconds": 2.893,
+      "tokenize_seconds": 0.01,
+      "forward_decode_seconds": 1.05,
+      "ms_per_sentence": 21.2,
+      "sentences_per_second": 47.16
+    }
+  },
+  "t4_gpu_end_to_end_accounting": {
+    "hardware": "Google Colab / Kaggle Tesla T4 (15,360 MiB VRAM), n=665 Official Test sentences, 771 Stage-1 base candidates",
+    "systems": [
+      {
+        "system": "BioLinkBERT_R3_Refit90_PB",
+        "stage1_checkpoints": 1,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 1,
+        "end_to_end_seconds": 2.68,
+        "ms_per_sentence": 4.03,
+        "throughput_sent_per_sec": 248.13,
+        "peak_vram_mb": 477.0,
+        "cached_candidates_only_seconds": null
+      },
+      {
+        "system": "BioLinkBERT_R3_PB_3fold",
+        "stage1_checkpoints": 3,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 3,
+        "end_to_end_seconds": 7.71,
+        "ms_per_sentence": 11.59,
+        "throughput_sent_per_sec": 86.25,
+        "peak_vram_mb": 477.5,
+        "cached_candidates_only_seconds": null
+      },
+      {
+        "system": "ENS3_CV_R1_9ckpt",
+        "stage1_checkpoints": 9,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 9,
+        "end_to_end_seconds": 25.0653,
+        "ms_per_sentence": 37.69,
+        "throughput_sent_per_sec": 26.53,
+        "peak_vram_mb": 508.3,
+        "cached_candidates_only_seconds": null
+      },
+      {
+        "system": "ENS4_DomainClassAware_Bagged_12ckpt",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 12,
+        "end_to_end_seconds": 48.093,
+        "ms_per_sentence": 72.32,
+        "throughput_sent_per_sec": 13.83,
+        "peak_vram_mb": 1315.8,
+        "cached_candidates_only_seconds": null
+      },
+      {
+        "system": "S4_HardNeg_3fold_K2 (Stage-1 12-ckpt + Stage-2 3-ckpt)",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 3,
+        "total_checkpoints": 15,
+        "end_to_end_seconds": 74.9475,
+        "ms_per_sentence": 112.7,
+        "throughput_sent_per_sec": 8.87,
+        "peak_vram_mb": 1315.8,
+        "cached_candidates_only_seconds": 26.6792
+      },
+      {
+        "system": "C1_PharmKB_3fold_K2 (Stage-1 12-ckpt + KB + Stage-2 3-ckpt)",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 3,
+        "total_checkpoints": 15,
+        "end_to_end_seconds": 83.1938,
+        "ms_per_sentence": 125.1,
+        "throughput_sent_per_sec": 7.99,
+        "peak_vram_mb": 1315.8,
+        "cached_candidates_only_seconds": 34.9065
+      }
+    ]
+  }
+}
