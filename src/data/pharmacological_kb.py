@@ -38,6 +38,56 @@ KB_FEATURE_NAMES: tuple[str, ...] = (
 )
 KB_FEATURE_DIM: int = len(KB_FEATURE_NAMES)
 
+KB_V3_FEATURE_NAMES: tuple[str, ...] = (
+    "fda_approved_generic_exact",
+    "ndc_listed_generic_exact",
+    "fda_approved_brand_exact",
+    "ndc_listed_brand_exact",
+    "pharm_class_group_exact",
+    "mesh_chemical_ontology_exact",
+    "chebi_chemical_ontology_exact",
+    "explicit_toxin_or_noxae_exact",
+    "chebi_research_role_exact",
+    "chembl_investigational_exact",
+    "chembl_withdrawn_or_code_exact",
+    "endogenous_protein_gene_or_enzyme",
+    "research_code_or_iupac_morphology",
+    "pharm_group_headword_flag",
+    "brand_casing_cue",
+    "approval_status_unknown_flag",
+)
+KB_V3_FEATURE_DIM: int = len(KB_V3_FEATURE_NAMES)
+
+_TOXIN_ROLE_KEYWORDS: tuple[str, ...] = (
+    "toxin",
+    "venin",
+    "venom",
+    "poison",
+    "mutagen",
+    "carcinogen",
+    "pesticide",
+    "herbicide",
+    "insecticide",
+    "fungicide",
+    "neurotoxin",
+    "mycotoxin",
+    "phytotoxin",
+    "cytotoxin",
+    "enterotoxin",
+    "genotoxin",
+    "rodenticide",
+    "toxicant",
+)
+_RESEARCH_ROLE_KEYWORDS: tuple[str, ...] = (
+    "inhibitor",
+    "antagonist",
+    "agonist",
+    "modulator",
+    "probe",
+    "blocker",
+    "chelator",
+)
+
 _SALT_SUFFIXES: tuple[str, ...] = (
     "hydrochloride",
     "dihydrochloride",
@@ -287,6 +337,49 @@ class KBMatchResult:
         )
 
 
+@dataclass(frozen=True)
+class KBMatchResultV3:
+    """Semantically separated 16-D external pharmacological evidence (Schema v3)."""
+
+    fda_approved_generic: bool
+    ndc_listed_generic: bool
+    fda_approved_brand: bool
+    ndc_listed_brand: bool
+    pharm_class_group: bool
+    mesh_chemical_ontology: bool
+    chebi_chemical_ontology: bool
+    explicit_toxin_or_noxae: bool
+    chebi_research_role: bool
+    chembl_investigational: bool
+    chembl_withdrawn_or_code: bool
+    endogenous_protein_or_enzyme: bool
+    research_code_or_iupac: bool
+    pharm_group_headword: bool
+    brand_casing_cue: bool
+    approval_status_unknown: bool
+
+    def to_vector(self) -> tuple[float, ...]:
+        """Return 16-D float feature vector aligned with ``KB_V3_FEATURE_NAMES``."""
+        return (
+            1.0 if self.fda_approved_generic else 0.0,
+            1.0 if self.ndc_listed_generic else 0.0,
+            1.0 if self.fda_approved_brand else 0.0,
+            1.0 if self.ndc_listed_brand else 0.0,
+            1.0 if self.pharm_class_group else 0.0,
+            1.0 if self.mesh_chemical_ontology else 0.0,
+            1.0 if self.chebi_chemical_ontology else 0.0,
+            1.0 if self.explicit_toxin_or_noxae else 0.0,
+            1.0 if self.chebi_research_role else 0.0,
+            1.0 if self.chembl_investigational else 0.0,
+            1.0 if self.chembl_withdrawn_or_code else 0.0,
+            1.0 if self.endogenous_protein_or_enzyme else 0.0,
+            1.0 if self.research_code_or_iupac else 0.0,
+            1.0 if self.pharm_group_headword else 0.0,
+            1.0 if self.brand_casing_cue else 0.0,
+            1.0 if self.approval_status_unknown else 0.0,
+        )
+
+
 def _normalize_term_set(terms: Iterable[str]) -> frozenset[str]:
     out: set[str] = set()
     for term in terms:
@@ -301,52 +394,117 @@ def _normalize_term_set(terms: Iterable[str]) -> frozenset[str]:
 
 
 class PharmacologicalKB:
-    """In-memory normalized lookup index over openFDA, ChEMBL, MeSH, HGNC, and ChEBI."""
+    """In-memory normalized lookup index over openFDA, ChEMBL, MeSH, HGNC, and ChEBI.
+
+    Supports backward-compatible ``schema_version=2`` (12-D features) for existing checkpoints
+    and semantically separated ``schema_version=3`` (16-D features distinguishing FDA approval
+    from NDC marketing listings, chemical ontology membership, explicit toxin/research roles,
+    and unknown approval status).
+    """
 
     def __init__(
         self,
         *,
         approved_generics: Iterable[str] = (),
         approved_brands: Iterable[str] = (),
+        ndc_generics: Iterable[str] = (),
+        ndc_brands: Iterable[str] = (),
         pharm_groups: Iterable[str] = (),
         chembl_investigational_terms: Iterable[str] = (),
         chemical_or_toxin_terms: Iterable[str] = (),
+        mesh_chemicals: Iterable[str] = (),
+        chebi_chemicals: Iterable[str] = (),
         mesh_toxins_noxae: Iterable[str] = (),
+        chebi_research_roles: Iterable[str] = (),
         chembl_withdrawn_or_codes: Iterable[str] = (),
         protein_gene_terms: Iterable[str] = (),
+        schema_version: int = 2,
         metadata: Mapping[str, Any] | None = None,
     ) -> None:
+        self.schema_version = int(schema_version)
         self.approved_generics: frozenset[str] = _normalize_term_set(approved_generics)
         self.approved_brands: frozenset[str] = _normalize_term_set(approved_brands)
+        self.ndc_generics: frozenset[str] = _normalize_term_set(ndc_generics)
+        self.ndc_brands: frozenset[str] = _normalize_term_set(ndc_brands)
         self.pharm_groups: frozenset[str] = _normalize_term_set(pharm_groups)
         self.chembl_investigational_terms: frozenset[str] = _normalize_term_set(
             chembl_investigational_terms
         )
         self.chemical_or_toxin_terms: frozenset[str] = _normalize_term_set(chemical_or_toxin_terms)
+        self.mesh_chemicals: frozenset[str] = _normalize_term_set(mesh_chemicals)
+        self.chebi_chemicals: frozenset[str] = _normalize_term_set(chebi_chemicals)
         self.mesh_toxins_noxae: frozenset[str] = _normalize_term_set(mesh_toxins_noxae)
+        self.chebi_research_roles: frozenset[str] = _normalize_term_set(chebi_research_roles)
         self.chembl_withdrawn_or_codes: frozenset[str] = _normalize_term_set(
             chembl_withdrawn_or_codes
         )
         self.protein_gene_terms: frozenset[str] = _normalize_term_set(protein_gene_terms)
         self.metadata: dict[str, Any] = dict(metadata or {})
 
+    @property
+    def feature_dim(self) -> int:
+        return KB_V3_FEATURE_DIM if self.schema_version >= 3 else KB_FEATURE_DIM
+
+    @property
+    def feature_names(self) -> tuple[str, ...]:
+        return KB_V3_FEATURE_NAMES if self.schema_version >= 3 else KB_FEATURE_NAMES
+
     @classmethod
     def from_payload(cls, payload: Mapping[str, Any]) -> "PharmacologicalKB":
-        """Construct KB instance from a JSON-compatible dictionary."""
+        """Construct KB instance from a JSON-compatible dictionary (supports v2 and v3)."""
+        ver = int(payload.get("schema_version", 2))
         return cls(
             approved_generics=payload.get("approved_generics", payload.get("fda_generics", ())),
             approved_brands=payload.get("approved_brands", payload.get("fda_brands", ())),
+            ndc_generics=payload.get("ndc_generics", ()),
+            ndc_brands=payload.get("ndc_brands", ()),
             pharm_groups=payload.get("pharm_groups", ()),
             chembl_investigational_terms=payload.get("chembl_investigational_terms", ()),
             chemical_or_toxin_terms=payload.get("chemical_or_toxin_terms", ()),
+            mesh_chemicals=payload.get("mesh_chemicals", ()),
+            chebi_chemicals=payload.get("chebi_chemicals", ()),
             mesh_toxins_noxae=payload.get("mesh_toxins_noxae", ()),
+            chebi_research_roles=payload.get("chebi_research_roles", ()),
             chembl_withdrawn_or_codes=payload.get("chembl_withdrawn_or_codes", ()),
             protein_gene_terms=payload.get("protein_gene_terms", ()),
+            schema_version=ver,
             metadata=payload.get("metadata", {}),
         )
 
     def to_payload(self) -> dict[str, Any]:
         """Serialize KB vocabularies deterministically to a JSON-compatible dictionary."""
+        if self.schema_version >= 3:
+            return {
+                "schema_version": 3,
+                "feature_names": list(KB_V3_FEATURE_NAMES),
+                "metadata": dict(self.metadata),
+                "counts": {
+                    "approved_generics": len(self.approved_generics),
+                    "ndc_generics": len(self.ndc_generics),
+                    "approved_brands": len(self.approved_brands),
+                    "ndc_brands": len(self.ndc_brands),
+                    "pharm_groups": len(self.pharm_groups),
+                    "mesh_chemicals": len(self.mesh_chemicals),
+                    "chebi_chemicals": len(self.chebi_chemicals),
+                    "mesh_toxins_noxae": len(self.mesh_toxins_noxae),
+                    "chebi_research_roles": len(self.chebi_research_roles),
+                    "chembl_investigational_terms": len(self.chembl_investigational_terms),
+                    "chembl_withdrawn_or_codes": len(self.chembl_withdrawn_or_codes),
+                    "protein_gene_terms": len(self.protein_gene_terms),
+                },
+                "approved_generics": sorted(self.approved_generics),
+                "ndc_generics": sorted(self.ndc_generics),
+                "approved_brands": sorted(self.approved_brands),
+                "ndc_brands": sorted(self.ndc_brands),
+                "pharm_groups": sorted(self.pharm_groups),
+                "mesh_chemicals": sorted(self.mesh_chemicals),
+                "chebi_chemicals": sorted(self.chebi_chemicals),
+                "mesh_toxins_noxae": sorted(self.mesh_toxins_noxae),
+                "chebi_research_roles": sorted(self.chebi_research_roles),
+                "chembl_investigational_terms": sorted(self.chembl_investigational_terms),
+                "chembl_withdrawn_or_codes": sorted(self.chembl_withdrawn_or_codes),
+                "protein_gene_terms": sorted(self.protein_gene_terms),
+            }
         return {
             "schema_version": 2,
             "feature_names": list(KB_FEATURE_NAMES),
@@ -470,9 +628,80 @@ class PharmacologicalKB:
             in_any_external_kb=in_any,
         )
 
+    def lookup_v3(self, text: str) -> KBMatchResultV3:
+        """Evaluate semantically separated 16-D KB evidence (distinguishing FDA vs NDC vs ontology)."""
+        raw_stripped = (text or "").strip()
+        variants = expand_term_variants(raw_stripped)
+        if not variants:
+            return KBMatchResultV3(*([False] * KB_V3_FEATURE_DIM))
+
+        lex_variants = tuple(v for v in variants if len(v) >= 3)
+        fda_gen = any(v in self.approved_generics for v in lex_variants)
+        ndc_gen = any(v in self.ndc_generics for v in lex_variants)
+        fda_brand = any(v in self.approved_brands for v in lex_variants)
+        ndc_brand = any(v in self.ndc_brands for v in lex_variants)
+        group_exact = any(v in self.pharm_groups for v in lex_variants)
+        mesh_chem = any(v in self.mesh_chemicals for v in lex_variants)
+        chebi_chem = any(v in self.chebi_chemicals for v in lex_variants)
+        explicit_toxin = any(v in self.mesh_toxins_noxae for v in lex_variants)
+        research_role = any(v in self.chebi_research_roles for v in lex_variants)
+        chembl_inv = any(v in self.chembl_investigational_terms for v in lex_variants)
+        chembl_withdrawn = any(v in self.chembl_withdrawn_or_codes for v in lex_variants)
+        prot_exact = any(v in self.protein_gene_terms for v in lex_variants)
+
+        human_therapeutic_known = fda_gen or fda_brand or ndc_gen or ndc_brand
+        prot_morph = bool(_PROTEIN_ENZYME_RE.search(raw_stripped))
+        endogenous_prot = (prot_exact or prot_morph) and not human_therapeutic_known
+
+        research_or_iupac = bool(
+            _RESEARCH_CODE_RE.match(raw_stripped) or _IUPAC_CHEMICAL_MORPHEME_RE.search(raw_stripped)
+        )
+        words = [
+            w.strip(".,;:()[]{}")
+            for w in re.split(r"[\s\-/]+", normalize_pharm_term(raw_stripped))
+            if w.strip(".,;:()[]{}")
+        ]
+        last_word = words[-1] if words else ""
+        headword_flag = last_word in _GROUP_HEADWORD_SET or any(
+            w in _GROUP_HEADWORD_SET for w in words
+        )
+        brand_casing = (
+            len(raw_stripped) >= 4
+            and not _RESEARCH_CODE_RE.match(raw_stripped)
+            and any(ch.isupper() for ch in raw_stripped)
+            and not endogenous_prot
+            and not headword_flag
+            and (
+                " " not in raw_stripped
+                or all(tok[:1].isupper() for tok in raw_stripped.split() if tok)
+            )
+        )
+        # Absence of FDA/ChEMBL regulatory record is explicitly "unknown approval status", not "unapproved".
+        approval_unknown = not (fda_gen or fda_brand or chembl_inv or chembl_withdrawn)
+        return KBMatchResultV3(
+            fda_approved_generic=fda_gen,
+            ndc_listed_generic=ndc_gen,
+            fda_approved_brand=fda_brand,
+            ndc_listed_brand=ndc_brand,
+            pharm_class_group=group_exact,
+            mesh_chemical_ontology=mesh_chem,
+            chebi_chemical_ontology=chebi_chem,
+            explicit_toxin_or_noxae=explicit_toxin,
+            chebi_research_role=research_role,
+            chembl_investigational=chembl_inv,
+            chembl_withdrawn_or_code=chembl_withdrawn,
+            endogenous_protein_or_enzyme=endogenous_prot,
+            research_code_or_iupac=research_or_iupac,
+            pharm_group_headword=headword_flag,
+            brand_casing_cue=brand_casing,
+            approval_status_unknown=approval_unknown,
+        )
+
     def featurize(self, text: str, *, source: str = "") -> tuple[float, ...]:
-        """Return 12-D feature vector matching ``KB_FEATURE_NAMES``."""
+        """Return schema-matched float feature vector (12-D for v2, 16-D for v3)."""
         _ = source
+        if self.schema_version >= 3:
+            return self.lookup_v3(text).to_vector()
         return self.lookup(text).to_vector()
 
     def featurize_batch(self, texts: Sequence[str]) -> list[tuple[float, ...]]:
@@ -481,6 +710,35 @@ class PharmacologicalKB:
 
     def describe_span(self, text: str) -> str:
         """Render concise human/LLM-readable pharmacological KB evidence for a span."""
+        if self.schema_version >= 3:
+            res3 = self.lookup_v3(text)
+            tags3: list[str] = []
+            if res3.fda_approved_generic:
+                tags3.append("FDA_APPROVED_GENERIC")
+            elif res3.ndc_listed_generic:
+                tags3.append("NDC_LISTED_GENERIC_NOT_FDA_DRUGSFDA")
+            if res3.fda_approved_brand:
+                tags3.append("FDA_APPROVED_BRAND")
+            elif res3.ndc_listed_brand:
+                tags3.append("NDC_LISTED_BRAND_NOT_FDA_DRUGSFDA")
+            if res3.pharm_class_group or res3.pharm_group_headword:
+                tags3.append("PHARM_CLASS_GROUP")
+            if res3.explicit_toxin_or_noxae:
+                tags3.append("EXPLICIT_TOXIN_OR_NOXAE")
+            elif res3.chembl_withdrawn_or_code:
+                tags3.append("CHEMBL_WITHDRAWN_OR_CODE")
+            elif res3.chembl_investigational:
+                tags3.append("CHEMBL_INVESTIGATIONAL_PHASE1_3")
+            elif res3.chebi_research_role:
+                tags3.append("CHEBI_RESEARCH_ROLE")
+            elif res3.chebi_chemical_ontology or res3.mesh_chemical_ontology:
+                tags3.append("CHEMICAL_ONTOLOGY_TERM")
+            if res3.endogenous_protein_or_enzyme:
+                tags3.append("ENDOGENOUS_PROTEIN_OR_ENZYME")
+            if res3.research_code_or_iupac:
+                tags3.append("RESEARCH_CODE_OR_IUPAC")
+            return ", ".join(tags3) if tags3 else "APPROVAL_STATUS_UNKNOWN"
+
         res = self.lookup(text)
         tags: list[str] = []
         if res.approved_human_drug:

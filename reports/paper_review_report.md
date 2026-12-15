@@ -135,6 +135,12 @@ Across the reviewed studies, four structural bottlenecks recur consistently:
 
 ---
 
+## 6. Methodological Extensions & Benchmark Comparability Governance
+
+Recent extensions on DDI Corpus 2013 motivate three additional methodological syntheses alongside [`docs/BENCHMARK_COMPARABILITY.md`](../docs/BENCHMARK_COMPARABILITY.md): (1) **Two-stage proposal-and-verification architectures** (conceptually related to `T2-NER` and `W2NER` boundary decoupling) reduce span-proposal saturation bottlenecks while exposing late-epoch unseen-surface overfitting (`Fu et al., 2020`); (2) **Pharmacological knowledge integration and temporal drift** require strict separation between regulatory approval (`Drugs@FDA`), marketing directories (`NDC`), ontology membership (`MeSH`/`ChEBI`), and explicit biological roles (`RO:0000087`) because 2013 unapproved substances (`drug_n`) gradually enter regulatory directories over subsequent years; and (3) **Strict evidence-tier governance** distinguishes pre-freeze confirmatory evaluation (`Protocol A`) from post-freeze exploratory iterations (`Protocol B/B2/C`) and classifies prior literature into Directly, Partially, and Non-comparable tiers rather than ranking across incompatible splits or scorers.
+
+---
+
 ## References
 
 - Beltagy, I., Lo, K., & Cohan, A. (2019). SciBERT: A pretrained language model for scientific text. In *Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)* (pp. 3615–3620). Association for Computational Linguistics. https://aclanthology.org/D19-1371/

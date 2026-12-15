@@ -42,6 +42,7 @@ from src.data.hard_negative_mining import (  # noqa: E402
     label_mined_candidates,
     read_labeled_candidates_jsonl,
     split_inner_train_grouped_shards,
+    split_source_shard_for_miner,
     write_labeled_candidates_jsonl,
 )
 from src.data.ner_dataset import (  # noqa: E402
@@ -86,6 +87,11 @@ from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
 from src.training.dispatch import resolve_training_dispatch  # noqa: E402
 from src.training.evaluator_loop import evaluate_model_on_sentences  # noqa: E402
 from src.training.trainer import run_training  # noqa: E402
+from src.utils.cache_provenance import (  # noqa: E402
+    build_cache_manifest,
+    verify_cache_manifest,
+    write_cache_manifest,
+)
 
 STAGE2_VARIANTS: dict[str, Path] = {
     "S2_CE_RandomNeg": Path("configs/staged_verifier_ce_random_negatives.yaml"),
@@ -231,6 +237,7 @@ def stage_a_decode_stage1_candidates(
     ckpt_roots: list[Path],
     out_root: Path,
     device: Any,
+    allow_legacy_cache: bool = False,
 ) -> dict[int, dict[str, Any]]:
     """Decode the 12 verified Stage-1 checkpoints onto fold ``inner_val`` and ``outer_val``."""
     confirmed = roster["confirmed_families"]
@@ -243,14 +250,32 @@ def stage_a_decode_stage1_candidates(
         iv_cands_path = fold_dir / "inner_val_candidates.jsonl"
         ov_cands_path = fold_dir / "outer_val_candidates.jsonl"
         oracle_path = fold_dir / "candidate_oracle.json"
+        cache_manifest_path = fold_dir / "cache_manifest.json"
 
         iv_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_val.jsonl")
         ov_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
 
+        expected_manifest = build_cache_manifest(
+            "stage_a_stage1_candidates",
+            source_paths=[
+                REPO_ROOT / "src" / "models" / "span_candidate_union.py",
+                REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+            ],
+            config_payload={"families": ordered_families, "fold": fold},
+            input_files={
+                "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+                "outer_val": splits_dir / f"fold_{fold}" / "outer_val.jsonl",
+            },
+        )
         if iv_cands_path.is_file() and ov_cands_path.is_file() and oracle_path.is_file():
-            stage_a_summary[fold] = json.loads(oracle_path.read_text(encoding="utf-8"))
-            print(f"[Stage A] Fold {fold} Stage-1 candidates already cached -> skip.", flush=True)
-            continue
+            cache_ok, reasons = verify_cache_manifest(
+                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+            )
+            if cache_ok:
+                stage_a_summary[fold] = json.loads(oracle_path.read_text(encoding="utf-8"))
+                print(f"[Stage A] Fold {fold} Stage-1 candidates cache verified -> skip.", flush=True)
+                continue
+            print(f"[Stage A] Fold {fold} cache invalidated ({reasons}); regenerating...", flush=True)
 
         iv_member_preds: dict[str, list[EntitySpanRecord]] = {}
         ov_member_preds: dict[str, list[EntitySpanRecord]] = {}
@@ -314,6 +339,7 @@ def stage_a_decode_stage1_candidates(
             "outer_val": compute_candidate_oracle(ov_sents, ov_cands),
         }
         oracle_path.write_text(json.dumps(oracle_info, indent=2) + "\n", encoding="utf-8")
+        write_cache_manifest(cache_manifest_path, expected_manifest)
         stage_a_summary[fold] = oracle_info
 
     return stage_a_summary
@@ -325,20 +351,59 @@ def stage_b_crossfit_hard_negative_mining(
     out_root: Path,
     seed: int,
     smoke: bool,
+    device: Any = None,
+    allow_legacy_cache: bool = False,
 ) -> dict[int, dict[str, Any]]:
-    """Run 2-way document-disjoint cross-fit hard-negative mining per fold."""
+    """Run strict 2-way document-disjoint cross-fit hard-negative mining per fold.
+
+    For every target shard ``target_idx``, the source shard ``1 - target_idx`` is partitioned
+    into document-disjoint ``miner_train`` and ``miner_inner_val`` splits. Target-shard
+    documents and labels are NEVER passed to ``run_training`` (no target-shard early stopping
+    or checkpoint selection); the selected ``best_model`` is evaluated in pure inference mode
+    on the held-out target shard.
+    """
+    import torch
+
+    infer_device = device if device is not None else torch.device(
+        "cuda" if torch.cuda.is_available() else "cpu"
+    )
     mining_summaries: dict[int, dict[str, Any]] = {}
     for fold in (0, 1, 2):
         fold_dir = out_root / "mined" / f"fold_{fold}"
         fold_dir.mkdir(parents=True, exist_ok=True)
         out_jsonl = fold_dir / "labeled_hard_negatives.jsonl"
         prov_path = fold_dir / "mining_provenance.json"
-        if out_jsonl.is_file() and prov_path.is_file():
-            mining_summaries[fold] = json.loads(prov_path.read_text(encoding="utf-8"))
-            print(f"[Stage B] Fold {fold} cross-fit mined candidates already cached -> skip.", flush=True)
-            continue
-
+        cache_manifest_path = fold_dir / "cache_manifest.json"
         inner_train_path = splits_dir / f"fold_{fold}" / "inner_train.jsonl"
+        expected_manifest = build_cache_manifest(
+            "stage_b_crossfit_mining",
+            source_paths=[
+                REPO_ROOT / "src" / "data" / "hard_negative_mining.py",
+                REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
+            ],
+            config_payload={
+                "fold": fold,
+                "miners": {k: str(v) for k, v in sorted(MINER_CONFIGS.items())},
+            },
+            input_files={"inner_train": inner_train_path},
+            extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
+        )
+        if out_jsonl.is_file() and prov_path.is_file():
+            existing_prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            cache_ok, reasons = verify_cache_manifest(
+                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+            )
+            if existing_prov.get("target_shard_used_for_checkpoint_selection") is False and cache_ok:
+                mining_summaries[fold] = existing_prov
+                print(
+                    f"[Stage B] Fold {fold} strict cross-fit mined candidates cache verified -> skip.",
+                    flush=True,
+                )
+                continue
+            print(
+                f"[Stage B] Fold {fold} cache invalidated (strict={existing_prov.get('target_shard_used_for_checkpoint_selection')}, reasons={reasons}); regenerating...",
+                flush=True,
+            )
         inner_train_sents = read_canonical_jsonl(inner_train_path)
         if smoke:
             # Tiny doc-subset preservation for CPU/fast smoke check
@@ -358,13 +423,53 @@ def stage_b_crossfit_hard_negative_mining(
 
         source_by_sid = {s.sentence_id: s.source for s in inner_train_sents}
         member_preds: dict[str, list[EntitySpanRecord]] = {}
+        split_provenance_by_target: dict[str, dict[str, Any]] = {}
+
+        for target_idx in range(2):
+            other_idx = 1 - target_idx
+            target_docs = shard_doc_sets[target_idx]
+            miner_train_sents, miner_val_sents, split_prov = split_source_shard_for_miner(
+                shards[other_idx],
+                val_ratio=0.15,
+                seed=int(seed) + fold * 10 + target_idx,
+            )
+            miner_train_docs = set(split_prov["miner_train_doc_ids"])
+            miner_val_docs = set(split_prov["miner_val_doc_ids"])
+            if (miner_train_docs & target_docs) or (miner_val_docs & target_docs) or (miner_train_docs & miner_val_docs):
+                raise AssertionError(
+                    f"Cross-fit 3-way split violation on fold {fold} target {target_idx}."
+                )
+            miner_train_path = fold_dir / f"miner_train_{other_idx}_for_target{target_idx}.jsonl"
+            miner_val_path = fold_dir / f"miner_val_{other_idx}_for_target{target_idx}.jsonl"
+            write_canonical_jsonl(miner_train_sents, miner_train_path)
+            write_canonical_jsonl(miner_val_sents, miner_val_path)
+            split_provenance_by_target[f"target_shard_{target_idx}"] = {
+                "source_shard": other_idx,
+                "target_shard": target_idx,
+                "miner_train_doc_count": split_prov["miner_train_doc_count"],
+                "miner_val_doc_count": split_prov["miner_val_doc_count"],
+                "target_shard_doc_count": len(target_docs),
+                "miner_train_doc_ids_sha256": split_prov["miner_train_doc_ids_sha256"],
+                "miner_val_doc_ids_sha256": split_prov["miner_val_doc_ids_sha256"],
+                "target_shard_doc_ids_sha256": hashlib.sha256(
+                    "\n".join(sorted(target_docs)).encode("utf-8")
+                ).hexdigest(),
+                "pairwise_overlaps": {
+                    "miner_train_vs_miner_val": len(miner_train_docs & miner_val_docs),
+                    "miner_train_vs_target": len(miner_train_docs & target_docs),
+                    "miner_val_vs_target": len(miner_val_docs & target_docs),
+                },
+                "target_shard_used_for_checkpoint_selection": False,
+            }
 
         for miner_name, miner_cfg_rel in MINER_CONFIGS.items():
             base_cfg = load_yaml_config(_resolve(miner_cfg_rel))
             miner_all_preds: list[EntitySpanRecord] = []
             for target_idx in range(2):
                 cached_shard_pred = fold_dir / f"preds_{miner_name}_shard{target_idx}.jsonl"
-                if cached_shard_pred.is_file():
+                if cached_shard_pred.is_file() and prov_path.is_file() and json.loads(
+                    prov_path.read_text(encoding="utf-8")
+                ).get("target_shard_used_for_checkpoint_selection") is False:
                     miner_all_preds.extend(
                         EntitySpanRecord(
                             r.sentence_id,
@@ -377,11 +482,12 @@ def stage_b_crossfit_hard_negative_mining(
                     continue
 
                 other_idx = 1 - target_idx
-                miner_train_path = shard_paths[other_idx]
+                miner_train_path = fold_dir / f"miner_train_{other_idx}_for_target{target_idx}.jsonl"
+                miner_val_path = fold_dir / f"miner_val_{other_idx}_for_target{target_idx}.jsonl"
                 cfg = deepcopy(base_cfg)
                 cfg["experiment"]["run_name"] = f"crossfit_{miner_name}_f{fold}_s{target_idx}"
                 cfg["data"]["train_jsonl"] = str(miner_train_path)
-                cfg["data"]["val_jsonl"] = str(shard_paths[target_idx])
+                cfg["data"]["val_jsonl"] = str(miner_val_path)
                 cfg["training"]["seed"] = int(seed)
                 cfg["training"]["epochs"] = 2 if smoke else 6
                 cfg["training"]["min_epochs"] = 1 if smoke else 3
@@ -394,7 +500,7 @@ def stage_b_crossfit_hard_negative_mining(
 
                 run_dir = fold_dir / f"_tmp_{miner_name}_shard{target_idx}"
                 print(
-                    f"[Stage B] Mining Fold {fold} | {miner_name} | train shard {other_idx} -> decode shard {target_idx}",
+                    f"[Stage B] Mining Fold {fold} | {miner_name} | train/val shard {other_idx} -> pure infer shard {target_idx}",
                     flush=True,
                 )
                 run_training(
@@ -404,17 +510,14 @@ def stage_b_crossfit_hard_negative_mining(
                     seed_override=int(seed),
                     smoke=bool(smoke),
                 )
-                val_pred_file = run_dir / "val_predictions.jsonl"
-                shutil.copy2(val_pred_file, cached_shard_pred)
-                miner_all_preds.extend(
-                    EntitySpanRecord(
-                        r.sentence_id,
-                        r.spans,
-                        r.type,
-                        source_by_sid.get(r.sentence_id),
-                    )
-                    for r in read_predictions_jsonl(cached_shard_pred)
+                target_preds = _decode_stage1_on_sentences(
+                    cfg=cfg,
+                    best_dir=run_dir / "best_model",
+                    sentences=shards[target_idx],
+                    device=infer_device,
                 )
+                _save_entity_preds(target_preds, shards[target_idx], cached_shard_pred)
+                miner_all_preds.extend(target_preds)
                 # Remove temporary miner checkpoints immediately to conserve Kaggle disk
                 shutil.rmtree(run_dir, ignore_errors=True)
 
@@ -439,12 +542,15 @@ def stage_b_crossfit_hard_negative_mining(
         prov = {
             "fold": fold,
             "seed": int(seed) + fold,
+            "target_shard_used_for_checkpoint_selection": False,
             "shard_document_counts": [len(d) for d in shard_doc_sets],
             "pairwise_shard_doc_overlap": len(shard_doc_sets[0] & shard_doc_sets[1]),
+            "split_provenance": split_provenance_by_target,
             "miners": sorted(MINER_CONFIGS.keys()),
             "labeling_summary": label_stats,
         }
         prov_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+        write_cache_manifest(cache_manifest_path, expected_manifest)
         mining_summaries[fold] = prov
 
     return mining_summaries
@@ -518,8 +624,10 @@ def _train_and_calibrate_variant_fold(
     splits_dir: Path,
     out_root: Path,
     kb: PharmacologicalKB | None,
+    kb_snapshot_path: Path | None = None,
     seed: int,
     smoke: bool,
+    allow_legacy_cache: bool = False,
 ) -> dict[str, Any]:
     import torch
 
@@ -529,36 +637,65 @@ def _train_and_calibrate_variant_fold(
     cal_ov_preds_path = run_dir / "outer_val_calibrated_predictions.jsonl"
     raw_ov_preds_path = run_dir / "outer_val_predictions.jsonl"
     summary_path = run_dir / "run_summary.json"
+    cache_manifest_path = run_dir / "cache_manifest.json"
 
     iv_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_val.jsonl")
     ov_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
-    iv_cands = read_candidates_jsonl(out_root / "stage1_candidates" / f"fold_{fold}" / "inner_val_candidates.jsonl")
-    ov_cands = read_candidates_jsonl(out_root / "stage1_candidates" / f"fold_{fold}" / "outer_val_candidates.jsonl")
+    iv_cands_path = out_root / "stage1_candidates" / f"fold_{fold}" / "inner_val_candidates.jsonl"
+    ov_cands_path = out_root / "stage1_candidates" / f"fold_{fold}" / "outer_val_candidates.jsonl"
+    mined_path = out_root / "mined" / f"fold_{fold}" / "labeled_hard_negatives.jsonl"
+    iv_cands = read_candidates_jsonl(iv_cands_path)
+    ov_cands = read_candidates_jsonl(ov_cands_path)
 
-    if summary_path.is_file() and raw_ov_preds_path.is_file() and cal_ov_preds_path.is_file() and cal_path.is_file():
-        print(f"[Stage2 Train] {variant_name} Fold {fold} already finished -> load cached.", flush=True)
-        run_summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        cal_report = json.loads(cal_path.read_text(encoding="utf-8"))
-        ov_src = {s.sentence_id: s.source for s in ov_sents}
-        raw_preds = [
-            EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
-            for r in read_predictions_jsonl(raw_ov_preds_path)
-        ]
-        cal_preds = [
-            EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
-            for r in read_predictions_jsonl(cal_ov_preds_path)
-        ]
-        return {
-            "summary": run_summary,
-            "calibrator": cal_report,
-            "raw_outer_preds": raw_preds,
-            "cal_outer_preds": cal_preds,
-        }
-
-    tr_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_train.jsonl")
-    labeled_train = read_labeled_candidates_jsonl(out_root / "mined" / f"fold_{fold}" / "labeled_hard_negatives.jsonl")
     cfg = load_yaml_config(cfg_path)
     kb_dim = int(cfg["model"].get("kb_feature_dim", 0))
+    expected_manifest = build_cache_manifest(
+        f"stage2_variant_{variant_name}_fold{fold}",
+        source_paths=[
+            REPO_ROOT / "src" / "models" / "staged_span_verifier.py",
+            REPO_ROOT / "scripts" / "train_staged_span_verifier.py",
+            REPO_ROOT / "src" / "evaluation" / "span_calibration.py",
+        ],
+        config_payload=cfg,
+        input_files={
+            "inner_train": splits_dir / f"fold_{fold}" / "inner_train.jsonl",
+            "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+            "outer_val": splits_dir / f"fold_{fold}" / "outer_val.jsonl",
+            "inner_val_candidates": iv_cands_path,
+            "outer_val_candidates": ov_cands_path,
+            "labeled_hard_negatives": mined_path,
+            "kb_snapshot": kb_snapshot_path if kb_dim > 0 else None,
+        },
+        extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
+    )
+
+    if summary_path.is_file() and raw_ov_preds_path.is_file() and cal_ov_preds_path.is_file() and cal_path.is_file():
+        cache_ok, reasons = verify_cache_manifest(
+            cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+        )
+        if cache_ok:
+            print(f"[Stage2 Train] {variant_name} Fold {fold} cache verified -> load cached.", flush=True)
+            run_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            cal_report = json.loads(cal_path.read_text(encoding="utf-8"))
+            ov_src = {s.sentence_id: s.source for s in ov_sents}
+            raw_preds = [
+                EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
+                for r in read_predictions_jsonl(raw_ov_preds_path)
+            ]
+            cal_preds = [
+                EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
+                for r in read_predictions_jsonl(cal_ov_preds_path)
+            ]
+            return {
+                "summary": run_summary,
+                "calibrator": cal_report,
+                "raw_outer_preds": raw_preds,
+                "cal_outer_preds": cal_preds,
+            }
+        print(f"[Stage2 Train] {variant_name} Fold {fold} cache invalidated ({reasons}); retraining...", flush=True)
+
+    tr_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_train.jsonl")
+    labeled_train = read_labeled_candidates_jsonl(mined_path)
 
     print(f"[Stage2 Train] Training {variant_name} | Fold {fold}...", flush=True)
     run_summary = train_verifier(
@@ -597,6 +734,7 @@ def _train_and_calibrate_variant_fold(
         domain_thresholds=cal_report["domain_thresholds"],
     )
     _save_entity_preds(cal_preds, ov_sents, cal_ov_preds_path)
+    write_cache_manifest(cache_manifest_path, expected_manifest)
 
     ov_src = {s.sentence_id: s.source for s in ov_sents}
     raw_preds = [
@@ -708,6 +846,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--skip-stage1-decode", action="store_true")
+    parser.add_argument("--allow-legacy-cache", action="store_true")
     parser.add_argument("--dry-run-smoke", action="store_true")
     return parser.parse_args(argv)
 
@@ -756,16 +895,19 @@ def main(argv: list[str] | None = None) -> int:
             ckpt_roots=[_resolve(p) for p in args.stage1_ckpt_roots],
             out_root=out_root,
             device=device,
+            allow_legacy_cache=bool(args.allow_legacy_cache),
         )
     else:
         stage_a_summary = {}
 
-    # Stage B: 2-way cross-fit hard-negative mining inside inner_train (Folds 0, 1, 2)
+    # Stage B: 2-way strict cross-fit hard-negative mining inside inner_train (Folds 0, 1, 2)
     mining_summaries = stage_b_crossfit_hard_negative_mining(
         splits_dir=splits_dir,
         out_root=out_root,
         seed=int(args.seed),
         smoke=bool(args.smoke),
+        device=device,
+        allow_legacy_cache=bool(args.allow_legacy_cache),
     )
 
     # Reconstruct Stage-1 Track 1 baselines on outer_val (BioLinkBERT & ENS4_DomainClassAware)
@@ -813,6 +955,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
+    kb_snapshot_path = _resolve(args.kb_snapshot_json)
     for v_name, v_cfg_rel in STAGE2_VARIANTS.items():
         res = _train_and_calibrate_variant_fold(
             variant_name=v_name,
@@ -821,8 +964,10 @@ def main(argv: list[str] | None = None) -> int:
             splits_dir=splits_dir,
             out_root=out_root,
             kb=kb,
+            kb_snapshot_path=kb_snapshot_path,
             seed=int(args.seed),
             smoke=bool(args.smoke),
+            allow_legacy_cache=bool(args.allow_legacy_cache),
         )
         fold0_results[v_name] = res
         fold0_rows.append(
@@ -888,8 +1033,10 @@ def main(argv: list[str] | None = None) -> int:
                     splits_dir=splits_dir,
                     out_root=out_root,
                     kb=kb,
+                    kb_snapshot_path=kb_snapshot_path,
                     seed=int(args.seed),
                     smoke=bool(args.smoke),
+                    allow_legacy_cache=bool(args.allow_legacy_cache),
                 )
             ov_sents_f = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
             ov_gold_f, ov_src_f = gold_records_from_sentences(ov_sents_f)

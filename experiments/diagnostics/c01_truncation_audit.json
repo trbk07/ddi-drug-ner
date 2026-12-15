@@ -1,0 +1,127 @@
+{
+  "tokenizer": "michiyasunaga/BioLinkBERT-base",
+  "max_length": 384,
+  "context_window": 2,
+  "gold_splits_audit": [
+    {
+      "fold": 0,
+      "split": "inner_train",
+      "total_gold_entities": 11141,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 46,
+      "centered_failures": 0
+    },
+    {
+      "fold": 0,
+      "split": "inner_val",
+      "total_gold_entities": 1518,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 0,
+      "centered_failures": 0
+    },
+    {
+      "fold": 0,
+      "split": "outer_val",
+      "total_gold_entities": 4989,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 5,
+      "centered_failures": 0
+    },
+    {
+      "fold": 1,
+      "split": "inner_train",
+      "total_gold_entities": 11305,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 25,
+      "centered_failures": 0
+    },
+    {
+      "fold": 1,
+      "split": "inner_val",
+      "total_gold_entities": 1487,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 0,
+      "centered_failures": 0
+    },
+    {
+      "fold": 1,
+      "split": "outer_val",
+      "total_gold_entities": 4856,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 26,
+      "centered_failures": 0
+    },
+    {
+      "fold": 2,
+      "split": "inner_train",
+      "total_gold_entities": 11152,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 50,
+      "centered_failures": 0
+    },
+    {
+      "fold": 2,
+      "split": "inner_val",
+      "total_gold_entities": 1576,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 0,
+      "centered_failures": 0
+    },
+    {
+      "fold": 2,
+      "split": "outer_val",
+      "total_gold_entities": 4920,
+      "legacy_affected": 0,
+      "legacy_miss_start": 0,
+      "legacy_miss_end": 0,
+      "legacy_affected_by_class": {},
+      "legacy_affected_by_domain": {},
+      "centered_context_truncated": 1,
+      "centered_failures": 0
+    }
+  ],
+  "oof_candidates_audit": {
+    "audited": true,
+    "candidates_jsonl": "experiments\\span_verification_kb\\candidates.jsonl",
+    "total_candidates": 15389,
+    "legacy_affected": 0,
+    "legacy_miss_start": 0,
+    "legacy_miss_end": 0,
+    "legacy_empty_entity_mask": 0,
+    "legacy_affected_by_domain": {},
+    "centered_context_truncated": 34,
+    "centered_failures": 0
+  }
+}

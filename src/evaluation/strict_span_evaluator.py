@@ -176,6 +176,23 @@ def evaluate_strict_spans(
     return result
 
 
+def compute_balanced_domain_f1(eval_report: Mapping[str, Any]) -> float:
+    """Average micro-F1 across supported domains using ``gold_count > 0`` rather than ``F1 > 0``."""
+    per_domain = eval_report.get("per_domain")
+    if isinstance(per_domain, Mapping):
+        supported_f1s = []
+        for dom in VALID_SOURCES:
+            dom_entry = per_domain.get(dom)
+            if not isinstance(dom_entry, Mapping):
+                continue
+            dom_micro = dom_entry.get("micro") or {}
+            if int(dom_micro.get("gold_count", 0)) > 0:
+                supported_f1s.append(float(dom_micro.get("f1", 0.0)))
+        if supported_f1s:
+            return round(sum(supported_f1s) / float(len(supported_f1s)), 6)
+    return float(eval_report["micro"]["f1"])
+
+
 def gold_records_from_sentences(
     sentences: Sequence[CanonicalSentence],
 ) -> tuple[list[EntitySpanRecord], dict[str, str]]:

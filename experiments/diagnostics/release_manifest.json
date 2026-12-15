@@ -1,0 +1,93 @@
+{
+  "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
+  "git_branch": "audit/scientific-correctness-and-reproducibility",
+  "base_commit_sha": "568cf334ce7693bfa358c5d1c76c702bf3367666",
+  "official_test_lock_present": false,
+  "indexed_artifacts": [
+    {
+      "path": "requirements.txt",
+      "size_bytes": 150,
+      "sha256": "c2c8acb095927233cdd3ee1a703728441ed262fbdb9ab3f05986b2a161b85e3a"
+    },
+    {
+      "path": "requirements-train.txt",
+      "size_bytes": 743,
+      "sha256": "92e8491cbc9382c013f389c0443261cb0641b224075103e82a7af914beaea911"
+    },
+    {
+      "path": "constraints/local-cpu.txt",
+      "size_bytes": 281,
+      "sha256": "67a3ba81b6f57c7becd06e1e5917e577b67918426017b86f4799e5ff4d02ff56"
+    },
+    {
+      "path": "data/external_kb/pharmacological_kb_snapshot.json.gz",
+      "size_bytes": 2905908,
+      "sha256": "79545bd83e362da8e4dbae80d239c77cd5b63fc10b8a1742048a8ca06792c99d"
+    },
+    {
+      "path": "data/external_kb/pharmacological_kb_v3_snapshot.json.gz",
+      "size_bytes": 3025089,
+      "sha256": "fa7fd6e67aab5b75a31e5110dbc5c48136685e459b956b3fbb4365a300787c86"
+    },
+    {
+      "path": "configs/staged_verifier_contrastive_pharmacological_kb.yaml",
+      "size_bytes": 1004,
+      "sha256": "62fd89d39630662851989b65e222faa8f968dd8f8efb3f9b39eda803ca847464"
+    },
+    {
+      "path": "configs/ablation_antimem_am0_baseline.yaml",
+      "size_bytes": 1138,
+      "sha256": "52e46af2f78fb3b9e517044343052b2f96d9d3be3ddbb2cd5c06327fb32ac921"
+    },
+    {
+      "path": "configs/ablation_antimem_am1_mask_only.yaml",
+      "size_bytes": 1139,
+      "sha256": "6e99973de59801ea9aa50fb76949de4eb7d5d26c23b1a03213c915c1532c13d0"
+    },
+    {
+      "path": "configs/ablation_antimem_am2_unseen_sel_only.yaml",
+      "size_bytes": 1144,
+      "sha256": "3f69e7c27b96918f6e056e21902d8eab4de87a8e81cffb803c0e0db22cf28013"
+    },
+    {
+      "path": "configs/ablation_antimem_am3_mask_and_unseen_sel.yaml",
+      "size_bytes": 1148,
+      "sha256": "38b477e162bce54b0088d2cc5772ce9172c8793557827c5119f5b45715fcf12c"
+    },
+    {
+      "path": "configs/staged_verifier_antimem_biolink_large_kb.yaml",
+      "size_bytes": 1177,
+      "sha256": "6041136f57b2b4c1f4c385e1cc47be1bdbc7ecdafad6edd342562a483c226683"
+    },
+    {
+      "path": "configs/staged_verifier_antimem_pubmedbert_kb.yaml",
+      "size_bytes": 1167,
+      "sha256": "6ef1789a923918a05861cfd76e1b1dc8b024e2105803295278b6da504effc9f7"
+    },
+    {
+      "path": "configs/staged_verifier_antimem_biolink_base_kb.yaml",
+      "size_bytes": 1174,
+      "sha256": "40f5524b43063c57e27f697d6b324d685c4ad21c8d7c0d89d9e1ef9b051712ec"
+    },
+    {
+      "path": "configs/qlora_abstract_reranker.yaml",
+      "size_bytes": 1089,
+      "sha256": "a11eccbe77436de14be8809d549f7989e2927cf6fc707b767b48065b58d8b890"
+    },
+    {
+      "path": "experiments/diagnostics/c01_truncation_audit.json",
+      "size_bytes": 3562,
+      "sha256": "f5796777f279761f5acfab9ffc6b56040a5428d92a6cf064dffc05eab0f41a4e"
+    },
+    {
+      "path": "experiments/diagnostics/kb_v3_build_audit.json",
+      "size_bytes": 10138,
+      "sha256": "3ba738c6201b6c44a09d6982fb12e19e11468218cc17542e9431545cb40a4368"
+    },
+    {
+      "path": "experiments/diagnostics/kb_v3_semantic_audit.json",
+      "size_bytes": 8414,
+      "sha256": "8a3fb0a3d0e17e88e32f6a787d1a852774b6691bf5c4d83673c77588c9780269"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ from src.evaluation.class_aware_ensemble import (
 )
 from src.evaluation.strict_span_evaluator import (
     EntitySpanRecord,
+    compute_balanced_domain_f1,
     evaluate_strict_spans,
     gold_records_from_sentences,
 )
@@ -74,6 +75,80 @@ def compute_calibration_metrics(
         "brier": round(brier, 6),
         "ece_10bins": round(ece, 6),
     }
+
+
+def compute_reliability_bins(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    temperature: float = 1.0,
+    logit_bias: Sequence[float] | None = None,
+    num_bins: int = 10,
+) -> list[dict[str, Any]]:
+    """Return bin-level confidence, accuracy, and counts for reliability diagrams."""
+    logits_fp32 = logits.detach().float() / float(temperature)
+    if logit_bias is not None:
+        bias_t = torch.tensor(list(logit_bias), dtype=torch.float32, device=logits_fp32.device).view(1, -1)
+        logits_fp32 = logits_fp32 + bias_t
+    labels_long = labels.detach().long()
+    probs = F.softmax(logits_fp32, dim=-1)
+    conf, preds = probs.max(dim=-1)
+    correct = (preds == labels_long).float()
+    bins: list[dict[str, Any]] = []
+    n = float(max(1, probs.size(0)))
+    for b in range(num_bins):
+        lo = float(b) / float(num_bins)
+        hi = float(b + 1) / float(num_bins)
+        mask = (conf >= lo) & (conf <= hi) if b == 0 else (conf > lo) & (conf <= hi)
+        cnt = int(mask.sum().item())
+        bins.append(
+            {
+                "bin_index": b,
+                "lower": round(lo, 3),
+                "upper": round(hi, 3),
+                "count": cnt,
+                "proportion": round(cnt / n, 6),
+                "mean_confidence": round(float(conf[mask].mean().item()), 6) if cnt > 0 else None,
+                "accuracy": round(float(correct[mask].mean().item()), 6) if cnt > 0 else None,
+            }
+        )
+    return bins
+
+
+def compute_risk_coverage_curve(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    temperature: float = 1.0,
+    logit_bias: Sequence[float] | None = None,
+    thresholds: Sequence[float] = (0.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
+) -> list[dict[str, Any]]:
+    """Compute selective prediction risk (1 - accuracy) vs coverage across confidence cutoffs."""
+    logits_fp32 = logits.detach().float() / float(temperature)
+    if logit_bias is not None:
+        bias_t = torch.tensor(list(logit_bias), dtype=torch.float32, device=logits_fp32.device).view(1, -1)
+        logits_fp32 = logits_fp32 + bias_t
+    labels_long = labels.detach().long()
+    probs = F.softmax(logits_fp32, dim=-1)
+    conf, preds = probs.max(dim=-1)
+    correct = (preds == labels_long).float()
+    total = float(max(1, probs.size(0)))
+    curve: list[dict[str, Any]] = []
+    for thr in thresholds:
+        keep = conf >= float(thr)
+        cnt = int(keep.sum().item())
+        cov = cnt / total
+        acc = float(correct[keep].mean().item()) if cnt > 0 else None
+        curve.append(
+            {
+                "confidence_threshold": float(thr),
+                "covered_count": cnt,
+                "coverage": round(cov, 6),
+                "selective_accuracy": round(acc, 6) if acc is not None else None,
+                "selective_risk": round(1.0 - acc, 6) if acc is not None else None,
+            }
+        )
+    return curve
 
 
 def fit_temperature_scaling(
@@ -184,10 +259,7 @@ def _score_calibration_objective(
     """Compute bounded calibration objective strictly on inner validation."""
     if objective == "uniform":
         return float(eval_report["micro"]["f1"])
-    per_dom = eval_report.get("per_domain", {})
-    db_f1 = float(per_dom.get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
-    ml_f1 = float(per_dom.get("MedLine", {}).get("micro", {}).get("f1", 0.0))
-    bal_dom = 0.5 * (db_f1 + ml_f1) if (db_f1 > 0.0 and ml_f1 > 0.0) else float(eval_report["micro"]["f1"])
+    bal_dom = compute_balanced_domain_f1(eval_report)
     empty_x4 = float(stress_report["views"]["empty_x4"]["f1"])
     if objective == "prior_shift_stress":
         return 0.5 * bal_dom + 0.5 * empty_x4
@@ -446,6 +518,39 @@ def fit_calibrated_acceptance(
     )
     cal_eval = evaluate_strict_spans(gold_records, cal_preds, sources)
     cal_stress = compute_stress_views_report(val_sentences, cal_preds)
+    final_empty_fp = float(cal_stress["fp_per_100_empty_sents"])
+
+    # If independent domain threshold tuning broke an otherwise satisfied global empty-FP guard,
+    # revert domain thresholds back to the validated global threshold and re-decode.
+    domain_thresholds_reverted = False
+    if (
+        is_empty_guarded
+        and max_empty_fp is not None
+        and guard_ok
+        and final_empty_fp > max_empty_fp + 1e-12
+    ):
+        dom_thrs = {dom: best_thr for dom in dom_thrs}
+        domain_thresholds_reverted = True
+        cal_preds, conflict_stats = decode_verifier_predictions(
+            val_candidates,
+            val_logits,
+            temperature=fitted_temp,
+            logit_bias=best_bias,
+            global_threshold=best_thr,
+            domain_thresholds=dom_thrs,
+            single_vote_margin=best_svm,
+        )
+        cal_eval = evaluate_strict_spans(gold_records, cal_preds, sources)
+        cal_stress = compute_stress_views_report(val_sentences, cal_preds)
+        final_empty_fp = float(cal_stress["fp_per_100_empty_sents"])
+
+    final_guard_ok = bool(max_empty_fp is None or final_empty_fp <= max_empty_fp + 1e-12)
+    reliability_bins = compute_reliability_bins(
+        val_logits, true_labels, temperature=fitted_temp, logit_bias=best_bias
+    )
+    risk_coverage = compute_risk_coverage_curve(
+        val_logits, true_labels, temperature=fitted_temp, logit_bias=best_bias
+    )
 
     return {
         "temperature": fitted_temp,
@@ -454,12 +559,16 @@ def fit_calibrated_acceptance(
         "tune_logit_adjustments": bool(tune_logit_adjustments),
         "single_vote_margin": best_svm,
         "max_empty_fp_per_100": max_empty_fp,
-        "empty_fp_guard_satisfied": bool(guard_ok),
+        "global_search_empty_fp_guard_satisfied": bool(guard_ok),
+        "domain_thresholds_reverted_for_guard": domain_thresholds_reverted,
+        "empty_fp_guard_satisfied": final_guard_ok,
         "global_threshold": best_thr,
         "domain_thresholds": dom_thrs,
         "candidate_counts_by_domain": cand_counts,
         "uncalibrated_metrics": uncal_metrics,
         "calibrated_metrics": cal_metrics,
+        "reliability_bins": reliability_bins,
+        "risk_coverage_curve": risk_coverage,
         "raw_eval": raw_eval["micro"],
         "raw_drug_n_f1": raw_eval["per_class"]["drug_n"]["f1"],
         "raw_empty_fp_per_100": raw_stress["fp_per_100_empty_sents"],

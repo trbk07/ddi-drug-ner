@@ -35,7 +35,10 @@ from src.data.hard_negative_mining import _sample_random_negative_spans  # noqa:
 from src.data.pharmacological_kb import (  # noqa: E402
     KB_FEATURE_DIM,
     KB_FEATURE_NAMES,
+    KB_V3_FEATURE_NAMES,
     PharmacologicalKB,
+    _RESEARCH_ROLE_KEYWORDS,
+    _TOXIN_ROLE_KEYWORDS,
     normalize_pharm_term,
 )
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
@@ -372,44 +375,55 @@ def parse_hgnc_tsv(tsv_path: Path) -> set[str]:
 
 
 def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
-    """Extract ChEBI small-molecule terms plus explicit research/investigational/toxin roles."""
+    """Extract ChEBI small-molecule terms plus explicit toxin/research roles via ``RO:0000087``.
+
+    Uses a two-pass OBO parser over ``[Term]`` stanzas so transitive ``is_a`` role
+    hierarchies and ``relationship: RO:0000087 CHEBI:...`` role links are resolved accurately.
+    """
     chemicals: set[str] = set()
     toxins: set[str] = set()
     research_roles: set[str] = set()
 
+    term_names: dict[str, str] = {}
+    is_a_parents: dict[str, list[str]] = {}
+    term_records: list[tuple[list[str], list[str], list[str]]] = []
+
+    cur_id: str | None = None
     cur_terms: list[str] = []
-    cur_roles: list[str] = []
+    cur_role_ids: list[str] = []
+    cur_role_comments: list[str] = []
     in_term = False
 
     def _flush() -> None:
-        if not cur_terms:
-            return
-        chemicals.update(cur_terms)
-        role_blob = " ".join(cur_roles).lower()
-        if any(k in role_blob for k in ("toxin", "venin", "poison", "mutagen", "carcinogen", "pesticide", "herbicide", "insecticide", "fungicide", "neurotoxin", "mycotoxin")):
-            toxins.update(cur_terms)
-        if any(k in role_blob for k in ("inhibitor", "antagonist", "agonist", "modulator", "probe")):
-            research_roles.update(cur_terms)
+        nonlocal cur_id, cur_terms, cur_role_ids, cur_role_comments
+        if cur_terms:
+            chemicals.update(cur_terms)
+            term_records.append((cur_terms, cur_role_ids, cur_role_comments))
+        cur_id = None
+        cur_terms = []
+        cur_role_ids = []
+        cur_role_comments = []
 
     with obo_path.open("r", encoding="utf-8", errors="replace") as handle:
         for raw in handle:
             line = raw.strip()
             if line == "[Term]":
                 _flush()
-                cur_terms = []
-                cur_roles = []
                 in_term = True
                 continue
             if line.startswith("[") and line != "[Term]":
                 _flush()
-                cur_terms = []
-                cur_roles = []
                 in_term = False
                 continue
             if not in_term:
                 continue
-            if line.startswith("name: "):
-                val = normalize_pharm_term(line[6:])
+            if line.startswith("id: "):
+                cur_id = line[4:].strip()
+            elif line.startswith("name: "):
+                raw_name = line[6:].strip()
+                if cur_id and cur_id not in term_names:
+                    term_names[cur_id] = raw_name.lower()
+                val = normalize_pharm_term(raw_name)
                 if len(val) >= 4:
                     cur_terms.append(val)
             elif line.startswith('synonym: "'):
@@ -418,9 +432,57 @@ def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
                     val = normalize_pharm_term(m.group(1))
                     if len(val) >= 4:
                         cur_terms.append(val)
-            elif "has_role" in line:
-                cur_roles.append(line)
+            elif line.startswith("is_a: ") and cur_id:
+                parent_id = line[6:].split("!", 1)[0].strip()
+                if parent_id:
+                    is_a_parents.setdefault(cur_id, []).append(parent_id)
+            elif line.startswith("relationship: ") and ("RO:0000087" in line or "has_role" in line or "has role" in line):
+                parts = line.split("!", 1)
+                head_tokens = parts[0].split()
+                if len(head_tokens) >= 3:
+                    cur_role_ids.append(head_tokens[2].strip())
+                if len(parts) > 1:
+                    cur_role_comments.append(parts[1].strip().lower())
         _flush()
+
+    # Pass 2: Memoized transitive role classification over is_a DAG for CHEBI role IDs.
+    role_flag_cache: dict[str, tuple[bool, bool]] = {}
+
+    def _classify_role_id(role_id: str) -> tuple[bool, bool]:
+        if role_id in role_flag_cache:
+            return role_flag_cache[role_id]
+        visited: set[str] = set()
+        stack = [role_id]
+        is_tox = False
+        is_res = False
+        while stack:
+            rid = stack.pop()
+            if rid in visited:
+                continue
+            visited.add(rid)
+            rname = term_names.get(rid, "")
+            if any(k in rname for k in _TOXIN_ROLE_KEYWORDS):
+                is_tox = True
+            if any(k in rname for k in _RESEARCH_ROLE_KEYWORDS):
+                is_res = True
+            for parent in is_a_parents.get(rid, ()):
+                if parent not in visited:
+                    stack.append(parent)
+        role_flag_cache[role_id] = (is_tox, is_res)
+        return is_tox, is_res
+
+    for terms, role_ids, role_comments in term_records:
+        term_is_tox = any(any(k in blob for k in _TOXIN_ROLE_KEYWORDS) for blob in role_comments)
+        term_is_res = any(any(k in blob for k in _RESEARCH_ROLE_KEYWORDS) for blob in role_comments)
+        for rid in role_ids:
+            r_tox, r_res = _classify_role_id(rid)
+            term_is_tox = term_is_tox or r_tox
+            term_is_res = term_is_res or r_res
+        if term_is_tox:
+            toxins.update(terms)
+        if term_is_res:
+            research_roles.update(terms)
+
     return chemicals, toxins, research_roles
 
 
@@ -463,7 +525,10 @@ def audit_kb_on_fold0_inner_val(
             if c_sp not in gold_span_sets.get(cand.sentence_id, set()):
                 samples_by_bucket["NONE_STAGE1_OOF_FP"].append(cand.text)
 
+    feat_names = kb.feature_names
     lift_table: dict[str, Any] = {}
+    nonzero_counts: Counter[str] = Counter()
+    total_checked = 0
     for bucket, texts in samples_by_bucket.items():
         n = len(texts)
         if n == 0:
@@ -472,19 +537,24 @@ def audit_kb_on_fold0_inner_val(
         counts = Counter()
         for t in texts:
             vec = kb.featurize(t)
-            for fname, val in zip(KB_FEATURE_NAMES, vec):
+            total_checked += 1
+            for fname, val in zip(feat_names, vec):
                 if val > 0.5:
                     counts[fname] += 1
+                    nonzero_counts[fname] += 1
         lift_table[bucket] = {
             "count": n,
             "feature_rates": {
-                fname: round(counts[fname] / float(n), 4) for fname in KB_FEATURE_NAMES
+                fname: round(counts[fname] / float(n), 4) for fname in feat_names
             },
         }
     return {
         "audit_split": str(inner_val_jsonl.relative_to(REPO_ROOT)),
+        "schema_version": kb.schema_version,
         "n_sentences": len(val_sents),
         "n_documents": len({s.document_id for s in val_sents}),
+        "total_spans_audited": total_checked,
+        "constant_zero_features": [f for f in feat_names if nonzero_counts[f] == 0],
         "feature_lift_by_bucket": lift_table,
     }
 
@@ -514,6 +584,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=Path("experiments/span_verification_kb/candidates.jsonl"),
     )
+    parser.add_argument("--schema-version", type=int, choices=[2, 3], default=3)
     parser.add_argument("--skip-chebi", action="store_true")
     parser.add_argument("--skip-chembl", action="store_true")
     return parser.parse_args(argv)
@@ -579,6 +650,14 @@ def main(argv: list[str] | None = None) -> int:
         chembl_sets, chembl_meta = fetch_or_load_chembl_approval_cache(chembl_cache)
         sources_meta.append(chembl_meta)
         print(f"    ChEMBL status: {chembl_meta.get('status')}", flush=True)
+    else:
+        sources_meta.append(
+            {
+                "name": "EMBL-EBI ChEMBL REST API (molecule clinical phase & synonyms)",
+                "base_url": f"{CHEMBL_API_BASE}/chembl/api/data/molecule.json",
+                "status": "skipped_by_flag",
+            }
+        )
 
     print("4/6 Downloading/parsing NLM MeSH Descriptors XML...", flush=True)
     mesh_xml: Path | None = None
@@ -661,38 +740,88 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     built_at = datetime.now(timezone.utc).isoformat()
-    kb = PharmacologicalKB(
-        approved_generics=(fda_generics | ndc_generics | chembl_sets["chembl_approved_generics"]),
-        approved_brands=(fda_brands | ndc_brands | chembl_sets["chembl_approved_brands"]),
-        pharm_groups=(fda_groups | ndc_groups | mesh_groups),
-        chembl_investigational_terms=(chembl_sets["chembl_investigational"] | chebi_research),
-        chemical_or_toxin_terms=(
-            mesh_chems | chebi_terms | chebi_toxins | chembl_sets["chembl_investigational"]
-        ),
-        mesh_toxins_noxae=(mesh_toxins | chebi_toxins),
-        chembl_withdrawn_or_codes=chembl_sets["chembl_withdrawn_or_codes"],
-        protein_gene_terms=(mesh_prots | hgnc_prots),
-        metadata={
-            "built_at_utc": built_at,
-            "kb_feature_dim": KB_FEATURE_DIM,
-            "kb_feature_names": list(KB_FEATURE_NAMES),
-            "zero_test_leakage_policy": (
-                "Built strictly from openFDA Drugs@FDA, openFDA NDC, NLM MeSH, HGNC, ChEBI Lite, and optional ChEMBL; "
-                "zero DDI Corpus Task 9.1 test strings, annotations, or rules used."
-            ),
-        },
+    schema_version = int(args.schema_version)
+    chembl_available = any(
+        s.get("name", "").startswith("EMBL-EBI ChEMBL") and s.get("status") == "downloaded_and_parsed"
+        for s in sources_meta
     )
+    chebi_available = any(
+        s.get("name") == "ChEBI Lite Ontology" and s.get("status") == "downloaded_and_parsed"
+        for s in sources_meta
+    )
+    source_availability = {
+        "openfda_drugsfda": True,
+        "openfda_ndc": True,
+        "nlm_mesh": True,
+        "hgnc": True,
+        "chebi_lite": chebi_available,
+        "chembl_rest_api": chembl_available,
+    }
+    if schema_version >= 3:
+        kb = PharmacologicalKB(
+            approved_generics=(fda_generics | chembl_sets["chembl_approved_generics"]),
+            approved_brands=(fda_brands | chembl_sets["chembl_approved_brands"]),
+            ndc_generics=ndc_generics,
+            ndc_brands=ndc_brands,
+            pharm_groups=(fda_groups | ndc_groups | mesh_groups),
+            mesh_chemicals=mesh_chems,
+            chebi_chemicals=chebi_terms,
+            mesh_toxins_noxae=(mesh_toxins | chebi_toxins),
+            chebi_research_roles=chebi_research,
+            chembl_investigational_terms=chembl_sets["chembl_investigational"],
+            chembl_withdrawn_or_codes=chembl_sets["chembl_withdrawn_or_codes"],
+            protein_gene_terms=(mesh_prots | hgnc_prots),
+            schema_version=3,
+            metadata={
+                "built_at_utc": built_at,
+                "schema_version": 3,
+                "kb_feature_dim": len(KB_V3_FEATURE_NAMES),
+                "kb_feature_names": list(KB_V3_FEATURE_NAMES),
+                "source_availability": source_availability,
+                "zero_test_leakage_policy": (
+                    "Built strictly from openFDA Drugs@FDA, openFDA NDC, NLM MeSH, HGNC, ChEBI Lite, and optional ChEMBL; "
+                    "zero DDI Corpus Task 9.1 test strings, annotations, or rules used. NDC listings kept separate from FDA approval."
+                ),
+            },
+        )
+    else:
+        kb = PharmacologicalKB(
+            approved_generics=(fda_generics | ndc_generics | chembl_sets["chembl_approved_generics"]),
+            approved_brands=(fda_brands | ndc_brands | chembl_sets["chembl_approved_brands"]),
+            pharm_groups=(fda_groups | ndc_groups | mesh_groups),
+            chembl_investigational_terms=(chembl_sets["chembl_investigational"] | chebi_research),
+            chemical_or_toxin_terms=(
+                mesh_chems | chebi_terms | chebi_toxins | chembl_sets["chembl_investigational"]
+            ),
+            mesh_toxins_noxae=(mesh_toxins | chebi_toxins),
+            chembl_withdrawn_or_codes=chembl_sets["chembl_withdrawn_or_codes"],
+            protein_gene_terms=(mesh_prots | hgnc_prots),
+            schema_version=2,
+            metadata={
+                "built_at_utc": built_at,
+                "schema_version": 2,
+                "kb_feature_dim": KB_FEATURE_DIM,
+                "kb_feature_names": list(KB_FEATURE_NAMES),
+                "source_availability": source_availability,
+                "zero_test_leakage_policy": (
+                    "Built strictly from openFDA Drugs@FDA, openFDA NDC, NLM MeSH, HGNC, ChEBI Lite, and optional ChEMBL; "
+                    "zero DDI Corpus Task 9.1 test strings, annotations, or rules used."
+                ),
+            },
+        )
     kb.save_json(snap_out)
     snap_sha = _sha256_file(snap_out)
 
     val_audit = audit_kb_on_fold0_inner_val(kb, inner_val_path, cands_path)
     audit_payload = {
         "built_at_utc": built_at,
+        "schema_version": schema_version,
         "snapshot_path": str(snap_out.relative_to(REPO_ROOT)),
         "snapshot_sha256": snap_sha,
         "snapshot_size_bytes": snap_out.stat().st_size,
-        "kb_feature_dim": KB_FEATURE_DIM,
-        "kb_feature_names": list(KB_FEATURE_NAMES),
+        "kb_feature_dim": kb.feature_dim,
+        "kb_feature_names": list(kb.feature_names),
+        "source_availability": source_availability,
         "normalized_vocab_counts": kb.to_payload()["counts"],
         "sources": sources_meta,
         "zero_leakage_attestation": {

@@ -1,0 +1,366 @@
+{
+  "selection_rule": "Deterministic first-2 scan over pooled validation outer_val sentences & Stage-1 candidate union + Schema v3 KB (never Official Test gold).",
+  "categories": {
+    "drug_n_confused_with_drug_in_stage1": [
+      {
+        "sentence_id": "DDI-DrugBank.d139.s5",
+        "source": "DrugBank",
+        "text": "Mineral Oil-Concomitant intake of mineral oil and vitamin K may reduce the absorption of vitamin K.",
+        "gold": {
+          "text": "Mineral Oil",
+          "type": "drug_n",
+          "spans": [
+            [
+              0,
+              11
+            ]
+          ]
+        },
+        "stage1_type_counts": {
+          "drug": 2,
+          "group": 1
+        },
+        "kb_v3_evidence": "NDC_LISTED_GENERIC_NOT_FDA_DRUGSFDA, NDC_LISTED_BRAND_NOT_FDA_DRUGSFDA, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Unapproved substance confused with generic drug by Stage-1 sequence taggers despite KB lacking FDA Drugs@FDA approval."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d139.s5",
+        "source": "DrugBank",
+        "text": "Mineral Oil-Concomitant intake of mineral oil and vitamin K may reduce the absorption of vitamin K.",
+        "gold": {
+          "text": "mineral oil",
+          "type": "drug_n",
+          "spans": [
+            [
+              34,
+              45
+            ]
+          ]
+        },
+        "stage1_type_counts": {
+          "drug": 2,
+          "group": 1
+        },
+        "kb_v3_evidence": "NDC_LISTED_GENERIC_NOT_FDA_DRUGSFDA, NDC_LISTED_BRAND_NOT_FDA_DRUGSFDA, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Unapproved substance confused with generic drug by Stage-1 sequence taggers despite KB lacking FDA Drugs@FDA approval."
+      }
+    ],
+    "unseen_mention_missed_or_mislabeled": [
+      {
+        "sentence_id": "DDI-DrugBank.d107.s0",
+        "source": "DrugBank",
+        "text": "Hypotension: Patients on Diuretic Therapy: Patients on diuretics and especially those in whom diuretic therapy was recently instituted, may occasionally experience an excessive reduction of blood pressure after initiation of therapy with enalapril or enalaprilat.",
+        "gold": {
+          "text": "enalaprilat",
+          "type": "drug",
+          "spans": [
+            [
+              251,
+              262
+            ]
+          ]
+        },
+        "stage1_votes": 4,
+        "stage1_type_counts": {
+          "drug": 3,
+          "drug_n": 1
+        },
+        "kb_v3_evidence": "FDA_APPROVED_GENERIC, FDA_APPROVED_BRAND",
+        "explanation": "Mention string absent from training lexicon suffered Stage-1 miss or type confusion."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d120.s2",
+        "source": "DrugBank",
+        "text": "apomorphine - prior ingestion of diphenidol may decrease the emetic response to apomorphine in the treatment of poisoning.",
+        "gold": {
+          "text": "emetic",
+          "type": "group",
+          "spans": [
+            [
+              61,
+              67
+            ]
+          ]
+        },
+        "stage1_votes": 0,
+        "stage1_type_counts": {},
+        "kb_v3_evidence": "PHARM_CLASS_GROUP, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Mention string absent from training lexicon suffered Stage-1 miss or type confusion."
+      }
+    ],
+    "medline_empty_sentence_false_positive": [
+      {
+        "sentence_id": "DDI-MedLine.d100.s3",
+        "source": "MedLine",
+        "text": "Release of arachidonic acid from membrane phospholipids as well as subsequent synthesis and release of vasoconstrictor thromboxane A2 are also regulated by movement of calcium ions. ",
+        "gold_entities": [],
+        "stage1_candidate": {
+          "text": "arachidonic acid",
+          "spans": [
+            [
+              11,
+              27
+            ]
+          ],
+          "votes": 1,
+          "type_counts": {
+            "drug": 1
+          }
+        },
+        "kb_v3_evidence": "CHEBI_RESEARCH_ROLE",
+        "explanation": "Entity-free MEDLINE sentence triggered Stage-1 false positive proposal; endogenous protein/biological terms often require contextual rejection + calibration."
+      },
+      {
+        "sentence_id": "DDI-MedLine.d100.s4",
+        "source": "MedLine",
+        "text": "Adenosine 3':5'-cyclic phosphate in turn controls levels of free calcium ions in platelets and regulates calcium-dependent reactions. ",
+        "gold_entities": [],
+        "stage1_candidate": {
+          "text": "Adenosine 3':5'-cyclic phosphate",
+          "spans": [
+            [
+              0,
+              32
+            ]
+          ],
+          "votes": 1,
+          "type_counts": {
+            "drug_n": 1
+          }
+        },
+        "kb_v3_evidence": "APPROVAL_STATUS_UNKNOWN",
+        "explanation": "Entity-free MEDLINE sentence triggered Stage-1 false positive proposal; endogenous protein/biological terms often require contextual rejection + calibration."
+      }
+    ],
+    "multiword_group_boundary_or_miss": [
+      {
+        "sentence_id": "DDI-DrugBank.d117.s0",
+        "source": "DrugBank",
+        "text": "Concomitant use with iron supplements may result in the reduced absorption of iron.",
+        "gold": {
+          "text": "iron supplement",
+          "type": "group",
+          "spans": [
+            [
+              21,
+              36
+            ]
+          ]
+        },
+        "nearby_candidates": [
+          {
+            "text": "iron",
+            "spans": [
+              [
+                21,
+                25
+              ]
+            ]
+          },
+          {
+            "text": "iron",
+            "spans": [
+              [
+                78,
+                82
+              ]
+            ]
+          }
+        ],
+        "kb_v3_evidence": "APPROVAL_STATUS_UNKNOWN",
+        "explanation": "Multi-word pharmacological class modifier boundary deviated from Stage-1 BIOES segmentation."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d246.s0",
+        "source": "DrugBank",
+        "text": "Concurrent use of butorphanol with central nervous system depressants (e.g., alcohol, barbiturates, tranquilizers, and antihistamines) may result in increased central nervous system depressant effects.",
+        "gold": {
+          "text": "central nervous system depressant",
+          "type": "group",
+          "spans": [
+            [
+              159,
+              192
+            ]
+          ]
+        },
+        "nearby_candidates": [
+          {
+            "text": "butorphanol",
+            "spans": [
+              [
+                18,
+                29
+              ]
+            ]
+          },
+          {
+            "text": "central nervous system depressants",
+            "spans": [
+              [
+                35,
+                69
+              ]
+            ]
+          }
+        ],
+        "kb_v3_evidence": "PHARM_CLASS_GROUP, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Multi-word pharmacological class modifier boundary deviated from Stage-1 BIOES segmentation."
+      }
+    ],
+    "boundary_shift_partial_overlap": [
+      {
+        "sentence_id": "DDI-DrugBank.d110.s0",
+        "source": "DrugBank",
+        "text": "The administration of local anesthetic solutions containing epinephrine or norepinephrine to patients receiving monoamine oxidase inhibitors, tricyclic antidepressants or phenothiazines may produce severe, prolonged hypotension or hypertension.",
+        "gold": {
+          "text": "anesthetic solutions",
+          "type": "group",
+          "spans": [
+            [
+              28,
+              48
+            ]
+          ]
+        },
+        "stage1_candidate": {
+          "text": "anesthetic",
+          "spans": [
+            [
+              28,
+              38
+            ]
+          ],
+          "votes": 1,
+          "type_counts": {
+            "group": 1
+          }
+        },
+        "kb_v3_evidence": "PHARM_CLASS_GROUP",
+        "explanation": "Partial-overlap boundary proposal where strict evaluation rejects both exact boundary match and gold entity recall."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d117.s0",
+        "source": "DrugBank",
+        "text": "Concomitant use with iron supplements may result in the reduced absorption of iron.",
+        "gold": {
+          "text": "iron supplement",
+          "type": "group",
+          "spans": [
+            [
+              21,
+              36
+            ]
+          ]
+        },
+        "stage1_candidate": {
+          "text": "iron",
+          "spans": [
+            [
+              21,
+              25
+            ]
+          ],
+          "votes": 4,
+          "type_counts": {
+            "drug": 4
+          }
+        },
+        "kb_v3_evidence": "NDC_LISTED_GENERIC_NOT_FDA_DRUGSFDA, PHARM_CLASS_GROUP",
+        "explanation": "Partial-overlap boundary proposal where strict evaluation rejects both exact boundary match and gold entity recall."
+      }
+    ],
+    "drug_brand_confusion": [
+      {
+        "sentence_id": "DDI-DrugBank.d130.s0",
+        "source": "DrugBank",
+        "text": "Lincomycin has been shown to have neuromuscular blocking properties that may enhance the action of other neuromuscular blocking agents.",
+        "gold": {
+          "text": "Lincomycin",
+          "type": "drug",
+          "spans": [
+            [
+              0,
+              10
+            ]
+          ]
+        },
+        "stage1_type_counts": {
+          "drug": 3,
+          "brand": 1
+        },
+        "kb_v3_evidence": "FDA_APPROVED_GENERIC, FDA_APPROVED_BRAND, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Casing loss in uncased biomedical encoders or proprietary-vs-generic overlap induces drug/brand ambiguity."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d132.s16",
+        "source": "DrugBank",
+        "text": "Methotrexate: Caution should be used if diflunisal is administered concomitantly with methotrexate.",
+        "gold": {
+          "text": "diflunisal",
+          "type": "drug",
+          "spans": [
+            [
+              40,
+              50
+            ]
+          ]
+        },
+        "stage1_type_counts": {
+          "drug": 3,
+          "brand": 1
+        },
+        "kb_v3_evidence": "FDA_APPROVED_GENERIC, FDA_APPROVED_BRAND, CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Casing loss in uncased biomedical encoders or proprietary-vs-generic overlap induces drug/brand ambiguity."
+      }
+    ],
+    "discontinuous_coordination_span": [
+      {
+        "sentence_id": "DDI-DrugBank.d169.s1",
+        "source": "DrugBank",
+        "text": "Co-administration of multiple doses of 10 mg of lenalidomide had no effect on the single dose pharmacokinetics of R- and S- warfarin.",
+        "gold": {
+          "text": "R- warfarin",
+          "type": "drug",
+          "spans": [
+            [
+              114,
+              116
+            ],
+            [
+              124,
+              132
+            ]
+          ]
+        },
+        "stage1_exact_match": false,
+        "stage1_proposal": null,
+        "kb_v3_evidence": "APPROVAL_STATUS_UNKNOWN",
+        "explanation": "Discontinuous coordinate mention sharing head word across separated character segments."
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d216.s16",
+        "source": "DrugBank",
+        "text": "Warfarin: Eszopiclone 3 mg administered daily for 5 days did not affect the pharmacokinetics of (R)- or (S)-warfarin, nor were there any changes in the pharmacodynamic profile (prothrombin time) following a single 25 mg oral dose of warfarin",
+        "gold": {
+          "text": "(R)-warfarin",
+          "type": "drug",
+          "spans": [
+            [
+              95,
+              99
+            ],
+            [
+              107,
+              115
+            ]
+          ]
+        },
+        "stage1_exact_match": false,
+        "stage1_proposal": null,
+        "kb_v3_evidence": "CHEMICAL_ONTOLOGY_TERM",
+        "explanation": "Discontinuous coordinate mention sharing head word across separated character segments."
+      }
+    ]
+  }
+}

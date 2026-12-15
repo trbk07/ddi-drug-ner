@@ -13,8 +13,9 @@ annotations. Predicted candidates are categorized into explicit subtypes:
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -104,6 +105,79 @@ def split_inner_train_grouped_shards(
     for sent in sentences:
         sharded[doc_to_shard[sent.document_id]].append(sent)
     return sharded
+
+
+def _hash_doc_ids(doc_ids: Iterable[str] | Sequence[str] | set[str]) -> str:
+    payload = "\n".join(sorted(set(doc_ids)))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def split_source_shard_for_miner(
+    source_sentences: Sequence[CanonicalSentence],
+    *,
+    val_ratio: float = 0.15,
+    seed: int = 42,
+) -> tuple[list[CanonicalSentence], list[CanonicalSentence], dict[str, Any]]:
+    """Partition a miner source shard into document-disjoint train and inner-validation splits.
+
+    Ensures target-shard documents are never needed for early stopping or checkpoint selection
+    during cross-fit hard-negative mining.
+    """
+    if not (0.0 < float(val_ratio) < 0.5):
+        raise ValueError(f"val_ratio must be in (0, 0.5), got {val_ratio}")
+    doc_stats = compute_document_stats(source_sentences)
+    n_docs = len(doc_stats)
+    if n_docs < 2:
+        raise ValueError(
+            f"Need at least 2 distinct documents in source shard to form train/val splits, got {n_docs}"
+        )
+
+    rng = random.Random(int(seed))
+    by_stratum: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for ds in doc_stats:
+        by_stratum[(ds.source, _drug_n_bucket(ds))].append(ds.document_id)
+
+    n_val_target = max(1, min(n_docs - 1, int(round(n_docs * float(val_ratio)))))
+    ordered_pool: list[str] = []
+    for key in sorted(by_stratum.keys()):
+        doc_ids = sorted(by_stratum[key])
+        rng.shuffle(doc_ids)
+        ordered_pool.extend(doc_ids)
+
+    # Stride through stratified shuffled pool so inner-val covers domains/drug_n strata evenly.
+    step = max(1, len(ordered_pool) // n_val_target)
+    val_docs: set[str] = set()
+    idx = 0
+    while len(val_docs) < n_val_target and ordered_pool:
+        cand = ordered_pool[idx % len(ordered_pool)]
+        if cand not in val_docs:
+            val_docs.add(cand)
+        idx += step
+        if idx >= len(ordered_pool) * 2:
+            for d in ordered_pool:
+                if len(val_docs) >= n_val_target:
+                    break
+                val_docs.add(d)
+            break
+
+    train_docs = {ds.document_id for ds in doc_stats} - val_docs
+    if not train_docs or not val_docs or (train_docs & val_docs):
+        raise AssertionError("Failed to construct disjoint miner train/val document splits.")
+
+    miner_train = [s for s in source_sentences if s.document_id in train_docs]
+    miner_val = [s for s in source_sentences if s.document_id in val_docs]
+    provenance = {
+        "seed": int(seed),
+        "val_ratio": float(val_ratio),
+        "miner_train_doc_count": len(train_docs),
+        "miner_val_doc_count": len(val_docs),
+        "miner_train_doc_ids": sorted(train_docs),
+        "miner_val_doc_ids": sorted(val_docs),
+        "miner_train_doc_ids_sha256": _hash_doc_ids(train_docs),
+        "miner_val_doc_ids_sha256": _hash_doc_ids(val_docs),
+        "miner_train_val_doc_overlap": len(train_docs & val_docs),
+    }
+    return miner_train, miner_val, provenance
 
 
 def _sample_random_negative_spans(

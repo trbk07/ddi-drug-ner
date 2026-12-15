@@ -55,6 +55,11 @@ from src.evaluation.strict_span_evaluator import (  # noqa: E402
     gold_records_from_sentences,
 )
 from src.models.span_candidate_union import SpanCandidate, read_candidates_jsonl  # noqa: E402
+from src.utils.cache_provenance import (  # noqa: E402
+    build_cache_manifest,
+    verify_cache_manifest,
+    write_cache_manifest,
+)
 
 ANTIMEM_VARIANTS: dict[str, Path] = {
     "C1_AntiMem_BioLinkLarge": Path("configs/staged_verifier_antimem_biolink_large_kb.yaml"),
@@ -154,25 +159,62 @@ def _train_or_resume_variant_fold(
     splits_dir: Path,
     candidates_root: Path,
     kb: PharmacologicalKB,
+    kb_snapshot_path: Path | None = None,
     ckpt_dir: Path,
     smoke: bool,
+    allow_legacy_cache: bool = False,
 ) -> dict[str, Any]:
-    """Train one (variant, fold) checkpoint unless already completed cleanly on disk."""
+    """Train one (variant, fold) checkpoint unless content-addressed cache matches on disk."""
     iv_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_val.jsonl")
     ov_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
     cand_dir = candidates_root / "stage1_candidates" / f"fold_{fold}"
-    iv_cands = read_candidates_jsonl(cand_dir / "inner_val_candidates.jsonl")
-    ov_cands = read_candidates_jsonl(cand_dir / "outer_val_candidates.jsonl")
+    iv_cands_path = cand_dir / "inner_val_candidates.jsonl"
+    ov_cands_path = cand_dir / "outer_val_candidates.jsonl"
+    mined_path = candidates_root / "mined_candidates" / f"fold_{fold}" / "inner_train_mined_candidates.jsonl"
+    iv_cands = read_candidates_jsonl(iv_cands_path)
+    ov_cands = read_candidates_jsonl(ov_cands_path)
+
+    cache_manifest_path = ckpt_dir / "cache_manifest.json"
+    expected_manifest = build_cache_manifest(
+        f"antimem_{variant}_fold{fold}",
+        source_paths=[
+            REPO_ROOT / "src" / "models" / "staged_span_verifier.py",
+            REPO_ROOT / "scripts" / "train_staged_span_verifier.py",
+            REPO_ROOT / "src" / "evaluation" / "span_calibration.py",
+        ],
+        config_payload=cfg,
+        input_files={
+            "inner_train": splits_dir / f"fold_{fold}" / "inner_train.jsonl",
+            "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
+            "outer_val": splits_dir / f"fold_{fold}" / "outer_val.jsonl",
+            "inner_val_candidates": iv_cands_path,
+            "outer_val_candidates": ov_cands_path,
+            "mined_candidates": mined_path,
+            "kb_snapshot": kb_snapshot_path,
+        },
+        extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
+    )
 
     done_marker = ckpt_dir / "best_model" / "verifier_state.pt"
-    if done_marker.is_file() and (ckpt_dir / "outer_val_logits.pt").is_file() and (ckpt_dir / "run_summary.json").is_file():
-        print(f"[RESUME] Skipping finished checkpoint {ckpt_dir.name}", flush=True)
-        summary = json.loads((ckpt_dir / "run_summary.json").read_text(encoding="utf-8"))
-    else:
-        tr_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_train.jsonl")
-        tr_records = read_labeled_candidates_jsonl(
-            candidates_root / "mined_candidates" / f"fold_{fold}" / "inner_train_mined_candidates.jsonl"
+    cache_ready = (
+        done_marker.is_file()
+        and (ckpt_dir / "outer_val_logits.pt").is_file()
+        and (ckpt_dir / "run_summary.json").is_file()
+    )
+    if cache_ready:
+        cache_ok, reasons = verify_cache_manifest(
+            cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
         )
+        if cache_ok:
+            print(f"[RESUME] Verified cache hit for {ckpt_dir.name}", flush=True)
+            summary = json.loads((ckpt_dir / "run_summary.json").read_text(encoding="utf-8"))
+        else:
+            print(f"[CACHE-INVALID] {ckpt_dir.name} ({reasons}); retraining...", flush=True)
+            cache_ready = False
+
+    if not cache_ready:
+        tr_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_train.jsonl")
+        tr_records = read_labeled_candidates_jsonl(mined_path)
         print(f"[TRAIN] {variant} | fold={fold} | train_cands={len(tr_records)}", flush=True)
         summary = train_verifier(
             cfg,
@@ -187,6 +229,7 @@ def _train_or_resume_variant_fold(
             seed_override=seed,
             smoke=smoke,
         )
+        write_cache_manifest(cache_manifest_path, expected_manifest)
 
     iv_logits = torch.load(ckpt_dir / "val_logits.pt", map_location="cpu", weights_only=True)
     ov_logits = torch.load(ckpt_dir / "outer_val_logits.pt", map_location="cpu", weights_only=True)
@@ -383,6 +426,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--bootstrap-samples", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--allow-legacy-cache", action="store_true")
     parser.add_argument("--smoke", action="store_true")
     return parser.parse_args(argv)
 
@@ -399,7 +443,8 @@ def main(argv: list[str] | None = None) -> int:
     ckpts_dir.mkdir(parents=True, exist_ok=True)
     analysis_dir.mkdir(parents=True, exist_ok=True)
 
-    kb = PharmacologicalKB.load_json(_resolve(args.kb_snapshot_json))
+    kb_snap_path = _resolve(args.kb_snapshot_json)
+    kb = PharmacologicalKB.load_json(kb_snap_path)
     all_ov_sents, ens4_oof, ens4_fold_f1s = _reconstruct_stage1_ens4_oof(
         splits_dir, _resolve(args.stage1_roster), _resolve(args.stage1_cv_comparison)
     )
@@ -451,8 +496,10 @@ def main(argv: list[str] | None = None) -> int:
                 splits_dir=splits_dir,
                 candidates_root=_resolve(args.candidates_root),
                 kb=kb,
+                kb_snapshot_path=kb_snap_path,
                 ckpt_dir=ckpts_dir / f"{variant}_fold{fold}_seed{int(args.seed)}",
                 smoke=bool(args.smoke),
+                allow_legacy_cache=bool(args.allow_legacy_cache),
             )
             for fold in (0, 1, 2)
         }

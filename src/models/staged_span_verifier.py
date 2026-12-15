@@ -84,6 +84,232 @@ def prepare_verifier_tokenizer(checkpoint: str, revision_sha: str | None = None)
     return tokenizer, ent_start_id, ent_end_id
 
 
+def _extract_marker_spans_and_mask(
+    input_ids: Sequence[int],
+    ent_start_id: int,
+    ent_end_id: int,
+    *,
+    expected_segments: int | None = None,
+    strict_markers: bool = True,
+) -> tuple[list[int], list[int], list[int]]:
+    """Extract ordered ``[ENT] ... [/ENT]`` marker pairs and entity token mask."""
+    start_positions = [i for i, tid in enumerate(input_ids) if tid == ent_start_id]
+    end_positions = [i for i, tid in enumerate(input_ids) if tid == ent_end_id]
+
+    ent_mask = [0] * len(input_ids)
+    matched_pairs: list[tuple[int, int]] = []
+    used_ends: set[int] = set()
+    for sp in start_positions:
+        matching_ends = [ep for ep in end_positions if ep > sp and ep not in used_ends]
+        if not matching_ends:
+            if strict_markers:
+                raise ValueError(
+                    f"Unpaired entity start marker at token {sp}; start={start_positions}, end={end_positions}."
+                )
+            continue
+        ep = matching_ends[0]
+        # Ensure markers do not interleave before ep closes
+        if strict_markers and any(sp < other_sp < ep for other_sp in start_positions):
+            raise ValueError(
+                f"Overlapping/nested entity markers detected: start={start_positions}, end={end_positions}."
+            )
+        if ep - sp <= 1 and strict_markers:
+            raise ValueError(f"Empty entity marker span ({sp}, {ep}) with 0 tokens inside markers.")
+        used_ends.add(ep)
+        matched_pairs.append((sp, ep))
+        for pos in range(sp + 1, ep):
+            ent_mask[pos] = 1
+
+    if strict_markers:
+        if expected_segments is not None and (
+            len(matched_pairs) != int(expected_segments)
+            or len(start_positions) != int(expected_segments)
+            or len(end_positions) != int(expected_segments)
+        ):
+            raise ValueError(
+                f"Expected {expected_segments} marked entity segment(s), found pairs={matched_pairs}."
+            )
+        if not matched_pairs or len(start_positions) != len(end_positions) or sum(ent_mask) == 0:
+            raise ValueError(
+                f"Invalid or truncated entity markers: start={start_positions}, end={end_positions}, mask_sum={sum(ent_mask)}."
+            )
+    elif sum(ent_mask) == 0 and ent_mask:
+        start_idx = start_positions[0] if start_positions else 0
+        ent_mask[min(start_idx, len(ent_mask) - 1)] = 1
+
+    return start_positions, end_positions, ent_mask
+
+
+def _wrap_special_tokens(tokenizer: Any, body_ids: list[int]) -> list[int]:
+    """Add model CLS/SEP special tokens without invoking naive right-side truncation."""
+    if hasattr(tokenizer, "build_inputs_with_special_tokens"):
+        return list(tokenizer.build_inputs_with_special_tokens(body_ids))
+    cls_id = getattr(tokenizer, "cls_token_id", None)
+    sep_id = getattr(tokenizer, "sep_token_id", None)
+    prefix = [int(cls_id)] if cls_id is not None else []
+    suffix = [int(sep_id)] if sep_id is not None else []
+    return [*prefix, *body_ids, *suffix]
+
+
+def encode_abstract_context_centered(
+    doc_sentences: Sequence[CanonicalSentence],
+    target_idx: int,
+    spans: tuple[tuple[int, int], ...],
+    tokenizer: Any,
+    ent_start_id: int,
+    ent_end_id: int,
+    *,
+    window: int = 2,
+    max_length: int = 384,
+) -> dict[str, Any]:
+    """Tokenize document-local context centering on the marked target entity span(s).
+
+    Guarantees that all ``[ENT] ... [/ENT]`` tokens and entity subwords inside ``spans``
+    are preserved inside ``max_length`` (contiguous and discontinuous), prioritizing the
+    target sentence first and adding closest ``±window`` neighbor tokens symmetrically.
+    Raises ``ValueError`` explicitly if the core marked span alone exceeds token budget.
+    """
+    ordered_spans = tuple(sorted((int(s), int(e)) for s, e in spans))
+    if not ordered_spans:
+        raise ValueError("Cannot encode verifier example with empty candidate spans.")
+
+    marked_target = insert_span_markers(doc_sentences[target_idx].text, ordered_spans)
+    target_ids = list(
+        tokenizer(marked_target, add_special_tokens=False, truncation=False)["input_ids"]
+    )
+    start_pos, end_pos, _ = _extract_marker_spans_and_mask(
+        target_ids,
+        ent_start_id,
+        ent_end_id,
+        expected_segments=len(ordered_spans),
+        strict_markers=True,
+    )
+
+    n_special = (
+        int(tokenizer.num_special_tokens_to_add(pair=False))
+        if hasattr(tokenizer, "num_special_tokens_to_add")
+        else 2
+    )
+    budget = int(max_length) - n_special
+    if budget <= 0:
+        raise ValueError(f"Invalid token budget {budget} for max_length={max_length}.")
+
+    first_start = start_pos[0]
+    last_end = end_pos[-1]
+    core_len = last_end - first_start + 1
+    if core_len > budget:
+        raise ValueError(
+            f"Marked target span core length ({core_len} tokens) exceeds available token budget ({budget})."
+        )
+
+    was_truncated = False
+    if len(target_ids) > budget:
+        was_truncated = True
+        extra = budget - core_len
+        n_left_toks = first_start
+        n_right_toks = len(target_ids) - (last_end + 1)
+        left_take = min(n_left_toks, extra // 2)
+        right_take = min(n_right_toks, extra - left_take)
+        rem_target = extra - left_take - right_take
+        if rem_target > 0:
+            add_left = min(n_left_toks - left_take, rem_target)
+            left_take += add_left
+            rem_target -= add_left
+        if rem_target > 0:
+            add_right = min(n_right_toks - right_take, rem_target)
+            right_take += add_right
+        target_ids = target_ids[first_start - left_take : last_end + 1 + right_take]
+
+    left_chunks: list[list[int]] = []
+    right_chunks: list[list[int]] = []
+    rem = budget - len(target_ids)
+
+    for offset in range(1, max(0, window) + 1):
+        if rem <= 0:
+            was_truncated = True
+            break
+        has_left = target_idx - offset >= 0 and bool(doc_sentences[target_idx - offset].text.strip())
+        has_right = target_idx + offset < len(doc_sentences) and bool(
+            doc_sentences[target_idx + offset].text.strip()
+        )
+        l_ids = (
+            list(
+                tokenizer(
+                    doc_sentences[target_idx - offset].text.strip(),
+                    add_special_tokens=False,
+                    truncation=False,
+                )["input_ids"]
+            )
+            if has_left
+            else []
+        )
+        r_ids = (
+            list(
+                tokenizer(
+                    doc_sentences[target_idx + offset].text.strip(),
+                    add_special_tokens=False,
+                    truncation=False,
+                )["input_ids"]
+            )
+            if has_right
+            else []
+        )
+        if l_ids and r_ids:
+            l_cap = min(len(l_ids), rem // 2)
+            r_cap = min(len(r_ids), rem - l_cap)
+            leftover = rem - l_cap - r_cap
+            if leftover > 0:
+                l_cap += min(len(l_ids) - l_cap, leftover)
+                r_cap += min(len(r_ids) - r_cap, rem - l_cap - r_cap)
+            if l_cap < len(l_ids) or r_cap < len(r_ids):
+                was_truncated = True
+            if l_cap > 0:
+                left_chunks.insert(0, l_ids[-l_cap:])
+            if r_cap > 0:
+                right_chunks.append(r_ids[:r_cap])
+            rem -= l_cap + r_cap
+        elif l_ids:
+            l_cap = min(len(l_ids), rem)
+            if l_cap < len(l_ids):
+                was_truncated = True
+            if l_cap > 0:
+                left_chunks.insert(0, l_ids[-l_cap:])
+            rem -= l_cap
+        elif r_ids:
+            r_cap = min(len(r_ids), rem)
+            if r_cap < len(r_ids):
+                was_truncated = True
+            if r_cap > 0:
+                right_chunks.append(r_ids[:r_cap])
+            rem -= r_cap
+
+    body_ids = [tid for chunk in left_chunks for tid in chunk] + target_ids + [
+        tid for chunk in right_chunks for tid in chunk
+    ]
+    input_ids = _wrap_special_tokens(tokenizer, body_ids)
+    if len(input_ids) > int(max_length):
+        raise AssertionError(
+            f"Centered encoding exceeded max_length ({len(input_ids)} > {max_length})."
+        )
+    attention_mask = [1] * len(input_ids)
+    start_positions, end_positions, ent_mask = _extract_marker_spans_and_mask(
+        input_ids,
+        ent_start_id,
+        ent_end_id,
+        expected_segments=len(ordered_spans),
+        strict_markers=True,
+    )
+    return {
+        "input_ids": input_ids,
+        "attention_mask": attention_mask,
+        "ent_mask": ent_mask,
+        "start_idx": start_positions[0],
+        "end_idx": end_positions[-1],
+        "was_truncated": was_truncated,
+        "n_entity_segments": len(ordered_spans),
+    }
+
+
 def encode_verifier_example(
     marked_text: str,
     tokenizer: Any,
@@ -91,8 +317,10 @@ def encode_verifier_example(
     ent_end_id: int,
     *,
     max_length: int = 384,
+    expected_segments: int | None = None,
+    strict_markers: bool = True,
 ) -> dict[str, Any]:
-    """Tokenize marked context and derive exact entity-token masks."""
+    """Tokenize marked context and derive exact entity-token masks without silent CLS fallback."""
     enc = tokenizer(
         marked_text,
         add_special_tokens=True,
@@ -102,21 +330,15 @@ def encode_verifier_example(
     input_ids = list(enc["input_ids"])
     attention_mask = list(enc["attention_mask"])
 
-    start_positions = [i for i, tid in enumerate(input_ids) if tid == ent_start_id]
-    end_positions = [i for i, tid in enumerate(input_ids) if tid == ent_end_id]
-
-    ent_mask = [0] * len(input_ids)
-    for sp in start_positions:
-        matching_ends = [ep for ep in end_positions if ep > sp]
-        if matching_ends:
-            ep = matching_ends[0]
-            for pos in range(sp + 1, ep):
-                ent_mask[pos] = 1
-
+    start_positions, end_positions, ent_mask = _extract_marker_spans_and_mask(
+        input_ids,
+        ent_start_id,
+        ent_end_id,
+        expected_segments=expected_segments,
+        strict_markers=strict_markers,
+    )
     start_idx = start_positions[0] if start_positions else 0
     end_idx = end_positions[-1] if end_positions else 0
-    if sum(ent_mask) == 0:
-        ent_mask[min(start_idx, len(ent_mask) - 1)] = 1
 
     return {
         "input_ids": input_ids,

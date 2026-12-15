@@ -1,0 +1,312 @@
+{
+  "audit_scope": "Fold-0 inner_train (fit KB-only logistic) -> Fold-0 inner_val (evaluate; zero Official Test access)",
+  "kb_v2_only_logistic_baseline": {
+    "micro_precision": 0.7876,
+    "micro_recall": 0.8722,
+    "micro_f1": 0.8278,
+    "per_class_f1": {
+      "drug": 0.9076,
+      "brand": 0.8608,
+      "group": 0.7897,
+      "drug_n": 0.3616
+    }
+  },
+  "kb_v3_only_logistic_baseline": {
+    "micro_precision": 0.7871,
+    "micro_recall": 0.8498,
+    "micro_f1": 0.8172,
+    "per_class_f1": {
+      "drug": 0.91,
+      "brand": 0.8235,
+      "group": 0.7824,
+      "drug_n": 0.2167
+    }
+  },
+  "kb_v3_leave_one_source_out": {
+    "minus_FDA_DrugsAtFDA": {
+      "micro_precision": 0.7718,
+      "micro_recall": 0.8333,
+      "micro_f1": 0.8014,
+      "per_class_f1": {
+        "drug": 0.8957,
+        "brand": 0.7664,
+        "group": 0.7794,
+        "drug_n": 0.1864
+      },
+      "delta_micro_f1_vs_full_v3": -0.0158
+    },
+    "minus_NDC_Listings": {
+      "micro_precision": 0.7833,
+      "micro_recall": 0.8406,
+      "micro_f1": 0.8109,
+      "per_class_f1": {
+        "drug": 0.902,
+        "brand": 0.7807,
+        "group": 0.7829,
+        "drug_n": 0.2251
+      },
+      "delta_micro_f1_vs_full_v3": -0.0063
+    },
+    "minus_PharmGroups": {
+      "micro_precision": 0.7642,
+      "micro_recall": 0.6897,
+      "micro_f1": 0.7251,
+      "per_class_f1": {
+        "drug": 0.9101,
+        "brand": 0.8434,
+        "group": 0.3409,
+        "drug_n": 0.1832
+      },
+      "delta_micro_f1_vs_full_v3": -0.0921
+    },
+    "minus_MeSH_Chems": {
+      "micro_precision": 0.7962,
+      "micro_recall": 0.8518,
+      "micro_f1": 0.823,
+      "per_class_f1": {
+        "drug": 0.9099,
+        "brand": 0.8434,
+        "group": 0.7936,
+        "drug_n": 0.3427
+      },
+      "delta_micro_f1_vs_full_v3": 0.0058
+    },
+    "minus_ChEBI_Ontology_and_Roles": {
+      "micro_precision": 0.7928,
+      "micro_recall": 0.8445,
+      "micro_f1": 0.8179,
+      "per_class_f1": {
+        "drug": 0.9089,
+        "brand": 0.7969,
+        "group": 0.7916,
+        "drug_n": 0.1875
+      },
+      "delta_micro_f1_vs_full_v3": 0.0007
+    },
+    "minus_Toxins": {
+      "micro_precision": 0.7919,
+      "micro_recall": 0.8551,
+      "micro_f1": 0.8223,
+      "per_class_f1": {
+        "drug": 0.914,
+        "brand": 0.8235,
+        "group": 0.7805,
+        "drug_n": 0.3513
+      },
+      "delta_micro_f1_vs_full_v3": 0.0051
+    },
+    "minus_Proteins_HGNC": {
+      "micro_precision": 0.7871,
+      "micro_recall": 0.8498,
+      "micro_f1": 0.8172,
+      "per_class_f1": {
+        "drug": 0.91,
+        "brand": 0.8468,
+        "group": 0.7758,
+        "drug_n": 0.2167
+      },
+      "delta_micro_f1_vs_full_v3": 0.0
+    },
+    "minus_Morphology_Casing": {
+      "micro_precision": 0.8229,
+      "micro_recall": 0.8327,
+      "micro_f1": 0.8278,
+      "per_class_f1": {
+        "drug": 0.9038,
+        "brand": 0.7439,
+        "group": 0.7921,
+        "drug_n": 0.2254
+      },
+      "delta_micro_f1_vs_full_v3": 0.0106
+    }
+  },
+  "top_feature_correlations_abs_ge_0_35": [
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.9186
+    },
+    {
+      "feat_a": "fda_approved_brand_exact",
+      "feat_b": "ndc_listed_brand_exact",
+      "pearson_r": 0.895
+    },
+    {
+      "feat_a": "fda_approved_brand_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.8906
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "ndc_listed_generic_exact",
+      "pearson_r": 0.8873
+    },
+    {
+      "feat_a": "ndc_listed_brand_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.8252
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "ndc_listed_brand_exact",
+      "pearson_r": 0.8119
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.811
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "fda_approved_brand_exact",
+      "pearson_r": 0.7919
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "fda_approved_brand_exact",
+      "pearson_r": 0.7835
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "ndc_listed_brand_exact",
+      "pearson_r": 0.7777
+    },
+    {
+      "feat_a": "mesh_chemical_ontology_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.7735
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "chebi_chemical_ontology_exact",
+      "pearson_r": 0.7719
+    },
+    {
+      "feat_a": "fda_approved_brand_exact",
+      "feat_b": "mesh_chemical_ontology_exact",
+      "pearson_r": 0.7512
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "chebi_chemical_ontology_exact",
+      "pearson_r": 0.7503
+    },
+    {
+      "feat_a": "mesh_chemical_ontology_exact",
+      "feat_b": "chebi_chemical_ontology_exact",
+      "pearson_r": 0.7278
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "mesh_chemical_ontology_exact",
+      "pearson_r": 0.7268
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "mesh_chemical_ontology_exact",
+      "pearson_r": 0.7205
+    },
+    {
+      "feat_a": "ndc_listed_brand_exact",
+      "feat_b": "mesh_chemical_ontology_exact",
+      "pearson_r": 0.709
+    },
+    {
+      "feat_a": "chebi_chemical_ontology_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.706
+    },
+    {
+      "feat_a": "chebi_chemical_ontology_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.6733
+    },
+    {
+      "feat_a": "mesh_chemical_ontology_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.6693
+    },
+    {
+      "feat_a": "ndc_listed_brand_exact",
+      "feat_b": "chebi_chemical_ontology_exact",
+      "pearson_r": 0.6642
+    },
+    {
+      "feat_a": "fda_approved_generic_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.6608
+    },
+    {
+      "feat_a": "ndc_listed_generic_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.6602
+    },
+    {
+      "feat_a": "fda_approved_brand_exact",
+      "feat_b": "chebi_chemical_ontology_exact",
+      "pearson_r": 0.6493
+    },
+    {
+      "feat_a": "chebi_research_role_exact",
+      "feat_b": "approval_status_unknown_flag",
+      "pearson_r": -0.6003
+    },
+    {
+      "feat_a": "pharm_class_group_exact",
+      "feat_b": "pharm_group_headword_flag",
+      "pearson_r": 0.5938
+    },
+    {
+      "feat_a": "fda_approved_brand_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.5725
+    },
+    {
+      "feat_a": "ndc_listed_brand_exact",
+      "feat_b": "chebi_research_role_exact",
+      "pearson_r": 0.5718
+    }
+  ],
+  "temporal_mismatch_2013_vs_2026_fold0": {
+    "drug": {
+      "total_mentions": 8010,
+      "fda_drugsfda_match_rate": 0.886,
+      "ndc_only_listed_rate": 0.0402,
+      "explicit_toxin_rate": 0.0605,
+      "chebi_research_role_rate": 0.636,
+      "approval_status_unknown_rate": 0.114,
+      "sample_2013_drug_n_now_in_fda_or_ndc": []
+    },
+    "brand": {
+      "total_mentions": 1346,
+      "fda_drugsfda_match_rate": 0.9227,
+      "ndc_only_listed_rate": 0.0052,
+      "explicit_toxin_rate": 0.0,
+      "chebi_research_role_rate": 0.0015,
+      "approval_status_unknown_rate": 0.0773,
+      "sample_2013_drug_n_now_in_fda_or_ndc": []
+    },
+    "drug_n": {
+      "total_mentions": 476,
+      "fda_drugsfda_match_rate": 0.021,
+      "ndc_only_listed_rate": 0.0903,
+      "explicit_toxin_rate": 0.1282,
+      "chebi_research_role_rate": 0.1975,
+      "approval_status_unknown_rate": 0.979,
+      "sample_2013_drug_n_now_in_fda_or_ndc": [
+        "thimerosal",
+        "benzyl alcohol",
+        "Benzyl alcohol",
+        "fenofibric acid",
+        "iron",
+        "acetaldehyde",
+        "alcohols",
+        "neurotensin",
+        "phenyltoloxamine",
+        "ginsenosides",
+        "lead",
+        "resveratrol"
+      ]
+    }
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "built_at_utc": "2026-12-15T12:23:17.436341+00:00",
+  "schema_version": 3,
+  "snapshot_path": "data\\external_kb\\pharmacological_kb_v3_snapshot.json.gz",
+  "snapshot_sha256": "fa7fd6e67aab5b75a31e5110dbc5c48136685e459b956b3fbb4365a300787c86",
+  "snapshot_size_bytes": 3025089,
+  "kb_feature_dim": 16,
+  "kb_feature_names": [
+    "fda_approved_generic_exact",
+    "ndc_listed_generic_exact",
+    "fda_approved_brand_exact",
+    "ndc_listed_brand_exact",
+    "pharm_class_group_exact",
+    "mesh_chemical_ontology_exact",
+    "chebi_chemical_ontology_exact",
+    "explicit_toxin_or_noxae_exact",
+    "chebi_research_role_exact",
+    "chembl_investigational_exact",
+    "chembl_withdrawn_or_code_exact",
+    "endogenous_protein_gene_or_enzyme",
+    "research_code_or_iupac_morphology",
+    "pharm_group_headword_flag",
+    "brand_casing_cue",
+    "approval_status_unknown_flag"
+  ],
+  "source_availability": {
+    "openfda_drugsfda": true,
+    "openfda_ndc": true,
+    "nlm_mesh": true,
+    "hgnc": true,
+    "chebi_lite": true,
+    "chembl_rest_api": false
+  },
+  "normalized_vocab_counts": {
+    "approved_generics": 5301,
+    "ndc_generics": 17155,
+    "approved_brands": 11695,
+    "ndc_brands": 41042,
+    "pharm_groups": 4764,
+    "mesh_chemicals": 24093,
+    "chebi_chemicals": 230726,
+    "mesh_toxins_noxae": 2017,
+    "chebi_research_roles": 5730,
+    "chembl_investigational_terms": 0,
+    "chembl_withdrawn_or_codes": 0,
+    "protein_gene_terms": 191083
+  },
+  "sources": [
+    {
+      "name": "openFDA Drugs@FDA",
+      "url": "https://download.open.fda.gov/drug/drugsfda/drug-drugsfda-0001-of-0001.json.zip",
+      "license": "CC0 / Public Domain (U.S. FDA)",
+      "file": "drug-drugsfda-0001-of-0001.json.zip",
+      "sha256": "d241d180087de6468dda83e5b2e12ddbe9396c6f52593debf17b72df34360b45",
+      "size_bytes": 9418453,
+      "extracted_counts": {
+        "generics": 4630,
+        "brands": 11101,
+        "pharm_groups": 840
+      }
+    },
+    {
+      "name": "openFDA National Drug Code (NDC) Directory",
+      "url": "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip",
+      "license": "CC0 / Public Domain (U.S. FDA)",
+      "file": "drug-ndc-0001-of-0001.json.zip",
+      "sha256": "8c29dc2fb576b08f17412981159757736c46dcd72f96463d6bf0614d0f0ee922",
+      "size_bytes": 28161109,
+      "extracted_counts": {
+        "generics": 16396,
+        "brands": 40551,
+        "pharm_groups": 1384
+      }
+    },
+    {
+      "name": "EMBL-EBI ChEMBL REST API (molecule clinical phase & synonyms)",
+      "base_url": "https://www.ebi.ac.uk/chembl/api/data/molecule.json",
+      "status": "skipped_by_flag"
+    },
+    {
+      "name": "NLM Medical Subject Headings (MeSH)",
+      "url": "https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.gz",
+      "license": "NLM Open Terms (Publicly Available Biomedical Vocabulary)",
+      "file": "desc2026.gz",
+      "sha256": "ccd4d0d33bebfd4c836a59e7dd0c635b1d4e20c4f5a6abc55e2eb0ba4c8716dd",
+      "size_bytes": 16812612,
+      "extracted_counts": {
+        "pharm_groups_D27_505": 3546,
+        "toxins_noxae_D24_D27_888": 231,
+        "chemicals_D02_D05_etc": 23863,
+        "proteins_enzymes_D12_D08": 33083
+      }
+    },
+    {
+      "name": "HGNC Complete Gene/Protein Nomenclature",
+      "url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+      "license": "CC0 / Public Domain (EMBL-EBI HGNC)",
+      "file": "hgnc_complete_set.txt",
+      "sha256": "806c55f9a3527fe220c9d99846677181534529f1231c76e97c015eaa51b96eed",
+      "size_bytes": 17074053,
+      "extracted_counts": {
+        "protein_gene_terms": 160359
+      }
+    },
+    {
+      "name": "ChEBI Lite Ontology",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_lite.obo",
+      "license": "CC BY 4.0 (EMBL-EBI ChEBI)",
+      "status": "downloaded_and_parsed",
+      "file": "chebi_lite.obo",
+      "sha256": "9781e4b1df7139a43a8a7cafacc4432361eec70514aa48594150ad762a6e5408",
+      "size_bytes": 55509912,
+      "extracted_counts": {
+        "chemical_terms": 218746,
+        "toxin_pesticide_role_terms": 1749,
+        "inhibitor_probe_role_terms": 5586
+      }
+    }
+  ],
+  "zero_leakage_attestation": {
+    "official_test_task91_accessed": false,
+    "manual_test_rules_used": false,
+    "audit_evaluated_only_on": "data\\processed\\protocol_b_cv_3fold\\fold_0\\inner_val.jsonl"
+  },
+  "fold0_inner_val_lift_audit": {
+    "audit_split": "data\\processed\\protocol_b_cv_3fold\\fold_0\\inner_val.jsonl",
+    "schema_version": 3,
+    "n_sentences": 691,
+    "n_documents": 75,
+    "total_spans_audited": 2968,
+    "constant_zero_features": [
+      "chembl_investigational_exact",
+      "chembl_withdrawn_or_code_exact"
+    ],
+    "feature_lift_by_bucket": {
+      "drug": {
+        "count": 964,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.862,
+          "ndc_listed_generic_exact": 0.8828,
+          "fda_approved_brand_exact": 0.7604,
+          "ndc_listed_brand_exact": 0.7552,
+          "pharm_class_group_exact": 0.0363,
+          "mesh_chemical_ontology_exact": 0.8278,
+          "chebi_chemical_ontology_exact": 0.8786,
+          "explicit_toxin_or_noxae_exact": 0.0488,
+          "chebi_research_role_exact": 0.6058,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.0114,
+          "research_code_or_iupac_morphology": 0.0342,
+          "pharm_group_headword_flag": 0.0041,
+          "brand_casing_cue": 0.1639,
+          "approval_status_unknown_flag": 0.1328
+        }
+      },
+      "brand": {
+        "count": 125,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.032,
+          "ndc_listed_generic_exact": 0.032,
+          "fda_approved_brand_exact": 0.816,
+          "ndc_listed_brand_exact": 0.608,
+          "pharm_class_group_exact": 0.0,
+          "mesh_chemical_ontology_exact": 0.64,
+          "chebi_chemical_ontology_exact": 0.0,
+          "explicit_toxin_or_noxae_exact": 0.0,
+          "chebi_research_role_exact": 0.0,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.12,
+          "research_code_or_iupac_morphology": 0.008,
+          "pharm_group_headword_flag": 0.0,
+          "brand_casing_cue": 0.792,
+          "approval_status_unknown_flag": 0.152
+        }
+      },
+      "group": {
+        "count": 366,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.0137,
+          "ndc_listed_generic_exact": 0.0355,
+          "fda_approved_brand_exact": 0.0082,
+          "ndc_listed_brand_exact": 0.0656,
+          "pharm_class_group_exact": 0.6421,
+          "mesh_chemical_ontology_exact": 0.1339,
+          "chebi_chemical_ontology_exact": 0.2978,
+          "explicit_toxin_or_noxae_exact": 0.0,
+          "chebi_research_role_exact": 0.0492,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.0464,
+          "research_code_or_iupac_morphology": 0.0683,
+          "pharm_group_headword_flag": 0.7896,
+          "brand_casing_cue": 0.0437,
+          "approval_status_unknown_flag": 0.9836
+        }
+      },
+      "drug_n": {
+        "count": 63,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.0,
+          "ndc_listed_generic_exact": 0.0,
+          "fda_approved_brand_exact": 0.0,
+          "ndc_listed_brand_exact": 0.0,
+          "pharm_class_group_exact": 0.0,
+          "mesh_chemical_ontology_exact": 0.4603,
+          "chebi_chemical_ontology_exact": 0.5238,
+          "explicit_toxin_or_noxae_exact": 0.0317,
+          "chebi_research_role_exact": 0.3016,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.127,
+          "research_code_or_iupac_morphology": 0.3016,
+          "pharm_group_headword_flag": 0.0,
+          "brand_casing_cue": 0.381,
+          "approval_status_unknown_flag": 1.0
+        }
+      },
+      "NONE_RANDOM": {
+        "count": 1330,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.0301,
+          "ndc_listed_generic_exact": 0.0045,
+          "fda_approved_brand_exact": 0.0023,
+          "ndc_listed_brand_exact": 0.006,
+          "pharm_class_group_exact": 0.0023,
+          "mesh_chemical_ontology_exact": 0.0038,
+          "chebi_chemical_ontology_exact": 0.012,
+          "explicit_toxin_or_noxae_exact": 0.0,
+          "chebi_research_role_exact": 0.0008,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.0391,
+          "research_code_or_iupac_morphology": 0.0023,
+          "pharm_group_headword_flag": 0.0278,
+          "brand_casing_cue": 0.0391,
+          "approval_status_unknown_flag": 0.9699
+        }
+      },
+      "NONE_STAGE1_OOF_FP": {
+        "count": 120,
+        "feature_rates": {
+          "fda_approved_generic_exact": 0.05,
+          "ndc_listed_generic_exact": 0.0833,
+          "fda_approved_brand_exact": 0.0583,
+          "ndc_listed_brand_exact": 0.0583,
+          "pharm_class_group_exact": 0.1333,
+          "mesh_chemical_ontology_exact": 0.0833,
+          "chebi_chemical_ontology_exact": 0.2583,
+          "explicit_toxin_or_noxae_exact": 0.0,
+          "chebi_research_role_exact": 0.0333,
+          "chembl_investigational_exact": 0.0,
+          "chembl_withdrawn_or_code_exact": 0.0,
+          "endogenous_protein_gene_or_enzyme": 0.0333,
+          "research_code_or_iupac_morphology": 0.0917,
+          "pharm_group_headword_flag": 0.4,
+          "brand_casing_cue": 0.1083,
+          "approval_status_unknown_flag": 0.9417
+        }
+      }
+    }
+  }
+}

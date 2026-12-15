@@ -42,6 +42,7 @@ from src.data.xml_parser import (  # noqa: E402
 from src.evaluation.span_calibration import decode_verifier_predictions  # noqa: E402
 from src.evaluation.strict_span_evaluator import (  # noqa: E402
     EntitySpanRecord,
+    compute_balanced_domain_f1,
     evaluate_strict_spans,
     gold_records_from_sentences,
 )
@@ -49,11 +50,10 @@ from src.data.entity_representation import PredictedSpan  # noqa: E402
 from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
 from src.models.span_candidate_union import SpanCandidate, read_candidates_jsonl  # noqa: E402
 from src.models.staged_span_verifier import (  # noqa: E402
-    build_abstract_context_text,
     build_verifier_model,
     collate_verifier_batch,
     compute_symmetric_kl_loss,
-    encode_verifier_example,
+    encode_abstract_context_centered,
     load_verifier_checkpoint,
     save_verifier_checkpoint,
 )
@@ -99,11 +99,15 @@ def _build_encoded_items(
     items: list[dict[str, Any]] = []
     for idx, cand in enumerate(candidates):
         doc_id, target_idx = sent_pos[cand.sentence_id]
-        marked_text = build_abstract_context_text(
-            doc_groups[doc_id], target_idx, cand.spans, window=context_window
-        )
-        enc = encode_verifier_example(
-            marked_text, tokenizer, ent_start_id, ent_end_id, max_length=max_length
+        enc = encode_abstract_context_centered(
+            doc_groups[doc_id],
+            target_idx,
+            cand.spans,
+            tokenizer,
+            ent_start_id,
+            ent_end_id,
+            window=context_window,
+            max_length=max_length,
         )
         enc["word_width"] = max(1, len(cand.text.split()))
         enc["stage1_features"] = cand.stage1_feature_vector()
@@ -221,6 +225,34 @@ def _compute_unseen_validation_f1(
     return float(evaluate_strict_spans(unseen_gold, unseen_preds, val_sources)["micro"]["f1"])
 
 
+def _compute_seen_validation_f1(
+    val_sentences: Sequence[CanonicalSentence],
+    val_gold: Sequence[EntitySpanRecord],
+    val_preds: Sequence[EntitySpanRecord],
+    seen_surfaces: frozenset[str],
+    val_sources: dict[str, str],
+) -> float:
+    """Measure strict F1 strictly on validation mentions whose surface form appears in training."""
+    sent_texts = {s.sentence_id: s.text for s in val_sentences}
+    gold_surfaces = {
+        (s.sentence_id, tuple(sorted(e.spans))): e.text.strip().lower()
+        for s in val_sentences
+        for e in s.entities
+    }
+    seen_gold = [
+        r for r in val_gold
+        if gold_surfaces.get((r.sentence_id, tuple(sorted(r.spans))), "") in seen_surfaces
+    ]
+    if not seen_gold:
+        return 0.0
+    seen_preds = [
+        r for r in val_preds
+        if reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans).strip().lower()
+        in seen_surfaces
+    ]
+    return float(evaluate_strict_spans(seen_gold, seen_preds, val_sources)["micro"]["f1"])
+
+
 def _score_validation_epoch(
     val_eval: dict[str, Any],
     unseen_f1: float,
@@ -231,7 +263,7 @@ def _score_validation_epoch(
     db_f1 = float(val_eval["per_domain"].get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
     ml_f1 = float(val_eval["per_domain"].get("MedLine", {}).get("micro", {}).get("f1", 0.0))
     dn_f1 = float(val_eval["per_class"]["drug_n"]["f1"])
-    bal_dom = 0.5 * (db_f1 + ml_f1) if (db_f1 > 0.0 and ml_f1 > 0.0) else micro_f1
+    bal_dom = compute_balanced_domain_f1(val_eval)
     if sel_metric == "unseen_balanced_f1":
         score = 0.40 * bal_dom + 0.40 * unseen_f1 + 0.20 * dn_f1
     elif sel_metric == "balanced_domain_f1":
@@ -576,12 +608,37 @@ def train_verifier(
     seen_surfaces = _compute_seen_surface_set(train_sentences)
     sel_metric = str(t_cfg.get("selection_metric", "balanced_domain_f1"))
 
+    val_gold_map = {
+        s.sentence_id: {tuple(sorted(e.spans)): e.type for e in s.entities}
+        for s in val_sentences
+    }
+    val_label_tensor = torch.tensor(
+        [
+            VERIFIER_LABEL_TO_ID[val_gold_map.get(c.sentence_id, {}).get(tuple(sorted(c.spans)), "NONE")]
+            for c in val_candidates
+        ],
+        dtype=torch.long,
+    )
+
     best_sel, best_epoch, best_unseen, patience_counter = -1.0, 0, 0.0, 0
     best_val_eval: dict[str, Any] = {}
     log_path = output_dir / "train_log.csv"
     with log_path.open("w", newline="", encoding="utf-8") as handle:
         csv.writer(handle).writerow(
-            ["epoch", "train_loss", "val_micro_f1", "val_macro_f1", "val_drugbank_f1", "val_medline_f1", "val_drug_n_f1", "val_unseen_f1", "selection_score"]
+            [
+                "epoch",
+                "train_loss",
+                "val_nll",
+                "val_mean_max_prob",
+                "val_micro_f1",
+                "val_macro_f1",
+                "val_drugbank_f1",
+                "val_medline_f1",
+                "val_drug_n_f1",
+                "val_seen_f1",
+                "val_unseen_f1",
+                "selection_score",
+            ]
         )
 
     t0 = time.perf_counter()
@@ -609,15 +666,36 @@ def train_verifier(
             val_candidates, val_logits, temperature=1.0, global_threshold=0.50
         )
         val_eval = evaluate_strict_spans(val_gold, val_preds, val_sources)
+        seen_f1 = _compute_seen_validation_f1(
+            val_sentences, val_gold, val_preds, seen_surfaces, val_sources
+        )
         unseen_f1 = _compute_unseen_validation_f1(
             val_sentences, val_gold, val_preds, seen_surfaces, val_sources
         )
+        if val_logits.size(0) > 0:
+            val_nll = float(torch.nn.functional.cross_entropy(val_logits.float(), val_label_tensor).item())
+            val_conf = float(torch.softmax(val_logits.float(), dim=-1).max(dim=-1).values.mean().item())
+        else:
+            val_nll, val_conf = 0.0, 0.0
         sel_score, db_f1, ml_f1, dn_f1 = _score_validation_epoch(val_eval, unseen_f1, sel_metric)
         micro_f1, macro_f1 = float(val_eval["micro"]["f1"]), float(val_eval["macro"]["f1"])
 
         with log_path.open("a", newline="", encoding="utf-8") as handle:
             csv.writer(handle).writerow(
-                [epoch, round(avg_loss, 6), micro_f1, macro_f1, db_f1, ml_f1, dn_f1, round(unseen_f1, 6), round(sel_score, 6)]
+                [
+                    epoch,
+                    round(avg_loss, 6),
+                    round(val_nll, 6),
+                    round(val_conf, 6),
+                    micro_f1,
+                    macro_f1,
+                    db_f1,
+                    ml_f1,
+                    dn_f1,
+                    round(seen_f1, 6),
+                    round(unseen_f1, 6),
+                    round(sel_score, 6),
+                ]
             )
 
         if sel_score > best_sel:

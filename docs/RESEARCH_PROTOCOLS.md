@@ -1,0 +1,15 @@
+# Research Protocol Versioning & Evidence Tiers
+
+This document versions the experimental protocols used across the DDI Drug NER project and strictly separates pre-freeze confirmatory evaluation from post-freeze exploratory cycles.
+
+| Protocol Version | Evidence Tier | Training Data Scope | External Resources | Selection & Calibration Rule | Official Test Usage Status | Known Limitations |
+|---|---|---|---|---|---|---|
+| **Protocol A (v1.0)** | `CONFIRMATORY_PRE_FREEZE` | Official SemEval-2013 Task 9.1 Train (`714` docs, grouped 3-fold CV) | Pretrained HuggingFace encoders only (no lexicons) | Validation strict micro-F1 & multi-seed stability (`ENS3_CV_R1_9ckpt`) | Initial owner-approved freeze (`2026-12-14`, `0.8029` Micro-F1) | Lower `drug_n` F1 (`0.4149`) due to severe rare-class scarcity |
+| **Protocol B (v1.1)** | `POST_FREEZE_EXPLORATORY` | Train 9.1 + Task 9.2 non-overlapping train/entities (`+191` docs) | None beyond Protocol A | 3-fold CV OOF (`BioLinkBERT_R3_PB_3fold`, `ENS4`) | Post-freeze exploratory comparison (`0.8086` / `0.8029` Micro-F1) | Not blind confirmatory evaluation; post-freeze iterations are guided by earlier Test findings |
+| **Protocol B2 (v1.2)** | `POST_FREEZE_EXPLORATORY` | Protocol B splits (`3-fold` + `stage1_roster`) | Domain-class fusion / Stage-2 `S4` (in-corpus contrastive hard negatives) | Balanced domain F1 on `inner_val` + `K1/K2/K3` | `S4_HardNeg_3fold_K2 = 0.7914`; `ENS4 = 0.8029` (`15` ckpts e2e for Stage-2) | Historical `S4` mined candidates used target-shard validation before the strict cross-fit isolation fix |
+| **Protocol C (v2.0)** | `POST_FREEZE_EXPLORATORY` | Protocol B + Stage-1 union + cross-fit hard negatives | Pharmacological KB Snapshot **v2** (`openFDA Drugs@FDA`, `openFDA NDC`, `MeSH`, `HGNC`, `ChEBI Lite`) | Balanced domain F1 (`C1_PharmKB_3fold_K2`) | `C1_PharmKB_3fold_K2 = 0.8112` (`p_holm = 1.0` vs Protocol A/B; not statistically significant) | Historical v2 KB conflates openFDA NDC marketing listings with FDA Drugs@FDA approval; ChEMBL API timed out |
+| **Protocol C-v3 (v3.0, Pending GPU)** | `POST_FREEZE_EXPLORATORY` | Strict target-shard isolated Stage-B cross-fit shards | Pharmacological KB Snapshot **v3** (FDA separated from NDC, `RO:0000087` ChEBI roles, `approval_status_unknown`) + optional `entity_mask_prob=0.25` | `unseen_balanced_f1` + `K3` bounded guard (`tau <= 0.65`, empty FP `<= 4.5/100`) | **No Test run executed yet** (queued behind active `C2` kernel) | Pending controlled `AM0–AM3` GPU ablation and strict cross-fit retraining |
+
+## Key Governance Rules
+1. **No retroactive blind status:** Subsequent freezes on SemEval-2013 Task 9.1 are explicitly documented as **post-freeze exploratory checks** rather than independent blind evaluations.
+2. **Insufficient evidence != equivalence:** Whenever `holm_bonferroni_adjusted_p = 1.0` (e.g., `C1_PharmKB_3fold_K2` `+0.83` pts over `ENS3_CV_R1_9ckpt`), we conclude there is insufficient statistical evidence of superiority on `n = 112` documents, **not** that models perform identically or that gains are statistically proven.

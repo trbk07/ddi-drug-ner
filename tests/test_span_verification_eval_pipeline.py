@@ -288,7 +288,9 @@ def test_stage2_official_test_inference_lock_and_synthetic_run(tmp_path: Path) -
         batch_size=4,
         bootstrap_samples=25,
         seed=42,
+        evaluation_mode="exploratory",
     )
+    assert (out_dir / "evaluated_roster_manifest.json").is_file()
     sys_names = {r["system"] for r in comp["results"]}
     assert "C1_PharmKB_1fold_Raw" in sys_names
     assert "C1_PharmKB_1fold_K1" in sys_names

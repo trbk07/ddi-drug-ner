@@ -50,6 +50,7 @@ from src.models.span_candidate_union import (  # noqa: E402
 )
 from src.models.staged_span_verifier import load_verifier_checkpoint  # noqa: E402
 from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
+from src.utils.cache_provenance import sha256_file  # noqa: E402
 
 STAGE1_MEMBER_FILES: tuple[tuple[str, str], ...] = (
     ("BioBERT_Cosine_m35_e10", "BioBERT_Cosine_m35_e10_3fold.jsonl"),
@@ -422,6 +423,99 @@ def _run_variant_official_test(
     return systems, timings
 
 
+def _preflight_validate_frozen_roster(
+    *,
+    evaluation_mode: str,
+    stage1_preds_dir: Path,
+    stage2_ckpts_root: Path,
+    calibrators_dir: Path | None,
+    kb: PharmacologicalKB | None,
+    kb_snapshot_json: Path | None,
+    variant_specs: Sequence[tuple[str, str, str, bool]],
+    expected_folds: Sequence[int],
+    seed: int,
+) -> dict[str, Any]:
+    """Verify full Stage-1 + Stage-2 + calibrator + KB artifact integrity before inference.
+
+    In ``frozen`` mode, ANY missing or corrupt checkpoint, calibrator, baseline, or KB snapshot
+    fails fast immediately. In ``exploratory`` mode, missing items are recorded explicitly.
+    """
+    if evaluation_mode not in ("frozen", "exploratory"):
+        raise ValueError(f"Unsupported evaluation_mode '{evaluation_mode}'.")
+
+    missing_required: list[str] = []
+    verified_artifacts: list[dict[str, Any]] = []
+
+    for fam_name, fname in STAGE1_MEMBER_FILES:
+        p = stage1_preds_dir / fname
+        if not p.is_file():
+            missing_required.append(f"stage1_member:{fam_name}:{p}")
+        else:
+            verified_artifacts.append({"role": f"stage1_{fam_name}", "path": str(p), "sha256": sha256_file(p)})
+
+    for base_name, _, _, fname in REFERENCE_BASELINE_SPECS:
+        p = stage1_preds_dir / fname
+        if not p.is_file():
+            missing_required.append(f"reference_baseline:{base_name}:{p}")
+        else:
+            verified_artifacts.append({"role": f"baseline_{base_name}", "path": str(p), "sha256": sha256_file(p)})
+
+    kb_digest = sha256_file(kb_snapshot_json) if (kb_snapshot_json and kb_snapshot_json.is_file()) else None
+    for full_prefix, _, _, _ in variant_specs:
+        for fold in expected_folds:
+            run_dir_name = f"{full_prefix}_fold{fold}_seed{int(seed)}"
+            bm_dir = _find_checkpoint_dir(stage2_ckpts_root, run_dir_name)
+            if bm_dir is None:
+                missing_required.append(f"stage2_ckpt:{run_dir_name}")
+                continue
+            state_p = bm_dir / "verifier_state.pt"
+            meta_p = bm_dir / "verifier_meta.json"
+            tok_cfg_p = bm_dir / "tokenizer_config.json"
+            for req_name, req_p in (("state", state_p), ("meta", meta_p), ("tokenizer", tok_cfg_p)):
+                if not req_p.is_file():
+                    missing_required.append(f"stage2_{req_name}:{run_dir_name}:{req_p}")
+            if meta_p.is_file():
+                meta = json.loads(meta_p.read_text(encoding="utf-8"))
+                req_kb_dim = int(meta.get("kb_feature_dim", 0))
+                if req_kb_dim > 0:
+                    if kb is None or kb_digest is None:
+                        missing_required.append(f"kb_snapshot_required_by:{run_dir_name}")
+                    elif kb.feature_dim != req_kb_dim:
+                        raise ValueError(
+                            f"KB feature dimension mismatch for {run_dir_name}: "
+                            f"checkpoint expects {req_kb_dim}, loaded KB schema v{kb.schema_version} has {kb.feature_dim}."
+                        )
+            verified_artifacts.append(
+                {
+                    "role": f"stage2_ckpt:{run_dir_name}",
+                    "path": str(state_p),
+                    "sha256": sha256_file(state_p) if state_p.is_file() else None,
+                }
+            )
+            k1_cal = _load_calibrator(bm_dir, calibrators_dir, run_dir_name, "calibrator.json")
+            if k1_cal is None:
+                missing_required.append(f"calibrator_k1:{run_dir_name}")
+            k2_cal = _load_calibrator(bm_dir, calibrators_dir, run_dir_name, "calibrator_k2.json")
+            if k2_cal is None:
+                missing_required.append(f"calibrator_k2:{run_dir_name}")
+
+    if evaluation_mode == "frozen" and missing_required:
+        raise FileNotFoundError(
+            f"Frozen Official Test preflight failed with {len(missing_required)} missing artifact(s): "
+            f"{missing_required}"
+        )
+
+    return {
+        "evaluation_mode": "FROZEN_CONFIRMATORY_OR_ROSTER" if evaluation_mode == "frozen" else "EXPLORATORY_PARTIAL_INFERENCE",
+        "requested_mode": evaluation_mode,
+        "expected_folds": list(expected_folds),
+        "kb_snapshot_sha256": kb_digest,
+        "missing_artifacts": missing_required,
+        "verified_artifacts_count": len(verified_artifacts),
+        "verified_artifacts": verified_artifacts,
+    }
+
+
 def run_stage2_official_test(
     *,
     test_jsonl: Path,
@@ -439,6 +533,8 @@ def run_stage2_official_test(
     batch_size: int = 64,
     bootstrap_samples: int = 10000,
     seed: int = 42,
+    evaluation_mode: str = "frozen",
+    expected_folds: Sequence[int] = (0, 1, 2),
 ) -> dict[str, Any]:
     """Run full Official Test inference for Stage-2 C1 & S4 checkpoints and evaluate."""
     assert_test_split_unlocked(
@@ -454,14 +550,31 @@ def run_stage2_official_test(
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     test_sents = read_canonical_jsonl(test_jsonl)
-    base_cands, disc_cands = _build_official_test_unions(test_sents, stage1_preds_dir, output_dir)
-
     kb = PharmacologicalKB.load_json(kb_snapshot_json) if kb_snapshot_json else None
     kb_sha = (
-        _sha256_file(kb_snapshot_json)
+        sha256_file(kb_snapshot_json)
         if (kb_snapshot_json and kb_snapshot_json.is_file())
         else None
     )
+    variant_specs = (
+        ("S4_Contrastive_HardNeg", "S4_HardNeg", "Protocol_B2", False),
+        ("C1_Contrastive_PharmKB", "C1_PharmKB", "Protocol_C", True),
+    )
+    roster_manifest = _preflight_validate_frozen_roster(
+        evaluation_mode=evaluation_mode,
+        stage1_preds_dir=stage1_preds_dir,
+        stage2_ckpts_root=stage2_ckpts_root,
+        calibrators_dir=calibrators_dir,
+        kb=kb,
+        kb_snapshot_json=kb_snapshot_json,
+        variant_specs=variant_specs,
+        expected_folds=expected_folds,
+        seed=seed,
+    )
+    (output_dir / "evaluated_roster_manifest.json").write_text(
+        json.dumps(roster_manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    base_cands, disc_cands = _build_official_test_unions(test_sents, stage1_preds_dir, output_dir)
 
     eval_systems: list[tuple[str, str, int, Path]] = [
         (base_name, proto, n_ckpt, stage1_preds_dir / fname)
@@ -469,6 +582,7 @@ def run_stage2_official_test(
         if (stage1_preds_dir / fname).is_file()
     ]
     timing_log: dict[str, Any] = {
+        "evaluation_mode": roster_manifest["evaluation_mode"],
         "device": str(device),
         "kb_snapshot_sha256": kb_sha,
         "n_test_sentences": len(test_sents),
@@ -476,11 +590,6 @@ def run_stage2_official_test(
         "n_discont_c3_candidates": len(disc_cands),
         "per_checkpoint_timing": {},
     }
-
-    variant_specs = (
-        ("S4_Contrastive_HardNeg", "S4_HardNeg", "Protocol_B2", False),
-        ("C1_Contrastive_PharmKB", "C1_PharmKB", "Protocol_C", True),
-    )
     for full_prefix, short_prefix, protocol, run_c3_disc in variant_specs:
         var_systems, var_timings = _run_variant_official_test(
             full_prefix=full_prefix,
@@ -546,6 +655,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--bootstrap-samples", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--evaluation-mode",
+        choices=("frozen", "exploratory"),
+        default="frozen",
+    )
+    parser.add_argument("--expected-folds", type=int, nargs="+", default=[0, 1, 2])
     return parser.parse_args(argv)
 
 
@@ -565,6 +680,8 @@ def main(argv: list[str] | None = None) -> int:
         batch_size=int(args.batch_size),
         bootstrap_samples=int(args.bootstrap_samples),
         seed=int(args.seed),
+        evaluation_mode=str(args.evaluation_mode),
+        expected_folds=[int(f) for f in args.expected_folds],
     )
     print(
         f"Stage-2 Official Test completed ({len(comp['results'])} systems) -> {_resolve(args.output_dir)}",

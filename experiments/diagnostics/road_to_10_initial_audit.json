@@ -1,0 +1,113 @@
+{
+  "audit_timestamp_utc": "2026-12-15T12:16:00+00:00",
+  "base_commit_sha": "568cf334ce7693bfa358c5d1c76c702bf3367666",
+  "working_branch": "audit/scientific-correctness-and-reproducibility",
+  "official_test_lock_present": false,
+  "active_gpu_protection": {
+    "kernel_ref": "truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0",
+    "status_observed": "KernelWorkerStatus.RUNNING",
+    "attached_dataset_sources": [
+      "truongbaokien/ddi-ner-stage2-verifier-inputs"
+    ],
+    "attached_kernel_sources": [
+      "truongbaokien/ddi-ner-stage2-contrastive-kb-verifier"
+    ],
+    "protected_local_paths": [
+      "data/external_kb/pharmacological_kb_snapshot.json.gz",
+      "outputs/kaggle_staging/kernel_c2_qlora_abstract_reranker_fold0/"
+    ]
+  },
+  "findings": [
+    {
+      "task_id": "A01",
+      "priority": "P0",
+      "classification": "CONFIRMED",
+      "evidence": "scripts/run_stage2_verifier_kaggle_pipeline.py:384 sets cfg['data']['val_jsonl'] = str(shard_paths[target_idx]) during Stage-B cross-fit miner training.",
+      "affected_experiments": ["S3_CE_HardNeg", "S4_Contrastive_HardNeg", "C1_Contrastive_PharmKB", "C1_AntiMem", "C2_QLoRA_Fold0"],
+      "unaffected_experiments": ["Protocol_A_Stage1", "Protocol_B_Stage1", "Protocol_B2_Stage1"],
+      "gpu_required_for_rerun": true
+    },
+    {
+      "task_id": "B01",
+      "priority": "P1",
+      "classification": "CONFIRMED",
+      "evidence": "scripts/build_and_audit_pharmacological_kb.py:665-670 merges openFDA NDC listings (16,396 generics / 40,551 brands) with FDA Drugs@FDA (4,630 / 11,101) and labels 218,746 ChEBI ontology terms as unapproved_chemical_or_toxin_flag.",
+      "affected_experiments": ["C1_Contrastive_PharmKB", "C1_AntiMem", "C2_QLoRA_Fold0"],
+      "gpu_required_for_rerun": true
+    },
+    {
+      "task_id": "B02",
+      "priority": "P1",
+      "classification": "CONFIRMED",
+      "evidence": "outputs/external_kb_raw/chebi_lite.obo uses 'relationship: RO:0000087 CHEBI:...' rather than 'has_role', causing 0 extracted ChEBI roles; ChEMBL timed out leaving two KB flags constant zero.",
+      "affected_experiments": ["C1_Contrastive_PharmKB"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "C01",
+      "priority": "P0",
+      "classification": "CONFIRMED",
+      "evidence": "Code defect verified in src/models/staged_span_verifier.py:87-127 (naive truncation + silent ent_mask[0]=1 fallback). Empirical check across 52,944 gold entities in 3-fold splits with BioLinkBERT-base showed 0 affected spans.",
+      "affected_experiments": ["Stage2_Inference_LongContexts"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "C02",
+      "priority": "P0",
+      "classification": "CONFIRMED",
+      "evidence": "scripts/train_staged_span_verifier.py:234 and src/evaluation/span_calibration.py:190 check db_f1 > 0.0 and ml_f1 > 0.0 instead of checking domain gold_count > 0.",
+      "affected_experiments": ["Stage2_Checkpoint_Selection", "K1_K2_K3_Calibration"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "C08",
+      "priority": "P1",
+      "classification": "CONFIRMED",
+      "evidence": "src/evaluation/span_calibration.py:457 stores global guard_ok without re-verifying empty_fp_guard_satisfied after _tune_domain_thresholds alters domain thresholds.",
+      "affected_experiments": ["K2_Calibrator", "K3_Calibrator"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "E01",
+      "priority": "P1",
+      "classification": "CONFIRMED",
+      "evidence": "scripts/run_stage2_verifier_kaggle_pipeline.py and scripts/run_stage2_antimem_ensemble_cv.py skip stages solely based on Path.is_file() without source/config/KB/split SHA-256 verification.",
+      "affected_experiments": ["Stage2_Resumable_Pipelines"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "E02",
+      "priority": "P1",
+      "classification": "CONFIRMED",
+      "evidence": "scripts/run_stage2_official_test_inference.py:326 silently skips missing fold checkpoints and incomplete calibrator sets.",
+      "affected_experiments": ["Official_Test_Stage2_Inference"],
+      "gpu_required_for_rerun": false
+    },
+    {
+      "task_id": "F02",
+      "priority": "P2",
+      "classification": "CONFIRMED",
+      "evidence": "Vietnamese Final Report Google Doc (1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM) places Sections 6.5-6.9 inside Phu luc A after Section 7 Conclusion and References.",
+      "affected_experiments": ["Final_Report_VN"],
+      "gpu_required_for_rerun": false
+    }
+  ],
+  "gpu_execution_queue_post_c2": [
+    {
+      "order": 1,
+      "name": "C2_Fold0_Collection_and_Decision",
+      "condition": "Wait for truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 to complete naturally.",
+      "command": "kaggle kernels output truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 -p outputs/c2_fold0_collected"
+    },
+    {
+      "order": 2,
+      "name": "StageB_Strict_CrossFit_Regen_and_Stage2_Retrain",
+      "command": "python scripts/run_stage2_verifier_kaggle_pipeline.py --variants S4_Contrastive_HardNeg C1_Contrastive_PharmKB --output-root outputs/stage2_strict_crossfit"
+    },
+    {
+      "order": 3,
+      "name": "Controlled_2x2_AntiMem_Fold0_Ablation",
+      "command": "for cfg in configs/ablation_antimem_am0_baseline.yaml configs/ablation_antimem_am1_mask_only.yaml configs/ablation_antimem_am2_unseen_sel_only.yaml configs/ablation_antimem_am3_mask_and_unseen_sel.yaml; do python scripts/train_staged_span_verifier.py --config $cfg --fold 0; done"
+    }
+  ]
+}

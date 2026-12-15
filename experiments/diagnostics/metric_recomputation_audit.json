@@ -1,0 +1,89 @@
+{
+  "audit_type": "arithmetic_consistency_cross_check_without_touching_official_test_gold",
+  "official_test_gold_accessed": false,
+  "rows_verified": 28,
+  "max_abs_prf_rounding_diff": 7e-07,
+  "all_rows_within_tolerance_5e_6": true,
+  "sample_checks": [
+    {
+      "table": "official_test",
+      "system": "ENS3_CV_R1_9ckpt",
+      "micro_f1_reported": 0.802899,
+      "micro_f1_recomputed_from_pr": 0.802899,
+      "micro_abs_diff": 5e-07,
+      "drug_n_abs_diff": 3e-07
+    },
+    {
+      "table": "official_test",
+      "system": "BioLinkBERT_R3_PB_3fold",
+      "micro_f1_reported": 0.808633,
+      "micro_f1_recomputed_from_pr": 0.808633,
+      "micro_abs_diff": 1e-07,
+      "drug_n_abs_diff": 1e-07
+    },
+    {
+      "table": "official_test",
+      "system": "ENS4_DomainClassAware_Bagged_12ckpt",
+      "micro_f1_reported": 0.802941,
+      "micro_f1_recomputed_from_pr": 0.802941,
+      "micro_abs_diff": 0.0,
+      "drug_n_abs_diff": 1e-07
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_fold0_Raw",
+      "micro_f1_reported": 0.813124,
+      "micro_f1_recomputed_from_pr": 0.813124,
+      "micro_abs_diff": 0.0,
+      "drug_n_abs_diff": 2e-07
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_fold1_Raw",
+      "micro_f1_reported": 0.785153,
+      "micro_f1_recomputed_from_pr": 0.785153,
+      "micro_abs_diff": 5e-07,
+      "drug_n_abs_diff": 0.0
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_fold2_Raw",
+      "micro_f1_reported": 0.766595,
+      "micro_f1_recomputed_from_pr": 0.766595,
+      "micro_abs_diff": 4e-07,
+      "drug_n_abs_diff": 6e-07
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_3fold_Raw",
+      "micro_f1_reported": 0.782361,
+      "micro_f1_recomputed_from_pr": 0.782361,
+      "micro_abs_diff": 2e-07,
+      "drug_n_abs_diff": 3e-07
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_3fold_K1",
+      "micro_f1_reported": 0.78925,
+      "micro_f1_recomputed_from_pr": 0.789251,
+      "micro_abs_diff": 6e-07,
+      "drug_n_abs_diff": 3e-07
+    },
+    {
+      "table": "official_test",
+      "system": "S4_HardNeg_3fold_K2",
+      "micro_f1_reported": 0.791388,
+      "micro_f1_recomputed_from_pr": 0.791388,
+      "micro_abs_diff": 3e-07,
+      "drug_n_abs_diff": 2e-07
+    },
+    {
+      "table": "official_test",
+      "system": "C1_PharmKB_fold0_Raw",
+      "micro_f1_reported": 0.826056,
+      "micro_f1_recomputed_from_pr": 0.826056,
+      "micro_abs_diff": 1e-07,
+      "drug_n_abs_diff": 1e-07
+    }
+  ]
+}
