@@ -146,9 +146,11 @@ def collate_verifier_batch(
     stage1_feats: list[list[float]] = []
     kb_feats: list[list[float]] = []
     labels: list[int] = []
+    sample_weights: list[float] = []
 
     has_kb = any(bool(x.get("kb_features")) for x in items)
     kb_dim = max((len(x.get("kb_features", ())) for x in items), default=0)
+    has_weights = any("sample_weight" in x for x in items)
 
     for x in items:
         pad_len = max_len - len(x["input_ids"])
@@ -166,6 +168,8 @@ def collate_verifier_batch(
             kb_feats.append([float(v) for v in kf])
         if "label_id" in x:
             labels.append(int(x["label_id"]))
+        if has_weights:
+            sample_weights.append(float(x.get("sample_weight", 1.0)))
 
     batch: dict[str, Any] = {
         "input_ids": torch.tensor(input_ids, dtype=torch.long),
@@ -180,7 +184,30 @@ def collate_verifier_batch(
         batch["kb_features"] = torch.tensor(kb_feats, dtype=torch.float32)
     if labels:
         batch["labels"] = torch.tensor(labels, dtype=torch.long)
+    if has_weights:
+        batch["sample_weights"] = torch.tensor(sample_weights, dtype=torch.float32)
     return batch
+
+
+def compute_symmetric_kl_loss(
+    logits_a: torch.Tensor,
+    logits_b: torch.Tensor,
+    sample_weights: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Compute FP32 symmetric KL consistency loss between two stochastic forward passes."""
+    la = logits_a.float()
+    lb = logits_b.float()
+    p_a = F.softmax(la, dim=-1)
+    p_b = F.softmax(lb, dim=-1)
+    log_a = F.log_softmax(la, dim=-1)
+    log_b = F.log_softmax(lb, dim=-1)
+    kl_ab = (p_a * (log_a - log_b)).sum(dim=-1)
+    kl_ba = (p_b * (log_b - log_a)).sum(dim=-1)
+    per_item = 0.5 * (kl_ab + kl_ba)
+    if sample_weights is not None:
+        w = sample_weights.float().to(per_item.device)
+        return (per_item * w).sum() / w.sum().clamp(min=1e-6)
+    return per_item.mean()
 
 
 class StagedSpanVerifier(nn.Module):
@@ -192,18 +219,26 @@ class StagedSpanVerifier(nn.Module):
         *,
         num_labels: int = len(VERIFIER_LABELS),
         stage1_feature_dim: int = 7,
+        stage1_feature_dropout: float = 0.0,
         kb_feature_dim: int = 0,
         proj_dim: int = 256,
         dropout: float = 0.1,
         unfreeze_top_n_layers: int = 4,
+        entity_mask_prob: float = 0.0,
+        mask_token_id: int | None = None,
+        gradient_checkpointing: bool = False,
     ) -> None:
         super().__init__()
         self.encoder = encoder
         self.num_labels = int(num_labels)
         self.stage1_feature_dim = int(stage1_feature_dim)
+        self.stage1_feature_dropout = float(stage1_feature_dropout)
         self.kb_feature_dim = int(kb_feature_dim)
         self.proj_dim = int(proj_dim)
         self.unfreeze_top_n_layers = int(unfreeze_top_n_layers)
+        self.entity_mask_prob = float(entity_mask_prob)
+        self.mask_token_id = int(mask_token_id) if mask_token_id is not None else None
+        self.gradient_checkpointing = bool(gradient_checkpointing)
 
         hidden_size = int(getattr(encoder.config, "hidden_size", 768))
         self.width_emb = nn.Embedding(32, 32)
@@ -239,6 +274,13 @@ class StagedSpanVerifier(nn.Module):
         self.prototypes = nn.Parameter(torch.randn(self.num_labels, self.proj_dim) * 0.02)
 
         self.configure_trainable_layers(unfreeze_top_n_layers)
+        if self.gradient_checkpointing and hasattr(self.encoder, "gradient_checkpointing_enable"):
+            try:
+                self.encoder.gradient_checkpointing_enable(
+                    gradient_checkpointing_kwargs={"use_reentrant": False}
+                )
+            except TypeError:
+                self.encoder.gradient_checkpointing_enable()
 
     def configure_trainable_layers(self, unfreeze_top_n_layers: int) -> None:
         """Freeze lower encoder layers while keeping top N transformer blocks + embeddings optional."""
@@ -268,10 +310,34 @@ class StagedSpanVerifier(nn.Module):
         return {
             "num_labels": self.num_labels,
             "stage1_feature_dim": self.stage1_feature_dim,
+            "stage1_feature_dropout": self.stage1_feature_dropout,
             "kb_feature_dim": self.kb_feature_dim,
             "proj_dim": self.proj_dim,
             "unfreeze_top_n_layers": self.unfreeze_top_n_layers,
+            "entity_mask_prob": self.entity_mask_prob,
+            "mask_token_id": self.mask_token_id,
         }
+
+    def _apply_entity_surface_masking(
+        self,
+        input_ids: torch.Tensor,
+        ent_mask: torch.Tensor,
+    ) -> torch.Tensor:
+        """Stochastically replace entity subwords with [MASK] during training to curb surface memorization."""
+        if (
+            not self.training
+            or self.entity_mask_prob <= 0.0
+            or self.mask_token_id is None
+        ):
+            return input_ids
+        bsz = input_ids.size(0)
+        example_mask = torch.rand(bsz, 1, device=input_ids.device) < self.entity_mask_prob
+        if not bool(example_mask.any().item()):
+            return input_ids
+        token_replace = example_mask & (ent_mask > 0.5)
+        masked_ids = input_ids.clone()
+        masked_ids[token_replace] = int(self.mask_token_id)
+        return masked_ids
 
     def forward(
         self,
@@ -281,11 +347,12 @@ class StagedSpanVerifier(nn.Module):
         start_idx: torch.Tensor,
         end_idx: torch.Tensor,
         word_width: torch.Tensor,
-        stage1_features: torch.Tensor,
+        stage1_features: torch.Tensor | None = None,
         kb_features: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Return ``(logits [B, C], normalized_span_embeddings [B, D])``."""
-        outputs = self.encoder(input_ids=input_ids, attention_mask=attention_mask)
+        masked_input_ids = self._apply_entity_surface_masking(input_ids, ent_mask)
+        outputs = self.encoder(input_ids=masked_input_ids, attention_mask=attention_mask)
         seq_hidden = outputs.last_hidden_state  # [B, T, H]
         bsz = seq_hidden.size(0)
         batch_indices = torch.arange(bsz, device=seq_hidden.device)
@@ -299,7 +366,22 @@ class StagedSpanVerifier(nn.Module):
         h_mean = (seq_hidden * mask_unsqueezed).sum(dim=1) / denom
 
         w_emb = self.width_emb(word_width.clamp(min=0, max=31))
-        parts = [h_cls, h_start, h_end, h_mean, w_emb, stage1_features.to(dtype=seq_hidden.dtype)]
+        parts = [h_cls, h_start, h_end, h_mean, w_emb]
+
+        if self.stage1_feature_dim > 0:
+            if stage1_features is None:
+                s1 = torch.zeros(
+                    bsz, self.stage1_feature_dim, device=seq_hidden.device, dtype=seq_hidden.dtype
+                )
+            else:
+                s1 = stage1_features[:, : self.stage1_feature_dim].to(dtype=seq_hidden.dtype)
+            # Independently drop Stage-1 prior vectors during training to prevent vote-count shortcutting.
+            if self.training and self.stage1_feature_dropout > 0.0:
+                keep_mask = (
+                    torch.rand(bsz, 1, device=s1.device) >= self.stage1_feature_dropout
+                ).to(dtype=s1.dtype)
+                s1 = s1 * keep_mask
+            parts.append(s1)
 
         if self.kb_proj is not None and self.kb_gate is not None:
             if kb_features is None:
@@ -323,16 +405,29 @@ class StagedSpanVerifier(nn.Module):
         *,
         contrastive_weight: float = 0.0,
         contrastive_temperature: float = 0.1,
+        sample_weights: torch.Tensor | None = None,
+        label_smoothing: float = 0.0,
+        class_weights: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict[str, float]]:
         """Compute FP32 Cross-Entropy + optional supervised Contrastive Prototype loss."""
         logits_fp32 = logits.float()
-        ce_loss = F.cross_entropy(logits_fp32, labels)
+        w = sample_weights.float().to(logits_fp32.device) if sample_weights is not None else None
+        cw = class_weights.float().to(logits_fp32.device) if class_weights is not None else None
+        per_ce = F.cross_entropy(
+            logits_fp32,
+            labels,
+            weight=cw,
+            reduction="none",
+            label_smoothing=float(label_smoothing),
+        )
+        ce_loss = (per_ce * w).sum() / w.sum().clamp(min=1e-6) if w is not None else per_ce.mean()
         con_val = 0.0
         total_loss = ce_loss
         if float(contrastive_weight) > 0.0:
             proto_norm = F.normalize(self.prototypes.float(), p=2, dim=-1)
             cos_sim = torch.matmul(norm_emb.float(), proto_norm.t()) / float(contrastive_temperature)
-            con_loss = F.cross_entropy(cos_sim, labels)
+            per_con = F.cross_entropy(cos_sim, labels, reduction="none")
+            con_loss = (per_con * w).sum() / w.sum().clamp(min=1e-6) if w is not None else per_con.mean()
             total_loss = ce_loss + float(contrastive_weight) * con_loss
             con_val = float(con_loss.detach().item())
         return total_loss, {"ce_loss": float(ce_loss.detach().item()), "con_loss": con_val}
@@ -343,15 +438,20 @@ def build_verifier_model(
     *,
     revision_sha: str | None = None,
     stage1_feature_dim: int = 7,
+    stage1_feature_dropout: float = 0.0,
     kb_feature_dim: int = 0,
     proj_dim: int = 256,
     dropout: float = 0.1,
     unfreeze_top_n_layers: int = 4,
+    entity_mask_prob: float = 0.0,
+    mask_token_id: int | None = None,
+    gradient_checkpointing: bool = False,
 ) -> tuple[StagedSpanVerifier, Any, int, int]:
     """Instantiate encoder + tokenizer with ``[ENT]`` markers + StagedSpanVerifier head."""
     tokenizer, ent_start_id, ent_end_id = prepare_verifier_tokenizer(
         checkpoint, revision_sha=revision_sha
     )
+    resolved_mask_id = mask_token_id if mask_token_id is not None else tokenizer.mask_token_id
     kwargs: dict[str, Any] = {}
     if revision_sha:
         kwargs["revision"] = revision_sha
@@ -360,10 +460,14 @@ def build_verifier_model(
     verifier = StagedSpanVerifier(
         encoder,
         stage1_feature_dim=stage1_feature_dim,
+        stage1_feature_dropout=stage1_feature_dropout,
         kb_feature_dim=kb_feature_dim,
         proj_dim=proj_dim,
         dropout=dropout,
         unfreeze_top_n_layers=unfreeze_top_n_layers,
+        entity_mask_prob=entity_mask_prob,
+        mask_token_id=resolved_mask_id,
+        gradient_checkpointing=gradient_checkpointing,
     )
     return verifier, tokenizer, ent_start_id, ent_end_id
 
@@ -403,9 +507,12 @@ def load_verifier_checkpoint(
         encoder,
         num_labels=int(cfg_payload["num_labels"]),
         stage1_feature_dim=int(cfg_payload["stage1_feature_dim"]),
+        stage1_feature_dropout=float(cfg_payload.get("stage1_feature_dropout", 0.0)),
         kb_feature_dim=int(cfg_payload["kb_feature_dim"]),
         proj_dim=int(cfg_payload["proj_dim"]),
         unfreeze_top_n_layers=int(cfg_payload.get("unfreeze_top_n_layers", -1)),
+        entity_mask_prob=float(cfg_payload.get("entity_mask_prob", 0.0)),
+        mask_token_id=cfg_payload.get("mask_token_id", tokenizer.mask_token_id),
     )
     state = torch.load(checkpoint_dir / "verifier_state.pt", map_location=device, weights_only=True)
     verifier.load_state_dict(state)

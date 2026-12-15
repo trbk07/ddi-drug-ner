@@ -17,6 +17,7 @@ env/
 data/raw/
 data/cache/
 data/processed/
+data/external_kb/
 *.zip
 *.tar.gz
 *.pt
@@ -27,6 +28,7 @@ data/processed/
 checkpoints/
 runs/
 outputs/
+experiments/span_verification_kb/*.jsonl
 
 # Reference PDFs and local planning documents (keep local, do not commit/push)
 *.pdf

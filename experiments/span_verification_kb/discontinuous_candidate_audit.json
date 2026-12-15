@@ -1,0 +1,350 @@
+{
+  "audit_scope": "CV_3Fold_OOF_714",
+  "baseline_no_discontinuous": {
+    "n_sentences": 6976,
+    "total_candidates": 15378,
+    "avg_candidates_per_sentence": 2.2044,
+    "total_gold": 14765,
+    "exact_span_covered": 14377,
+    "exact_span_recall": 0.973722,
+    "overlap_span_recall": 0.987199,
+    "oracle_accept_and_type_f1_ceiling": 0.986686,
+    "by_type": {
+      "drug": {
+        "covered": 9261,
+        "gold": 9425,
+        "recall": 0.982599
+      },
+      "brand": {
+        "covered": 1426,
+        "gold": 1437,
+        "recall": 0.992345
+      },
+      "group": {
+        "covered": 3212,
+        "gold": 3399,
+        "recall": 0.944984
+      },
+      "drug_n": {
+        "covered": 478,
+        "gold": 504,
+        "recall": 0.948413
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "covered": 12636,
+        "gold": 12929,
+        "recall": 0.977338
+      },
+      "MedLine": {
+        "covered": 1741,
+        "gold": 1836,
+        "recall": 0.948257
+      }
+    },
+    "by_word_length": {
+      "1_word": {
+        "covered": 12302,
+        "gold": 12523,
+        "recall": 0.982352
+      },
+      "2_words": {
+        "covered": 1623,
+        "gold": 1747,
+        "recall": 0.929021
+      },
+      "3plus_words": {
+        "covered": 452,
+        "gold": 495,
+        "recall": 0.913131
+      }
+    },
+    "discontinuous": {
+      "covered": 0,
+      "gold": 38,
+      "recall": 0.0
+    }
+  },
+  "with_coordinated_ellipsis": {
+    "n_sentences": 6976,
+    "total_candidates": 15773,
+    "avg_candidates_per_sentence": 2.261,
+    "total_gold": 14765,
+    "exact_span_covered": 14395,
+    "exact_span_recall": 0.974941,
+    "overlap_span_recall": 0.987403,
+    "oracle_accept_and_type_f1_ceiling": 0.987311,
+    "by_type": {
+      "drug": {
+        "covered": 9263,
+        "gold": 9425,
+        "recall": 0.982812
+      },
+      "brand": {
+        "covered": 1426,
+        "gold": 1437,
+        "recall": 0.992345
+      },
+      "group": {
+        "covered": 3228,
+        "gold": 3399,
+        "recall": 0.949691
+      },
+      "drug_n": {
+        "covered": 478,
+        "gold": 504,
+        "recall": 0.948413
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "covered": 12653,
+        "gold": 12929,
+        "recall": 0.978653
+      },
+      "MedLine": {
+        "covered": 1742,
+        "gold": 1836,
+        "recall": 0.948802
+      }
+    },
+    "by_word_length": {
+      "1_word": {
+        "covered": 12302,
+        "gold": 12523,
+        "recall": 0.982352
+      },
+      "2_words": {
+        "covered": 1637,
+        "gold": 1747,
+        "recall": 0.937035
+      },
+      "3plus_words": {
+        "covered": 456,
+        "gold": 495,
+        "recall": 0.921212
+      }
+    },
+    "discontinuous": {
+      "covered": 18,
+      "gold": 38,
+      "recall": 0.473684
+    }
+  },
+  "extra_discontinuous_candidates": 395,
+  "extra_candidates_per_sentence": 0.05662,
+  "discontinuous_recovered_delta": 18,
+  "sample_proposals": [
+    {
+      "sentence_id": "DDI-DrugBank.d110.s3",
+      "text": "blocks) oxytocic drugs",
+      "spans": [
+        [
+          102,
+          109
+        ],
+        [
+          125,
+          139
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d110.s3",
+      "text": "blocks) drugs",
+      "spans": [
+        [
+          102,
+          109
+        ],
+        [
+          134,
+          139
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d121.s0",
+      "text": "antibiotics antibiotics",
+      "spans": [
+        [
+          88,
+          99
+        ],
+        [
+          118,
+          129
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s0",
+      "text": "long acting",
+      "spans": [
+        [
+          47,
+          51
+        ],
+        [
+          63,
+          69
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s0",
+      "text": "long- acting nitrates",
+      "spans": [
+        [
+          47,
+          52
+        ],
+        [
+          63,
+          78
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s0",
+      "text": "long acting nitrates",
+      "spans": [
+        [
+          47,
+          51
+        ],
+        [
+          63,
+          78
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s0",
+      "text": "long- nitrates",
+      "spans": [
+        [
+          47,
+          52
+        ],
+        [
+          70,
+          78
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s2",
+      "text": "Bepridil agents",
+      "spans": [
+        [
+          45,
+          53
+        ],
+        [
+          72,
+          78
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s9",
+      "text": "cardiac glycosides anti-depressants",
+      "spans": [
+        [
+          179,
+          197
+        ],
+        [
+          212,
+          228
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d137.s10",
+      "text": "Anti-arrhythmics anti-depressants",
+      "spans": [
+        [
+          0,
+          16
+        ],
+        [
+          31,
+          47
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d139.s3",
+      "text": "cholestyramine K",
+      "spans": [
+        [
+          37,
+          51
+        ],
+        [
+          64,
+          65
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d139.s4",
+      "text": "colestipol K",
+      "spans": [
+        [
+          33,
+          43
+        ],
+        [
+          56,
+          57
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d139.s5",
+      "text": "oil K",
+      "spans": [
+        [
+          42,
+          45
+        ],
+        [
+          58,
+          59
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d139.s6",
+      "text": "Orlistat may",
+      "spans": [
+        [
+          0,
+          8
+        ],
+        [
+          18,
+          21
+        ]
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d140.s1",
+      "text": "atorvastatin TC",
+      "spans": [
+        [
+          14,
+          26
+        ],
+        [
+          38,
+          40
+        ]
+      ]
+    }
+  ]
+}

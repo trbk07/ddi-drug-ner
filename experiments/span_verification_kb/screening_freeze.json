@@ -1,0 +1,27 @@
+{
+  "status": "DRAFT_PENDING_C2",
+  "official_test_unlocked": false,
+  "reference_round3_control": "BioLinkBERT_R3_PB_3fold",
+  "track1_in_corpus_finalist": {
+    "system": "Stage1_ENS4_DomainClassAware_OOF",
+    "protocol": "Protocol_B2",
+    "n_checkpoints_cv": 12,
+    "oof_micro_f1": 0.930041,
+    "secondary_stage2_in_corpus": "S4_Contrastive_HardNeg_Raw_OOF"
+  },
+  "track2_knowledge_grounded_finalist": {
+    "system": "C1_Contrastive_PharmKB_Raw",
+    "protocol": "Protocol_C",
+    "verified_cv_leader": "C1_Contrastive_PharmKB_Raw_OOF (0.932126)",
+    "high_macro_calibration_variant": "C1_Contrastive_PharmKB_Calibrated_K1_OOF (Macro 0.870927, drug_n 0.677328)",
+    "high_precision_calibration_variant": "C1_Contrastive_PharmKB_Calibrated_K2_OOF (empty_fp/100=4.1667)",
+    "kb_snapshot": "data/external_kb/pharmacological_kb_snapshot.json.gz",
+    "discontinuous_ellipsis_enabled": true
+  },
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "ablation_matrix_csv": "experiments/span_verification_kb/ablation_matrix.csv"
+}

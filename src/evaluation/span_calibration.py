@@ -36,10 +36,14 @@ def compute_calibration_metrics(
     labels: torch.Tensor,
     *,
     temperature: float = 1.0,
+    logit_bias: Sequence[float] | None = None,
     num_bins: int = 10,
 ) -> dict[str, float]:
     """Compute NLL, multi-class Brier score, and 10-bin Expected Calibration Error."""
     logits_fp32 = logits.detach().float() / float(temperature)
+    if logit_bias is not None:
+        bias_t = torch.tensor(list(logit_bias), dtype=torch.float32, device=logits_fp32.device).view(1, -1)
+        logits_fp32 = logits_fp32 + bias_t
     labels_long = labels.detach().long()
     probs = F.softmax(logits_fp32, dim=-1)
 
@@ -114,8 +118,10 @@ def decode_verifier_predictions(
     logits: torch.Tensor,
     *,
     temperature: float = 1.0,
+    logit_bias: Sequence[float] | None = None,
     global_threshold: float = 0.5,
     domain_thresholds: Mapping[str, float] | None = None,
+    single_vote_margin: float = 0.0,
     resolve_overlaps: bool = True,
 ) -> tuple[list[EntitySpanRecord], dict[str, int]]:
     """Decode calibrated 5-class probabilities into non-overlapping canonical predictions."""
@@ -123,7 +129,13 @@ def decode_verifier_predictions(
         raise ValueError(
             f"Candidate count ({len(candidates)}) != logits rows ({logits.size(0)})."
         )
-    probs = F.softmax(logits.detach().float() / float(temperature), dim=-1)
+    scaled_logits = logits.detach().float() / float(temperature)
+    if logit_bias is not None:
+        bias_t = torch.tensor(
+            list(logit_bias), dtype=torch.float32, device=scaled_logits.device
+        ).view(1, -1)
+        scaled_logits = scaled_logits + bias_t
+    probs = F.softmax(scaled_logits, dim=-1)
 
     votes: list[CandidateVote] = []
     for idx, cand in enumerate(candidates):
@@ -135,6 +147,13 @@ def decode_verifier_predictions(
             if domain_thresholds is not None
             else global_threshold
         )
+        if (
+            single_vote_margin > 0.0
+            and cand.stage1_votes <= 1
+            and cand.total_models >= 2
+            and cand.proposal_source != "coordinated_ellipsis"
+        ):
+            thr = min(0.98, thr + float(single_vote_margin))
         if accept_score + 1e-12 < thr:
             continue
 
@@ -156,35 +175,226 @@ def decode_verifier_predictions(
     return resolve_span_conflicts_deterministic(votes, resolve_overlaps=resolve_overlaps)
 
 
-def fit_calibrated_acceptance(
+def _score_calibration_objective(
+    eval_report: dict[str, Any],
+    stress_report: dict[str, Any],
+    *,
+    objective: str,
+) -> float:
+    """Compute bounded calibration objective strictly on inner validation."""
+    if objective == "uniform":
+        return float(eval_report["micro"]["f1"])
+    per_dom = eval_report.get("per_domain", {})
+    db_f1 = float(per_dom.get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
+    ml_f1 = float(per_dom.get("MedLine", {}).get("micro", {}).get("f1", 0.0))
+    bal_dom = 0.5 * (db_f1 + ml_f1) if (db_f1 > 0.0 and ml_f1 > 0.0) else float(eval_report["micro"]["f1"])
+    empty_x4 = float(stress_report["views"]["empty_x4"]["f1"])
+    if objective == "prior_shift_stress":
+        return 0.5 * bal_dom + 0.5 * empty_x4
+    if objective in ("empty_guarded_prior_shift", "bounded_empty_guarded"):
+        macro_f1 = float(eval_report["macro"]["f1"])
+        return 0.35 * bal_dom + 0.45 * empty_x4 + 0.20 * macro_f1
+    raise ValueError(f"Unsupported calibration objective '{objective}'.")
+
+
+def _align_candidate_labels(
     val_sentences: Sequence[CanonicalSentence],
     val_candidates: Sequence[SpanCandidate],
-    val_logits: torch.Tensor,
-    *,
-    threshold_grid: Sequence[float] = (0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65),
-    min_domain_support: int = 50,
-    max_domain_offset: float = 0.10,
-) -> dict[str, Any]:
-    """Fit scalar temperature T and acceptance threshold(s) strictly on ``inner_val``."""
-    gold_records, sources = gold_records_from_sentences(val_sentences)
-    sent_by_id = {s.sentence_id: s for s in val_sentences}
-
-    # Align candidate true labels for NLL/ECE computation
+) -> torch.Tensor:
+    """Align each candidate span with its exact 5-class gold label ID."""
     gold_maps = {
         s.sentence_id: {tuple(sorted(e.spans)): e.type for e in s.entities}
         for s in val_sentences
     }
     label_to_id = {lbl: idx for idx, lbl in enumerate(VERIFIER_LABELS)}
-    true_labels = torch.tensor(
+    return torch.tensor(
         [
-            label_to_id[
-                gold_maps.get(c.sentence_id, {}).get(tuple(sorted(c.spans)), "NONE")
-            ]
+            label_to_id[gold_maps.get(c.sentence_id, {}).get(tuple(sorted(c.spans)), "NONE")]
             for c in val_candidates
         ],
         dtype=torch.long,
     )
 
+
+def _search_global_calibration(
+    val_sentences: Sequence[CanonicalSentence],
+    val_candidates: Sequence[SpanCandidate],
+    val_logits: torch.Tensor,
+    gold_records: Sequence[EntitySpanRecord],
+    sources: Mapping[str, str],
+    *,
+    fitted_temp: float,
+    objective: str,
+    tune_logit_adjustments: bool,
+    raw_drug_n_f1: float,
+    thr_grid: Sequence[float],
+    svm_grid: Sequence[float],
+    max_empty_fp: float | None,
+) -> tuple[float, list[float], float, bool, list[dict[str, Any]]]:
+    """Grid-search global threshold, optional logit bias, and single-vote margin on inner_val."""
+    best_bias = [0.0, 0.0, 0.0, 0.0, 0.0]
+    best_thr, best_svm, best_score = 0.50, 0.0, -1.0
+    threshold_curve: list[dict[str, Any]] = []
+    all_rows: list[tuple[float, float, float, float, list[float], float]] = []
+
+    delta_none_grid = (0.0, 0.25, 0.50, 0.75, 1.0) if tune_logit_adjustments else (0.0,)
+    delta_dn_grid = (0.0, 0.25, 0.50, 0.75) if tune_logit_adjustments else (0.0,)
+
+    for d_none in delta_none_grid:
+        for d_dn in delta_dn_grid:
+            cand_bias = [float(d_none), 0.0, 0.0, 0.0, float(d_dn)]
+            for svm in svm_grid:
+                for thr in thr_grid:
+                    preds, _ = decode_verifier_predictions(
+                        val_candidates,
+                        val_logits,
+                        temperature=fitted_temp,
+                        logit_bias=cand_bias,
+                        global_threshold=float(thr),
+                        single_vote_margin=float(svm),
+                    )
+                    ev = evaluate_strict_spans(gold_records, preds, sources)
+                    st = compute_stress_views_report(val_sentences, preds)
+                    obj_val = _score_calibration_objective(ev, st, objective=objective)
+                    dn_f1 = float(ev["per_class"]["drug_n"]["f1"])
+                    empty_fp = float(st["fp_per_100_empty_sents"])
+                    if d_none == 0.0 and d_dn == 0.0 and svm == 0.0:
+                        threshold_curve.append(
+                            {
+                                "threshold": float(thr),
+                                "micro_f1": float(ev["micro"]["f1"]),
+                                "objective_score": obj_val,
+                                "precision": ev["micro"]["precision"],
+                                "recall": ev["micro"]["recall"],
+                                "drug_n_f1": dn_f1,
+                                "fp_per_100_empty_sents": empty_fp,
+                                "empty_x4_f1": st["views"]["empty_x4"]["f1"],
+                            }
+                        )
+                    all_rows.append((obj_val, dn_f1, empty_fp, float(thr), cand_bias, float(svm)))
+                    if tune_logit_adjustments and (dn_f1 + 1e-12 < raw_drug_n_f1 - 0.015):
+                        continue
+                    if max_empty_fp is not None and (empty_fp > max_empty_fp + 1e-12):
+                        continue
+                    if obj_val > best_score + 1e-12:
+                        best_score, best_thr, best_bias, best_svm = obj_val, float(thr), cand_bias, float(svm)
+
+    guard_ok = best_score >= 0.0
+    if best_score < 0.0 and all_rows:
+        dn_ok = [
+            r for r in all_rows if not tune_logit_adjustments or (r[1] + 1e-12 >= raw_drug_n_f1 - 0.015)
+        ]
+        chosen = min(dn_ok if dn_ok else all_rows, key=lambda r: (r[2], -r[0]))
+        best_thr, best_bias, best_svm = chosen[3], chosen[4], chosen[5]
+        guard_ok = max_empty_fp is None or chosen[2] <= max_empty_fp + 1e-12
+    return best_thr, best_bias, best_svm, guard_ok, threshold_curve
+
+
+def _tune_domain_thresholds(
+    val_sentences: Sequence[CanonicalSentence],
+    val_candidates: Sequence[SpanCandidate],
+    val_logits: torch.Tensor,
+    gold_records: Sequence[EntitySpanRecord],
+    *,
+    fitted_temp: float,
+    best_bias: Sequence[float],
+    best_global_thr: float,
+    best_svm: float,
+    thr_grid: Sequence[float],
+    min_domain_support: int,
+    max_domain_offset: float,
+    is_empty_guarded: bool,
+    max_empty_fp: float | None,
+) -> tuple[dict[str, float], dict[str, int]]:
+    """Tune bounded per-domain thresholds when domain candidate support is sufficient."""
+    sent_by_id = {s.sentence_id: s for s in val_sentences}
+    cand_counts = {
+        dom: sum(1 for c in val_candidates if sent_by_id[c.sentence_id].source == dom)
+        for dom in sorted({s.source for s in val_sentences})
+    }
+    domain_thresholds: dict[str, float] = {}
+    for dom, cnt in cand_counts.items():
+        if cnt < min_domain_support:
+            domain_thresholds[dom] = best_global_thr
+            continue
+        dom_sents = [s for s in val_sentences if s.source == dom]
+        dom_sids = {s.sentence_id for s in dom_sents}
+        dom_has_empty = any(len(s.entities) == 0 for s in dom_sents)
+        dom_gold = [r for r in gold_records if r.sentence_id in dom_sids]
+        dom_sources = {sid: dom for sid in dom_sids}
+
+        best_dom_thr, best_dom_score = best_global_thr, -1.0
+        fallbacks: list[tuple[float, float, float]] = []
+        for thr in thr_grid:
+            if abs(float(thr) - best_global_thr) > max_domain_offset + 1e-9:
+                continue
+            preds, _ = decode_verifier_predictions(
+                val_candidates,
+                val_logits,
+                temperature=fitted_temp,
+                logit_bias=best_bias,
+                global_threshold=float(thr),
+                single_vote_margin=best_svm,
+            )
+            dom_preds = [r for r in preds if r.sentence_id in dom_sids]
+            dom_f1 = float(evaluate_strict_spans(dom_gold, dom_preds, dom_sources)["micro"]["f1"])
+            if is_empty_guarded:
+                dom_st = compute_stress_views_report(dom_sents, dom_preds)
+                dom_empty_fp = float(dom_st["fp_per_100_empty_sents"])
+                dom_score = 0.5 * dom_f1 + 0.5 * float(dom_st["views"]["empty_x4"]["f1"])
+                fallbacks.append((dom_empty_fp, -dom_score, float(thr)))
+                if dom_has_empty and max_empty_fp is not None and dom_empty_fp > max_empty_fp + 1e-12:
+                    continue
+            else:
+                dom_score = dom_f1
+            if dom_score > best_dom_score + 1e-12:
+                best_dom_score, best_dom_thr = dom_score, float(thr)
+        if is_empty_guarded and best_dom_score < 0.0 and fallbacks:
+            best_dom_thr = min(fallbacks)[2]
+        domain_thresholds[dom] = best_dom_thr
+    return domain_thresholds, cand_counts
+
+
+def fit_calibrated_acceptance(
+    val_sentences: Sequence[CanonicalSentence],
+    val_candidates: Sequence[SpanCandidate],
+    val_logits: torch.Tensor,
+    *,
+    threshold_grid: Sequence[float] | None = None,
+    min_domain_support: int = 50,
+    max_domain_offset: float = 0.10,
+    objective: str = "uniform",
+    tune_logit_adjustments: bool = False,
+    max_empty_fp_per_100: float | None = None,
+    single_vote_margin_grid: Sequence[float] | None = None,
+) -> dict[str, Any]:
+    """Fit scalar temperature T, optional prior-shift logit bias, and thresholds on ``inner_val``."""
+    is_bounded_guarded = objective == "bounded_empty_guarded"
+    is_empty_guarded = objective in ("empty_guarded_prior_shift", "bounded_empty_guarded")
+    if threshold_grid is not None:
+        thr_grid: tuple[float, ...] = tuple(float(t) for t in threshold_grid)
+    elif objective == "empty_guarded_prior_shift":
+        thr_grid = (0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85)
+    else:
+        thr_grid = (0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65)
+
+    default_guard = 4.5 if is_bounded_guarded else 4.0
+    max_empty_fp = (
+        (default_guard if max_empty_fp_per_100 is None else float(max_empty_fp_per_100))
+        if is_empty_guarded
+        else (None if max_empty_fp_per_100 is None else float(max_empty_fp_per_100))
+    )
+    if single_vote_margin_grid is not None:
+        svm_grid: tuple[float, ...] = tuple(float(m) for m in single_vote_margin_grid)
+    elif is_bounded_guarded:
+        svm_grid = (0.0, 0.10, 0.20, 0.30, 0.40)
+    elif is_empty_guarded:
+        svm_grid = (0.0, 0.10, 0.20, 0.30)
+    else:
+        svm_grid = (0.0,)
+
+    gold_records, sources = gold_records_from_sentences(val_sentences)
+    true_labels = _align_candidate_labels(val_sentences, val_candidates)
     uncal_metrics = compute_calibration_metrics(val_logits, true_labels, temperature=1.0)
     raw_preds, _ = decode_verifier_predictions(
         val_candidates, val_logits, temperature=1.0, global_threshold=0.50
@@ -193,76 +403,61 @@ def fit_calibrated_acceptance(
     raw_stress = compute_stress_views_report(val_sentences, raw_preds)
 
     fitted_temp = fit_temperature_scaling(val_logits, true_labels)
-    cal_metrics = compute_calibration_metrics(val_logits, true_labels, temperature=fitted_temp)
-
-    best_global_thr = 0.50
-    best_global_f1 = -1.0
-    threshold_curve: list[dict[str, Any]] = []
-    for thr in threshold_grid:
-        preds, _ = decode_verifier_predictions(
-            val_candidates, val_logits, temperature=fitted_temp, global_threshold=float(thr)
-        )
-        ev = evaluate_strict_spans(gold_records, preds, sources)
-        st = compute_stress_views_report(val_sentences, preds)
-        f1 = float(ev["micro"]["f1"])
-        threshold_curve.append(
-            {
-                "threshold": float(thr),
-                "micro_f1": f1,
-                "precision": ev["micro"]["precision"],
-                "recall": ev["micro"]["recall"],
-                "drug_n_f1": ev["per_class"]["drug_n"]["f1"],
-                "fp_per_100_empty_sents": st["fp_per_100_empty_sents"],
-                "empty_x4_f1": st["views"]["empty_x4"]["f1"],
-            }
-        )
-        if f1 > best_global_f1 + 1e-12:
-            best_global_f1 = f1
-            best_global_thr = float(thr)
-
-    # Optional bounded per-domain threshold tuning when candidate support >= min_domain_support
-    domain_thresholds: dict[str, float] = {}
-    cand_counts_by_domain = {
-        dom: sum(1 for c in val_candidates if sent_by_id[c.sentence_id].source == dom)
-        for dom in sorted({s.source for s in val_sentences})
-    }
-    for dom, cnt in cand_counts_by_domain.items():
-        if cnt < min_domain_support:
-            domain_thresholds[dom] = best_global_thr
-            continue
-        dom_sids = {s.sentence_id for s in val_sentences if s.source == dom}
-        dom_gold = [r for r in gold_records if r.sentence_id in dom_sids]
-        dom_sources = {sid: dom for sid in dom_sids}
-        best_dom_thr = best_global_thr
-        best_dom_f1 = -1.0
-        for thr in threshold_grid:
-            if abs(float(thr) - best_global_thr) > max_domain_offset + 1e-9:
-                continue
-            preds, _ = decode_verifier_predictions(
-                val_candidates, val_logits, temperature=fitted_temp, global_threshold=float(thr)
-            )
-            dom_preds = [r for r in preds if r.sentence_id in dom_sids]
-            f1 = float(evaluate_strict_spans(dom_gold, dom_preds, dom_sources)["micro"]["f1"])
-            if f1 > best_dom_f1 + 1e-12:
-                best_dom_f1 = f1
-                best_dom_thr = float(thr)
-        domain_thresholds[dom] = best_dom_thr
-
+    best_thr, best_bias, best_svm, guard_ok, thr_curve = _search_global_calibration(
+        val_sentences,
+        val_candidates,
+        val_logits,
+        gold_records,
+        sources,
+        fitted_temp=fitted_temp,
+        objective=objective,
+        tune_logit_adjustments=tune_logit_adjustments,
+        raw_drug_n_f1=float(raw_eval["per_class"]["drug_n"]["f1"]),
+        thr_grid=thr_grid,
+        svm_grid=svm_grid,
+        max_empty_fp=max_empty_fp,
+    )
+    cal_metrics = compute_calibration_metrics(
+        val_logits, true_labels, temperature=fitted_temp, logit_bias=best_bias
+    )
+    dom_thrs, cand_counts = _tune_domain_thresholds(
+        val_sentences,
+        val_candidates,
+        val_logits,
+        gold_records,
+        fitted_temp=fitted_temp,
+        best_bias=best_bias,
+        best_global_thr=best_thr,
+        best_svm=best_svm,
+        thr_grid=thr_grid,
+        min_domain_support=min_domain_support,
+        max_domain_offset=max_domain_offset,
+        is_empty_guarded=is_empty_guarded,
+        max_empty_fp=max_empty_fp,
+    )
     cal_preds, conflict_stats = decode_verifier_predictions(
         val_candidates,
         val_logits,
         temperature=fitted_temp,
-        global_threshold=best_global_thr,
-        domain_thresholds=domain_thresholds,
+        logit_bias=best_bias,
+        global_threshold=best_thr,
+        domain_thresholds=dom_thrs,
+        single_vote_margin=best_svm,
     )
     cal_eval = evaluate_strict_spans(gold_records, cal_preds, sources)
     cal_stress = compute_stress_views_report(val_sentences, cal_preds)
 
     return {
         "temperature": fitted_temp,
-        "global_threshold": best_global_thr,
-        "domain_thresholds": domain_thresholds,
-        "candidate_counts_by_domain": cand_counts_by_domain,
+        "logit_bias": best_bias,
+        "objective": objective,
+        "tune_logit_adjustments": bool(tune_logit_adjustments),
+        "single_vote_margin": best_svm,
+        "max_empty_fp_per_100": max_empty_fp,
+        "empty_fp_guard_satisfied": bool(guard_ok),
+        "global_threshold": best_thr,
+        "domain_thresholds": dom_thrs,
+        "candidate_counts_by_domain": cand_counts,
         "uncalibrated_metrics": uncal_metrics,
         "calibrated_metrics": cal_metrics,
         "raw_eval": raw_eval["micro"],
@@ -273,7 +468,7 @@ def fit_calibrated_acceptance(
         "calibrated_empty_fp_per_100": cal_stress["fp_per_100_empty_sents"],
         "calibrated_stress_views": cal_stress,
         "conflict_stats": conflict_stats,
-        "threshold_grid_curve": threshold_curve,
+        "threshold_grid_curve": thr_curve,
     }
 
 

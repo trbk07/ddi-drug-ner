@@ -26,6 +26,71 @@ _COORDINATED_HYPHEN_RE = re.compile(
     r"\b([A-Za-z0-9]{2,20})-\s*(?:and|or|/)\s*([A-Za-z0-9]{2,20})[- ]([A-Za-z0-9\-]{3,32})\b",
     re.IGNORECASE,
 )
+_COORD_CONNECTOR_LEFT_RE = re.compile(r"(?:,\s*|\s+)(?:and|or|/)\s+$", re.IGNORECASE)
+_HYPHEN_MOD_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-\(\)]*-$")
+_WORD_MOD_TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-\(\)]*$")
+_COORD_STOPWORDS = frozenset(
+    {
+        "the",
+        "a",
+        "an",
+        "of",
+        "in",
+        "on",
+        "at",
+        "by",
+        "for",
+        "with",
+        "from",
+        "to",
+        "into",
+        "between",
+        "among",
+        "during",
+        "after",
+        "before",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "have",
+        "has",
+        "had",
+        "can",
+        "may",
+        "should",
+        "would",
+        "not",
+        "no",
+        "such",
+        "as",
+        "both",
+        "either",
+        "neither",
+        "than",
+        "when",
+        "while",
+        "that",
+        "which",
+        "who",
+        "patients",
+        "doctors",
+        "report",
+        "administration",
+        "coadministration",
+        "use",
+        "therapy",
+        "treatment",
+        "levels",
+        "effects",
+        "interactions",
+        "doses",
+        "also",
+        "other",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -89,16 +154,104 @@ def _extract_span_text(sentence_text: str, spans: tuple[tuple[int, int], ...]) -
     return " ".join(sentence_text[s:e] for s, e in spans)
 
 
+def _parse_left_hyphen_modifiers(prefix: str) -> list[tuple[int, int]]:
+    """Extract 1..3 comma-separated hyphen-ending modifiers left of a connector."""
+    m = _COORD_CONNECTOR_LEFT_RE.search(prefix)
+    if not m:
+        return []
+    cursor = m.start()
+    mods: list[tuple[int, int]] = []
+    for _ in range(3):
+        chunk = prefix[:cursor].rstrip()
+        if not chunk:
+            break
+        ws = re.search(r"([A-Za-z0-9][A-Za-z0-9\-\(\)]*-)$", chunk)
+        if not ws:
+            break
+        tok_s = ws.start(1)
+        tok_e = ws.end(1)
+        bare = chunk[tok_s : tok_e - 1].lower()
+        if bare in _COORD_STOPWORDS:
+            break
+        mods.append((tok_s, tok_e))
+        before = chunk[:tok_s].rstrip()
+        if before.endswith(","):
+            cursor = len(before) - 1
+        else:
+            break
+    mods.reverse()
+    return mods
+
+
+def _parse_left_word_modifiers(prefix: str) -> list[tuple[int, int]]:
+    """Extract 1..3 comma-separated 1-to-2-word non-stopword modifiers left of connector."""
+    m = _COORD_CONNECTOR_LEFT_RE.search(prefix)
+    if not m:
+        return []
+    cursor = m.start()
+    mods: list[tuple[int, int]] = []
+    for _ in range(3):
+        chunk = prefix[:cursor].rstrip()
+        if not chunk:
+            break
+        seg_start = max(
+            chunk.rfind(","),
+            chunk.rfind("("),
+            chunk.rfind(";"),
+            chunk.rfind(":"),
+        )
+        seg = chunk[seg_start + 1 :] if seg_start >= 0 else chunk
+        leading_ws = len(seg) - len(seg.lstrip())
+        clause_start = (seg_start + 1 + leading_ws) if seg_start >= 0 else leading_ws
+        sub_text = chunk[clause_start:]
+        words_with_pos = [(wm.group(0), wm.start() + clause_start, wm.end() + clause_start) for wm in re.finditer(r"\S+", sub_text)]
+        if not words_with_pos:
+            break
+        # Without comma separator, only consume up to 2 contiguous modifier words
+        has_comma = seg_start >= 0 and chunk[seg_start] == ","
+        if has_comma:
+            chosen_words = words_with_pos[-2:] if len(words_with_pos) <= 2 else []
+        else:
+            # Take last 1 word (or 2 words if second-to-last isn't a stopword and sentence start allows)
+            last_w = words_with_pos[-1]
+            if not _WORD_MOD_TOKEN_RE.match(last_w[0]) or last_w[0].lower() in _COORD_STOPWORDS:
+                break
+            if (
+                len(words_with_pos) >= 2
+                and words_with_pos[-2][0].lower() not in _COORD_STOPWORDS
+                and _WORD_MOD_TOKEN_RE.match(words_with_pos[-2][0])
+                and re.match(r"^[A-Z0-9]", words_with_pos[-2][0])
+            ):
+                chosen_words = words_with_pos[-2:]
+            else:
+                chosen_words = [last_w]
+        if not chosen_words:
+            break
+        if any(
+            not _WORD_MOD_TOKEN_RE.match(w) or w.lower() in _COORD_STOPWORDS
+            for w, _, _ in chosen_words
+        ):
+            break
+        mods.append((chosen_words[0][1], chosen_words[-1][2]))
+        if has_comma:
+            cursor = seg_start
+        else:
+            break
+    mods.reverse()
+    return mods
+
+
 def _generate_coordinated_ellipsis_candidates(
     sentence: CanonicalSentence,
     existing_spans: set[tuple[tuple[int, int], ...]],
     total_models: int,
 ) -> list[SpanCandidate]:
-    """Propose domain-general discontinuous candidates for coordinated hyphenated phrases.
+    """Propose domain-general discontinuous candidates for coordinated biomedical phrases.
 
-    For patterns like ``alpha- and beta-blockers`` where Stage-1 proposed ``beta-blockers``
-    (overlapping segment 2 + head), also propose the coordinated left modifier paired
-    with the shared pharmacological head ``((alpha_start, alpha_end), (head_start, head_end))``.
+    Covers hyphenated coordination (``alpha- and beta-blockers``, ``alpha- or
+    beta-adrenergic blocking agents``, ``mu-, delta(1)-, and kappa-selective opioids``)
+    and space-separated coordination (``aluminum and magnesium hydroxides``,
+    ``loop, potassium-sparing, and thiazide diuretics``) anchored on Stage-1 spans.
     """
     if not sentence.text:
         return []
@@ -106,20 +259,13 @@ def _generate_coordinated_ellipsis_candidates(
     seen_new: set[tuple[tuple[int, int], ...]] = set()
     flat_existing = [sp for spans in existing_spans if len(spans) == 1 for sp in (spans[0],)]
 
-    for match in _COORDINATED_HYPHEN_RE.finditer(sentence.text):
-        left_s, left_e = match.start(1), match.end(1)
-        seg2_s = match.start(2)
-        head_s, head_e = match.start(3), match.end(3)
-        # Require Stage-1 support near the right-hand coordinated mention so random
-        # hyphenated prose does not flood the verifier with candidates.
-        right_covered = any(
-            min(ea, head_e) > max(sa, seg2_s) for sa, ea in flat_existing
-        )
-        if not right_covered:
-            continue
-        discont_spans = ((left_s, left_e), (head_s, head_e))
+    def _add_proposal(discont_spans: tuple[tuple[int, int], ...]) -> None:
+        if len(discont_spans) < 2:
+            return
+        if not all(0 <= s < e <= len(sentence.text) for s, e in discont_spans):
+            return
         if discont_spans in existing_spans or discont_spans in seen_new:
-            continue
+            return
         seen_new.add(discont_spans)
         proposals.append(
             SpanCandidate(
@@ -134,6 +280,50 @@ def _generate_coordinated_ellipsis_candidates(
                 proposal_source="coordinated_ellipsis",
             )
         )
+
+    # 1. Existing narrow hyphenated regex fallback
+    for match in _COORDINATED_HYPHEN_RE.finditer(sentence.text):
+        left_s, left_e = match.start(1), match.end(1)
+        seg2_s = match.start(2)
+        head_s, head_e = match.start(3), match.end(3)
+        right_covered = any(
+            min(ea, head_e) > max(sa, seg2_s) for sa, ea in flat_existing
+        )
+        if right_covered:
+            _add_proposal(((left_s, left_e), (head_s, head_e)))
+
+    # 2. General Stage-1-anchored right-to-left coordinated ellipsis
+    for r_s, r_e in sorted(set(flat_existing)):
+        r_text = sentence.text[r_s:r_e]
+        prefix = sentence.text[:r_s]
+
+        # 2a. Hyphenated right span ("beta-blockers", "beta-adrenergic blocking agents")
+        if "-" in r_text:
+            h_idx = r_text.find("-")
+            if 0 < h_idx < len(r_text) - 1:
+                head_s = r_s + h_idx + 1
+                head_txt = sentence.text[head_s:r_e].strip()
+                if head_txt and head_txt.lower() not in _COORD_STOPWORDS:
+                    for mod_s, mod_e in _parse_left_hyphen_modifiers(prefix):
+                        _add_proposal(((mod_s, mod_e), (head_s, r_e)))
+                        if mod_e - mod_s > 1 and sentence.text[mod_e - 1] == "-":
+                            _add_proposal(((mod_s, mod_e - 1), (head_s, r_e)))
+
+        # 2b. Space-separated multi-word right span ("magnesium hydroxides", "reverse transcriptase inhibitors")
+        ws_matches = list(re.finditer(r"\s+", r_text))
+        if ws_matches:
+            head_starts = [r_s + ws_matches[0].end()]
+            if len(ws_matches) >= 2:
+                head_starts.append(r_s + ws_matches[-1].end())
+            mods = _parse_left_word_modifiers(prefix)
+            if mods:
+                for head_s in head_starts:
+                    head_txt = sentence.text[head_s:r_e].strip()
+                    if not head_txt or head_txt.lower() in _COORD_STOPWORDS:
+                        continue
+                    for mod_s, mod_e in mods:
+                        _add_proposal(((mod_s, mod_e), (head_s, r_e)))
+
     return proposals
 
 

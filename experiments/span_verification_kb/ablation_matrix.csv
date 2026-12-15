@@ -1,0 +1,16 @@
+hypothesis_id,component,protocol,scope,baseline_system,baseline_micro_f1,candidate_system,candidate_micro_f1,delta_micro_pts,key_mechanism_metric,verdict
+H-ABL,Stepwise BIO+CRF -> BIOES+CRF -> +R-Drop -> +DomBal45 (Fold 0),Protocol_B2,Fold0_OuterVal,PubMed_BIO_CRF,0.908217,PubMed_BIOES_CRF_RDrop,0.914475,0.63,BIOES=0.9114; +RDrop empty_fp/100 7.14->4.90; +DomBal45=0.9108 (drug_n=0.6258),SUPPORTED
+H-CONV,min_epochs=5 + patience=5 + Cosine LR (Fold-2 recovery),Protocol_B2,CV_3Fold_OOF_714,BioBERT_R3_PB_OOF,0.917674,BioBERT_Cosine_m35_e10_OOF,0.923301,0.56,fold_sd=0.0122; brand=0.9443,SUPPORTED
+H-SAMP,"2x2 Domain x Empty-Sentence Sampling (target_medline=0.35, empty=1.0)",Protocol_B2,Fold0_OuterVal,BioLinkBERT_Cosine_m30_e10_Fold0,0.908982,BioLinkBERT_Cosine_m35_e10_Fold0,0.917089,0.81,drug_n=0.6273; MedLine=0.8543,SUPPORTED
+H-SCALE,BioLinkBERT-large 340M + LLRD(0.9) + GradCkpt,Protocol_B2,CV_3Fold_OOF_714,BioLinkBERT_Cosine_m35_e15_OOF,0.917155,BioLinkBERT_Large_LLRD_m35_e15_OOF,0.921528,0.44,Macro=0.8406; drug_n=0.6122,SUPPORTED
+H-FUSE,Domain & Class-Aware Probability Fusion (12 ckpts),Protocol_B2,CV_3Fold_OOF_714,ENS4_UniformMajority_OOF,0.928849,ENS4_DomainClassAware_OOF,0.930041,0.12,Macro=0.8558; drug_n=0.6326,SUPPORTED
+H-UNION,4-Backbone Stage-1 Candidate Union,Protocol_B2,CV_3Fold_OOF_714,Single_Model_Recall,0.9234,Stage1_4Backbone_Union_Oracle,0.973722,5.03,covered=14377/14765,SUPPORTED
+H-VER,Stage-2 Abstract Verifier CE + RandomNeg (S2),Protocol_B2,Fold0_OuterVal,Stage1_ENS4_DomainClassAware_Fold0,0.926208,S2_CE_RandomNeg_Raw,0.909289,-1.69,missed_fn 170->96; empty_fp 24->36,PARTIAL
+H-HN,2-Way Cross-Fit Hard-Negative Mining (S3 vs S2),Protocol_B2,Fold0_OuterVal,S2_CE_RandomNeg_Raw,0.909289,S3_CE_HardNeg_Raw,0.906508,-0.28,spurious_fp 238->211; empty_fp/100 +K1=5.31,PARTIAL
+H-CON,Contrastive Type Prototypes + R-Drop (S4 vs S2/S3),Protocol_B2,Fold0_OuterVal,S2_CE_RandomNeg_Raw,0.909289,S4_Contrastive_HardNeg_Raw,0.912088,0.28,type_error 207->196,PARTIAL
+H-VER-KB,KB-Gated Contrastive Verifier Fold 0 (C1 vs S4),Protocol_C,Fold0_OuterVal,S4_Contrastive_HardNeg_Raw,0.912088,C1_Contrastive_PharmKB_Raw,0.922464,1.04,drug_n_to_drug 45->20; brand=0.9622,SUPPORTED
+H-KB,Leak-Free Pharmacological KB (openFDA/NDC/MeSH/HGNC/ChEBI),Protocol_C,Fold0_InnerVal_Audit,No_KB,0.0,KB_12D_Snapshot,0.9191,91.91,approved_drug=0.9191 vs drug_n=0.0000; drug_n_chem=0.5238,SUPPORTED
+H-CAL,Temperature Scaling + Menon Prior-Shift K1 (C1),Protocol_C,CV_3Fold_OOF_714,C1_Contrastive_PharmKB_Raw_OOF,0.932126,C1_Contrastive_PharmKB_Calibrated_K1_OOF,0.931555,-0.06,Macro 0.8702->0.8709; drug_n 0.6725->0.6773,PARTIAL
+H-CAL2,Empty-FP Guarded Calibration K2 (max_empty<=4.0 + svm),Protocol_C,CV_3Fold_OOF_714,C1_Contrastive_PharmKB_Raw_OOF,0.932126,C1_Contrastive_PharmKB_Calibrated_K2_OOF,0.927535,-0.46,empty_fp/100 5.72->4.17; missed_fn 363->705,PARTIAL
+H-DISC,Coordinated-Ellipsis Discontinuous Candidate Recovery (C3),Protocol_B2,CV_3Fold_OOF_714,Union_No_Ellipsis,0.0,Union_With_Coordinated_Ellipsis,0.473684,47.37,discont 0->18/38; +0.0566/sent,SUPPORTED
+H-LLM,QLoRA 7B Full-Abstract Reranker Fold 0 (C2),Protocol_C,Fold0_OuterVal,C1_Contrastive_PharmKB_Raw_Fold0,0.922464,C2_QLoRA_7B_Fold0_Pending,,,Kaggle kernel running (truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0),PENDING_GPU

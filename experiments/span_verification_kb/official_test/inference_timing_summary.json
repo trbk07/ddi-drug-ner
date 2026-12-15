@@ -1,0 +1,45 @@
+{
+  "device": "cuda",
+  "kb_snapshot_sha256": "79545bd83e362da8e4dbae80d239c77cd5b63fc10b8a1742048a8ca06792c99d",
+  "n_test_sentences": 665,
+  "n_base_candidates": 771,
+  "n_discont_c3_candidates": 798,
+  "per_checkpoint_timing": {
+    "S4_Contrastive_HardNeg_fold0_seed42": {
+      "infer_seconds": 9.6399,
+      "ms_per_sentence": 14.496,
+      "peak_vram_mb": 950.82,
+      "kb_feature_dim": 0
+    },
+    "S4_Contrastive_HardNeg_fold1_seed42": {
+      "infer_seconds": 8.7181,
+      "ms_per_sentence": 13.11,
+      "peak_vram_mb": 950.82,
+      "kb_feature_dim": 0
+    },
+    "S4_Contrastive_HardNeg_fold2_seed42": {
+      "infer_seconds": 8.3212,
+      "ms_per_sentence": 12.513,
+      "peak_vram_mb": 950.82,
+      "kb_feature_dim": 0
+    },
+    "C1_Contrastive_PharmKB_fold0_seed42": {
+      "infer_seconds": 11.6509,
+      "ms_per_sentence": 17.52,
+      "peak_vram_mb": 951.28,
+      "kb_feature_dim": 12
+    },
+    "C1_Contrastive_PharmKB_fold1_seed42": {
+      "infer_seconds": 11.4752,
+      "ms_per_sentence": 17.256,
+      "peak_vram_mb": 951.28,
+      "kb_feature_dim": 12
+    },
+    "C1_Contrastive_PharmKB_fold2_seed42": {
+      "infer_seconds": 11.7804,
+      "ms_per_sentence": 17.715,
+      "peak_vram_mb": 951.28,
+      "kb_feature_dim": 12
+    }
+  }
+}

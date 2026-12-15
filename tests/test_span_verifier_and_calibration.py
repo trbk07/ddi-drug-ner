@@ -8,6 +8,10 @@ from pathlib import Path
 import torch
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
+from scripts.run_stage2_verifier_kaggle_pipeline import (
+    _compute_stage2_stat_tests,
+    _evaluate_predictions_full,
+)
 from scripts.train_staged_span_verifier import train_verifier
 from src.data.corpus_inventory import load_yaml_config
 from src.data.hard_negative_mining import (
@@ -16,7 +20,8 @@ from src.data.hard_negative_mining import (
     label_mined_candidates,
     split_inner_train_grouped_shards,
 )
-from src.data.xml_parser import CanonicalEntity, CanonicalSentence
+from src.data.xml_parser import CanonicalEntity, CanonicalSentence, write_canonical_jsonl
+from src.evaluation.class_aware_ensemble import apply_domain_class_aware_fusion
 from src.evaluation.span_calibration import (
     compute_calibration_metrics,
     decode_verifier_predictions,
@@ -35,6 +40,7 @@ from src.models.staged_span_verifier import (
     insert_span_markers,
     load_verifier_checkpoint,
 )
+from src.training.trainer import run_training
 
 VERIFIER_CONFIG_PATHS = (
     Path("configs/staged_verifier_ce_random_negatives.yaml"),
@@ -160,11 +166,19 @@ def _build_synthetic_docs() -> list[CanonicalSentence]:
 
 
 def test_verifier_configs_exist_and_parse() -> None:
+    expected_s1 = {
+        "configs/staged_verifier_ce_random_negatives.yaml": 0,
+        "configs/staged_verifier_ce_hard_negatives.yaml": 7,
+        "configs/staged_verifier_contrastive_hard_negatives.yaml": 7,
+        "configs/staged_verifier_contrastive_pharmacological_kb.yaml": 7,
+    }
     for path in VERIFIER_CONFIG_PATHS:
         assert path.is_file(), f"Missing config: {path}"
         cfg = load_yaml_config(path)
-        assert cfg["model"]["stage1_feature_dim"] == 7
+        assert cfg["model"]["stage1_feature_dim"] == expected_s1[path.as_posix()]
         assert cfg["training"]["contrastive_temperature"] == 0.1
+        if cfg["experiment"]["model_id"] == "C1":
+            assert cfg["model"]["kb_feature_dim"] == 12
 
 
 def test_candidate_union_discontinuous_ellipsis_and_oracle() -> None:
@@ -199,6 +213,68 @@ def test_candidate_union_discontinuous_ellipsis_and_oracle() -> None:
     assert math.isclose(fv[0], 0.5)  # drug = 1/2
     assert math.isclose(fv[3], 0.5)  # drug_n = 1/2
     assert math.isclose(fv[4], 1.0)  # both models voted for span
+
+
+def test_discontinuous_recovery_multiword_and_prose_guard() -> None:
+    s_loop = CanonicalSentence(
+        document_id="DDI-DrugBank.d10",
+        sentence_id="DDI-DrugBank.d10.s0",
+        source="DrugBank",
+        source_file="db10.xml",
+        text="Effects of loop, potassium-sparing, and thiazide diuretics.",
+        entities=(
+            CanonicalEntity("g1", "group", "loop diuretics", ((11, 15), (49, 58)), "11-14;49-57"),
+            CanonicalEntity("g2", "group", "potassium-sparing diuretics", ((17, 34), (49, 58)), "17-33;49-57"),
+            CanonicalEntity("g3", "group", "thiazide diuretics", ((40, 58),), "40-57"),
+        ),
+    )
+    s_alum = CanonicalSentence(
+        document_id="DDI-DrugBank.d11",
+        sentence_id="DDI-DrugBank.d11.s0",
+        source="DrugBank",
+        source_file="db11.xml",
+        text="Use of aluminum and magnesium hydroxides.",
+        entities=(
+            CanonicalEntity("g4", "drug", "aluminum hydroxides", ((7, 15), (30, 40)), "7-14;30-39"),
+        ),
+    )
+    s_alpha = CanonicalSentence(
+        document_id="DDI-DrugBank.d12",
+        sentence_id="DDI-DrugBank.d12.s0",
+        source="DrugBank",
+        source_file="db12.xml",
+        text="Blockade by either alpha- or beta-adrenergic blocking agents.",
+        entities=(
+            CanonicalEntity("g5", "group", "alpha- adrenergic blocking agents", ((19, 25), (34, 60)), "19-24;34-59"),
+        ),
+    )
+    s_prose = CanonicalSentence(
+        document_id="DDI-MedLine.m99",
+        sentence_id="DDI-MedLine.m99.s0",
+        source="MedLine",
+        source_file="ml99.xml",
+        text="Doctors and patients report aspirin therapy.",
+        entities=(),
+    )
+    cands = build_candidate_union(
+        [s_loop, s_alum, s_alpha, s_prose],
+        {
+            "m1": [
+                EntitySpanRecord("DDI-DrugBank.d10.s0", ((40, 58),), "group", "DrugBank"),
+                EntitySpanRecord("DDI-DrugBank.d11.s0", ((20, 40),), "drug", "DrugBank"),
+                EntitySpanRecord("DDI-DrugBank.d12.s0", ((29, 60),), "group", "DrugBank"),
+                EntitySpanRecord("DDI-MedLine.m99.s0", ((28, 43),), "drug", "MedLine"),
+            ]
+        },
+        include_discontinuous_ellipsis=True,
+    )
+    oracle = compute_candidate_oracle([s_loop, s_alum, s_alpha, s_prose], cands)
+    assert oracle["discontinuous"]["covered"] == 4
+    # Prose stopword guard should prevent generating discontinuous spans from "patients report ..."
+    assert not any(
+        c.sentence_id == "DDI-MedLine.m99.s0" and c.proposal_source == "coordinated_ellipsis"
+        for c in cands
+    )
 
 
 def test_crossfit_shards_disjoint_and_hard_negative_subtyping() -> None:
@@ -355,3 +431,260 @@ def test_temperature_scaling_and_calibrated_acceptance() -> None:
     # Candidate 3 ("protein") rejected when threshold=0.55 while all 3 true spans retained
     assert len(preds) == 3
     assert any(p.type == "drug_n" for p in preds)
+
+
+def test_verifier_context_only_rdrop_weights_and_prior_shift_calibration(tmp_path: Path) -> None:
+    ckpt_dir = _make_offline_tiny_bert(tmp_path, num_layers=2)
+    sents = _build_synthetic_docs()
+    cands = build_candidate_union(
+        sents,
+        {
+            "m1": [
+                EntitySpanRecord("DDI-DrugBank.d1.s0", ((0, 7),), "drug", "DrugBank"),
+                EntitySpanRecord("DDI-MedLine.m1.s1", ((3, 10),), "drug_n", "MedLine"),
+                EntitySpanRecord("DDI-MedLine.m2.s0", ((0, 7),), "drug", "MedLine"),
+            ]
+        },
+        include_discontinuous_ellipsis=False,
+    )
+    labeled, _ = label_mined_candidates(sents, cands, random_negatives_per_positive=1.0, seed=42)
+    cfg = {
+        "experiment": {"run_name": "tiny_s2_rdrop_s4", "model_id": "TEST_S2_S4"},
+        "model": {
+            "checkpoint": str(ckpt_dir),
+            "revision_sha": None,
+            "max_length": 64,
+            "context_window": 1,
+            "stage1_feature_dim": 0,
+            "stage1_feature_dropout": 0.5,
+            "kb_feature_dim": 0,
+            "proj_dim": 32,
+            "dropout": 0.1,
+            "unfreeze_top_n_layers": 1,
+        },
+        "training": {
+            "seed": 42,
+            "negative_mode": "mixed_hard",
+            "subtype_weights": {"NONE_EMPTY_SENTENCE": 1.75, "WRONG_TYPE_DRUG_DRUGN": 2.0},
+            "batch_size": 4,
+            "eval_batch_size": 4,
+            "encoder_lr": 5.0e-5,
+            "head_lr": 1.0e-3,
+            "weight_decay": 0.01,
+            "warmup_ratio": 0.1,
+            "epochs": 2,
+            "min_epochs": 1,
+            "early_stopping_patience": 2,
+            "contrastive_weight": 0.1,
+            "contrastive_temperature": 0.1,
+            "rdrop_alpha": 0.3,
+            "fp16": False,
+            "selection_metric": "balanced_domain_f1",
+        },
+    }
+    out_dir = tmp_path / "verifier_s2_s4_out"
+    summary = train_verifier(
+        cfg,
+        train_sentences=sents,
+        val_sentences=sents,
+        train_records=labeled,
+        val_candidates=cands,
+        outer_val_sentences=sents,
+        outer_val_candidates=cands,
+        output_dir=out_dir,
+        smoke=True,
+    )
+    assert summary["outer_val_raw_micro_f1"] is not None
+    assert (out_dir / "outer_val_logits.pt").is_file()
+    assert (out_dir / "outer_val_predictions.jsonl").is_file()
+
+    # Check prior_shift_stress calibration with logit bias support
+    logits = torch.tensor(
+        [
+            [-4.0, 5.0, -2.0, -2.0, -2.0],
+            [-3.5, 4.5, -2.0, -2.0, -2.0],
+            [-2.0, 0.9, -2.0, -2.0, 0.8],
+            [-0.1, 0.2, -2.0, -2.0, -1.0],
+        ],
+        dtype=torch.float32,
+    )
+    cands4 = [
+        SpanCandidate("DDI-DrugBank.d1.s0", "DDI-DrugBank.d1", "DrugBank", ((0, 7),), "Aspirin", 1, {"drug": 1}, 2),
+        SpanCandidate("DDI-DrugBank.d1.s0", "DDI-DrugBank.d1", "DrugBank", ((22, 30),), "warfarin", 1, {"drug": 1}, 2),
+        SpanCandidate("DDI-MedLine.m2.s0", "DDI-MedLine.m2", "MedLine", ((0, 7),), "Toxin x", 1, {"drug_n": 1}, 2),
+        SpanCandidate("DDI-MedLine.m1.s1", "DDI-MedLine.m1", "MedLine", ((3, 10),), "protein", 1, {"drug_n": 1}, 2),
+    ]
+    report = fit_calibrated_acceptance(
+        sents,
+        cands4,
+        logits,
+        objective="prior_shift_stress",
+        tune_logit_adjustments=True,
+        min_domain_support=50,
+    )
+    assert len(report["logit_bias"]) == 5
+    assert report["objective"] == "prior_shift_stress"
+    preds_bias, _ = decode_verifier_predictions(
+        cands4,
+        logits,
+        temperature=report["temperature"],
+        logit_bias=[1.0, 0.0, 0.0, 0.0, 0.5],
+        global_threshold=0.5,
+    )
+    assert all(p.sentence_id != "DDI-MedLine.m1.s1" for p in preds_bias)
+
+
+def test_stage2_pipeline_glue_and_statistical_tests(tmp_path: Path) -> None:
+    ckpt_dir = _make_offline_tiny_bert(tmp_path, num_layers=1)
+    sents = _build_synthetic_docs()
+    tr_path = tmp_path / "tr.jsonl"
+    va_path = tmp_path / "va.jsonl"
+    write_canonical_jsonl(sents, tr_path)
+    write_canonical_jsonl(sents, va_path)
+
+    # Verify Stage-B miner call signature to run_training using real miner config (smoke=True)
+    miner_cfg = load_yaml_config(Path("configs/biolinkbert_bioes_crf_rdrop_cosine_m35_e15.yaml"))
+    miner_cfg["experiment"]["run_name"] = "tiny_miner_smoke"
+    miner_cfg["model"]["checkpoint"] = str(ckpt_dir)
+    miner_cfg["model"]["revision_sha"] = None
+    miner_cfg["model"]["max_length"] = 32
+    miner_cfg["model"]["use_crf"] = False
+    miner_cfg["data"] = {"train_jsonl": str(tr_path), "val_jsonl": str(va_path)}
+    miner_cfg["training"]["epochs"] = 1
+    miner_cfg["training"]["min_epochs"] = 0
+    miner_cfg["training"]["micro_batch_size"] = 2
+    miner_cfg["training"]["grad_accum_steps"] = 1
+    miner_cfg["training"]["eval_batch_size"] = 2
+    miner_cfg["training"]["num_workers"] = 0
+    miner_cfg["training"]["fp16"] = False
+    miner_cfg["training"]["eval_decoding"] = "viterbi"
+    miner_summary = run_training(
+        miner_cfg,
+        tmp_path,
+        tmp_path / "miner_out",
+        seed_override=42,
+        smoke=True,
+    )
+    assert (tmp_path / "miner_out" / "val_predictions.jsonl").is_file()
+    assert miner_summary["best_epoch"] >= 1
+
+    # Verify Stage-C Domain-Class fusion reconstruction + Stage-D full eval & Holm stats
+    ov_src = {s.sentence_id: s.source for s in sents}
+    p_a = [
+        EntitySpanRecord("DDI-DrugBank.d1.s0", ((0, 7),), "drug", "DrugBank"),
+        EntitySpanRecord("DDI-MedLine.m2.s0", ((0, 7),), "drug", "MedLine"),
+    ]
+    p_b = [
+        EntitySpanRecord("DDI-DrugBank.d1.s0", ((0, 7),), "drug", "DrugBank"),
+        EntitySpanRecord("DDI-MedLine.m2.s0", ((0, 7),), "drug_n", "MedLine"),
+    ]
+    fused, _ = apply_domain_class_aware_fusion(
+        {"m1": p_a, "m2": p_b},
+        sentence_sources=ov_src,
+        domain_class_thresholds={
+            "DrugBank": {"drug": 1.0, "brand": 1.0, "group": 1.0, "drug_n": 1.0},
+            "MedLine": {"drug": 1.0, "brand": 1.0, "group": 1.0, "drug_n": 1.0},
+        },
+        member_domain_class_weights={
+            "m1": {"DrugBank": {"drug": 1.0}, "MedLine": {"drug": 1.0, "drug_n": 0.5}},
+            "m2": {"DrugBank": {"drug": 1.0}, "MedLine": {"drug": 0.5, "drug_n": 1.0}},
+        },
+    )
+    row = _evaluate_predictions_full(
+        system="Stage1_ENS4_Test",
+        scope="Synthetic",
+        n_checkpoints=2,
+        sentences=sents,
+        predictions=fused,
+    )
+    assert "type_error" in row and "empty_fp_total" in row
+
+    stat_tests = _compute_stage2_stat_tests(
+        all_ov_sents=sents,
+        oof_pred_map={
+            "Stage1_ENS4_DomainClassAware_OOF": p_a,
+            "S4_Contrastive_HardNeg_Calibrated_K1_OOF": p_b,
+            "C1_Contrastive_PharmKB_Calibrated_K1_OOF": p_b,
+        },
+        seed=42,
+        n_resamples=25,
+    )
+    assert "S4_Calibrated_vs_Stage1_ENS4" in stat_tests
+    assert "holm_bonferroni_adjusted_p" in stat_tests["C1_Calibrated_vs_S4_Calibrated"]
+
+
+def test_empty_guarded_k2_calibration_and_single_vote_margin() -> None:
+    sents = _build_synthetic_docs()
+    cands = [
+        # Supported by 2 Stage-1 models -> unaffected by single_vote_margin
+        SpanCandidate("DDI-DrugBank.d1.s0", "DDI-DrugBank.d1", "DrugBank", ((0, 7),), "Aspirin", 2, {"drug": 2}, 4),
+        # Supported by 1 Stage-1 model -> needs thr + single_vote_margin when enabled
+        SpanCandidate("DDI-DrugBank.d1.s0", "DDI-DrugBank.d1", "DrugBank", ((22, 30),), "warfarin", 1, {"drug": 1}, 4),
+        # Coordinated ellipsis discontinuous candidate -> exempt from single_vote_margin penalty
+        SpanCandidate(
+            "DDI-MedLine.m1.s0",
+            "DDI-MedLine.m1",
+            "MedLine",
+            ((11, 16), (27, 35)),
+            "alpha- blockers",
+            1,
+            {"group": 1},
+            4,
+            proposal_source="coordinated_ellipsis",
+        ),
+        SpanCandidate("DDI-MedLine.m2.s0", "DDI-MedLine.m2", "MedLine", ((0, 7),), "Toxin x", 2, {"drug_n": 2}, 4),
+        # Single-vote FP on empty sentence with moderate entity probability (1 - p(NONE) ~ 0.62)
+        SpanCandidate("DDI-MedLine.m1.s1", "DDI-MedLine.m1", "MedLine", ((3, 10),), "protein", 1, {"drug_n": 1}, 4),
+    ]
+    logits = torch.tensor(
+        [
+            [-4.0, 5.0, -2.0, -2.0, -2.0],
+            [-2.0, 2.5, -2.0, -2.0, -2.0],  # 1-p(NONE) ~ 0.96 -> survives single_vote_margin=0.2
+            [-1.0, -2.0, -2.0, 1.5, -2.0],  # discontinuous -> kept if thr <= 0.85
+            [-3.5, 0.2, -2.0, -2.0, 4.2],   # drug_n TP
+            [-0.5, -2.0, -2.0, -2.0, 0.0],  # 1-p(NONE) ~ 0.62 on empty sentence -> filtered by K2
+        ],
+        dtype=torch.float32,
+    )
+
+    preds_raw, _ = decode_verifier_predictions(cands, logits, temperature=1.0, global_threshold=0.50)
+    assert any(p.sentence_id == "DDI-MedLine.m1.s1" for p in preds_raw)
+
+    preds_svm, _ = decode_verifier_predictions(
+        cands,
+        logits,
+        temperature=1.0,
+        global_threshold=0.50,
+        single_vote_margin=0.20,
+    )
+    assert all(p.sentence_id != "DDI-MedLine.m1.s1" for p in preds_svm)
+    assert any(len(p.spans) == 2 for p in preds_svm)
+
+    report = fit_calibrated_acceptance(
+        sents,
+        cands,
+        logits,
+        objective="empty_guarded_prior_shift",
+        tune_logit_adjustments=True,
+        max_empty_fp_per_100=0.0,
+        min_domain_support=50,
+    )
+    assert report["objective"] == "empty_guarded_prior_shift"
+    assert report["empty_fp_guard_satisfied"] is True
+    assert report["calibrated_empty_fp_per_100"] == 0.0
+
+    # Verify graceful fallback when max_empty_fp_per_100 is impossible for all grid thresholds
+    impossible_logits = logits.clone()
+    impossible_logits[4] = torch.tensor([-5.0, 6.0, -2.0, -2.0, -2.0])
+    fallback_report = fit_calibrated_acceptance(
+        sents,
+        cands,
+        impossible_logits,
+        objective="empty_guarded_prior_shift",
+        tune_logit_adjustments=False,
+        threshold_grid=(0.50, 0.55),
+        max_empty_fp_per_100=0.0,
+        single_vote_margin_grid=(0.0,),
+        min_domain_support=50,
+    )
+    assert fallback_report["empty_fp_guard_satisfied"] is False

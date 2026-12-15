@@ -1,0 +1,217 @@
+{
+  "built_at_utc": "2026-12-15T09:34:39.749493+00:00",
+  "snapshot_path": "data\\external_kb\\pharmacological_kb_snapshot.json.gz",
+  "snapshot_sha256": "79545bd83e362da8e4dbae80d239c77cd5b63fc10b8a1742048a8ca06792c99d",
+  "snapshot_size_bytes": 2905908,
+  "kb_feature_dim": 12,
+  "kb_feature_names": [
+    "approved_human_drug_exact",
+    "approved_brand_trade_exact",
+    "pharm_class_group_exact",
+    "chembl_investigational_phase1_3_flag",
+    "unapproved_chemical_or_toxin_flag",
+    "mesh_toxin_or_noxae_flag",
+    "chembl_withdrawn_or_unapproved_code_flag",
+    "endogenous_protein_gene_or_enzyme_flag",
+    "research_code_or_iupac_morphology",
+    "pharm_group_headword_flag",
+    "brand_casing_cue",
+    "in_any_external_pharm_kb"
+  ],
+  "normalized_vocab_counts": {
+    "approved_generics": 18729,
+    "approved_brands": 46191,
+    "pharm_groups": 4764,
+    "chembl_investigational_terms": 0,
+    "chemical_or_toxin_terms": 251165,
+    "mesh_toxins_noxae": 231,
+    "chembl_withdrawn_or_codes": 0,
+    "protein_gene_terms": 191083
+  },
+  "sources": [
+    {
+      "name": "openFDA Drugs@FDA",
+      "url": "https://download.open.fda.gov/drug/drugsfda/drug-drugsfda-0001-of-0001.json.zip",
+      "license": "CC0 / Public Domain (U.S. FDA)",
+      "file": "drug-drugsfda-0001-of-0001.json.zip",
+      "sha256": "d241d180087de6468dda83e5b2e12ddbe9396c6f52593debf17b72df34360b45",
+      "size_bytes": 9418453,
+      "extracted_counts": {
+        "generics": 4630,
+        "brands": 11101,
+        "pharm_groups": 840
+      }
+    },
+    {
+      "name": "openFDA National Drug Code (NDC) Directory",
+      "url": "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip",
+      "license": "CC0 / Public Domain (U.S. FDA)",
+      "file": "drug-ndc-0001-of-0001.json.zip",
+      "sha256": "8c29dc2fb576b08f17412981159757736c46dcd72f96463d6bf0614d0f0ee922",
+      "size_bytes": 28161109,
+      "extracted_counts": {
+        "generics": 16396,
+        "brands": 40551,
+        "pharm_groups": 1384
+      }
+    },
+    {
+      "name": "EMBL-EBI ChEMBL REST API (molecule clinical phase & synonyms)",
+      "base_url": "https://www.ebi.ac.uk/chembl/api/data/molecule.json",
+      "status": "skipped_unavailable: TimeoutError: The read operation timed out"
+    },
+    {
+      "name": "NLM Medical Subject Headings (MeSH)",
+      "url": "https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.gz",
+      "license": "NLM Open Terms (Publicly Available Biomedical Vocabulary)",
+      "file": "desc2026.gz",
+      "sha256": "ccd4d0d33bebfd4c836a59e7dd0c635b1d4e20c4f5a6abc55e2eb0ba4c8716dd",
+      "size_bytes": 16812612,
+      "extracted_counts": {
+        "pharm_groups_D27_505": 3546,
+        "toxins_noxae_D24_D27_888": 231,
+        "chemicals_D02_D05_etc": 23863,
+        "proteins_enzymes_D12_D08": 33083
+      }
+    },
+    {
+      "name": "HGNC Complete Gene/Protein Nomenclature",
+      "url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+      "license": "CC0 / Public Domain (EMBL-EBI HGNC)",
+      "file": "hgnc_complete_set.txt",
+      "sha256": "806c55f9a3527fe220c9d99846677181534529f1231c76e97c015eaa51b96eed",
+      "size_bytes": 17074053,
+      "extracted_counts": {
+        "protein_gene_terms": 160359
+      }
+    },
+    {
+      "name": "ChEBI Lite Ontology",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi_lite.obo",
+      "license": "CC BY 4.0 (EMBL-EBI ChEBI)",
+      "status": "downloaded_and_parsed",
+      "file": "chebi_lite.obo",
+      "sha256": "9781e4b1df7139a43a8a7cafacc4432361eec70514aa48594150ad762a6e5408",
+      "size_bytes": 55509912,
+      "extracted_counts": {
+        "chemical_terms": 218746,
+        "toxin_pesticide_role_terms": 0,
+        "inhibitor_probe_role_terms": 0
+      }
+    }
+  ],
+  "zero_leakage_attestation": {
+    "official_test_task91_accessed": false,
+    "manual_test_rules_used": false,
+    "audit_evaluated_only_on": "data\\processed\\protocol_b_cv_3fold\\fold_0\\inner_val.jsonl"
+  },
+  "fold0_inner_val_lift_audit": {
+    "audit_split": "data\\processed\\protocol_b_cv_3fold\\fold_0\\inner_val.jsonl",
+    "n_sentences": 691,
+    "n_documents": 75,
+    "feature_lift_by_bucket": {
+      "drug": {
+        "count": 964,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.9191,
+          "approved_brand_trade_exact": 0.7915,
+          "pharm_class_group_exact": 0.0363,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.0467,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.0114,
+          "research_code_or_iupac_morphology": 0.0342,
+          "pharm_group_headword_flag": 0.0041,
+          "brand_casing_cue": 0.1639,
+          "in_any_external_pharm_kb": 0.9741
+        }
+      },
+      "brand": {
+        "count": 125,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.032,
+          "approved_brand_trade_exact": 0.848,
+          "pharm_class_group_exact": 0.0,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.0,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.12,
+          "research_code_or_iupac_morphology": 0.008,
+          "pharm_group_headword_flag": 0.0,
+          "brand_casing_cue": 0.792,
+          "in_any_external_pharm_kb": 0.968
+        }
+      },
+      "group": {
+        "count": 366,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.0355,
+          "approved_brand_trade_exact": 0.0656,
+          "pharm_class_group_exact": 0.6421,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.2568,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.0464,
+          "research_code_or_iupac_morphology": 0.0683,
+          "pharm_group_headword_flag": 0.7896,
+          "brand_casing_cue": 0.0437,
+          "in_any_external_pharm_kb": 0.6858
+        }
+      },
+      "drug_n": {
+        "count": 63,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.0,
+          "approved_brand_trade_exact": 0.0,
+          "pharm_class_group_exact": 0.0,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.5238,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.127,
+          "research_code_or_iupac_morphology": 0.3016,
+          "pharm_group_headword_flag": 0.0,
+          "brand_casing_cue": 0.381,
+          "in_any_external_pharm_kb": 0.6508
+        }
+      },
+      "NONE_RANDOM": {
+        "count": 1330,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.0316,
+          "approved_brand_trade_exact": 0.006,
+          "pharm_class_group_exact": 0.0023,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.009,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.0391,
+          "research_code_or_iupac_morphology": 0.0023,
+          "pharm_group_headword_flag": 0.0278,
+          "brand_casing_cue": 0.0391,
+          "in_any_external_pharm_kb": 0.0662
+        }
+      },
+      "NONE_STAGE1_OOF_FP": {
+        "count": 120,
+        "feature_rates": {
+          "approved_human_drug_exact": 0.0833,
+          "approved_brand_trade_exact": 0.0667,
+          "pharm_class_group_exact": 0.1333,
+          "chembl_investigational_phase1_3_flag": 0.0,
+          "unapproved_chemical_or_toxin_flag": 0.1833,
+          "mesh_toxin_or_noxae_flag": 0.0,
+          "chembl_withdrawn_or_unapproved_code_flag": 0.0,
+          "endogenous_protein_gene_or_enzyme_flag": 0.0333,
+          "research_code_or_iupac_morphology": 0.0917,
+          "pharm_group_headword_flag": 0.4,
+          "brand_casing_cue": 0.1083,
+          "in_any_external_pharm_kb": 0.3167
+        }
+      }
+    }
+  }
+}

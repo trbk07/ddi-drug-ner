@@ -1,4 +1,4 @@
-# Stage-2 Protocol C — Contrastive Verifier with Gated Pharmacological KB Features
+# Stage-2 Protocol C — Contrastive Verifier with Gated 12-D Pharmacological KB Features
 experiment:
   run_name: "staged_verifier_contrastive_pharmacological_kb"
   model_id: "C1"
@@ -10,16 +10,22 @@ model:
   max_length: 384
   context_window: 2
   stage1_feature_dim: 7
-  kb_feature_dim: 6
+  stage1_feature_dropout: 0.5
+  kb_feature_dim: 12
   proj_dim: 256
   dropout: 0.1
-  unfreeze_top_n_layers: 4
+  unfreeze_top_n_layers: 6
 
 training:
   seed: 42
   negative_mode: "mixed_hard"
-  batch_size: 16
-  eval_batch_size: 32
+  subtype_weights:
+    NONE_EMPTY_SENTENCE: 1.75
+    BOUNDARY_SHIFT: 1.5
+    WRONG_TYPE_DRUG_DRUGN: 2.0
+    RANDOM_NEGATIVE: 0.75
+  batch_size: 32
+  eval_batch_size: 64
   encoder_lr: 2.0e-5
   head_lr: 5.0e-4
   weight_decay: 0.01
@@ -29,5 +35,6 @@ training:
   early_stopping_patience: 3
   contrastive_weight: 0.1
   contrastive_temperature: 0.1
+  rdrop_alpha: 0.3
   fp16: true
   selection_metric: "balanced_domain_f1"

@@ -34,23 +34,31 @@ from src.data.hard_negative_mining import (  # noqa: E402
     VERIFIER_LABEL_TO_ID,
     read_labeled_candidates_jsonl,
 )
-from src.data.xml_parser import CanonicalSentence, read_canonical_jsonl  # noqa: E402
+from src.data.xml_parser import (  # noqa: E402
+    CanonicalSentence,
+    read_canonical_jsonl,
+    reconstruct_entity_text,
+)
 from src.evaluation.span_calibration import decode_verifier_predictions  # noqa: E402
 from src.evaluation.strict_span_evaluator import (  # noqa: E402
+    EntitySpanRecord,
     evaluate_strict_spans,
     gold_records_from_sentences,
 )
+from src.data.entity_representation import PredictedSpan  # noqa: E402
+from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
 from src.models.span_candidate_union import SpanCandidate, read_candidates_jsonl  # noqa: E402
 from src.models.staged_span_verifier import (  # noqa: E402
     build_abstract_context_text,
     build_verifier_model,
     collate_verifier_batch,
+    compute_symmetric_kl_loss,
     encode_verifier_example,
+    load_verifier_checkpoint,
     save_verifier_checkpoint,
 )
 from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
 from src.training.dispatch import seed_everything  # noqa: E402
-from src.data.entity_representation import PredictedSpan  # noqa: E402
 
 
 def _resolve(path: Path) -> Path:
@@ -77,6 +85,7 @@ def _build_encoded_items(
     *,
     label_ids: Sequence[int] | None = None,
     kb_vectors: Sequence[tuple[float, ...]] | None = None,
+    sample_weights: Sequence[float] | None = None,
     context_window: int = 2,
     max_length: int = 384,
 ) -> list[dict[str, Any]]:
@@ -102,6 +111,8 @@ def _build_encoded_items(
             enc["kb_features"] = list(kb_vectors[idx])
         if label_ids is not None:
             enc["label_id"] = int(label_ids[idx])
+        if sample_weights is not None:
+            enc["sample_weight"] = float(sample_weights[idx])
         items.append(enc)
     return items
 
@@ -172,6 +183,302 @@ def _filter_training_candidates(
     return combined
 
 
+def _compute_seen_surface_set(train_sentences: Sequence[CanonicalSentence]) -> frozenset[str]:
+    """Collect lowercase gold entity surfaces present in inner_train for unseen-mention selection."""
+    return frozenset(
+        ent.text.strip().lower()
+        for sent in train_sentences
+        for ent in sent.entities
+        if ent.text and ent.text.strip()
+    )
+
+
+def _compute_unseen_validation_f1(
+    val_sentences: Sequence[CanonicalSentence],
+    val_gold: Sequence[EntitySpanRecord],
+    val_preds: Sequence[EntitySpanRecord],
+    seen_surfaces: frozenset[str],
+    val_sources: dict[str, str],
+) -> float:
+    """Measure strict F1 strictly on validation mentions whose surface form is unseen in training."""
+    sent_texts = {s.sentence_id: s.text for s in val_sentences}
+    gold_surfaces = {
+        (s.sentence_id, tuple(sorted(e.spans))): e.text.strip().lower()
+        for s in val_sentences
+        for e in s.entities
+    }
+    unseen_gold = [
+        r for r in val_gold
+        if gold_surfaces.get((r.sentence_id, tuple(sorted(r.spans))), "") not in seen_surfaces
+    ]
+    if not unseen_gold:
+        return 0.0
+    unseen_preds = [
+        r for r in val_preds
+        if reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans).strip().lower()
+        not in seen_surfaces
+    ]
+    return float(evaluate_strict_spans(unseen_gold, unseen_preds, val_sources)["micro"]["f1"])
+
+
+def _score_validation_epoch(
+    val_eval: dict[str, Any],
+    unseen_f1: float,
+    sel_metric: str,
+) -> tuple[float, float, float, float]:
+    """Compute (selection_score, DrugBank F1, MedLine F1, drug_n F1) from validation metrics."""
+    micro_f1 = float(val_eval["micro"]["f1"])
+    db_f1 = float(val_eval["per_domain"].get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
+    ml_f1 = float(val_eval["per_domain"].get("MedLine", {}).get("micro", {}).get("f1", 0.0))
+    dn_f1 = float(val_eval["per_class"]["drug_n"]["f1"])
+    bal_dom = 0.5 * (db_f1 + ml_f1) if (db_f1 > 0.0 and ml_f1 > 0.0) else micro_f1
+    if sel_metric == "unseen_balanced_f1":
+        score = 0.40 * bal_dom + 0.40 * unseen_f1 + 0.20 * dn_f1
+    elif sel_metric == "balanced_domain_f1":
+        score = bal_dom
+    else:
+        score = micro_f1
+    return score, db_f1, ml_f1, dn_f1
+
+
+def _train_one_verifier_epoch(
+    verifier: Any,
+    train_loader: DataLoader,
+    optimizer: Any,
+    scheduler: Any,
+    *,
+    device: torch.device,
+    scaler: Any,
+    use_fp16: bool,
+    grad_accum_steps: int,
+    con_weight: float,
+    con_temp: float,
+    rdrop_alpha: float,
+    label_smoothing: float,
+    class_weights: torch.Tensor | None,
+    epoch: int,
+) -> float:
+    """Execute one training epoch with gradient accumulation, optional R-Drop, and AMP."""
+    verifier.train()
+    running_loss = 0.0
+    optimizer.zero_grad(set_to_none=True)
+    n_batches = len(train_loader)
+
+    for step_idx, batch in enumerate(train_loader, start=1):
+        b_ids = batch["input_ids"].to(device)
+        b_mask = batch["attention_mask"].to(device)
+        b_ent = batch["ent_mask"].to(device)
+        b_s = batch["start_idx"].to(device)
+        b_e = batch["end_idx"].to(device)
+        b_w = batch["word_width"].to(device)
+        b_s1 = batch["stage1_features"].to(device)
+        b_kb = batch["kb_features"].to(device) if "kb_features" in batch else None
+        b_lbl = batch["labels"].to(device)
+        b_sw = batch["sample_weights"].to(device) if "sample_weights" in batch else None
+
+        with torch.amp.autocast(device_type=device.type, enabled=use_fp16):
+            logits1, norm_emb1 = verifier(
+                input_ids=b_ids,
+                attention_mask=b_mask,
+                ent_mask=b_ent,
+                start_idx=b_s,
+                end_idx=b_e,
+                word_width=b_w,
+                stage1_features=b_s1,
+                kb_features=b_kb,
+            )
+            loss1, _ = verifier.compute_loss(
+                logits1,
+                norm_emb1,
+                b_lbl,
+                contrastive_weight=con_weight,
+                contrastive_temperature=con_temp,
+                sample_weights=b_sw,
+                label_smoothing=label_smoothing,
+                class_weights=class_weights,
+            )
+            if rdrop_alpha > 0.0:
+                logits2, norm_emb2 = verifier(
+                    input_ids=b_ids,
+                    attention_mask=b_mask,
+                    ent_mask=b_ent,
+                    start_idx=b_s,
+                    end_idx=b_e,
+                    word_width=b_w,
+                    stage1_features=b_s1,
+                    kb_features=b_kb,
+                )
+                loss2, _ = verifier.compute_loss(
+                    logits2,
+                    norm_emb2,
+                    b_lbl,
+                    contrastive_weight=con_weight,
+                    contrastive_temperature=con_temp,
+                    sample_weights=b_sw,
+                    label_smoothing=label_smoothing,
+                    class_weights=class_weights,
+                )
+                kl_loss = compute_symmetric_kl_loss(logits1, logits2, sample_weights=b_sw)
+                loss = 0.5 * (loss1 + loss2) + rdrop_alpha * kl_loss
+            else:
+                loss = loss1
+
+        if not torch.isfinite(loss):
+            raise RuntimeError(f"Non-finite verifier loss at epoch {epoch}: {loss.item()}")
+        running_loss += float(loss.item())
+        scaled_loss = loss / float(grad_accum_steps)
+        if scaler is not None and use_fp16:
+            scaler.scale(scaled_loss).backward()
+        else:
+            scaled_loss.backward()
+
+        if step_idx % grad_accum_steps == 0 or step_idx == n_batches:
+            if scaler is not None and use_fp16:
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
+                optimizer.step()
+            scheduler.step()
+            optimizer.zero_grad(set_to_none=True)
+    return running_loss / max(1, n_batches)
+
+
+def _save_entity_predictions_jsonl(
+    preds: Sequence[EntitySpanRecord],
+    sentences: Sequence[CanonicalSentence],
+    out_path: Path,
+) -> None:
+    sent_texts = {s.sentence_id: s.text for s in sentences}
+    write_predictions_jsonl(
+        [
+            PredictedSpan(
+                sentence_id=r.sentence_id,
+                spans=r.spans,
+                type=r.type,
+                text=reconstruct_entity_text(sent_texts.get(r.sentence_id, ""), r.spans),
+            )
+            for r in preds
+        ],
+        out_path,
+    )
+
+
+def _evaluate_outer_val_verifier(
+    *,
+    output_dir: Path,
+    outer_val_sentences: Sequence[CanonicalSentence],
+    outer_val_candidates: Sequence[SpanCandidate],
+    kb: PharmacologicalKB | None,
+    kb_dim: int,
+    context_window: int,
+    max_length: int,
+    eval_batch_size: int,
+    device: torch.device,
+) -> float:
+    """Reload best checkpoint and score outer_val candidate union deterministically."""
+    reloaded, rel_tok, rel_s, rel_e, _ = load_verifier_checkpoint(
+        output_dir / "best_model", device=device
+    )
+    rel_pad = rel_tok.pad_token_id if rel_tok.pad_token_id is not None else 0
+    outer_kb = (
+        kb.featurize_batch([c.text for c in outer_val_candidates])
+        if (kb_dim > 0 and kb is not None)
+        else None
+    )
+    outer_items = _build_encoded_items(
+        outer_val_sentences,
+        outer_val_candidates,
+        rel_tok,
+        rel_s,
+        rel_e,
+        kb_vectors=outer_kb,
+        context_window=context_window,
+        max_length=max_length,
+    )
+    outer_logits = predict_verifier_logits(
+        reloaded,
+        outer_items,
+        pad_token_id=rel_pad,
+        batch_size=eval_batch_size,
+        device=device,
+    )
+    torch.save(outer_logits, output_dir / "outer_val_logits.pt")
+    outer_preds, _ = decode_verifier_predictions(
+        outer_val_candidates, outer_logits, temperature=1.0, global_threshold=0.50
+    )
+    _save_entity_predictions_jsonl(
+        outer_preds, outer_val_sentences, output_dir / "outer_val_predictions.jsonl"
+    )
+    o_gold, o_sources = gold_records_from_sentences(outer_val_sentences)
+    return float(evaluate_strict_spans(o_gold, outer_preds, o_sources)["micro"]["f1"])
+
+
+def _prepare_verifier_inputs(
+    m_cfg: dict[str, Any],
+    t_cfg: dict[str, Any],
+    *,
+    train_sentences: Sequence[CanonicalSentence],
+    val_sentences: Sequence[CanonicalSentence],
+    filtered_train: Sequence[LabeledVerifierCandidate],
+    val_candidates: Sequence[SpanCandidate],
+    val_kb_vectors: Sequence[tuple[float, ...]] | None,
+    kb: PharmacologicalKB | None,
+    tokenizer: Any,
+    ent_start_id: int,
+    ent_end_id: int,
+    pad_id: int,
+) -> tuple[DataLoader, list[dict[str, Any]]]:
+    """Featurize train/val candidates and build the shuffled training DataLoader."""
+    kb_dim = int(m_cfg.get("kb_feature_dim", 0))
+    train_kb_vectors: list[tuple[float, ...]] | None = None
+    resolved_val_kb: Sequence[tuple[float, ...]] | None = val_kb_vectors
+    if kb_dim > 0:
+        if kb is not None:
+            train_kb_vectors = kb.featurize_batch([r.candidate.text for r in filtered_train])
+            if resolved_val_kb is None:
+                resolved_val_kb = kb.featurize_batch([c.text for c in val_candidates])
+        else:
+            train_kb_vectors = [r.kb_features for r in filtered_train]
+
+    subtype_weights = {str(k): float(v) for k, v in (t_cfg.get("subtype_weights") or {}).items()}
+    train_weights = [float(subtype_weights.get(r.hard_subtype, 1.0)) for r in filtered_train]
+    ctx_win = int(m_cfg.get("context_window", 2))
+    max_len = int(m_cfg.get("max_length", 384))
+
+    train_items = _build_encoded_items(
+        train_sentences,
+        [r.candidate for r in filtered_train],
+        tokenizer,
+        ent_start_id,
+        ent_end_id,
+        label_ids=[r.label_id for r in filtered_train],
+        kb_vectors=train_kb_vectors,
+        sample_weights=train_weights,
+        context_window=ctx_win,
+        max_length=max_len,
+    )
+    val_items = _build_encoded_items(
+        val_sentences,
+        val_candidates,
+        tokenizer,
+        ent_start_id,
+        ent_end_id,
+        kb_vectors=resolved_val_kb if kb_dim > 0 else None,
+        context_window=ctx_win,
+        max_length=max_len,
+    )
+    train_loader = DataLoader(
+        _VerifierDataset(train_items),
+        batch_size=int(t_cfg.get("batch_size", 16)),
+        shuffle=True,
+        collate_fn=partial(collate_verifier_batch, pad_token_id=pad_id),
+    )
+    return train_loader, val_items
+
+
 def train_verifier(
     config: dict[str, Any],
     *,
@@ -180,13 +487,15 @@ def train_verifier(
     train_records: Sequence[LabeledVerifierCandidate],
     val_candidates: Sequence[SpanCandidate],
     val_kb_vectors: Sequence[tuple[float, ...]] | None = None,
+    kb: PharmacologicalKB | None = None,
+    outer_val_sentences: Sequence[CanonicalSentence] | None = None,
+    outer_val_candidates: Sequence[SpanCandidate] | None = None,
     output_dir: Path,
     seed_override: int | None = None,
     smoke: bool = False,
 ) -> dict[str, Any]:
     """Train StagedSpanVerifier on train candidates and select best checkpoint on inner_val."""
-    m_cfg = config["model"]
-    t_cfg = config["training"]
+    m_cfg, t_cfg = config["model"], config["training"]
     seed = int(seed_override if seed_override is not None else t_cfg["seed"])
     seed_everything(seed)
 
@@ -204,53 +513,47 @@ def train_verifier(
             val_kb_vectors = list(val_kb_vectors[:32])
 
     kb_dim = int(m_cfg.get("kb_feature_dim", 0))
+    if kb_dim > 0 and kb is None and not (filtered_train and filtered_train[0].kb_features):
+        raise ValueError(
+            "kb_feature_dim > 0 requires either --kb-snapshot-json or pre-populated kb_features."
+        )
+
     verifier, tokenizer, ent_start_id, ent_end_id = build_verifier_model(
         m_cfg["checkpoint"],
         revision_sha=m_cfg.get("revision_sha"),
         stage1_feature_dim=int(m_cfg.get("stage1_feature_dim", 7)),
+        stage1_feature_dropout=float(m_cfg.get("stage1_feature_dropout", 0.0)),
         kb_feature_dim=kb_dim,
         proj_dim=int(m_cfg.get("proj_dim", 256)),
         dropout=float(m_cfg.get("dropout", 0.1)),
         unfreeze_top_n_layers=int(m_cfg.get("unfreeze_top_n_layers", 4)),
+        entity_mask_prob=float(m_cfg.get("entity_mask_prob", 0.0)),
+        gradient_checkpointing=bool(m_cfg.get("gradient_checkpointing", False)),
     )
     verifier.to(device)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
-
-    train_items = _build_encoded_items(
-        train_sentences,
-        [r.candidate for r in filtered_train],
-        tokenizer,
-        ent_start_id,
-        ent_end_id,
-        label_ids=[r.label_id for r in filtered_train],
-        kb_vectors=[r.kb_features for r in filtered_train] if kb_dim > 0 else None,
-        context_window=int(m_cfg.get("context_window", 2)),
-        max_length=int(m_cfg.get("max_length", 384)),
-    )
-    val_items = _build_encoded_items(
-        val_sentences,
-        val_candidates,
-        tokenizer,
-        ent_start_id,
-        ent_end_id,
-        kb_vectors=val_kb_vectors if kb_dim > 0 else None,
-        context_window=int(m_cfg.get("context_window", 2)),
-        max_length=int(m_cfg.get("max_length", 384)),
-    )
-
-    collate_fn = partial(collate_verifier_batch, pad_token_id=pad_id)
-    train_loader = DataLoader(
-        _VerifierDataset(train_items),
-        batch_size=int(t_cfg.get("batch_size", 16)),
-        shuffle=True,
-        collate_fn=collate_fn,
+    train_loader, val_items = _prepare_verifier_inputs(
+        m_cfg,
+        t_cfg,
+        train_sentences=train_sentences,
+        val_sentences=val_sentences,
+        filtered_train=filtered_train,
+        val_candidates=val_candidates,
+        val_kb_vectors=val_kb_vectors,
+        kb=kb,
+        tokenizer=tokenizer,
+        ent_start_id=ent_start_id,
+        ent_end_id=ent_end_id,
+        pad_id=pad_id,
     )
 
     epochs = 2 if smoke else int(t_cfg.get("epochs", 8))
     min_epochs = 0 if smoke else int(t_cfg.get("min_epochs", 3))
     patience = int(t_cfg.get("early_stopping_patience", 3))
-    con_weight = float(t_cfg.get("contrastive_weight", 0.0))
-    con_temp = float(t_cfg.get("contrastive_temperature", 0.1))
+    grad_accum = max(1, int(t_cfg.get("grad_accum_steps", 1)))
+    eval_bs = int(t_cfg.get("eval_batch_size", 32))
+    raw_cw = t_cfg.get("class_weights")
+    class_weights = torch.tensor([float(v) for v in raw_cw], dtype=torch.float32) if raw_cw else None
 
     enc_params = [p for p in verifier.encoder.parameters() if p.requires_grad]
     head_params = [p for n, p in verifier.named_parameters() if not n.startswith("encoder.") and p.requires_grad]
@@ -261,114 +564,73 @@ def train_verifier(
         ],
         weight_decay=float(t_cfg.get("weight_decay", 0.01)),
     )
-    total_steps = max(1, len(train_loader) * epochs)
+    total_optim_steps = max(1, (len(train_loader) * epochs + grad_accum - 1) // grad_accum)
     scheduler = get_cosine_schedule_with_warmup(
         optimizer,
-        num_warmup_steps=int(round(total_steps * float(t_cfg.get("warmup_ratio", 0.1)))),
-        num_training_steps=total_steps,
+        num_warmup_steps=int(round(total_optim_steps * float(t_cfg.get("warmup_ratio", 0.1)))),
+        num_training_steps=total_optim_steps,
     )
     scaler = torch.amp.GradScaler("cuda", enabled=use_fp16) if device.type == "cuda" else None
 
     val_gold, val_sources = gold_records_from_sentences(val_sentences)
-    sent_texts = {s.sentence_id: s.text for s in val_sentences}
+    seen_surfaces = _compute_seen_surface_set(train_sentences)
     sel_metric = str(t_cfg.get("selection_metric", "balanced_domain_f1"))
 
-    best_sel = -1.0
-    best_epoch = 0
-    patience_counter = 0
+    best_sel, best_epoch, best_unseen, patience_counter = -1.0, 0, 0.0, 0
     best_val_eval: dict[str, Any] = {}
-
     log_path = output_dir / "train_log.csv"
     with log_path.open("w", newline="", encoding="utf-8") as handle:
         csv.writer(handle).writerow(
-            ["epoch", "train_loss", "val_micro_f1", "val_macro_f1", "val_drugbank_f1", "val_medline_f1", "val_drug_n_f1"]
+            ["epoch", "train_loss", "val_micro_f1", "val_macro_f1", "val_drugbank_f1", "val_medline_f1", "val_drug_n_f1", "val_unseen_f1", "selection_score"]
         )
 
     t0 = time.perf_counter()
     for epoch in range(1, epochs + 1):
-        verifier.train()
-        running_loss = 0.0
-        for batch in train_loader:
-            optimizer.zero_grad(set_to_none=True)
-            with torch.amp.autocast(device_type=device.type, enabled=use_fp16):
-                logits, norm_emb = verifier(
-                    input_ids=batch["input_ids"].to(device),
-                    attention_mask=batch["attention_mask"].to(device),
-                    ent_mask=batch["ent_mask"].to(device),
-                    start_idx=batch["start_idx"].to(device),
-                    end_idx=batch["end_idx"].to(device),
-                    word_width=batch["word_width"].to(device),
-                    stage1_features=batch["stage1_features"].to(device),
-                    kb_features=batch["kb_features"].to(device) if "kb_features" in batch else None,
-                )
-                loss, _ = verifier.compute_loss(
-                    logits,
-                    norm_emb,
-                    batch["labels"].to(device),
-                    contrastive_weight=con_weight,
-                    contrastive_temperature=con_temp,
-                )
-            if not torch.isfinite(loss):
-                raise RuntimeError(f"Non-finite verifier loss at epoch {epoch}: {loss.item()}")
-            if scaler is not None and use_fp16:
-                scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
-                scaler.step(optimizer)
-                scaler.update()
-            else:
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
-                optimizer.step()
-            scheduler.step()
-            running_loss += float(loss.item())
-
-        avg_loss = running_loss / max(1, len(train_loader))
-        val_logits = predict_verifier_logits(
+        avg_loss = _train_one_verifier_epoch(
             verifier,
-            val_items,
-            pad_token_id=pad_id,
-            batch_size=int(t_cfg.get("eval_batch_size", 32)),
+            train_loader,
+            optimizer,
+            scheduler,
             device=device,
+            scaler=scaler,
+            use_fp16=use_fp16,
+            grad_accum_steps=grad_accum,
+            con_weight=float(t_cfg.get("contrastive_weight", 0.0)),
+            con_temp=float(t_cfg.get("contrastive_temperature", 0.1)),
+            rdrop_alpha=float(t_cfg.get("rdrop_alpha", 0.0)),
+            label_smoothing=float(t_cfg.get("label_smoothing", 0.0)),
+            class_weights=class_weights,
+            epoch=epoch,
+        )
+        val_logits = predict_verifier_logits(
+            verifier, val_items, pad_token_id=pad_id, batch_size=eval_bs, device=device
         )
         val_preds, _ = decode_verifier_predictions(
             val_candidates, val_logits, temperature=1.0, global_threshold=0.50
         )
         val_eval = evaluate_strict_spans(val_gold, val_preds, val_sources)
-        micro_f1 = float(val_eval["micro"]["f1"])
-        macro_f1 = float(val_eval["macro"]["f1"])
-        db_f1 = float(val_eval["per_domain"].get("DrugBank", {}).get("micro", {}).get("f1", 0.0))
-        ml_f1 = float(val_eval["per_domain"].get("MedLine", {}).get("micro", {}).get("f1", 0.0))
-        dn_f1 = float(val_eval["per_class"]["drug_n"]["f1"])
-        sel_score = 0.5 * (db_f1 + ml_f1) if (sel_metric == "balanced_domain_f1" and db_f1 > 0 and ml_f1 > 0) else micro_f1
+        unseen_f1 = _compute_unseen_validation_f1(
+            val_sentences, val_gold, val_preds, seen_surfaces, val_sources
+        )
+        sel_score, db_f1, ml_f1, dn_f1 = _score_validation_epoch(val_eval, unseen_f1, sel_metric)
+        micro_f1, macro_f1 = float(val_eval["micro"]["f1"]), float(val_eval["macro"]["f1"])
 
         with log_path.open("a", newline="", encoding="utf-8") as handle:
-            csv.writer(handle).writerow([epoch, round(avg_loss, 6), micro_f1, macro_f1, db_f1, ml_f1, dn_f1])
+            csv.writer(handle).writerow(
+                [epoch, round(avg_loss, 6), micro_f1, macro_f1, db_f1, ml_f1, dn_f1, round(unseen_f1, 6), round(sel_score, 6)]
+            )
 
         if sel_score > best_sel:
-            best_sel = sel_score
-            best_epoch = epoch
-            best_val_eval = val_eval
-            patience_counter = 0
+            best_sel, best_epoch, best_unseen = sel_score, epoch, unseen_f1
+            best_val_eval, patience_counter = val_eval, 0
             save_verifier_checkpoint(
                 output_dir / "best_model",
                 verifier,
                 tokenizer,
-                extra_meta={"best_epoch": epoch, "selection_metric": sel_metric, "selection_score": sel_score},
+                extra_meta={"best_epoch": epoch, "selection_metric": sel_metric, "selection_score": sel_score, "val_unseen_f1": unseen_f1},
             )
             torch.save(val_logits, output_dir / "val_logits.pt")
-            write_predictions_jsonl(
-                [
-                    PredictedSpan(
-                        sentence_id=r.sentence_id,
-                        spans=r.spans,
-                        type=r.type,
-                        text=" ".join(sent_texts.get(r.sentence_id, "")[s:e] for s, e in r.spans),
-                    )
-                    for r in val_preds
-                ],
-                output_dir / "val_predictions.jsonl",
-            )
+            _save_entity_predictions_jsonl(val_preds, val_sentences, output_dir / "val_predictions.jsonl")
         elif epoch >= min_epochs:
             patience_counter += 1
 
@@ -376,6 +638,20 @@ def train_verifier(
             break
 
     wall_seconds = round(time.perf_counter() - t0, 2)
+    outer_eval_micro: float | None = None
+    if outer_val_sentences is not None and outer_val_candidates is not None:
+        outer_eval_micro = _evaluate_outer_val_verifier(
+            output_dir=output_dir,
+            outer_val_sentences=outer_val_sentences,
+            outer_val_candidates=outer_val_candidates,
+            kb=kb,
+            kb_dim=kb_dim,
+            context_window=int(m_cfg.get("context_window", 2)),
+            max_length=int(m_cfg.get("max_length", 384)),
+            eval_batch_size=eval_bs,
+            device=device,
+        )
+
     summary = {
         "run_name": config["experiment"]["run_name"],
         "seed": seed,
@@ -383,10 +659,13 @@ def train_verifier(
         "n_train_candidates": len(filtered_train),
         "n_val_candidates": len(val_candidates),
         "best_epoch": best_epoch,
-        "best_selection_score": best_sel,
+        "selection_metric": sel_metric,
+        "best_selection_score": round(best_sel, 6),
         "best_val_micro_f1": best_val_eval.get("micro", {}).get("f1", 0.0),
         "best_val_macro_f1": best_val_eval.get("macro", {}).get("f1", 0.0),
         "best_val_drug_n_f1": best_val_eval.get("per_class", {}).get("drug_n", {}).get("f1", 0.0),
+        "best_val_unseen_f1": round(best_unseen, 6),
+        "outer_val_raw_micro_f1": outer_eval_micro,
         "wall_seconds": wall_seconds,
         "gpu_hours": round(wall_seconds / 3600.0, 4) if device.type == "cuda" else 0.0,
     }
@@ -401,6 +680,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--val-sentences-jsonl", type=Path, required=True)
     parser.add_argument("--train-candidates-jsonl", type=Path, required=True)
     parser.add_argument("--val-candidates-jsonl", type=Path, required=True)
+    parser.add_argument("--kb-snapshot-json", type=Path, default=None)
+    parser.add_argument("--outer-val-sentences-jsonl", type=Path, default=None)
+    parser.add_argument("--outer-val-candidates-jsonl", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke", action="store_true")
@@ -414,6 +696,18 @@ def main(argv: list[str] | None = None) -> int:
     assert_test_split_unlocked(split="train", allow_test=False, freeze_manifest=None, data_path=tr_s)
     assert_test_split_unlocked(split="validation", allow_test=False, freeze_manifest=None, data_path=va_s)
 
+    outer_sents = None
+    outer_cands = None
+    if args.outer_val_sentences_jsonl is not None and args.outer_val_candidates_jsonl is not None:
+        ov_s = _resolve(args.outer_val_sentences_jsonl)
+        assert_test_split_unlocked(
+            split="validation", allow_test=False, freeze_manifest=None, data_path=ov_s
+        )
+        outer_sents = read_canonical_jsonl(ov_s)
+        outer_cands = read_candidates_jsonl(_resolve(args.outer_val_candidates_jsonl))
+
+    kb = PharmacologicalKB.load_json(_resolve(args.kb_snapshot_json)) if args.kb_snapshot_json else None
+
     cfg = load_yaml_config(_resolve(args.config))
     train_verifier(
         cfg,
@@ -421,6 +715,9 @@ def main(argv: list[str] | None = None) -> int:
         val_sentences=read_canonical_jsonl(va_s),
         train_records=read_labeled_candidates_jsonl(_resolve(args.train_candidates_jsonl)),
         val_candidates=read_candidates_jsonl(_resolve(args.val_candidates_jsonl)),
+        kb=kb,
+        outer_val_sentences=outer_sents,
+        outer_val_candidates=outer_cands,
         output_dir=_resolve(args.output_dir),
         seed_override=args.seed,
         smoke=bool(args.smoke),

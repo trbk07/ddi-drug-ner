@@ -27,12 +27,12 @@ This repository implements an end-to-end, reproducible Deep Learning research pi
 ├── constraints/             # Environment-pinned constraint locks (`local-cpu.txt`, `colab-t4.txt`, `kaggle-t4.txt`)
 ├── data/                    # Tracked provenance, audit, oracle, and split manifests (raw XML & processed JSONL are gitignored)
 ├── experiments/             # Experiment registry (`registry.csv`), post-freeze diagnostics (`diagnostics/`), Task 9.2 expansion (`task92_expansion/`), BIOES-CRF/R-Drop upgrade (`round3_bioes_rdrop_dombal/`), stabilized scaling & LLRD OOF (`stabilized_scaling/`), and candidate union oracle (`span_verification_kb/`)
-├── notebooks/               # Core notebooks (`01_eda_and_data_audit`, `02_train_and_eval_kaggle`, `03_error_analysis_and_inference`, `04_grouped_cv_round2_colab`, `05_hb2_span_refinement_and_counterfactual_colab`, `06_task92_expansion_protocol_b_colab`, `07_round3_bioes_rdrop_dombal_colab`, `08_stabilized_training_llrd_scaling_gpu`)
+├── notebooks/               # Core & experimental notebooks (`01_eda_and_data_audit` through `10_stage2_antimem_chebi_multibackbone_train`)
 ├── reports/                 # Paper Review Report, Final Project Report, and publication figures
-├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `analyze_errors.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `aggregate_grouped_cv.py`, `analyze_grouped_cv_oof.py`, `run_loss_gradient_diagnostic.py`, `benchmark_and_verify_checkpoints.py`, `build_freeze_manifest.py`, `run_prefreeze_rehearsal.py`, `parse_official_test.py`, `evaluate_frozen_roster.py`, `audit_tokenizer_metadata.py`, `verify_fresh_runtime_parity.py`, `run_scorer_parity_audit.py`, `run_statistical_validation.py`, `run_generalization_and_rare_class_audits.py`, `build_task92_expansion.py`, `run_task92_expansion_cv_fold.py`, `evaluate_task92_expansion_cv.py`, `evaluate_task92_expansion_official_test.py`, `compare_task92_expansion_official_test.py`, `generate_task92_expansion_figure.py`, `compute_stress_views.py`, `evaluate_stabilized_scaling_cv.py`, `build_span_candidates.py`, `mine_crossfit_hard_negatives.py`, `train_staged_span_verifier.py`, `calibrate_span_verifier.py`)
+├── scripts/                 # CLI entry points (`preprocess.py`, `train.py`, `evaluate.py`, `ensemble_evaluate.py`, `infer.py`, `prepare_grouped_cv.py`, `run_grouped_cv_fold.py`, `build_task92_expansion.py`, `run_full_train_refit.py`, `build_span_candidates.py`, `mine_crossfit_hard_negatives.py`, `build_and_audit_pharmacological_kb.py`, `train_staged_span_verifier.py`, `calibrate_span_verifier.py`, `evaluate_k2_calibration_oof.py`, `run_stage2_verifier_kaggle_pipeline.py`, `run_stage2_official_test_inference.py`, `run_stage2_antimem_ensemble_cv.py`, `train_llm_span_verifier.py`, `audit_discontinuous_recovery.py`, `build_screening_freeze.py`, `generate_span_verification_kb_figure.py`)
 ├── src/
-│   ├── data/                # XML parser, audit, stratified split, BIO/BIOES representation, constrained Viterbi decoder, augmentation, Task 9.2 decontamination (`training_data_expansion.py`), cross-fit hard-negative mining (`hard_negative_mining.py`)
-│   ├── models/              # Token classifier loader, word-level LinearChainCRF, span candidate union (`span_candidate_union.py`), and staged 5-class contrastive span verifier (`staged_span_verifier.py`)
+│   ├── data/                # XML parser, audit, stratified split, BIO/BIOES representation, constrained Viterbi decoder, augmentation, Task 9.2 decontamination (`training_data_expansion.py`), cross-fit hard-negative mining (`hard_negative_mining.py`), leak-free 12-D pharmacological KB (`pharmacological_kb.py`)
+│   ├── models/              # Token classifier loader, word-level LinearChainCRF, span candidate union (`span_candidate_union.py`), staged 5-class contrastive span verifier (`staged_span_verifier.py`), QLoRA 7B abstract reranker (`llm_span_reranker.py`)
 │   ├── training/            # Shared resumable PyTorch training/validation engine, layer-wise LR decay (`layerwise_decay.py`), and losses
 │   └── evaluation/          # Custom strict entity-level span evaluator, Fu et al. (2020) error analysis, domain/class-aware fusion (`class_aware_ensemble.py`), span calibration (`span_calibration.py`), & bootstrap CI
 ├── tests/                   # Unit and end-to-end integration tests (pytest)
@@ -157,6 +157,31 @@ Building on the BIOES-CRF + R-Drop + Task 9.2 Protocol B baseline ([`experiments
 | `ENS4_UniformMajority` (`>= 3/4` votes) | 12 | 0.9288 | 0.8428 | 0.5984 | 0.7888 | 0.7395 | 0.3191 | 0.6927 |
 | **`ENS4_DomainClassAware` (`OOF` / `Bagged Test`)** | **12** | **0.9300** | **0.8558** | **0.6326** | **0.8029** | **0.7754** | 0.4434 | 0.7175 |
 
+### Stage-2 Contrastive Span Verification, Pharmacological KB Grounding (`Protocol C`), and Guarded Calibration
+
+To break through the Stage-1 tagging ceiling (`66` type errors including `32` `drug_n -> drug`, and `49` `spurious_fp`s despite `94.75%` union recall on Test), we introduced a **5-class (`NONE, drug, brand, group, drug_n`) abstract-context `StagedSpanVerifier`** (`src/models/staged_span_verifier.py`) trained on **2-way document-disjoint cross-fitted hard negatives** (`pairwise_shard_doc_overlap = 0`, `~15.6k` candidates/fold, `experiments/span_verification_kb/`):
+
+- **Leak-Free 12-D Pharmacological KB (`src/data/pharmacological_kb.py`, `Protocol C`):** Built strictly from public biomedical resources (`openFDA Drugs@FDA`, `openFDA NDC`, `NLM MeSH`, `HGNC`, and `ChEBI Lite`: `18,729` approved generics, `46,191` brands, `4,764` groups, `251,165` chemical/toxin terms, `191,083` protein/gene terms; zero Task 9.1 test leakage). On Fold-0 `inner_val` (`691` sentences), `approved_human_drug_exact` fires on **`91.91%` of `drug` vs. `0.00%` of `drug_n`**, while ChEBI-enriched `unapproved_chemical_or_toxin_flag` fires on **`52.38%` of `drug_n` vs. `4.67%` of `drug`** ([`external_knowledge_audit.json`](experiments/span_verification_kb/external_knowledge_audit.json)). *(Note: CV/Test `C1` weights below were trained prior to adding `ChEBI Lite`, which lifted `drug_n` chemical coverage from `46.03%` to `52.38%` at inference.)*
+- **Grouped 3-Fold CV OOF (`714` docs, `14,765` gold entities):** Adding gated 12-D KB features (`C1`, `3` ckpts) over identical `S4` (`kb = 0`) lifts OOF Micro-F1 by **`+1.00` pt** (`95% CI [+0.0059, +0.0144]`, `100.0%` bootstrap win, `p_holm = 0.0003`) and sets new CV project highs at **`0.9321` Micro-F1** (`C1_Raw`, `Macro = 0.8702`, `brand = 0.9548`, `drug_n = 0.6725`) and **`0.8709` Macro-F1 / `0.6773` `drug_n`** (`C1_K1`, `71.43%` `drug_n` recall). Bounded empty-FP calibration **`K3`** (`bounded_empty_guarded`, capping `tau <= 0.65` with `single_vote_margin`) achieves peak **`0.9417` precision**, **`3.81` empty FPs/100** (`< 4.0`), and lowest `spurious_fp = 305` (`C1_Raw = 432`), curing `K2`'s Fold-2 threshold collapse ([`k3_calibration_oof_comparison.json`](experiments/span_verification_kb/k3_calibration_oof_comparison.json)).
+- **Coordinated-Ellipsis Discontinuous Recovery (`C3`, `audit_discontinuous_recovery.py`):** Deterministic coordination proposals lift CV discontinuous oracle coverage from **`0/38 (0.0%) → 18/38 (47.37%)`** (`+0.057` cands/sent) and Official Test discontinuous coverage from **`0/2 → 1/2`** (`650/686 → 651/686`, `94.90%` oracle recall), though zero-shot `C1` did not accept that span on Test.
+- **Official SemEval-2013 Task 9.1 Test (`112` docs, `665` sentences, `686` entities, `51.3%` empty sentences; [`span_verification_kb_results.png`](reports/figures/span_verification_kb_results.png)):**
+  - **`C1_PharmKB_3fold_K2` (`Protocol C`, `3` ckpts)** sets a new overall project record at **`0.8112` Strict Micro-F1** (`0.8178` P / `0.8047` R), **`0.7982` Macro-F1** (`+4.19` pts over `ENS3_CV_R1_9ckpt`, `+2.73` pts over `BioLinkBERT_R3_PB_3fold`), **`0.9211` DrugBank**, **`0.9483` `brand`**, **`0.8947` `group`**, **`0.4978` `drug_n`**, **`6.45` empty FP/100**, **`0.7737` `empty×4`**, and **`0.8701` `equal-domain`**.
+  - Controlled KB lift on Test (`C1` vs. `S4`): **`+1.94` pts (`Raw`), `+1.67` pts (`K1`), `+1.98` pts (`K2`)** Micro-F1 and `+3.78` to `+4.01` pts Macro-F1; `K2` prior-shift calibration improved `C1` by **`+0.95` pts** on Official Test (`0.8017 -> 0.8112`) by cutting empty-sentence FPs `8.80 -> 6.45 / 100`. Because `n = 112` Test docs yields wide CIs, paired bootstrap (`B = 10,000`) deltas against `ENS3_CV_R1_9ckpt` (`+0.83` pts, `CI [-3.31, +5.58]`, `p_holm = 1.0`) and `BioLinkBERT_R3_PB_3fold` (`+0.25` pts, `CI [-2.20, +2.80]`, `p_holm = 1.0`) are not statistically significant.
+  - **Honest Variance & Root-Cause Diagnosis (`unseen_lower`):** 1-checkpoint fold means are `80.02% ± 2.31%` (`C1`: `fold0 82.61%` / `fold1 78.17%` / `fold2 79.27%`) and `78.83% ± 2.34%` (`S4`: `81.31%` / `78.52%` / `76.66%`). Across both `C1` and `S4`, Official Test `unseen_lower_recall` and `drug_n` drop monotonically with deeper `best_epoch` (`C1`: ep3 `73.63%` unseen / `56.92%` `drug_n` vs. ep5 `63.34%` / `36.79%`; `S4`: ep1 `70.10%` vs. ep6 `61.74%`), proving **late-epoch surface-form memorization** — which directly motivates our newly implemented anti-memorization Stage-2 pipeline (`entity_mask_prob = 0.25`, `unseen_balanced_f1` selection, `340M + 110M` multi-backbone ensemble on `ChEBI`, and `K3` calibration) alongside QLoRA `7B` full-abstract reranking (`notebooks/10_stage2_antimem_chebi_multibackbone_train.ipynb`).
+
+| System (`Stage-2 Verifier`, CV OOF & Official Test) | Protocol | Ckpts | CV Micro / Macro | CV `drug_n` | CV Empty/100 | Test Micro-F1 (P / R) | Test Macro-F1 | Test `drug_n` | Test ML | Test Empty/100 |
+|---|---|---:|---|---:|---:|---|---:|---:|---:|---:|
+| *Ref: `ENS3_CV_R1_9ckpt` (Prot A)* | *Prot A* | *9* | *0.9223 / 0.8253* | *0.5235* | *—* | *0.8029 (0.7983 / 0.8076)* | *0.7563* | *0.4149* | *0.7178* | *8.80* |
+| *Ref: `BioLinkBERT_R3_PB_3fold` (Prot B)* | *Prot B* | *3* | *0.9168 / —* | *0.6067* | *—* | *0.8086 (0.7983 / 0.8192)* | *0.7709* | *0.4904* | ***0.7468*** | *8.80* |
+| `Stage1_ENS4_DomainClassAware` | `Prot B2` | 12 | 0.9300 / 0.8558 | 0.6326 | 4.80 | 0.8029 (0.8101 / 0.7959) | 0.7754 | 0.4434 | 0.7175 | **6.45** |
+| `S4_HardNeg_3fold_Raw` (`kb=0`) | `Prot B2` | 3 | 0.9228 / 0.8457 | 0.6376 | 5.93 | 0.7824 (0.7639 / 0.8017) | 0.7453 | 0.3927 | 0.6919 | 10.26 |
+| `S4_HardNeg_3fold_K1` (`kb=0`) | `Prot B2` | 3 | 0.9216 / 0.8462 | 0.6405 | 6.29 | 0.7893 (0.7665 / 0.8134) | 0.7563 | 0.4444 | 0.7043 | 10.85 |
+| `S4_HardNeg_3fold_K2` (`kb=0`) | `Prot B2` | 3 | 0.9204 / 0.8405 | 0.6235 | **3.39** | 0.7914 (0.8064 / 0.7770) | 0.7604 | 0.4272 | 0.6999 | **6.45** |
+| `C1_PharmKB_3fold_Raw` (`kb=12`) | `Prot C` | 3 | **0.9321** / 0.8702 | 0.6725 | 5.72 | 0.8017 (0.7904 / 0.8134) | 0.7853 | 0.4502 | 0.7110 | 8.80 |
+| `C1_PharmKB_3fold_K1` (`kb=12`) | `Prot C` | 3 | 0.9316 / **0.8709** | **0.6773** | 6.21 | 0.8059 (0.7837 / **0.8294**) | 0.7947 | 0.4878 | 0.7209 | 10.26 |
+| **`C1_PharmKB_3fold_K2` (`kb=12`, Test Champion)** | `Prot C` | 3 | 0.9275 / 0.8595 | 0.6455 | 4.17 | **0.8112** (**0.8178** / 0.8047) | **0.7982** | **0.4978** | **0.7224** | **6.45** |
+| `C1_PharmKB_3fold_K3` (`bounded <= 0.65`, CV) | `Prot C` | 3 | 0.9288 / 0.8617 | 0.6484 | **3.81** | — | — | — | — | — |
+
 ## Quickstart
 
 ### 1. CPU Data Provenance, Preprocessing, Oracle, and Tests
@@ -168,7 +193,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requiremen
 python scripts/enumerate_corpus.py --config configs/data.yaml
 python scripts/preprocess.py --config configs/data.yaml --protocol configs/protocol.yaml
 python scripts/run_oracle_audit.py --protocol configs/protocol.yaml --max-length 512
-pytest -q   # 148 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
+pytest -q   # 164 CPU unit/integration tests (+ GitHub Actions CPU CI in .github/workflows/ci.yml)
 
 # Independent post-freeze diagnostics (read-only over frozen artifacts & pinned metadata)
 python scripts/audit_tokenizer_metadata.py
@@ -237,6 +262,8 @@ python scripts/evaluate_round3_cv_and_test.py --mode cv --run-roots runs/r3_cv r
 4. `notebooks/06_task92_expansion_protocol_b_colab.ipynb` — Controlled Task 9.2 entity-only training-data expansion CV and Official Test evaluation pipeline.
 5. `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb` — Error-driven `BIOES-CRF + R-Drop + Domain-Balanced Sampling` CV, `90/10` single-checkpoint refits, and Official Test pipeline.
 6. `notebooks/08_stabilized_training_llrd_scaling_gpu.ipynb` — Dual-GPU Kaggle/Colab stabilized convergence, `2x2` sampling screening, `340M` `BioLinkBERT-large` LLRD scaling, and domain/class-aware OOF evaluation.
+7. `notebooks/09_stage2_kb_verifier_official_test_eval.ipynb` — Portable single-batch Official Task 9.1 inference & `B = 10,000` significance evaluation for frozen Stage-2 `S4`, `C1`, `K1/K2`, and `C3` variants.
+8. `notebooks/10_stage2_antimem_chebi_multibackbone_train.ipynb` — Resumable anti-memorization (`entity_mask_prob = 0.25`, `unseen_balanced_f1`) 3-backbone (`340M + 110M`) ChEBI-KB Stage-2 training & `K3` calibration on pre-mined folds.
 
 ## Reports
 

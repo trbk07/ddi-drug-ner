@@ -1,0 +1,46 @@
+# Protocol C (C2) — 4-bit QLoRA Full-Abstract Biomedical Span Reranker
+experiment:
+  run_name: "qlora_abstract_reranker_qwen25_7b"
+  model_id: "C2"
+  variant: "qlora_4bit_full_abstract_kb_reranker"
+
+model:
+  checkpoint: "Qwen/Qwen2.5-7B-Instruct"
+  revision_sha: null
+  load_in_4bit: true
+  use_gradient_checkpointing: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  max_length: 576
+  max_abstract_chars: 1500
+  use_c1_priors: false
+  kb_snapshot: "data/external_kb/pharmacological_kb_snapshot.json.gz"
+
+training:
+  seed: 42
+  negative_mode: "mixed_hard"
+  subtype_weights:
+    NONE_EMPTY_SENTENCE: 1.75
+    BOUNDARY_SHIFT: 1.5
+    WRONG_TYPE_DRUG_DRUGN: 2.0
+    RANDOM_NEGATIVE: 0.75
+  micro_batch_size: 2
+  grad_accum_steps: 8
+  eval_batch_size: 8
+  lr: 1.5e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  epochs: 2
+  label_smoothing: 0.02
+  calibration_objective: "empty_guarded_prior_shift"
+  max_empty_fp_per_100: 4.0
+  min_domain_support: 50
