@@ -23,7 +23,23 @@ import re
 from typing import Any
 
 from src.data.grouped_cv import _drug_n_bucket, compute_document_stats
+from src.data.pharmacological_kb import (
+    _PROTEIN_ENZYME_RE,
+    _RESEARCH_CODE_RE,
+    expand_term_variants,
+)
 from src.data.xml_parser import VALID_ENTITY_TYPES, CanonicalSentence
+
+_BIO_DISTRACTOR_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "these", "those",
+        "into", "between", "among", "during", "after", "before", "when", "while",
+        "patients", "study", "studies", "effect", "effects", "levels", "level",
+        "clinical", "treatment", "therapy", "dose", "doses", "increase", "increased",
+        "decrease", "decreased", "results", "data", "showed", "observed", "human",
+        "blood", "plasma", "serum", "oral", "daily", "weeks", "days", "hours",
+    }
+)
 from src.evaluation.span_ensemble import _spans_overlap
 from src.models.span_candidate_union import SpanCandidate
 
@@ -228,6 +244,82 @@ def _sample_random_negative_spans(
     return out
 
 
+def _mine_empty_sentence_bio_distractors(
+    sentence: CanonicalSentence,
+    excluded_spans: set[tuple[tuple[int, int], ...]],
+    *,
+    kb: Any,
+    max_samples: int,
+    rng: random.Random,
+) -> list[SpanCandidate]:
+    """Mine plausible endogenous protein/enzyme/metabolite distractors from empty sentences."""
+    if max_samples <= 0 or not sentence.text or sentence.entities:
+        return []
+    tokens = [(m.start(), m.end()) for m in _WORD_SPAN_RE.finditer(sentence.text)]
+    if not tokens:
+        return []
+
+    prot_terms = getattr(kb, "protein_gene_terms", frozenset())
+    mesh_chems = getattr(kb, "mesh_chemicals", frozenset())
+    chebi_chems = getattr(kb, "chebi_chemicals", frozenset())
+    legacy_chems = getattr(kb, "chemical_or_toxin_terms", frozenset())
+    app_gen = getattr(kb, "approved_generics", frozenset())
+    app_brand = getattr(kb, "approved_brands", frozenset())
+
+    pool: list[tuple[int, tuple[tuple[int, int], ...], str]] = []
+    seen: set[tuple[tuple[int, int], ...]] = set(excluded_spans)
+    for i in range(len(tokens)):
+        for width in (1, 2):
+            if i + width > len(tokens):
+                continue
+            sp = ((tokens[i][0], tokens[i + width - 1][1]),)
+            if sp in seen:
+                continue
+            text = sentence.text[sp[0][0] : sp[0][1]].strip()
+            if len(text) < 4:
+                continue
+            words_l = [w.lower() for w in text.split()]
+            if all(w in _BIO_DISTRACTOR_STOPWORDS for w in words_l):
+                continue
+            lex = tuple(v for v in expand_term_variants(text) if len(v) >= 4)
+            if any(v in app_gen or v in app_brand for v in lex):
+                continue
+
+            is_prot_morph = bool(_PROTEIN_ENZYME_RE.search(text))
+            is_prot_lex = any(v in prot_terms for v in lex)
+            is_code = bool(_RESEARCH_CODE_RE.match(text))
+            is_chem_lex = any(
+                v in mesh_chems or v in chebi_chems or v in legacy_chems for v in lex
+            )
+            if not (is_prot_morph or is_prot_lex or is_code or is_chem_lex):
+                continue
+
+            priority = (2 if (is_prot_morph or is_prot_lex) else 1) * 10 + width
+            seen.add(sp)
+            pool.append((priority, sp, text))
+
+    if not pool:
+        return []
+    rng.shuffle(pool)
+    pool.sort(key=lambda item: -item[0])
+    out: list[SpanCandidate] = []
+    for _, sp, text in pool[:max_samples]:
+        out.append(
+            SpanCandidate(
+                sentence_id=sentence.sentence_id,
+                document_id=sentence.document_id,
+                source=sentence.source,
+                spans=sp,
+                text=text,
+                stage1_votes=0,
+                stage1_type_counts={},
+                total_models=1,
+                proposal_source="empty_bio_distractor",
+            )
+        )
+    return out
+
+
 def label_mined_candidates(
     sentences: Sequence[CanonicalSentence],
     candidates: Sequence[SpanCandidate],
@@ -236,6 +328,8 @@ def label_mined_candidates(
     max_empty_per_sent: int = 4,
     max_boundary_per_pos_sent: int = 3,
     random_negatives_per_positive: float = 0.5,
+    kb: Any | None = None,
+    max_empty_bio_distractors: int = 0,
     seed: int = 42,
 ) -> tuple[list[LabeledVerifierCandidate], dict[str, Any]]:
     """Label candidates against sentence gold into 5 verifier classes & explicit hard subtypes."""
@@ -323,6 +417,28 @@ def label_mined_candidates(
             )
             subtype_counts[subtype] += 1
             domain_label_counts[sent.source]["NONE"] += 1
+
+        # Enrich entity-free sentences with realistic biological/protein/chemical hard negatives.
+        if kb is not None and max_empty_bio_distractors > 0 and not gold_span_list:
+            bio_dists = _mine_empty_sentence_bio_distractors(
+                sent,
+                added_spans,
+                kb=kb,
+                max_samples=int(max_empty_bio_distractors),
+                rng=rng,
+            )
+            for dc in bio_dists:
+                added_spans.add(dc.spans)
+                records.append(
+                    LabeledVerifierCandidate(
+                        candidate=dc,
+                        label="NONE",
+                        label_id=VERIFIER_LABEL_TO_ID["NONE"],
+                        hard_subtype="NONE_EMPTY_SENTENCE",
+                    )
+                )
+                subtype_counts["NONE_EMPTY_SENTENCE"] += 1
+                domain_label_counts[sent.source]["NONE"] += 1
 
         # Guarantee all inner_train gold mentions are present when building training examples.
         if include_gold_positives:

@@ -1,0 +1,43 @@
+{
+  "experiment": "c2_qlora_7b_abstract_reranker_fold0",
+  "kernel_slug": "truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0",
+  "started_utc": "2026-12-15T10:09:42Z",
+  "audited_utc": "2026-12-15T18:05:00Z",
+  "status_at_stop": "KernelWorkerStatus.CANCEL_ACKNOWLEDGED",
+  "hardware": "Tesla T4 x2 (14.56 GB VRAM per GPU; 4-bit NF4 pinned to GPU 0 via device_map={'': 0})",
+  "software": {
+    "pytorch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.21.2",
+    "bitsandbytes": "0.51.0"
+  },
+  "config": {
+    "config_path": "configs/qlora_abstract_reranker.yaml",
+    "checkpoint": "Qwen/Qwen2.5-7B-Instruct",
+    "load_in_4bit": true,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "max_length": 576,
+    "micro_batch_size": 2,
+    "grad_accum_steps": 8,
+    "epochs": 2,
+    "steps_per_epoch": 6367
+  },
+  "observed_progress": [
+    {"step": 200, "total_steps": 6367, "avg_loss": 0.9588, "elapsed_seconds": 5367.7, "eta_seconds": 165511.7, "max_vram_mb": 10339},
+    {"step": 400, "total_steps": 6367, "avg_loss": 0.7519, "elapsed_seconds": 10673.3, "eta_seconds": 159219.6, "max_vram_mb": 10339},
+    {"step": 600, "total_steps": 6367, "avg_loss": 0.6923, "elapsed_seconds": 16015.1, "eta_seconds": 153931.5, "max_vram_mb": 10346},
+    {"step": 800, "total_steps": 6367, "avg_loss": 0.6693, "elapsed_seconds": 21397.5, "eta_seconds": 148900.1, "max_vram_mb": 10346},
+    {"step": 1000, "total_steps": 6367, "avg_loss": 0.6307, "elapsed_seconds": 26716.8, "eta_seconds": 143388.9, "max_vram_mb": 10350}
+  ],
+  "throughput_projection": {
+    "measured_seconds_per_step": 26.72,
+    "projected_epoch1_hours": 47.25,
+    "projected_2epoch_hours": 94.5,
+    "kaggle_session_cap_hours": 12.0,
+    "projected_step_at_12h_timeout": 1617,
+    "checkpoints_saved_before_timeout": 0
+  },
+  "decision": "REJECTED_COMPUTE_INFEASIBLE",
+  "rationale": "At ~26.72s/micro-step on Kaggle Tesla T4 (4-bit NF4 QLoRA, max_length=576), 1 epoch requires ~47.25h (~94.5h for 2 epochs) and would terminate at ~25% of Epoch 1 when hitting Kaggle's 12h cap with zero saved adapters. Excluded from finalist roster and dropped with owner approval to allocate GPU budget to higher-leverage Stage-2 encoder fixes."
+}

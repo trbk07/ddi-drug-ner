@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from src.data.bio_decoder import viterbi_decode_constrained_bio
@@ -235,3 +236,184 @@ def evaluate_model_on_sentences(
         strict_sentence_ids=True,
     )
     return metrics, all_predictions
+
+
+def _word_char_bounds(
+    pos: int,
+    offsets: Sequence[tuple[int, int]],
+    word_ids: Sequence[int | None] | None,
+) -> tuple[int, int]:
+    """Return full character ``(start, end)`` of the word containing token ``pos``."""
+    w_s, w_e = int(offsets[pos][0]), int(offsets[pos][1])
+    if word_ids is None or pos >= len(word_ids):
+        return w_s, w_e
+    wid = word_ids[pos]
+    if wid is None:
+        return w_s, w_e
+    end_idx = pos
+    while (
+        end_idx + 1 < len(offsets)
+        and end_idx + 1 < len(word_ids)
+        and word_ids[end_idx + 1] == wid
+        and tuple(offsets[end_idx + 1]) != (0, 0)
+    ):
+        end_idx += 1
+        w_e = int(offsets[end_idx][1])
+    return w_s, w_e
+
+
+def extract_marginal_spans_from_logits(
+    logits: Any,
+    batch: dict[str, Any],
+    *,
+    supervision_policy: str = "first_subword",
+    tag_scheme: str = "bioes",
+    marginal_threshold: float = 0.20,
+    max_extra_per_sent: int = 3,
+) -> list[PredictedSpan]:
+    """Extract high-recall marginal entity proposals where ``1 - P(O) >= marginal_threshold``."""
+    import torch
+    import torch.nn.functional as F
+
+    scheme_labels = get_tag_labels(tag_scheme)
+    type_indices: dict[str, list[int]] = {}
+    begin_indices: list[int] = []
+    cont_indices: list[int] = []
+    for idx, lbl in enumerate(scheme_labels):
+        if idx == 0 or "-" not in lbl:
+            continue
+        prefix, etype = lbl.split("-", 1)
+        type_indices.setdefault(etype, []).append(idx)
+        if prefix in ("B", "S"):
+            begin_indices.append(idx)
+        else:
+            cont_indices.append(idx)
+
+    probs_batch = F.softmax(logits.detach().float(), dim=-1).cpu()
+    out: list[PredictedSpan] = []
+    n_items = len(batch["sentence_ids"])
+
+    for i in range(n_items):
+        sid = batch["sentence_ids"][i]
+        text = batch["texts"][i]
+        offsets = batch["offset_mappings"][i]
+        word_ids = batch["word_ids"][i]
+        active_idx = structural_active_positions(
+            offsets=offsets,
+            word_ids=word_ids,
+            supervision_policy=supervision_policy,
+        )
+        if not active_idx:
+            continue
+
+        # Collect contiguous runs of tokens whose P(non-O) >= marginal_threshold.
+        runs: list[list[tuple[int, int, int, torch.Tensor]]] = []
+        cur_run: list[tuple[int, int, int, torch.Tensor]] = []
+        for pos in active_idx:
+            p_vec = probs_batch[i, pos]
+            p_ent = float(1.0 - p_vec[0].item())
+            if p_ent >= float(marginal_threshold):
+                w_s, w_e = _word_char_bounds(pos, offsets, word_ids)
+                if 0 <= w_s < w_e <= len(text):
+                    starts_new = (
+                        bool(cur_run)
+                        and bool(begin_indices)
+                        and bool(cont_indices)
+                        and float(p_vec[begin_indices].sum().item())
+                        > float(p_vec[cont_indices].sum().item())
+                    )
+                    if starts_new:
+                        runs.append(cur_run)
+                        cur_run = []
+                    cur_run.append((pos, w_s, w_e, p_vec))
+                    continue
+            if cur_run:
+                runs.append(cur_run)
+                cur_run = []
+        if cur_run:
+            runs.append(cur_run)
+
+        scored: list[tuple[float, tuple[int, int], str]] = []
+        seen_spans: set[tuple[int, int]] = set()
+        for run in runs:
+            span_s = int(run[0][1])
+            span_e = int(run[-1][2])
+            if not (0 <= span_s < span_e <= len(text)):
+                continue
+            key = (span_s, span_e)
+            if key in seen_spans:
+                continue
+            seen_spans.add(key)
+            mean_probs = torch.stack([r[3] for r in run], dim=0).mean(dim=0)
+            mean_p_ent = float(1.0 - mean_probs[0].item())
+            best_type = max(
+                type_indices.keys(),
+                key=lambda t: float(mean_probs[type_indices[t]].sum().item()),
+            )
+            scored.append((mean_p_ent, key, best_type))
+
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        for _, (c_s, c_e), etype in scored[: max(0, int(max_extra_per_sent))]:
+            out.append(
+                PredictedSpan(
+                    sentence_id=sid,
+                    spans=((c_s, c_e),),
+                    type=etype,
+                    text=text[c_s:c_e],
+                )
+            )
+    return out
+
+
+def collect_stage1_spans_with_marginals(
+    model: Any,
+    dataloader: Any,
+    gold_sentences: list[CanonicalSentence],
+    device: Any,
+    decoding: str = "argmax",
+    crf: Any | None = None,
+    supervision_policy: str = "first_subword",
+    tag_scheme: str = "bio",
+    marginal_threshold: float = 0.20,
+    max_extra_per_sent: int = 3,
+) -> tuple[list[PredictedSpan], list[PredictedSpan]]:
+    """Run one Stage-1 pass collecting both 1-best decoded spans and marginal proposals."""
+    import torch
+
+    if decoding == "crf" and crf is None:
+        raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
+
+    model.eval()
+    if crf is not None:
+        crf.eval()
+    one_best: list[PredictedSpan] = []
+    marginal_spans: list[PredictedSpan] = []
+
+    with torch.no_grad():
+        for batch in dataloader:
+            outputs = model(
+                input_ids=batch["input_ids"].to(device),
+                attention_mask=batch["attention_mask"].to(device),
+            )
+            one_best.extend(
+                _decode_batch_predictions(
+                    outputs.logits,
+                    batch,
+                    device,
+                    decoding,
+                    crf,
+                    supervision_policy=supervision_policy,
+                    tag_scheme=tag_scheme,
+                )
+            )
+            marginal_spans.extend(
+                extract_marginal_spans_from_logits(
+                    outputs.logits,
+                    batch,
+                    supervision_policy=supervision_policy,
+                    tag_scheme=tag_scheme,
+                    marginal_threshold=marginal_threshold,
+                    max_extra_per_sent=max_extra_per_sent,
+                )
+            )
+    return one_best, marginal_spans

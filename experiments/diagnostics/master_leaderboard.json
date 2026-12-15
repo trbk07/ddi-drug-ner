@@ -438,10 +438,10 @@
       "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
     },
     {
-      "evidence_tier": "POST_FREEZE_ONGOING_GPU",
+      "evidence_tier": "POST_FREEZE_EXPLORATORY_NEGATIVE",
       "protocol": "Protocol_C_Exploratory",
       "system": "C2_QLoRA_Qwen25_7B_Fold0",
-      "evaluation_split": "Fold0_OuterVal_Pending",
+      "evaluation_split": "Fold0_OuterVal_Aborted_Step1000",
       "stage_checkpoints": 1,
       "end_to_end_checkpoints": 13,
       "micro_f1": null,
@@ -453,8 +453,8 @@
       "unseen_lower_recall": null,
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
-      "gpu_hours": null,
-      "verification_status": "RUNNING_ACTIVE_KAGGLE_KERNEL_DO_NOT_INTERRUPT"
+      "gpu_hours": 7.4213,
+      "verification_status": "REJECTED_COMPUTE_INFEASIBLE_CANCELLED_BY_OWNER"
     }
   ]
 }

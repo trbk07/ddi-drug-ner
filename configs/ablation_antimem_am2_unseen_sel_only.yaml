@@ -12,6 +12,8 @@ model:
   stage1_feature_dim: 7
   stage1_feature_dropout: 0.5
   kb_feature_dim: 16
+  kb_feature_dropout: 0.15
+  freeze_pretrained_word_embeddings: true
   proj_dim: 256
   dropout: 0.2
   unfreeze_top_n_layers: 6

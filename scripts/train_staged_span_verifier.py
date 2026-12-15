@@ -599,13 +599,18 @@ def train_verifier(
     verifier, tokenizer, ent_start_id, ent_end_id = build_verifier_model(
         m_cfg["checkpoint"],
         revision_sha=m_cfg.get("revision_sha"),
+        casing=m_cfg.get("casing"),
         stage1_feature_dim=int(m_cfg.get("stage1_feature_dim", 7)),
         stage1_feature_dropout=float(m_cfg.get("stage1_feature_dropout", 0.0)),
         kb_feature_dim=kb_dim,
+        kb_feature_dropout=float(m_cfg.get("kb_feature_dropout", 0.0)),
         proj_dim=int(m_cfg.get("proj_dim", 256)),
         dropout=float(m_cfg.get("dropout", 0.1)),
         unfreeze_top_n_layers=int(m_cfg.get("unfreeze_top_n_layers", 4)),
         entity_mask_prob=float(m_cfg.get("entity_mask_prob", 0.0)),
+        freeze_pretrained_word_embeddings=bool(
+            m_cfg.get("freeze_pretrained_word_embeddings", False)
+        ),
         gradient_checkpointing=bool(m_cfg.get("gradient_checkpointing", False)),
     )
     verifier.to(device)

@@ -16,9 +16,17 @@ from pathlib import Path
 import re
 from typing import Any
 
+from src.data.pharmacological_kb import (
+    _PROTEIN_ENZYME_RE,
+    _RESEARCH_CODE_RE,
+    expand_term_variants,
+)
 from src.data.xml_parser import VALID_ENTITY_TYPES, CanonicalSentence
 from src.evaluation.span_ensemble import _spans_overlap
 from src.evaluation.strict_span_evaluator import EntitySpanRecord
+
+_KB_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+_NON_CHEM_CODES: frozenset[str] = frozenset({"P450", "ICD9", "ICD10", "HIV1", "HIV2", "HSV1", "TNF1", "TGF1"})
 
 STAGE1_FEATURE_DIM = 7
 
@@ -327,12 +335,81 @@ def _generate_coordinated_ellipsis_candidates(
     return proposals
 
 
+def propose_kb_unseen_chemical_candidates(
+    sentences: Sequence[CanonicalSentence],
+    existing_candidates: Sequence[SpanCandidate],
+    kb: Any,
+    *,
+    total_models: int = 1,
+    max_extra_per_sent: int = 2,
+) -> list[SpanCandidate]:
+    """Propose unseen research codes or explicit toxins missed by Stage-1 1-best decoders."""
+    existing_by_sent: dict[str, set[tuple[tuple[int, int], ...]]] = defaultdict(set)
+    for cand in existing_candidates:
+        existing_by_sent[cand.sentence_id].add(
+            tuple(sorted((int(s), int(e)) for s, e in cand.spans))
+        )
+
+    toxins = getattr(kb, "mesh_toxins_noxae", frozenset())
+    proteins = getattr(kb, "protein_gene_terms", frozenset())
+    proposals: list[SpanCandidate] = []
+
+    for sent in sentences:
+        if not sent.text or max_extra_per_sent <= 0:
+            continue
+        taken = existing_by_sent.get(sent.sentence_id, set())
+        sent_added: list[SpanCandidate] = []
+        seen_new: set[tuple[tuple[int, int], ...]] = set()
+        for m in _KB_WORD_RE.finditer(sent.text):
+            if len(sent_added) >= int(max_extra_per_sent):
+                break
+            tok = m.group(0)
+            sp = ((m.start(), m.end()),)
+            if sp in taken or sp in seen_new:
+                continue
+            tok_l = tok.lower()
+            lex = expand_term_variants(tok)
+            if any(v in proteins for v in lex) or _PROTEIN_ENZYME_RE.search(tok):
+                continue
+            n_alpha = sum(1 for ch in tok if ch.isalpha())
+            n_digit = sum(1 for ch in tok if ch.isdigit())
+            is_code = (
+                len(tok) >= 4
+                and tok.upper() not in _NON_CHEM_CODES
+                and n_alpha >= 2
+                and n_digit >= 2
+                and bool(_RESEARCH_CODE_RE.match(tok))
+            )
+            is_toxin = len(tok_l) >= 5 and any(v in toxins for v in lex)
+            if not (is_code or is_toxin):
+                continue
+            seen_new.add(sp)
+            sent_added.append(
+                SpanCandidate(
+                    sentence_id=sent.sentence_id,
+                    document_id=sent.document_id,
+                    source=sent.source,
+                    spans=sp,
+                    text=tok,
+                    stage1_votes=0,
+                    stage1_type_counts={},
+                    total_models=total_models,
+                    proposal_source="kb_chemical_proposer",
+                )
+            )
+        proposals.extend(sent_added)
+    return proposals
+
+
 def build_candidate_union(
     sentences: Sequence[CanonicalSentence],
     member_preds: Mapping[str, Sequence[EntitySpanRecord]],
     *,
     min_votes: int = 1,
     include_discontinuous_ellipsis: bool = False,
+    extra_marginal_predictions_by_model: Mapping[str, Sequence[EntitySpanRecord]] | None = None,
+    kb_proposer: Any | None = None,
+    max_kb_proposals_per_sent: int = 2,
 ) -> list[SpanCandidate]:
     """Build deterministic deduplicated union of exact spans across Stage-1 models."""
     if min_votes < 1:
@@ -366,10 +443,26 @@ def build_candidate_union(
             voters.add(member)
             type_counter[rec.type] += 1
 
+    marg_agg: dict[str, dict[tuple[tuple[int, int], ...], Counter[str]]] = defaultdict(dict)
+    if extra_marginal_predictions_by_model:
+        for member in sorted(extra_marginal_predictions_by_model.keys()):
+            seen_m_spans: set[tuple[str, tuple[tuple[int, int], ...], str]] = set()
+            for rec in extra_marginal_predictions_by_model[member]:
+                if rec.sentence_id not in sent_by_id:
+                    continue
+                norm_spans = tuple(sorted((int(s), int(e)) for s, e in rec.spans))
+                m_key = (rec.sentence_id, norm_spans, rec.type)
+                if m_key in seen_m_spans:
+                    continue
+                seen_m_spans.add(m_key)
+                if norm_spans not in marg_agg[rec.sentence_id]:
+                    marg_agg[rec.sentence_id][norm_spans] = Counter()
+                marg_agg[rec.sentence_id][norm_spans][rec.type] += 1
+
     candidates: list[SpanCandidate] = []
     for sent in sentences:
         sent_map = agg.get(sent.sentence_id, {})
-        retained_spans: list[tuple[tuple[int, int], ...]] = []
+        retained_spans: set[tuple[tuple[int, int], ...]] = set()
         for norm_spans in sorted(sent_map.keys()):
             voters, type_counter = sent_map[norm_spans]
             if len(voters) < min_votes:
@@ -381,7 +474,7 @@ def build_candidate_union(
                     f"Out-of-bounds span {norm_spans} for sentence '{sent.sentence_id}' "
                     f"(len={len(sent.text)})."
                 )
-            retained_spans.append(norm_spans)
+            retained_spans.add(norm_spans)
             candidates.append(
                 SpanCandidate(
                     sentence_id=sent.sentence_id,
@@ -395,12 +488,44 @@ def build_candidate_union(
                     proposal_source="stage1_union",
                 )
             )
+        sent_marg = marg_agg.get(sent.sentence_id, {})
+        for norm_spans in sorted(sent_marg.keys()):
+            if norm_spans in retained_spans:
+                continue
+            if not all(0 <= s < e <= len(sent.text) for s, e in norm_spans):
+                continue
+            m_counts = sent_marg[norm_spans]
+            retained_spans.add(norm_spans)
+            candidates.append(
+                SpanCandidate(
+                    sentence_id=sent.sentence_id,
+                    document_id=sent.document_id,
+                    source=sent.source,
+                    spans=norm_spans,
+                    text=_extract_span_text(sent.text, norm_spans),
+                    stage1_votes=0,
+                    stage1_type_counts={t: int(m_counts[t]) for t in VALID_ENTITY_TYPES if m_counts[t] > 0},
+                    total_models=total_models,
+                    proposal_source="stage1_marginal",
+                )
+            )
         if include_discontinuous_ellipsis:
             candidates.extend(
                 _generate_coordinated_ellipsis_candidates(
                     sent, set(retained_spans), total_models=total_models
                 )
             )
+
+    if kb_proposer is not None and max_kb_proposals_per_sent > 0:
+        candidates.extend(
+            propose_kb_unseen_chemical_candidates(
+                sentences,
+                candidates,
+                kb_proposer,
+                total_models=total_models,
+                max_extra_per_sent=int(max_kb_proposals_per_sent),
+            )
+        )
 
     return candidates
 

@@ -354,10 +354,10 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
 
     rows.append(
         {
-            "evidence_tier": "POST_FREEZE_ONGOING_GPU",
+            "evidence_tier": "POST_FREEZE_EXPLORATORY_NEGATIVE",
             "protocol": "Protocol_C_Exploratory",
             "system": "C2_QLoRA_Qwen25_7B_Fold0",
-            "evaluation_split": "Fold0_OuterVal_Pending",
+            "evaluation_split": "Fold0_OuterVal_Aborted_Step1000",
             "stage_checkpoints": 1,
             "end_to_end_checkpoints": 13,
             "micro_f1": None,
@@ -369,8 +369,8 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
             "unseen_lower_recall": None,
             "delta_vs_ens3_pts": None,
             "holm_adjusted_p_vs_ens3": None,
-            "gpu_hours": None,
-            "verification_status": "RUNNING_ACTIVE_KAGGLE_KERNEL_DO_NOT_INTERRUPT",
+            "gpu_hours": 7.4213,
+            "verification_status": "REJECTED_COMPUTE_INFEASIBLE_CANCELLED_BY_OWNER",
         }
     )
     return rows
@@ -548,6 +548,7 @@ def build_release_manifest() -> dict[str, Any]:
         "configs/staged_verifier_antimem_biolink_large_kb_v3.yaml",
         "configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml",
         "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml",
+        "configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml",
         "configs/qlora_abstract_reranker.yaml",
         "docs/BENCHMARK_COMPARABILITY.md",
         "docs/CITATION_AUDIT_MATRIX.md",
@@ -556,6 +557,7 @@ def build_release_manifest() -> dict[str, Any]:
         "docs/REPRODUCTION_GUIDE.md",
         "docs/RESEARCH_PROTOCOLS.md",
         "experiments/diagnostics/c01_truncation_audit.json",
+        "experiments/diagnostics/c2_qlora_compute_audit.json",
         "experiments/diagnostics/data_and_split_integrity_audit.json",
         "experiments/diagnostics/historical_impact_and_decision_matrix.json",
         "experiments/diagnostics/kb_v3_build_audit.json",
@@ -576,11 +578,9 @@ def build_release_manifest() -> dict[str, Any]:
         "git_branch": branch,
         "base_commit_sha": head_sha,
         "official_test_lock_present": (REPO_ROOT / "data/processed/test_task_9_1_canonical.jsonl").exists(),
-        "queued_post_c2_gpu_tasks": [
-            "Collect finished outputs of Kaggle kernel truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 (currently RUNNING)",
-            "Regenerate strict target-shard-isolated Stage-B hard negatives & retrain Stage-2 S4 + C1_KBv3 (16-D)",
-            "Run controlled Fold-0 2x2 anti-memorization ablation (configs/ablation_antimem_am0..am3_*.yaml)",
-            "Run 3-backbone Anti-Mem + KB v3 (16-D) 3-fold CV via scripts/run_stage2_antimem_ensemble_cv.py",
+        "queued_gpu_tasks": [
+            "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3): high-recall Stage-A (marginal tau=0.20 + KB chemical proposer), strict 85/15 Stage-B mining with empty-sentence biological distractors, S4 + C1_KBv3 3-fold CV, and controlled Fold-0 AM0-AM3 ablation",
+            "GPU Run #2 (truongbaokien/ddi-ner-stage2-antimem-4backbone-kbv3): 4-backbone Anti-Memorization Stage-2 Ensemble (BioLinkBERT-Large 340M, PubMedBERT, BioLinkBERT-Base, BioBERT-v1.1 Cased) + KB v3 (16-D) 3-fold CV",
         ],
         "indexed_artifacts": artifacts,
     }

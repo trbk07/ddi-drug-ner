@@ -12,6 +12,8 @@ model:
   stage1_feature_dim: 7
   stage1_feature_dropout: 0.5
   kb_feature_dim: 16
+  kb_feature_dropout: 0.15
+  freeze_pretrained_word_embeddings: true
   proj_dim: 256
   dropout: 0.2
   unfreeze_top_n_layers: 8
@@ -22,7 +24,7 @@ training:
   seed: 42
   negative_mode: "mixed_hard"
   subtype_weights:
-    NONE_EMPTY_SENTENCE: 1.75
+    NONE_EMPTY_SENTENCE: 2.0
     BOUNDARY_SHIFT: 1.5
     WRONG_TYPE_DRUG_DRUGN: 2.0
     RANDOM_NEGATIVE: 0.75

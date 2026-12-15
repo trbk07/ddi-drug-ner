@@ -1,13 +1,11 @@
 {
   "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
   "git_branch": "main",
-  "base_commit_sha": "0424f543835e7c427946a5b763916ee015759329",
+  "base_commit_sha": "3041d4b3014a42d92e7be7c178c176a80d2ae38d",
   "official_test_lock_present": false,
-  "queued_post_c2_gpu_tasks": [
-    "Collect finished outputs of Kaggle kernel truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 (currently RUNNING)",
-    "Regenerate strict target-shard-isolated Stage-B hard negatives & retrain Stage-2 S4 + C1_KBv3 (16-D)",
-    "Run controlled Fold-0 2x2 anti-memorization ablation (configs/ablation_antimem_am0..am3_*.yaml)",
-    "Run 3-backbone Anti-Mem + KB v3 (16-D) 3-fold CV via scripts/run_stage2_antimem_ensemble_cv.py"
+  "queued_gpu_tasks": [
+    "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3): high-recall Stage-A (marginal tau=0.20 + KB chemical proposer), strict 85/15 Stage-B mining with empty-sentence biological distractors, S4 + C1_KBv3 3-fold CV, and controlled Fold-0 AM0-AM3 ablation",
+    "GPU Run #2 (truongbaokien/ddi-ner-stage2-antimem-4backbone-kbv3): 4-backbone Anti-Memorization Stage-2 Ensemble (BioLinkBERT-Large 340M, PubMedBERT, BioLinkBERT-Base, BioBERT-v1.1 Cased) + KB v3 (16-D) 3-fold CV"
   ],
   "indexed_artifacts": [
     {
@@ -47,23 +45,23 @@
     },
     {
       "path": "configs/ablation_antimem_am0_baseline.yaml",
-      "size_bytes": 1183,
-      "sha256": "d9ea3dd4b29db0e618d8dc78665afae932b6178341de21b6c89cfb67234ee246"
+      "size_bytes": 1254,
+      "sha256": "d5c6d802ca3d85aa0383aea3209d5d307c2ad3ae11ff02a61183fb84e74aec10"
     },
     {
       "path": "configs/ablation_antimem_am1_mask_only.yaml",
-      "size_bytes": 1184,
-      "sha256": "f77f4a2ad3472e178ad3797070c08d52695a22f6fba150f1265b19ef32498151"
+      "size_bytes": 1255,
+      "sha256": "692bd5d7d6ce644b24f9ed8824303b2aca6b1e13fd3404ebb9a4c3cc07529622"
     },
     {
       "path": "configs/ablation_antimem_am2_unseen_sel_only.yaml",
-      "size_bytes": 1189,
-      "sha256": "d6e4a300e1f7ae2d8fb578b1d7424917b9806f81bd60b32ccf29afd82b3b41d1"
+      "size_bytes": 1260,
+      "sha256": "60fe29cd6c45af039df815a521c39ecd684b05319bab8b924cde8ae89a5443aa"
     },
     {
       "path": "configs/ablation_antimem_am3_mask_and_unseen_sel.yaml",
-      "size_bytes": 1193,
-      "sha256": "5e2165cf92bcd8474cc045cec79ad438af0630948fb84c2398154fd86d8a9097"
+      "size_bytes": 1264,
+      "sha256": "8b4e6a4fc770b403f84213c0dc4ad47ee877c040883b081b28d8e377d8cdd5ff"
     },
     {
       "path": "configs/staged_verifier_antimem_biolink_large_kb.yaml",
@@ -82,18 +80,23 @@
     },
     {
       "path": "configs/staged_verifier_antimem_biolink_large_kb_v3.yaml",
-      "size_bytes": 1177,
-      "sha256": "7e159fcf06eb7e11d18095ff9ce8b075f6505f980e2a1b363874ea6c0784942f"
+      "size_bytes": 1245,
+      "sha256": "3626e1486bf89b55cc3f00dbda4b97a687c2b9b9542692ff4ef877b8fc833866"
     },
     {
       "path": "configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml",
-      "size_bytes": 1167,
-      "sha256": "fe2f83f097b601ae67d4ba6b2728c486712805c33815df7c5913c401d469ae7f"
+      "size_bytes": 1235,
+      "sha256": "f318fa3a78c158c05956f5a1d4385d48c85fb8b032513c0a9bffb1aca6de13bd"
     },
     {
       "path": "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml",
-      "size_bytes": 1174,
-      "sha256": "a5542c37d836bc8fc0afdeb553aeb0fd1e37b3f91a43205240f46edf76f06119"
+      "size_bytes": 1242,
+      "sha256": "163ad37ae400f0a0c482230c3fb663847d0af45af85fef07064d4cedcd6dd9cb"
+    },
+    {
+      "path": "configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml",
+      "size_bytes": 1266,
+      "sha256": "a7215a4e2032cfcbe6e651f5839b532a589324c94c083ee949d5a0c2d2d8bf6f"
     },
     {
       "path": "configs/qlora_abstract_reranker.yaml",
@@ -136,6 +139,11 @@
       "sha256": "f5796777f279761f5acfab9ffc6b56040a5428d92a6cf064dffc05eab0f41a4e"
     },
     {
+      "path": "experiments/diagnostics/c2_qlora_compute_audit.json",
+      "size_bytes": 2207,
+      "sha256": "9eb8e071f58780edb3bbf5a925543d45346b4d1e902f475117a61c8aab610c57"
+    },
+    {
       "path": "experiments/diagnostics/data_and_split_integrity_audit.json",
       "size_bytes": 6562,
       "sha256": "5bc969026a11c27b710a5a301c79f6c20ab1874fee7d569bf76513ec6de71f32"
@@ -172,8 +180,8 @@
     },
     {
       "path": "experiments/diagnostics/master_leaderboard.csv",
-      "size_bytes": 5723,
-      "sha256": "93b23a2013cd46592c31185003de4c9694a3e1d3272b0d8e6bdf98d3c7d6ad9f"
+      "size_bytes": 5748,
+      "sha256": "3083e422e9e4c528b33fd2026082fdca61456be1fa1a666a5b1e6f5dfd6a2031"
     },
     {
       "path": "experiments/diagnostics/qualitative_error_cases.json",

@@ -19,9 +19,10 @@ from typing import Any
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoModel, AutoTokenizer, BertConfig, BertModel, BertTokenizerFast
 
 from src.data.hard_negative_mining import VERIFIER_LABELS
+from src.data.tokenizer_utils import load_fast_tokenizer
 from src.data.xml_parser import CanonicalSentence
 
 ENT_START_TOKEN = "[ENT]"
@@ -72,15 +73,67 @@ def build_abstract_context_text(
     return " ".join([*left_parts, marked_target, *right_parts])
 
 
-def prepare_verifier_tokenizer(checkpoint: str, revision_sha: str | None = None) -> tuple[Any, int, int]:
-    """Load fast tokenizer and register ``[ENT]`` / ``[/ENT]`` boundary marker tokens."""
-    kwargs: dict[str, Any] = {"use_fast": True}
-    if revision_sha:
-        kwargs["revision"] = revision_sha
-    tokenizer = AutoTokenizer.from_pretrained(checkpoint, **kwargs)
+def _load_tokenizer_and_base_vocab_size(
+    checkpoint: str,
+    revision_sha: str | None = None,
+    casing: str | None = None,
+) -> tuple[Any, int, int, int]:
+    """Load fast tokenizer, record base vocab length, and register ``[ENT]`` markers."""
+    if casing is not None:
+        tokenizer = load_fast_tokenizer(checkpoint, revision=revision_sha, casing=casing)
+    else:
+        inferred_casing = (
+            "cased"
+            if ("cased" in checkpoint.lower() and "uncased" not in checkpoint.lower())
+            else "uncased"
+        )
+        kwargs: dict[str, Any] = {"use_fast": True}
+        if revision_sha:
+            kwargs["revision"] = revision_sha
+        try:
+            tokenizer = AutoTokenizer.from_pretrained(checkpoint, **kwargs)
+        except ValueError:
+            fallback_kwargs: dict[str, Any] = {
+                "do_lower_case": (inferred_casing == "uncased")
+            }
+            if revision_sha:
+                fallback_kwargs["revision"] = revision_sha
+            tokenizer = BertTokenizerFast.from_pretrained(checkpoint, **fallback_kwargs)
+    orig_vocab_size = len(tokenizer)
     tokenizer.add_special_tokens({"additional_special_tokens": [ENT_START_TOKEN, ENT_END_TOKEN]})
     ent_start_id = int(tokenizer.convert_tokens_to_ids(ENT_START_TOKEN))
     ent_end_id = int(tokenizer.convert_tokens_to_ids(ENT_END_TOKEN))
+    return tokenizer, ent_start_id, ent_end_id, orig_vocab_size
+
+
+def _load_encoder_with_bert_fallback(
+    checkpoint: str | Path,
+    *,
+    revision_sha: str | None = None,
+) -> Any:
+    """Load base encoder with BertConfig fallback for legacy BioBERT checkpoints."""
+    kwargs: dict[str, Any] = {}
+    if revision_sha:
+        kwargs["revision"] = revision_sha
+    try:
+        return AutoModel.from_pretrained(checkpoint, **kwargs)
+    except ValueError as exc:
+        msg = str(exc).lower()
+        if "model_type" not in msg and "unrecognized model" not in msg:
+            raise
+        cfg_obj = BertConfig.from_pretrained(checkpoint, **kwargs)
+        return BertModel.from_pretrained(checkpoint, config=cfg_obj, **kwargs)
+
+
+def prepare_verifier_tokenizer(
+    checkpoint: str,
+    revision_sha: str | None = None,
+    casing: str | None = None,
+) -> tuple[Any, int, int]:
+    """Load fast tokenizer and register ``[ENT]`` / ``[/ENT]`` boundary marker tokens."""
+    tokenizer, ent_start_id, ent_end_id, _ = _load_tokenizer_and_base_vocab_size(
+        checkpoint, revision_sha=revision_sha, casing=casing
+    )
     return tokenizer, ent_start_id, ent_end_id
 
 
@@ -443,11 +496,14 @@ class StagedSpanVerifier(nn.Module):
         stage1_feature_dim: int = 7,
         stage1_feature_dropout: float = 0.0,
         kb_feature_dim: int = 0,
+        kb_feature_dropout: float = 0.0,
         proj_dim: int = 256,
         dropout: float = 0.1,
         unfreeze_top_n_layers: int = 4,
         entity_mask_prob: float = 0.0,
         mask_token_id: int | None = None,
+        freeze_pretrained_word_embeddings: bool = False,
+        orig_vocab_size: int | None = None,
         gradient_checkpointing: bool = False,
     ) -> None:
         super().__init__()
@@ -456,10 +512,13 @@ class StagedSpanVerifier(nn.Module):
         self.stage1_feature_dim = int(stage1_feature_dim)
         self.stage1_feature_dropout = float(stage1_feature_dropout)
         self.kb_feature_dim = int(kb_feature_dim)
+        self.kb_feature_dropout = float(kb_feature_dropout)
         self.proj_dim = int(proj_dim)
         self.unfreeze_top_n_layers = int(unfreeze_top_n_layers)
         self.entity_mask_prob = float(entity_mask_prob)
         self.mask_token_id = int(mask_token_id) if mask_token_id is not None else None
+        self.freeze_pretrained_word_embeddings = bool(freeze_pretrained_word_embeddings)
+        self.orig_vocab_size = int(orig_vocab_size) if orig_vocab_size is not None else None
         self.gradient_checkpointing = bool(gradient_checkpointing)
 
         hidden_size = int(getattr(encoder.config, "hidden_size", 768))
@@ -496,6 +555,7 @@ class StagedSpanVerifier(nn.Module):
         self.prototypes = nn.Parameter(torch.randn(self.num_labels, self.proj_dim) * 0.02)
 
         self.configure_trainable_layers(unfreeze_top_n_layers)
+        self._register_pretrained_embedding_freeze_hook()
         if self.gradient_checkpointing and hasattr(self.encoder, "gradient_checkpointing_enable"):
             try:
                 self.encoder.gradient_checkpointing_enable(
@@ -528,16 +588,37 @@ class StagedSpanVerifier(nn.Module):
                 trainable = True
             param.requires_grad = trainable
 
+    def _register_pretrained_embedding_freeze_hook(self) -> None:
+        """Zero word-embedding gradients on pretrained rows while keeping ``[ENT]`` tokens trainable."""
+        if not self.freeze_pretrained_word_embeddings or self.orig_vocab_size is None:
+            return
+        cut = int(self.orig_vocab_size)
+        if cut <= 0:
+            return
+        for name, param in self.encoder.named_parameters():
+            if "embeddings.word_embeddings" in name and param.requires_grad:
+                limit = min(cut, int(param.size(0)))
+
+                def _zero_pretrained_rows(grad: torch.Tensor, *, _limit: int = limit) -> torch.Tensor:
+                    out = grad.clone()
+                    out[:_limit] = 0
+                    return out
+
+                param.register_hook(_zero_pretrained_rows)
+
     def config_dict(self) -> dict[str, Any]:
         return {
             "num_labels": self.num_labels,
             "stage1_feature_dim": self.stage1_feature_dim,
             "stage1_feature_dropout": self.stage1_feature_dropout,
             "kb_feature_dim": self.kb_feature_dim,
+            "kb_feature_dropout": self.kb_feature_dropout,
             "proj_dim": self.proj_dim,
             "unfreeze_top_n_layers": self.unfreeze_top_n_layers,
             "entity_mask_prob": self.entity_mask_prob,
             "mask_token_id": self.mask_token_id,
+            "freeze_pretrained_word_embeddings": self.freeze_pretrained_word_embeddings,
+            "orig_vocab_size": self.orig_vocab_size,
         }
 
     def _apply_entity_surface_masking(
@@ -610,6 +691,11 @@ class StagedSpanVerifier(nn.Module):
                 kb_in = torch.zeros(bsz, self.kb_feature_dim, device=seq_hidden.device, dtype=seq_hidden.dtype)
             else:
                 kb_in = kb_features.to(dtype=seq_hidden.dtype)
+            if self.training and self.kb_feature_dropout > 0.0:
+                kb_keep = (
+                    torch.rand(bsz, 1, device=kb_in.device) >= self.kb_feature_dropout
+                ).to(dtype=kb_in.dtype)
+                kb_in = kb_in * kb_keep
             kb_h = self.kb_proj(kb_in)
             gate = self.kb_gate(torch.cat([h_cls, h_mean, kb_h], dim=-1))
             parts.append(gate * kb_h)
@@ -659,36 +745,39 @@ def build_verifier_model(
     checkpoint: str,
     *,
     revision_sha: str | None = None,
+    casing: str | None = None,
     stage1_feature_dim: int = 7,
     stage1_feature_dropout: float = 0.0,
     kb_feature_dim: int = 0,
+    kb_feature_dropout: float = 0.0,
     proj_dim: int = 256,
     dropout: float = 0.1,
     unfreeze_top_n_layers: int = 4,
     entity_mask_prob: float = 0.0,
     mask_token_id: int | None = None,
+    freeze_pretrained_word_embeddings: bool = False,
     gradient_checkpointing: bool = False,
 ) -> tuple[StagedSpanVerifier, Any, int, int]:
     """Instantiate encoder + tokenizer with ``[ENT]`` markers + StagedSpanVerifier head."""
-    tokenizer, ent_start_id, ent_end_id = prepare_verifier_tokenizer(
-        checkpoint, revision_sha=revision_sha
+    tokenizer, ent_start_id, ent_end_id, orig_vocab_size = _load_tokenizer_and_base_vocab_size(
+        checkpoint, revision_sha=revision_sha, casing=casing
     )
     resolved_mask_id = mask_token_id if mask_token_id is not None else tokenizer.mask_token_id
-    kwargs: dict[str, Any] = {}
-    if revision_sha:
-        kwargs["revision"] = revision_sha
-    encoder = AutoModel.from_pretrained(checkpoint, **kwargs)
+    encoder = _load_encoder_with_bert_fallback(checkpoint, revision_sha=revision_sha)
     encoder.resize_token_embeddings(len(tokenizer))
     verifier = StagedSpanVerifier(
         encoder,
         stage1_feature_dim=stage1_feature_dim,
         stage1_feature_dropout=stage1_feature_dropout,
         kb_feature_dim=kb_feature_dim,
+        kb_feature_dropout=kb_feature_dropout,
         proj_dim=proj_dim,
         dropout=dropout,
         unfreeze_top_n_layers=unfreeze_top_n_layers,
         entity_mask_prob=entity_mask_prob,
         mask_token_id=resolved_mask_id,
+        freeze_pretrained_word_embeddings=freeze_pretrained_word_embeddings,
+        orig_vocab_size=orig_vocab_size,
         gradient_checkpointing=gradient_checkpointing,
     )
     return verifier, tokenizer, ent_start_id, ent_end_id
@@ -724,17 +813,22 @@ def load_verifier_checkpoint(
     tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir, use_fast=True)
     ent_start_id = int(tokenizer.convert_tokens_to_ids(ENT_START_TOKEN))
     ent_end_id = int(tokenizer.convert_tokens_to_ids(ENT_END_TOKEN))
-    encoder = AutoModel.from_pretrained(checkpoint_dir)
+    encoder = _load_encoder_with_bert_fallback(checkpoint_dir)
     verifier = StagedSpanVerifier(
         encoder,
         num_labels=int(cfg_payload["num_labels"]),
         stage1_feature_dim=int(cfg_payload["stage1_feature_dim"]),
         stage1_feature_dropout=float(cfg_payload.get("stage1_feature_dropout", 0.0)),
         kb_feature_dim=int(cfg_payload["kb_feature_dim"]),
+        kb_feature_dropout=float(cfg_payload.get("kb_feature_dropout", 0.0)),
         proj_dim=int(cfg_payload["proj_dim"]),
         unfreeze_top_n_layers=int(cfg_payload.get("unfreeze_top_n_layers", -1)),
         entity_mask_prob=float(cfg_payload.get("entity_mask_prob", 0.0)),
         mask_token_id=cfg_payload.get("mask_token_id", tokenizer.mask_token_id),
+        freeze_pretrained_word_embeddings=bool(
+            cfg_payload.get("freeze_pretrained_word_embeddings", False)
+        ),
+        orig_vocab_size=cfg_payload.get("orig_vocab_size"),
     )
     state = torch.load(checkpoint_dir / "verifier_state.pt", map_location=device, weights_only=True)
     verifier.load_state_dict(state)

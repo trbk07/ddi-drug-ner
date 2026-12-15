@@ -85,7 +85,10 @@ from src.models.span_candidate_union import (  # noqa: E402
 from src.models.token_classifier import load_token_classifier  # noqa: E402
 from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
 from src.training.dispatch import resolve_training_dispatch  # noqa: E402
-from src.training.evaluator_loop import evaluate_model_on_sentences  # noqa: E402
+from src.training.evaluator_loop import (  # noqa: E402
+    collect_stage1_spans_with_marginals,
+    evaluate_model_on_sentences,
+)
 from src.training.trainer import run_training  # noqa: E402
 from src.utils.cache_provenance import (  # noqa: E402
     build_cache_manifest,
@@ -169,6 +172,72 @@ def _locate_checkpoint_dir(roots: list[Path], run_name: str, fallback_dir: str |
     raise FileNotFoundError(
         f"Could not locate checkpoint directory '{run_name}/best_model' in {roots}."
     )
+
+
+def _decode_stage1_with_marginals_on_sentences(
+    *,
+    cfg: dict[str, Any],
+    best_dir: Path,
+    sentences: list[CanonicalSentence],
+    device: Any,
+    marginal_threshold: float = 0.20,
+) -> tuple[list[EntitySpanRecord], list[EntitySpanRecord]]:
+    import torch
+    from torch.utils.data import DataLoader
+
+    dispatch = resolve_training_dispatch(cfg)
+    tokenizer = load_fast_tokenizer(
+        checkpoint=str(best_dir),
+        casing=cfg["model"].get("casing", "uncased"),
+    )
+    examples, _ = prepare_encoded_examples(
+        sentences=sentences,
+        tokenizer=tokenizer,
+        max_length=int(cfg["model"]["max_length"]),
+        supervision_policy=cfg["model"].get("supervision_policy", "first_subword"),
+        cross_sentence_window=int(dispatch["cross_sentence_window"]),
+        tag_scheme=dispatch["tag_scheme"],
+    )
+    loader = DataLoader(
+        DrugNERDataset(examples),
+        batch_size=int(cfg["training"].get("eval_batch_size", 32)),
+        shuffle=False,
+        collate_fn=functools.partial(
+            collate_ner_batch,
+            pad_token_id=tokenizer.pad_token_id or 0,
+            return_tensors="pt",
+        ),
+    )
+    model = (
+        load_token_classifier(checkpoint=str(best_dir), tag_scheme=dispatch["tag_scheme"])
+        .to(device)
+        .eval()
+    )
+    crf = load_crf_state_if_present(best_dir, device=device, tag_scheme=dispatch["tag_scheme"])
+    one_best, marginal_spans = collect_stage1_spans_with_marginals(
+        model=model,
+        dataloader=loader,
+        gold_sentences=sentences,
+        device=device,
+        decoding=dispatch["eval_decoding"],
+        crf=crf,
+        supervision_policy=cfg["model"].get("supervision_policy", "first_subword"),
+        tag_scheme=dispatch["tag_scheme"],
+        marginal_threshold=float(marginal_threshold),
+    )
+    source_by_sid = {s.sentence_id: s.source for s in sentences}
+    one_best_recs = [
+        EntitySpanRecord(p.sentence_id, p.spans, p.type, source_by_sid.get(p.sentence_id))
+        for p in one_best
+    ]
+    marginal_recs = [
+        EntitySpanRecord(p.sentence_id, p.spans, p.type, source_by_sid.get(p.sentence_id))
+        for p in marginal_spans
+    ]
+    del model, crf
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return one_best_recs, marginal_recs
 
 
 def _decode_stage1_on_sentences(
@@ -264,6 +333,9 @@ def stage_a_decode_stage1_candidates(
     out_root: Path,
     device: Any,
     allow_legacy_cache: bool = False,
+    kb: Any | None = None,
+    include_marginal_proposals: bool = False,
+    marginal_threshold: float = 0.20,
 ) -> dict[int, dict[str, Any]]:
     """Decode the 12 verified Stage-1 checkpoints onto fold ``inner_val`` and ``outer_val``."""
     confirmed = roster["confirmed_families"]
@@ -310,6 +382,9 @@ def stage_a_decode_stage1_candidates(
                 "fold": fold,
                 "member_ckpt_sha256": member_ckpt_hashes,
                 "member_configs": member_configs,
+                "include_marginal_proposals": bool(include_marginal_proposals),
+                "marginal_threshold": float(marginal_threshold),
+                "kb_proposer_enabled": bool(include_marginal_proposals and kb is not None),
             },
             input_files={
                 "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
@@ -328,6 +403,8 @@ def stage_a_decode_stage1_candidates(
 
         iv_member_preds: dict[str, list[EntitySpanRecord]] = {}
         ov_member_preds: dict[str, list[EntitySpanRecord]] = {}
+        iv_member_marginals: dict[str, list[EntitySpanRecord]] = {}
+        ov_member_marginals: dict[str, list[EntitySpanRecord]] = {}
 
         for fam in ordered_families:
             fam_spec = confirmed[fam]
@@ -335,6 +412,8 @@ def stage_a_decode_stage1_candidates(
             fold_meta = [m for m in fam_spec["folds"] if int(m["fold"]) == fold][0]
             iv_pred_cache = fold_dir / f"inner_val_{fam}.jsonl"
             ov_pred_cache = fold_dir / f"outer_val_{fam}.jsonl"
+            iv_marg_cache = fold_dir / f"inner_val_{fam}_marginals.jsonl"
+            ov_marg_cache = fold_dir / f"outer_val_{fam}_marginals.jsonl"
             member_manifest_path = fold_dir / f"cache_manifest_{fam}.json"
             expected_member_manifest = build_cache_manifest(
                 f"stage_a_member_{fam}_fold{fold}",
@@ -344,6 +423,8 @@ def stage_a_decode_stage1_candidates(
                     "fold": fold,
                     "cfg": cfg,
                     "best_model_sha256": fold_meta["best_model_sha256"],
+                    "include_marginal_proposals": bool(include_marginal_proposals),
+                    "marginal_threshold": float(marginal_threshold),
                 },
                 input_files={
                     "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
@@ -351,7 +432,12 @@ def stage_a_decode_stage1_candidates(
                 },
             )
 
-            if iv_pred_cache.is_file() and ov_pred_cache.is_file():
+            cache_files_present = iv_pred_cache.is_file() and ov_pred_cache.is_file()
+            if include_marginal_proposals:
+                cache_files_present = (
+                    cache_files_present and iv_marg_cache.is_file() and ov_marg_cache.is_file()
+                )
+            if cache_files_present:
                 m_ok, m_reasons = verify_cache_manifest(
                     member_manifest_path,
                     expected_member_manifest,
@@ -368,6 +454,15 @@ def stage_a_decode_stage1_candidates(
                         EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
                         for r in read_predictions_jsonl(ov_pred_cache)
                     ]
+                    if include_marginal_proposals:
+                        iv_member_marginals[fam] = [
+                            EntitySpanRecord(r.sentence_id, r.spans, r.type, iv_src.get(r.sentence_id))
+                            for r in read_predictions_jsonl(iv_marg_cache)
+                        ]
+                        ov_member_marginals[fam] = [
+                            EntitySpanRecord(r.sentence_id, r.spans, r.type, ov_src.get(r.sentence_id))
+                            for r in read_predictions_jsonl(ov_marg_cache)
+                        ]
                     continue
                 print(
                     f"[Stage A] Member {fam} fold {fold} cache invalidated ({m_reasons}); re-decoding...",
@@ -389,12 +484,32 @@ def stage_a_decode_stage1_candidates(
                     )
 
             print(f"[Stage A] Decoding Stage-1 fold {fold} | {fam}...", flush=True)
-            iv_recs = _decode_stage1_on_sentences(
-                cfg=cfg, best_dir=best_dir, sentences=iv_sents, device=device
-            )
-            ov_recs = _decode_stage1_on_sentences(
-                cfg=cfg, best_dir=best_dir, sentences=ov_sents, device=device
-            )
+            if include_marginal_proposals:
+                iv_recs, iv_margs = _decode_stage1_with_marginals_on_sentences(
+                    cfg=cfg,
+                    best_dir=best_dir,
+                    sentences=iv_sents,
+                    device=device,
+                    marginal_threshold=float(marginal_threshold),
+                )
+                ov_recs, ov_margs = _decode_stage1_with_marginals_on_sentences(
+                    cfg=cfg,
+                    best_dir=best_dir,
+                    sentences=ov_sents,
+                    device=device,
+                    marginal_threshold=float(marginal_threshold),
+                )
+                _save_entity_preds(iv_margs, iv_sents, iv_marg_cache)
+                _save_entity_preds(ov_margs, ov_sents, ov_marg_cache)
+                iv_member_marginals[fam] = iv_margs
+                ov_member_marginals[fam] = ov_margs
+            else:
+                iv_recs = _decode_stage1_on_sentences(
+                    cfg=cfg, best_dir=best_dir, sentences=iv_sents, device=device
+                )
+                ov_recs = _decode_stage1_on_sentences(
+                    cfg=cfg, best_dir=best_dir, sentences=ov_sents, device=device
+                )
             _save_entity_preds(iv_recs, iv_sents, iv_pred_cache)
             _save_entity_preds(ov_recs, ov_sents, ov_pred_cache)
             write_cache_manifest(member_manifest_path, expected_member_manifest)
@@ -402,10 +517,20 @@ def stage_a_decode_stage1_candidates(
             ov_member_preds[fam] = ov_recs
 
         iv_cands = build_candidate_union(
-            iv_sents, iv_member_preds, min_votes=1, include_discontinuous_ellipsis=True
+            iv_sents,
+            iv_member_preds,
+            min_votes=1,
+            include_discontinuous_ellipsis=True,
+            extra_marginal_predictions_by_model=iv_member_marginals if include_marginal_proposals else None,
+            kb_proposer=kb if include_marginal_proposals else None,
         )
         ov_cands = build_candidate_union(
-            ov_sents, ov_member_preds, min_votes=1, include_discontinuous_ellipsis=True
+            ov_sents,
+            ov_member_preds,
+            min_votes=1,
+            include_discontinuous_ellipsis=True,
+            extra_marginal_predictions_by_model=ov_member_marginals if include_marginal_proposals else None,
+            kb_proposer=kb if include_marginal_proposals else None,
         )
         write_candidates_jsonl(iv_cands, iv_cands_path)
         write_candidates_jsonl(ov_cands, ov_cands_path)
@@ -428,6 +553,8 @@ def stage_b_crossfit_hard_negative_mining(
     smoke: bool,
     device: Any = None,
     allow_legacy_cache: bool = False,
+    kb: Any | None = None,
+    enable_empty_bio_distractors: bool = False,
 ) -> dict[int, dict[str, Any]]:
     """Run strict 2-way document-disjoint cross-fit hard-negative mining per fold.
 
@@ -473,6 +600,7 @@ def stage_b_crossfit_hard_negative_mining(
             config_payload={
                 "fold": fold,
                 "miners": miner_configs,
+                "enable_empty_bio_distractors": bool(enable_empty_bio_distractors),
             },
             input_files={"inner_train": inner_train_path},
             extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
@@ -654,6 +782,8 @@ def stage_b_crossfit_hard_negative_mining(
             max_empty_per_sent=4,
             max_boundary_per_pos_sent=3,
             random_negatives_per_positive=0.35,
+            kb=kb if enable_empty_bio_distractors else None,
+            max_empty_bio_distractors=2 if enable_empty_bio_distractors else 0,
             seed=int(seed) + fold,
         )
         write_labeled_candidates_jsonl(labeled_records, out_jsonl)
@@ -970,6 +1100,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--skip-stage1-decode", action="store_true")
+    parser.add_argument("--include-marginal-proposals", action="store_true")
+    parser.add_argument("--marginal-threshold", type=float, default=0.20)
+    parser.add_argument("--enable-empty-bio-distractors", action="store_true")
     parser.add_argument("--allow-legacy-cache", action="store_true")
     parser.add_argument("--dry-run-smoke", action="store_true")
     return parser.parse_args(argv)
@@ -1042,6 +1175,9 @@ def main(argv: list[str] | None = None) -> int:
             out_root=out_root,
             device=device,
             allow_legacy_cache=bool(args.allow_legacy_cache),
+            kb=kb,
+            include_marginal_proposals=bool(args.include_marginal_proposals),
+            marginal_threshold=float(args.marginal_threshold),
         )
     else:
         stage_a_summary = {}
@@ -1054,6 +1190,8 @@ def main(argv: list[str] | None = None) -> int:
         smoke=bool(args.smoke),
         device=device,
         allow_legacy_cache=bool(args.allow_legacy_cache),
+        kb=kb,
+        enable_empty_bio_distractors=bool(args.enable_empty_bio_distractors),
     )
 
     # Reconstruct Stage-1 Track 1 baselines on outer_val (BioLinkBERT & ENS4_DomainClassAware)

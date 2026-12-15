@@ -74,6 +74,7 @@ ANTIMEM_VARIANTS_V3: dict[str, Path] = {
     "C1_AntiMem_BioLinkLarge": Path("configs/staged_verifier_antimem_biolink_large_kb_v3.yaml"),
     "C1_AntiMem_PubMedBERT": Path("configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml"),
     "C1_AntiMem_BioLinkBase": Path("configs/staged_verifier_antimem_biolink_base_kb_v3.yaml"),
+    "C1_AntiMem_BioBERTCased": Path("configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml"),
 }
 
 
@@ -487,8 +488,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--variants",
         nargs="+",
-        default=list(ANTIMEM_VARIANTS.keys()),
-        choices=list(ANTIMEM_VARIANTS.keys()),
+        default=None,
+        choices=list(ANTIMEM_VARIANTS_V3.keys()),
     )
     parser.add_argument("--legacy-c1-checkpoints-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -515,7 +516,13 @@ def main(argv: list[str] | None = None) -> int:
         raise FileNotFoundError(f"KB snapshot not found: {kb_snap_path}")
     kb = PharmacologicalKB.load_json(kb_snap_path)
     variant_map = resolve_antimem_variants(kb.feature_dim)
-    for variant in args.variants:
+    selected_variants = list(variant_map.keys()) if args.variants is None else list(args.variants)
+    for variant in selected_variants:
+        if variant not in variant_map:
+            raise ValueError(
+                f"Variant '{variant}' is unavailable for KB feature_dim={kb.feature_dim}; "
+                f"supported variants: {sorted(variant_map.keys())}"
+            )
         v_cfg = load_yaml_config(_resolve(variant_map[variant]))
         validate_verifier_kb_compatibility(v_cfg, kb=kb)
 
@@ -532,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
                     "script": "run_stage2_antimem_ensemble_cv.py",
                     "kb_schema_version": kb.schema_version,
                     "kb_feature_dim": kb.feature_dim,
-                    "variants": {v: str(variant_map[v]) for v in args.variants},
+                    "variants": {v: str(variant_map[v]) for v in selected_variants},
                     "candidates_root_exists": _resolve(args.candidates_root).exists(),
                     "output_dir": str(out_dir),
                 }
@@ -583,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
         oof_pred_map["Legacy_C1_PharmKB_Raw_OOF"] = leg_oof
 
     fold_artifacts: dict[str, dict[int, dict[str, Any]]] = {}
-    for variant in args.variants:
+    for variant in selected_variants:
         cfg = load_yaml_config(_resolve(variant_map[variant]))
         fold_artifacts[variant] = {
             fold: _train_or_resume_variant_fold(
@@ -618,6 +625,15 @@ def main(argv: list[str] | None = None) -> int:
     ens_specs = [
         ("ENS2_AntiMem_Large_PubMed", ("C1_AntiMem_BioLinkLarge", "C1_AntiMem_PubMedBERT")),
         ("ENS3_AntiMem_All3", ("C1_AntiMem_BioLinkLarge", "C1_AntiMem_PubMedBERT", "C1_AntiMem_BioLinkBase")),
+        (
+            "ENS4_AntiMem_All4",
+            (
+                "C1_AntiMem_BioLinkLarge",
+                "C1_AntiMem_PubMedBERT",
+                "C1_AntiMem_BioLinkBase",
+                "C1_AntiMem_BioBERTCased",
+            ),
+        ),
     ]
     for ens_name, members in ens_specs:
         if all(m in fold_artifacts for m in members):
