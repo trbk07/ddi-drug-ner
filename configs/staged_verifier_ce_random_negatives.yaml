@@ -1,0 +1,33 @@
+# Stage-2 Staged 5-Class Span Verifier — CE Baseline with Random Negatives
+experiment:
+  run_name: "staged_verifier_ce_random_negatives"
+  model_id: "S2"
+  variant: "abstract_context_ce_random_negatives"
+
+model:
+  checkpoint: "michiyasunaga/BioLinkBERT-base"
+  revision_sha: "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe"
+  max_length: 384
+  context_window: 2
+  stage1_feature_dim: 7
+  kb_feature_dim: 0
+  proj_dim: 256
+  dropout: 0.1
+  unfreeze_top_n_layers: 4
+
+training:
+  seed: 42
+  negative_mode: "random_only"
+  batch_size: 16
+  eval_batch_size: 32
+  encoder_lr: 2.0e-5
+  head_lr: 5.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  epochs: 8
+  min_epochs: 3
+  early_stopping_patience: 3
+  contrastive_weight: 0.0
+  contrastive_temperature: 0.1
+  fp16: true
+  selection_metric: "balanced_domain_f1"
