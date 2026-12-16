@@ -6,6 +6,7 @@ import ast
 import json
 from pathlib import Path
 import sys
+from typing import Any
 
 import pytest
 import torch
@@ -178,22 +179,80 @@ def test_verifier_unfreeze_zero_trains_ent_marker_rows_only() -> None:
     assert float(w_emb.grad[10:12].abs().sum().item()) > 0.0
 
 
-def test_audit_scripts_support_dry_run_and_output_dir(tmp_path: Path) -> None:
+def test_audit_scripts_support_dry_run_and_output_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """ISS-05: audit scripts run with --dry-run (no writes) and --output-dir <tmp>."""
-    from scripts.run_master_audit_suite import main as audit_main
-    from scripts.run_methodology_diagnostics import main as diag_main
+    import scripts.run_master_audit_suite as audit_mod
+    import scripts.run_methodology_diagnostics as diag_mod
 
-    empty_dir = tmp_path / "should_remain_empty"
-    assert audit_main(["--dry-run", "--output-dir", str(empty_dir)]) == 0
-    assert not empty_dir.exists()
+    # 1. Always verify CLI --dry-run / --output-dir flag behavior with stubbed builders
+    # so clean CI checkouts without untracked corpus/KB artifacts still verify both CLIs.
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            audit_mod,
+            "build_data_and_split_audit",
+            lambda: {
+                "official_train_verification": {"matches_semeval_table1_exact": True},
+                "protocol_a_cv_3fold": {"all_folds_passed": True},
+                "protocol_b_cv_3fold": {"all_folds_passed": True},
+                "task92_decontamination_audit": {
+                    "retained_decontaminated_docs": 188,
+                    "doc_overlap_with_official_train": 0,
+                },
+                "bio_91_unrepresentable_entities_breakdown": {
+                    "total_unrepresentable_official_train": 91
+                },
+            },
+        )
+        mp.setattr(audit_mod, "build_impact_and_decision_matrix", lambda: {"rows": []})
+        mp.setattr(diag_mod, "audit_metric_consistency", lambda: {"rows_verified": 1})
+        mp.setattr(diag_mod, "decompose_stage2_oof_errors", lambda: {"systems": {}})
+        mp.setattr(diag_mod, "build_master_leaderboard", lambda: [{"system": "stub", "f1": 0.9}])
+        mp.setattr(diag_mod, "extract_validation_error_cases", lambda: {"cases": []})
+        mp.setattr(diag_mod, "build_release_manifest", lambda: {"indexed_artifacts": []})
 
-    out_audit = tmp_path / "audit_out"
-    assert audit_main(["--output-dir", str(out_audit)]) == 0
-    assert (out_audit / "data_and_split_integrity_audit.json").is_file()
-    assert (out_audit / "historical_impact_and_decision_matrix.json").is_file()
+        empty_dir = tmp_path / "should_remain_empty"
+        assert audit_mod.main(["--dry-run", "--output-dir", str(empty_dir)]) == 0
+        assert not empty_dir.exists()
 
-    assert diag_main(["--dry-run", "--output-dir", str(empty_dir)]) == 0
-    assert not empty_dir.exists()
+        out_audit_stub = tmp_path / "audit_out_stub"
+        assert audit_mod.main(["--output-dir", str(out_audit_stub)]) == 0
+        assert (out_audit_stub / "data_and_split_integrity_audit.json").is_file()
+        assert (out_audit_stub / "historical_impact_and_decision_matrix.json").is_file()
+
+        assert diag_mod.main(["--dry-run", "--output-dir", str(empty_dir)]) == 0
+        assert not empty_dir.exists()
+
+        out_diag_stub = tmp_path / "diag_out_stub"
+        assert diag_mod.main(["--output-dir", str(out_diag_stub)]) == 0
+        for name in (
+            "metric_recomputation_audit.json",
+            "stage2_error_decomposition.json",
+            "master_leaderboard.csv",
+            "master_leaderboard.json",
+            "qualitative_error_cases.json",
+            "release_manifest.json",
+        ):
+            assert (out_diag_stub / name).is_file(), name
+
+    # 2. When local untracked corpus & KB v3 snapshot exist, run full un-mocked checks too.
+    corpus_present = (
+        Path("data/processed/official_train_canonical.jsonl").is_file()
+        and Path("data/external_kb/pharmacological_kb_v3_snapshot.json.gz").is_file()
+    )
+    if corpus_present:
+        real_empty = tmp_path / "real_should_remain_empty"
+        assert audit_mod.main(["--dry-run", "--output-dir", str(real_empty)]) == 0
+        assert not real_empty.exists()
+
+        real_out = tmp_path / "audit_out_real"
+        assert audit_mod.main(["--output-dir", str(real_out)]) == 0
+        assert (real_out / "data_and_split_integrity_audit.json").is_file()
+        assert (real_out / "historical_impact_and_decision_matrix.json").is_file()
+
+        assert diag_mod.main(["--dry-run", "--output-dir", str(real_empty)]) == 0
+        assert not real_empty.exists()
 
 
 def test_pure_cpu_imports_succeed_without_transformers(monkeypatch: pytest.MonkeyPatch) -> None:
