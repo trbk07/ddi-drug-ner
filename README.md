@@ -1,12 +1,7 @@
 # DDI Drug NER — Nhận dạng Thực thể Thuốc trên DDI Corpus 2013 (SemEval-2013 Task 9.1)
-
-Hệ thống nghiên cứu Deep Learning cho bài toán **Biomedical Named Entity Recognition (NER)** nhằm trích xuất và phân loại 4 nhóm thực thể dược lý (`drug`, `brand`, `group`, `drug_n`) trên bộ ngữ liệu **DDI Corpus 2013 (SemEval-2013 Task 9.1)** trong hai miền văn bản **DrugBank** và **MEDLINE**. Dự án giới hạn nghiêm ngặt trong phạm vi **Drug NER (Task 9.1)** và không mở rộng sang bài toán trích xuất quan hệ tương tác thuốc–thuốc (Drug–Drug Interaction Relation Extraction, Task 9.2).
-
----
-
 ## 1. Tổng quan dự án
 
-### 1.1. Đặt vấn đề và động lực y sinh
+### 1.1. Đặt vấn đề
 
 Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (thuốc đã phê duyệt dùng cho người) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
 
@@ -51,12 +46,23 @@ Nhận dạng thực thể thuốc chính xác là bước nền tảng trong x�
 
 ### 3.2. Độ phủ biểu diễn và External Knowledge Base
 
+![Phân bố số lượng thực thể theo lớp và dịch chuyển phân phối giữa DrugBank và MEDLINE](reports/figures/eda_class_domain_distribution.png)
+*Hình 1. Mất cân bằng lớp và dịch chuyển phân phối miền trên tập huấn luyện chính thức (`714` tài liệu): trong khi `DrugBank` (`572` tài liệu) tập trung vào `drug` (`63,4%`), `group` (`24,8%`) và `brand` (`11,0%`), miền `MEDLINE` (`142` tài liệu) có tỷ lệ lớp hiếm `drug_n` tăng vọt lên `21,8%` (so với `<1%` ở `DrugBank`).*
+
+![Tỷ lệ thực thể chưa xuất hiện trong tập huấn luyện và hồ sơ chữ hoa thường theo từng lớp thực thể](reports/figures/eda_lexical_unseen_and_casing.png)
+*Hình 2. (A) Tỷ lệ bề mặt thực thể chưa từng xuất hiện trong tập huấn luyện (`unseen mentions`) trên tập kiểm định đạt `100,0%` với `drug_n` và `70,5%` với `brand`; (B) Hồ sơ chữ hoa/thường phân hóa mạnh giữa `brand` (chủ yếu viết hoa/viết hoa chữ cái đầu) và `drug`/`group` (chủ yếu chữ thường) — đây là cơ sở dữ liệu trực tiếp cho việc bảo toàn casing ở encoder, bổ sung tri thức dược lý (KB v3) và cơ chế Anti-Memorization.*
+
 - Trên tập Train gốc với BIO-9 và `max_length = 512`, có `91` thực thể bị loại khi mã hóa tuần tự (`51` thực thể gián đoạn — discontinuous mentions, `40` lỗi căn lề tách từ — alignment mismatches, `0` lỗi chồng lấn thực thể lồng nhau hay cắt ngắn ở 512 subwords).
 - **Pharmacological Knowledge Base (`data/external_kb/pharmacological_kb_v3_snapshot.json.gz`, Schema v3, `16-D`):** Tách bạch **FDA Drugs@FDA** (`5,301` generics, `11,695` brands — phản ánh phê duyệt điều trị) khỏi **openFDA NDC** (`17,155` generics, `41,042` brands — danh mục sản phẩm lưu hành), bổ sung **MeSH**, **HGNC** và **ChEBI (`RO:0000087`)** (`2,017` toxin/venoms, `5,730` research roles) cùng `approval_status_unknown_flag`. Nguồn **ChEMBL API** không khả dụng tại thời điểm xây dựng (`missing_source`, trả vector 0 được mask rõ ràng thay vì bịa bản ghi). Trên kiểm định nội bộ Fold 0, việc loại bỏ FDA Drugs@FDA làm `brand` F1 giảm từ `0.8235` xuống `0.6006` (`delta = -0.0192` Micro-F1 trong `experiments/diagnostics/kb_v3_semantic_audit.json`).
 
 ---
 
 ## 4. Kiến trúc mô hình
+
+Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể chuẩn hóa đầu ra được minh họa ở **Hình 3** bên dưới và chia thành hai giai đoạn chính cùng các tầng triển khai gọn nhẹ:
+
+![Kiến trúc End-to-End của hệ thống DDI Drug NER gồm Stage-1 BIOES-CRF Ensemble và Stage-2 Anti-Memorization Contrastive KB Verifier](reports/figures/final_system_architecture_stage2_antimem.png)
+*Hình 3. Kiến trúc tổng thể 8 khối của hệ thống cuối `C1_AntiMem_BioLinkBase_3fold_K3` (`12` checkpoint Stage-1 BIOES-CRF + `3` checkpoint Stage-2 `BioLinkBERT-base` kết hợp Pharmacological KB v3 `16-D`, Anti-Memorization và hiệu chuẩn `K3`): đạt `0.9356` 3-Fold CV OOF Micro-F1 và `0.8286` Official Test Strict Micro-F1 (`MAVG 0.8119`, nhóm đánh giá Post-Freeze Exploratory; chuẩn đánh giá mù `Protocol A` là `ENS3_CV_R1_9ckpt = 0.8029`).*
 
 ### 4.1. Giai đoạn 1 (`Stage-1 Sequence Tagging` & `Candidate Union`)
 
@@ -106,11 +112,20 @@ Nhận dạng thực thể thuốc chính xác là bước nền tảng trong x�
 
 *Lưu ý chuẩn xác về định nghĩa chỉ số:* Theo chuẩn SemEval-2013, chỉ số **`MAVG`** (harmonic mean của Macro-Precision và Macro-Recall) trên Test của `C1_AntiMem_BioLinkBase_3fold_K3` là **`0.811897`**, phân biệt với trung bình cộng F1 từng lớp **`Macro-F1 = 0.811433`**. Đối chiếu lại từ toàn bộ file dự đoán `.jsonl` thô thông qua `scripts/run_scorer_parity_audit.py` (23 hệ thống) và `scripts/run_methodology_diagnostics.py` (49 tập dự đoán gồm 8 KBv2 OOF + 9 AntiMem OOF + 16 KBv2 Test + 16 AntiMem Test) cho sai số tối đa **`0.000000`**.
 
+![Tổng hợp kết quả Blind Official Test theo Protocol A và mức độ dịch chuyển miền Train sang Test](reports/figures/official_test_results_summary.png)
+*Hình 4. Kết quả đánh giá mù độc lập (`Protocol A`, `112` tài liệu, `686` thực thể chuẩn): (A) `ENS3_CV_R1_9ckpt` dẫn đầu ở `0.8029` Strict Micro-F1 (`DrugBank 91,0%`, `MEDLINE 71,8%`); (B) Sự dịch chuyển phân phối đột biến từ Train sang Official Test khi tỷ trọng thực thể `MEDLINE` tăng `4,5×` (`12,4% → 55,7%`) và `drug_n` tăng `5,2×` (`3,4% → 17,6%`); (C) Phân tích nguyên nhân `ENS3_CV_R1` vượt trội `ENS5_CV_R2` do ít lỗi nhầm `drug_n → drug` và lỗi phân loại kiểu hơn.*
+
+![So sánh các biến thể Protocol C-v3 AntiMem trên Official Test và phân rã lỗi không chồng lấn trên OOF](reports/figures/antimem_v3_ablation_and_error_decomposition.png)
+*Hình 5. (Trái) So sánh các cấu hình `Protocol C-v3` (Post-Freeze Exploratory) trên `665` câu Official Test cho thấy kết hợp KB v3 + Anti-Memorization + hiệu chuẩn `K3` (`C1_AntiMem_BioLinkBase_3fold_K3`) nâng đồng thời `Strict Micro-F1` (`0.8286`), `MEDLINE F1` (`0.7583`) và `drug_n F1` (`0.5739`); (Phải) Phân rã lỗi không chồng lấn trên toàn bộ `714` tài liệu OOF (`14.765` thực thể chuẩn), chỉ rõ hai nguồn lỗi lớn nhất còn lại là nhầm kiểu thực thể (`359`) và giới hạn phủ ứng viên/biên từ Stage-1 (`186` thiếu hoàn toàn + `199` lệch biên).*
+
 ### 6.2. Kiểm định ý nghĩa thống kê, hiệu chuẩn và độ vững (`Statistical, Calibration & Robustness`)
 
 - **Statistical Significance (`n = 112` Official Test docs, `B = R = 10,000`):** Khi đối chiếu trực tiếp `C1_AntiMem_BioLinkBase_3fold_K3` với `ENS3_CV_R1_9ckpt`, chênh lệch quan sát đạt **`+2.5652` điểm phần trăm** (`CI95 [-1.30, +7.00]` pts, `bootstrap_win_proportion = 0.8929`, tỷ lệ thắng/hòa/thua cấp tài liệu `21/77/14`, paired Cohen's `dz = -0.0090`), nhưng `raw_p = 0.266473` và **`p_holm = 0.968304`** (cho gia đình `m = 4` đối chứng ưu tiên trong `statistical_validation_10k.json`, hoặc `p_holm = 1.00` ở bảng tổng hợp `m = 16`). Do đó, **chưa đủ bằng chứng thống kê bác bỏ giả thuyết không** ở ngưỡng `alpha = 0.05` trên `112` tài liệu Test.
 - **Stage-2 Inner-Val Calibration (`9` fold calibrators):** Trên 3 fold của `C1_AntiMem_BioLinkBase K3`, Temperature Scaling đạt `T = 0.874 ± 0.076`, giảm `NLL` từ `0.2933` xuống `0.2835`, giảm `ECE (10 bins)` từ `0.0253` xuống `0.0169` và giảm cảnh báo giả trên câu rỗng (`empty_fp_per_100`) từ `7.27` xuống `3.92`.
 - **Live CPU Robustness (`200` stratified Fold-0 `outer_val` sentences trên `BioBERT-CRF fold0`):** Điểm F1 gốc `0.8998` hầu như không đổi khi bỏ dấu gạch nối (`hyphen_to_space: 0.8996`, `-0.02` pts) hoặc thêm nhiễu ngữ cảnh cuối câu (`context_distractor_suffix: 0.8935`, `-0.63` pts), giảm trung bình khi chuyển sang chữ thường (`lowercase: 0.8549`, `-4.49` pts tập trung ở DrugBank), và sụp đổ nghiêm trọng khi viết hoa toàn bộ (`uppercase: 0.2546`, `-64.52` pts, `emptyFP = 39.53/100`).
+
+![Biểu đồ độ tin cậy Reliability Diagram và đường cong Risk-Coverage của bộ hiệu chuẩn Stage-2 K3 trên 3 fold](reports/figures/calibration_reliability_and_risk_coverage.png)
+*Hình 6. Chẩn đoán hiệu chuẩn xác suất của `C1_AntiMem_BioLinkBase K3` trên `inner_val` của cả 3 fold: (Trái) Biểu đồ độ tin cậy (`Reliability Diagram`) sau Temperature Scaling bám sát đường chuẩn lý tưởng với `ECE` từ `0.0137` đến `0.0211`; (Phải) Đường cong rủi ro–độ phủ (`Risk–Coverage Curve`) cùng mức giảm cảnh báo giả trên câu rỗng (`Empty FP/100`: `10,5 → 4,2`, `5,9 → 3,7`, `5,4 → 3,8`).*
 
 ---
 
@@ -124,6 +139,9 @@ Nhận dạng thực thể thuốc chính xác là bước nền tảng trong x�
   - `balanced`: `BioLinkBERT_R3_PB_3fold` (`3` checkpoints, `0.808633` Test F1, `7.709s` trên Tesla T4).
   - `confirmatory_primary`: `ENS3_CV_R1_9ckpt` (`9` checkpoints, `0.802899` Test F1, `25.065s` trên T4).
   - `research`: `C1_AntiMem_BioLinkBase_3fold_K3` (`15` checkpoints, `0.828550` Test F1).
+
+![Đường biên Pareto đa giao thức giữa Official Test Strict Micro-F1 và tổng số checkpoint triển khai](reports/figures/pareto_frontier_efficiency_vs_f1.png)
+*Hình 7. Đường biên Pareto giữa hiệu năng Official Test Strict Micro-F1 và tổng số checkpoint triển khai (`Stage-1 + Stage-2`) trên tất cả các giao thức (`Protocol A → B → B2 → C → C-v3 AntiMem`): ba điểm tối ưu Pareto đại diện cho các tầng triển khai gọn nhẹ (`BioLinkBERT_R3_Refit90_PB`, `1` ckpt, `0.8077`), cân bằng (`BioLinkBERT_R3_PB_3fold`, `3` ckpts, `0.8086`) và nghiên cứu (`C1_AntiMem_BioLinkBase_3fold_K3`, `15` ckpts, `0.8286`), trong khi tổ hợp `ENS3_AntiMem_Base3_3fold_K3` (`21` ckpts, `0.8276`) bị chi phối bởi mô hình đơn họ.*
 
 ---
 
