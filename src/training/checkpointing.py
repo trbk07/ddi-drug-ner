@@ -112,7 +112,9 @@ def save_resumable_checkpoint(
             torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
         ),
     }
-    torch.save(state, checkpoint_dir / "trainer_state.pt")
+    tmp_path = checkpoint_dir / "trainer_state.pt.tmp"
+    torch.save(state, tmp_path)
+    tmp_path.replace(checkpoint_dir / "trainer_state.pt")
 
 
 def load_resumable_checkpoint(
@@ -164,7 +166,11 @@ def load_resumable_checkpoint(
             pass
     torch.set_rng_state(state["torch_rng_state"].cpu())
     if torch.cuda.is_available() and state.get("cuda_rng_state_all") is not None:
-        torch.cuda.set_rng_state_all([t.cpu() for t in state["cuda_rng_state_all"]])
+        saved_cuda = [t.cpu() for t in state["cuda_rng_state_all"]]
+        if len(saved_cuda) == torch.cuda.device_count():
+            torch.cuda.set_rng_state_all(saved_cuda)
+        elif saved_cuda:
+            torch.cuda.set_rng_state(saved_cuda[0], device=0)
 
     return {
         "start_epoch": int(state["epoch"]) + 1,

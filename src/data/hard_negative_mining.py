@@ -22,7 +22,7 @@ import random
 import re
 from typing import Any
 
-from src.data.grouped_cv import _drug_n_bucket, compute_document_stats
+from src.data.grouped_cv import _drug_n_bucket, _normalized_doc_text_key, compute_document_stats
 from src.data.pharmacological_kb import (
     _PROTEIN_ENZYME_RE,
     _RESEARCH_CODE_RE,
@@ -88,26 +88,74 @@ def split_inner_train_grouped_shards(
     n_shards: int = 2,
     seed: int = 42,
 ) -> list[list[CanonicalSentence]]:
-    """Deterministically partition ``inner_train`` into ``n_shards`` document-disjoint shards."""
+    """Deterministically partition ``inner_train`` into ``n_shards`` document-disjoint shards.
+
+    Exact normalized duplicate-text document clusters are assigned atomically so
+    duplicated monographs/abstracts never cross shard boundaries when distinct
+    document clusters exist.
+    """
     if n_shards < 2:
         raise ValueError(f"n_shards must be >= 2, got {n_shards}")
     doc_stats = compute_document_stats(sentences)
     if len(doc_stats) < n_shards:
         raise ValueError(f"Need at least {n_shards} documents, got {len(doc_stats)}")
 
-    rng = random.Random(int(seed))
-    by_stratum: dict[tuple[str, str], list[str]] = defaultdict(list)
+    sents_by_doc: dict[str, list[CanonicalSentence]] = defaultdict(list)
+    for sent in sentences:
+        sents_by_doc[sent.document_id].append(sent)
+    doc_text_keys: dict[str, str] = {
+        did: _normalized_doc_text_key(sents_by_doc[did]) for did in sents_by_doc
+    }
+    clusters_by_key: dict[str, list[Any]] = defaultdict(list)
     for ds in doc_stats:
-        by_stratum[(ds.source, _drug_n_bucket(ds))].append(ds.document_id)
+        clusters_by_key[doc_text_keys[ds.document_id]].append(ds)
 
+    rng = random.Random(int(seed))
     shard_doc_sets: list[set[str]] = [set() for _ in range(n_shards)]
-    cursor = 0
-    for key in sorted(by_stratum.keys()):
-        doc_ids = sorted(by_stratum[key])
-        rng.shuffle(doc_ids)
-        for did in doc_ids:
-            shard_doc_sets[cursor % n_shards].add(did)
-            cursor += 1
+
+    if len(clusters_by_key) >= n_shards:
+        by_stratum: dict[tuple[str, str], list[list[Any]]] = defaultdict(list)
+        for tkey in sorted(clusters_by_key.keys()):
+            cluster = sorted(clusters_by_key[tkey], key=lambda x: x.document_id)
+            total_dn = sum(d.drug_n_count for d in cluster)
+            bucket = "drug_n_0" if total_dn == 0 else ("drug_n_1" if total_dn == 1 else "drug_n_2plus")
+            by_stratum[(cluster[0].source, bucket)].append(cluster)
+
+        shard_dn = [0] * n_shards
+        shard_docs_cnt = [0] * n_shards
+        ordered_strata = sorted(by_stratum.keys(), key=lambda k: (k[1] != "drug_n_2plus", k[1] != "drug_n_1", k[0]))
+        for key in ordered_strata:
+            clusters = list(by_stratum[key])
+            rng.shuffle(clusters)
+            for cluster in clusters:
+                # Balance drug_n count first, then document count
+                target_shard = min(range(n_shards), key=lambda s: (shard_dn[s], shard_docs_cnt[s], s))
+                for d in cluster:
+                    shard_doc_sets[target_shard].add(d.document_id)
+                    shard_dn[target_shard] += d.drug_n_count
+                    shard_docs_cnt[target_shard] += 1
+        # Verify zero cross-shard duplicate-document clusters
+        doc_to_shard = {did: idx for idx, dset in enumerate(shard_doc_sets) for did in dset}
+        cross_dup = sum(
+            1
+            for grp in clusters_by_key.values()
+            if len(grp) > 1 and len({doc_to_shard[d.document_id] for d in grp}) > 1
+        )
+        if cross_dup != 0:
+            raise AssertionError(f"Duplicate document cluster crossed shards ({cross_dup}).")
+    else:
+        # Degenerate synthetic fallback when all documents share identical normalized text
+        by_stratum_doc: dict[tuple[str, str], list[str]] = defaultdict(list)
+        for ds in doc_stats:
+            by_stratum_doc[(ds.source, _drug_n_bucket(ds))].append(ds.document_id)
+        cursor = 0
+        for key in sorted(by_stratum_doc.keys()):
+            doc_ids = sorted(by_stratum_doc[key])
+            rng.shuffle(doc_ids)
+            for did in doc_ids:
+                shard_doc_sets[cursor % n_shards].add(did)
+                cursor += 1
+        doc_to_shard = {did: idx for idx, dset in enumerate(shard_doc_sets) for did in dset}
 
     # Verify strict document disjointness across all pairs of shards
     for i in range(n_shards):
@@ -116,7 +164,6 @@ def split_inner_train_grouped_shards(
             if overlap:
                 raise AssertionError(f"Cross-fit shard {i} & {j} overlap on documents: {overlap}")
 
-    doc_to_shard = {did: idx for idx, dset in enumerate(shard_doc_sets) for did in dset}
     sharded: list[list[CanonicalSentence]] = [[] for _ in range(n_shards)]
     for sent in sentences:
         sharded[doc_to_shard[sent.document_id]].append(sent)
@@ -137,7 +184,8 @@ def split_source_shard_for_miner(
     """Partition a miner source shard into document-disjoint train and inner-validation splits.
 
     Ensures target-shard documents are never needed for early stopping or checkpoint selection
-    during cross-fit hard-negative mining.
+    during cross-fit hard-negative mining, and keeps exact duplicate-text document clusters
+    atomic inside either train or val whenever at least two distinct document clusters exist.
     """
     if not (0.0 < float(val_ratio) < 0.5):
         raise ValueError(f"val_ratio must be in (0, 0.5), got {val_ratio}")
@@ -148,37 +196,88 @@ def split_source_shard_for_miner(
             f"Need at least 2 distinct documents in source shard to form train/val splits, got {n_docs}"
         )
 
-    rng = random.Random(int(seed))
-    by_stratum: dict[tuple[str, str], list[str]] = defaultdict(list)
+    sents_by_doc: dict[str, list[CanonicalSentence]] = defaultdict(list)
+    for sent in source_sentences:
+        sents_by_doc[sent.document_id].append(sent)
+    doc_text_keys: dict[str, str] = {
+        did: _normalized_doc_text_key(sents_by_doc[did]) for did in sents_by_doc
+    }
+    clusters_by_key: dict[str, list[Any]] = defaultdict(list)
     for ds in doc_stats:
-        by_stratum[(ds.source, _drug_n_bucket(ds))].append(ds.document_id)
+        clusters_by_key[doc_text_keys[ds.document_id]].append(ds)
 
-    n_val_target = max(1, min(n_docs - 1, int(round(n_docs * float(val_ratio)))))
-    ordered_pool: list[str] = []
-    for key in sorted(by_stratum.keys()):
-        doc_ids = sorted(by_stratum[key])
-        rng.shuffle(doc_ids)
-        ordered_pool.extend(doc_ids)
-
-    # Stride through stratified shuffled pool so inner-val covers domains/drug_n strata evenly.
-    step = max(1, len(ordered_pool) // n_val_target)
+    rng = random.Random(int(seed))
     val_docs: set[str] = set()
-    idx = 0
-    while len(val_docs) < n_val_target and ordered_pool:
-        cand = ordered_pool[idx % len(ordered_pool)]
-        if cand not in val_docs:
+    degenerate_fallback = len(clusters_by_key) < 2
+
+    if not degenerate_fallback:
+        by_stratum: dict[tuple[str, str], list[list[Any]]] = defaultdict(list)
+        for tkey in sorted(clusters_by_key.keys()):
+            cluster = sorted(clusters_by_key[tkey], key=lambda x: x.document_id)
+            total_dn = sum(d.drug_n_count for d in cluster)
+            bucket = "drug_n_0" if total_dn == 0 else ("drug_n_1" if total_dn == 1 else "drug_n_2plus")
+            by_stratum[(cluster[0].source, bucket)].append(cluster)
+
+        ordered_clusters: list[list[Any]] = []
+        for key in sorted(by_stratum.keys()):
+            clusters = list(by_stratum[key])
+            rng.shuffle(clusters)
+            ordered_clusters.extend(clusters)
+
+        n_clusters = len(ordered_clusters)
+        n_val_clusters = max(1, min(n_clusters - 1, int(round(n_clusters * float(val_ratio)))))
+        step = max(1, n_clusters // n_val_clusters)
+        picked_idx: set[int] = set()
+        idx = 0
+        while len(picked_idx) < n_val_clusters and ordered_clusters:
+            cand_i = idx % n_clusters
+            picked_idx.add(cand_i)
+            idx += step
+            if idx >= n_clusters * 2:
+                for i_fallback in range(n_clusters):
+                    if len(picked_idx) >= n_val_clusters:
+                        break
+                    picked_idx.add(i_fallback)
+                break
+        for i_pick in picked_idx:
+            for d in ordered_clusters[i_pick]:
+                val_docs.add(d.document_id)
+    else:
+        by_stratum_doc: dict[tuple[str, str], list[str]] = defaultdict(list)
+        for ds in doc_stats:
+            by_stratum_doc[(ds.source, _drug_n_bucket(ds))].append(ds.document_id)
+        n_val_target = max(1, min(n_docs - 1, int(round(n_docs * float(val_ratio)))))
+        ordered_pool: list[str] = []
+        for key in sorted(by_stratum_doc.keys()):
+            doc_ids = sorted(by_stratum_doc[key])
+            rng.shuffle(doc_ids)
+            ordered_pool.extend(doc_ids)
+        step = max(1, len(ordered_pool) // n_val_target)
+        idx = 0
+        while len(val_docs) < n_val_target and ordered_pool:
+            cand = ordered_pool[idx % len(ordered_pool)]
             val_docs.add(cand)
-        idx += step
-        if idx >= len(ordered_pool) * 2:
-            for d in ordered_pool:
-                if len(val_docs) >= n_val_target:
-                    break
-                val_docs.add(d)
-            break
+            idx += step
+            if idx >= len(ordered_pool) * 2:
+                for d in ordered_pool:
+                    if len(val_docs) >= n_val_target:
+                        break
+                    val_docs.add(d)
+                break
 
     train_docs = {ds.document_id for ds in doc_stats} - val_docs
     if not train_docs or not val_docs or (train_docs & val_docs):
         raise AssertionError("Failed to construct disjoint miner train/val document splits.")
+
+    cross_split_dup = sum(
+        1
+        for grp in clusters_by_key.values()
+        if len(grp) > 1
+        and any(d.document_id in train_docs for d in grp)
+        and any(d.document_id in val_docs for d in grp)
+    )
+    if not degenerate_fallback and cross_split_dup != 0:
+        raise AssertionError(f"Duplicate document cluster crossed miner train/val ({cross_split_dup}).")
 
     miner_train = [s for s in source_sentences if s.document_id in train_docs]
     miner_val = [s for s in source_sentences if s.document_id in val_docs]
@@ -192,6 +291,8 @@ def split_source_shard_for_miner(
         "miner_train_doc_ids_sha256": _hash_doc_ids(train_docs),
         "miner_val_doc_ids_sha256": _hash_doc_ids(val_docs),
         "miner_train_val_doc_overlap": len(train_docs & val_docs),
+        "cross_split_duplicate_doc_groups": cross_split_dup,
+        "duplicate_cluster_fallback_degenerate_input": degenerate_fallback,
     }
     return miner_train, miner_val, provenance
 

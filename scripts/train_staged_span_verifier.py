@@ -13,6 +13,7 @@ from collections import defaultdict
 import csv
 from functools import partial
 import json
+import math
 from pathlib import Path
 import random
 import sys
@@ -22,12 +23,12 @@ from typing import Any, Sequence
 import torch
 from torch.utils.data import DataLoader, Dataset
 from transformers import get_cosine_schedule_with_warmup
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
 from src.data.hard_negative_mining import (  # noqa: E402
     LabeledVerifierCandidate,
@@ -58,7 +59,8 @@ from src.models.staged_span_verifier import (  # noqa: E402
     save_verifier_checkpoint,
 )
 from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
-from src.training.dispatch import seed_everything  # noqa: E402
+from src.training.dispatch import collect_environment_metadata, seed_everything  # noqa: E402
+from src.utils.test_governance import assert_test_split_unlocked  # noqa: E402
 
 
 def _resolve(path: Path) -> Path:
@@ -414,22 +416,28 @@ def _train_one_verifier_epoch(
         if not torch.isfinite(loss):
             raise RuntimeError(f"Non-finite verifier loss at epoch {epoch}: {loss.item()}")
         running_loss += float(loss.item())
-        scaled_loss = loss / float(grad_accum_steps)
+        window_start = ((step_idx - 1) // grad_accum_steps) * grad_accum_steps
+        window_size = min(grad_accum_steps, n_batches - window_start)
+        scaled_loss = loss / float(window_size)
         if scaler is not None and use_fp16:
             scaler.scale(scaled_loss).backward()
         else:
             scaled_loss.backward()
 
         if step_idx % grad_accum_steps == 0 or step_idx == n_batches:
+            did_step = True
             if scaler is not None and use_fp16:
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
+                prev_scale = scaler.get_scale()
                 scaler.step(optimizer)
                 scaler.update()
+                did_step = scaler.get_scale() >= prev_scale
             else:
                 torch.nn.utils.clip_grad_norm_(verifier.parameters(), 1.0)
                 optimizer.step()
-            scheduler.step()
+            if did_step:
+                scheduler.step()
             optimizer.zero_grad(set_to_none=True)
     return running_loss / max(1, n_batches)
 
@@ -617,6 +625,7 @@ def train_verifier(
     output_dir: Path,
     seed_override: int | None = None,
     smoke: bool = False,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Train StagedSpanVerifier on train candidates and select best checkpoint on inner_val."""
     m_cfg, t_cfg = config["model"], config["training"]
@@ -624,6 +633,12 @@ def train_verifier(
     seed_everything(seed)
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "config.yaml").write_text(
+        yaml.safe_dump(config, sort_keys=False), encoding="utf-8"
+    )
+    (output_dir / "environment.json").write_text(
+        json.dumps(collect_environment_metadata(REPO_ROOT), indent=2) + "\n", encoding="utf-8"
+    )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_fp16 = bool(t_cfg.get("fp16", False)) and device.type == "cuda"
 
@@ -691,7 +706,7 @@ def train_verifier(
             weight_decay=float(t_cfg.get("weight_decay", 0.01)),
         )
     )
-    total_optim_steps = max(1, (len(train_loader) * epochs + grad_accum - 1) // grad_accum)
+    total_optim_steps = max(1, math.ceil(len(train_loader) / grad_accum) * epochs)
     scheduler = get_cosine_schedule_with_warmup(
         optimizer,
         num_warmup_steps=int(round(total_optim_steps * float(t_cfg.get("warmup_ratio", 0.1)))),
@@ -717,27 +732,59 @@ def train_verifier(
 
     best_sel, best_epoch, best_unseen, patience_counter = -1.0, 0, 0.0, 0
     best_val_eval: dict[str, Any] = {}
+    start_epoch = 1
+    last_state_path = output_dir / "last_checkpoint" / "verifier_trainer_state.pt"
     log_path = output_dir / "train_log.csv"
-    with log_path.open("w", newline="", encoding="utf-8") as handle:
-        csv.writer(handle).writerow(
-            [
-                "epoch",
-                "train_loss",
-                "val_nll",
-                "val_mean_max_prob",
-                "val_micro_f1",
-                "val_macro_f1",
-                "val_drugbank_f1",
-                "val_medline_f1",
-                "val_drug_n_f1",
-                "val_seen_f1",
-                "val_unseen_f1",
-                "selection_score",
-            ]
-        )
+    if resume:
+        if not last_state_path.is_file():
+            raise FileNotFoundError(
+                f"--resume requested for verifier training, but state file is missing: {last_state_path}"
+            )
+        state = torch.load(last_state_path, map_location="cpu", weights_only=False)
+        verifier.load_state_dict(state["model_state_dict"])
+        optimizer.load_state_dict(state["optimizer_state_dict"])
+        if state.get("scheduler_state_dict") is not None:
+            scheduler.load_state_dict(state["scheduler_state_dict"])
+        if scaler is not None and state.get("scaler_state_dict") is not None:
+            scaler.load_state_dict(state["scaler_state_dict"])
+        if state.get("python_rng_state") is not None:
+            random.setstate(state["python_rng_state"])
+        if state.get("torch_rng_state") is not None:
+            torch.set_rng_state(state["torch_rng_state"].cpu())
+        if torch.cuda.is_available() and state.get("cuda_rng_state_all") is not None:
+            saved_cuda = [t.cpu() for t in state["cuda_rng_state_all"]]
+            if len(saved_cuda) == torch.cuda.device_count():
+                torch.cuda.set_rng_state_all(saved_cuda)
+            elif saved_cuda:
+                torch.cuda.set_rng_state(saved_cuda[0], device=0)
+        start_epoch = int(state["epoch"]) + 1
+        best_sel = float(state.get("best_sel", -1.0))
+        best_epoch = int(state.get("best_epoch", 0))
+        best_unseen = float(state.get("best_unseen", 0.0))
+        patience_counter = int(state.get("patience_counter", 0))
+        best_val_eval = dict(state.get("best_val_eval", {}))
+
+    if not resume or not log_path.is_file():
+        with log_path.open("w", newline="", encoding="utf-8") as handle:
+            csv.writer(handle).writerow(
+                [
+                    "epoch",
+                    "train_loss",
+                    "val_nll",
+                    "val_mean_max_prob",
+                    "val_micro_f1",
+                    "val_macro_f1",
+                    "val_drugbank_f1",
+                    "val_medline_f1",
+                    "val_drug_n_f1",
+                    "val_seen_f1",
+                    "val_unseen_f1",
+                    "selection_score",
+                ]
+            )
 
     t0 = time.perf_counter()
-    for epoch in range(1, epochs + 1):
+    for epoch in range(start_epoch, epochs + 1):
         avg_loss = _train_one_verifier_epoch(
             verifier,
             train_loader,
@@ -810,6 +857,30 @@ def train_verifier(
         elif epoch >= min_epochs:
             patience_counter += 1
 
+        last_state_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_state = last_state_path.with_suffix(".pt.tmp")
+        torch.save(
+            {
+                "epoch": epoch,
+                "model_state_dict": verifier.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "scheduler_state_dict": scheduler.state_dict(),
+                "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
+                "best_sel": best_sel,
+                "best_epoch": best_epoch,
+                "best_unseen": best_unseen,
+                "best_val_eval": best_val_eval,
+                "patience_counter": patience_counter,
+                "python_rng_state": random.getstate(),
+                "torch_rng_state": torch.get_rng_state(),
+                "cuda_rng_state_all": (
+                    torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+                ),
+            },
+            tmp_state,
+        )
+        tmp_state.replace(last_state_path)
+
         if epoch >= min_epochs and patience_counter >= patience:
             break
 
@@ -862,6 +933,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args(argv)
 
@@ -940,6 +1012,7 @@ def main(argv: list[str] | None = None) -> int:
         output_dir=_resolve(args.output_dir),
         seed_override=args.seed,
         smoke=bool(args.smoke),
+        resume=bool(args.resume),
     )
     return 0
 

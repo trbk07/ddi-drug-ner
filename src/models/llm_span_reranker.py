@@ -405,8 +405,18 @@ def build_qlora_model_and_tokenizer(
         base_model = prepare_model_for_kbit_training(
             base_model, use_gradient_checkpointing=use_gradient_checkpointing
         )
-    elif use_gradient_checkpointing and hasattr(base_model, "gradient_checkpointing_enable"):
-        base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    elif use_gradient_checkpointing:
+        if hasattr(base_model, "activation_checkpointing_enable"):
+            try:
+                base_model.activation_checkpointing_enable(
+                    activation_checkpointing_kwargs={"use_reentrant": False}
+                )
+            except TypeError:
+                base_model.activation_checkpointing_enable()
+        elif hasattr(base_model, "gradient_checkpointing_enable"):
+            base_model.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs={"use_reentrant": False}
+            )
 
     lora_cfg = LoraConfig(
         task_type=TaskType.CAUSAL_LM,

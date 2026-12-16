@@ -24,16 +24,16 @@
   },
   "kb_v3_leave_one_source_out": {
     "minus_FDA_DrugsAtFDA": {
-      "micro_precision": 0.7718,
-      "micro_recall": 0.8333,
-      "micro_f1": 0.8014,
+      "micro_precision": 0.7672,
+      "micro_recall": 0.8314,
+      "micro_f1": 0.798,
       "per_class_f1": {
-        "drug": 0.8957,
-        "brand": 0.7664,
-        "group": 0.7794,
-        "drug_n": 0.1864
+        "drug": 0.8916,
+        "brand": 0.6006,
+        "group": 0.7877,
+        "drug_n": 0.2619
       },
-      "delta_micro_f1_vs_full_v3": -0.0158
+      "delta_micro_f1_vs_full_v3": -0.0192
     },
     "minus_NDC_Listings": {
       "micro_precision": 0.7833,

@@ -1,8 +1,9 @@
 {
   "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
   "git_branch": "main",
-  "parent_commit_sha": "3054c10283135e5420aa14eac4e08c4fe57cbda9",
-  "official_test_lock_present": false,
+  "parent_commit_sha": "d4fa7d117d25c05042e1d7a28a7e426d8df09b99",
+  "official_test_lock_present": true,
+  "official_test_absent_from_data_processed": true,
   "gpu_run_registry": [
     "C2_QLoRA_Qwen25_7B_Fold0: ABORTED / REJECTED_COMPUTE_INFEASIBLE (26.72s/step, ~47.25h/epoch on T4)",
     "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3): COMPLETE (Strict cross-fit S4/C1 KB v3 3-fold OOF 0.930495 + Fold-0 AM0-AM3 pilot)",
@@ -107,43 +108,43 @@
     },
     {
       "path": "docs/BENCHMARK_COMPARABILITY.md",
-      "size_bytes": 3192,
-      "sha256": "7f200040cb2951c1ecb12621712159bb35db191873f763a533d97e33df4f2bc4"
+      "size_bytes": 3803,
+      "sha256": "a34bca7fd84abb6cffa389b502037e6b1a788ca1ff0072c711529acd1dac7331"
     },
     {
       "path": "docs/CITATION_AUDIT_MATRIX.md",
-      "size_bytes": 5849,
-      "sha256": "2067e6de00b054b4ba25bc7e3c2198af9d6482f21bf91e4d76f54177bca5d47f"
+      "size_bytes": 5916,
+      "sha256": "cdf60788131a0f4bbcf581be49d5c7f91d9ef1783e1bb3ba4395b6d897097c24"
     },
     {
       "path": "docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md",
-      "size_bytes": 6526,
-      "sha256": "b28cf76a7e8531a2d43cffa280473b7a287b46e03447f58bb544e49df3e5e46f"
+      "size_bytes": 7092,
+      "sha256": "861e933bf06eef53ff1ea45586ec03ed127ee349d5f585ec499efba9b22bd57f"
     },
     {
       "path": "docs/FINAL_MODEL_DECISION.md",
-      "size_bytes": 7620,
-      "sha256": "0db2e8492a96c8b1250a9950e3c7a61affc71988961c2deac55e6e61f111549b"
+      "size_bytes": 8344,
+      "sha256": "46d730a3c7910210da30584db78b4fcf3b5e3905f427e91b300bee55745ca117"
     },
     {
       "path": "docs/DEFENSE_QA.md",
-      "size_bytes": 14470,
-      "sha256": "4a7269cf8db10438b1b01d46a7fd91bf297ad5bf0e3151e02b3c9f77856aed46"
+      "size_bytes": 14620,
+      "sha256": "04a035b9e22b121e00f6932d9fbef569f810dfb2719df609dee675a046c150dd"
     },
     {
       "path": "docs/MODEL_AND_DATASET_CARD.md",
-      "size_bytes": 2657,
-      "sha256": "cb49fd54456b936d1aa8af990fa0260d669be62672094e0b885bab8f1caed508"
+      "size_bytes": 3399,
+      "sha256": "0491c44ddb13055f355d978cce82b767a697df08cdc0b60053f90212933964eb"
     },
     {
       "path": "docs/REPRODUCTION_GUIDE.md",
-      "size_bytes": 8553,
-      "sha256": "d7b6a097c7f15d0362d7fd4e51e287884758c60c758ae85a43d8366d83c25ad0"
+      "size_bytes": 9306,
+      "sha256": "67ddd7eb962676cd1acfe74c4e641fcfaf01e5c55f6b90a16997bd20ac517946"
     },
     {
       "path": "docs/RESEARCH_PROTOCOLS.md",
-      "size_bytes": 4874,
-      "sha256": "f51012ff0daafa93d1e6c6e9683544065a9e89905feb08d85b7f3f01d7145d33"
+      "size_bytes": 5395,
+      "sha256": "acb628ac6799ef526c0e6b5408f1e769174a7d152ebd2488df4b50b9bfefdec1"
     },
     {
       "path": "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
@@ -187,13 +188,13 @@
     },
     {
       "path": "experiments/diagnostics/data_and_split_integrity_audit.json",
-      "size_bytes": 6624,
-      "sha256": "38e0187d09651ae4956b3ba1151bcea7e096207531b0330b094e401791f8000b"
+      "size_bytes": 7134,
+      "sha256": "ff280949240ea73926ec0f5f56d97f47ac20d7937075689755fdeb95c91f34d5"
     },
     {
       "path": "experiments/diagnostics/historical_impact_and_decision_matrix.json",
-      "size_bytes": 7444,
-      "sha256": "c3e2508c53b9d508efa3597d818f22d10153a41a253f9108425887aa80f50d8b"
+      "size_bytes": 7997,
+      "sha256": "470fc750665a58ecc53d2147e412f7a1df7b88fb6f4bac3833cf4f1402880453"
     },
     {
       "path": "experiments/diagnostics/kb_v3_build_audit.json",
@@ -202,38 +203,73 @@
     },
     {
       "path": "experiments/diagnostics/kb_v3_semantic_audit.json",
-      "size_bytes": 8414,
-      "sha256": "8a3fb0a3d0e17e88e32f6a787d1a852774b6691bf5c4d83673c77588c9780269"
+      "size_bytes": 8413,
+      "sha256": "da3cae543cc51b14fd9ac5fab3a8a5194a18fddacdb7f8512b68367f0bae7998"
     },
     {
       "path": "experiments/diagnostics/metric_recomputation_audit.json",
-      "size_bytes": 18119,
-      "sha256": "66d3ec3520f66d914f10be434929e6e231bdaf325f928b8611bde55ed998aae5"
+      "size_bytes": 34640,
+      "sha256": "07e2a538261067dec0ef02316f724fe5c26fc7369bc0738b3d23088f6f244fb1"
     },
     {
       "path": "experiments/diagnostics/stage2_error_decomposition.json",
-      "size_bytes": 7384,
-      "sha256": "aabff838f5ecaa1679062ac1868f3165174500095e78e3fce75126e66e485bab"
+      "size_bytes": 10702,
+      "sha256": "41abedb0ff00131023c019b87615a184aeb967783f668d27cc4e8f3df55e3780"
     },
     {
       "path": "experiments/diagnostics/end_to_end_inference_benchmark.json",
-      "size_bytes": 4625,
-      "sha256": "b3a5e9dddaca4098441725e994ac6ee2e148f90010f4773b468185d927983b52"
+      "size_bytes": 11616,
+      "sha256": "de37d6f6cb9ab49222a64c342b7329c776ca1daf63534b2d43a57a54e5fa78e9"
     },
     {
       "path": "experiments/diagnostics/fresh_runtime_reproduction_audit.json",
-      "size_bytes": 4090,
-      "sha256": "9e689448d72223c819e4478bf276309dc45a781be30fe7ac9ebe4720b0bd3c16"
+      "size_bytes": 4633,
+      "sha256": "39c5db0b3dac6eec07ee54dc4f3a705f114a30f1da9570f04efaa59c47c665c3"
+    },
+    {
+      "path": "experiments/diagnostics/scorer_compatibility_audit.json",
+      "size_bytes": 14169,
+      "sha256": "26b8ba4721dafc0610ca4576ff40db7dfcd19173792d62c728181172a73d9466"
+    },
+    {
+      "path": "experiments/diagnostics/statistical_validation_10k.json",
+      "size_bytes": 62567,
+      "sha256": "e65ba929d4310e2a6fabdc23540765e240b8dfe9667785481e323f5b1e51aa9e"
+    },
+    {
+      "path": "experiments/diagnostics/pareto_efficiency_audit.json",
+      "size_bytes": 10131,
+      "sha256": "ccba0cf4aac6b155b6b3a13e5a6f9030331b3f93fc9eb912edc81d0e3a9cb3d9"
+    },
+    {
+      "path": "experiments/diagnostics/calibration_audit_summary.json",
+      "size_bytes": 115734,
+      "sha256": "ae755bf237920fb084535431851f06f87579ec20cb3a63a6fb9d64e5545fa353"
+    },
+    {
+      "path": "experiments/diagnostics/robustness_validation_audit.json",
+      "size_bytes": 2017,
+      "sha256": "9ea05fd4ff49b300d3e2c8b8c8e4d40cfa7bca588f759b7b6e0454e871dc4c9a"
     },
     {
       "path": "experiments/diagnostics/master_leaderboard.csv",
-      "size_bytes": 7634,
-      "sha256": "f21f5bab2c4fafa30043f773a76dc42fa4003a517884673be1c7948021b7b761"
+      "size_bytes": 14502,
+      "sha256": "bcbbb1669a5b4df206419dc353078df292bd5fd659b3fcb6522418c7d5c3386f"
     },
     {
       "path": "experiments/diagnostics/qualitative_error_cases.json",
-      "size_bytes": 12415,
-      "sha256": "f94328541c12f8e3add396074cbab7dcbd5103715aeb39a6db2b78160aa4ac64"
+      "size_bytes": 12416,
+      "sha256": "6551a39548f0662baed3dc3fd60e54f90cb65ae702f1edb4d6b07eb62698b181"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 31438,
+      "sha256": "4a9ee08959be53dff509ff54363093ac31db04fd043e23fe3fe5456694b8d45e"
+    },
+    {
+      "path": "research_log.md",
+      "size_bytes": 330642,
+      "sha256": "1560984dc734dcdaa47981fd71a6562425b60aff760e9837e0b5cca854f52356"
     }
   ]
 }

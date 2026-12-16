@@ -247,11 +247,39 @@ _PHARM_GROUP_HEADWORDS: tuple[str, ...] = (
 _GROUP_HEADWORD_SET: frozenset[str] = frozenset(_PHARM_GROUP_HEADWORDS)
 
 
+_PAIR_BRACKETS = {"(": ")", "[": "]", "{": "}"}
+
+
+def _strip_outer_balanced_wrappers(text: str) -> str:
+    """Strip outer (), [], or {} only when a single pair wraps the entire string."""
+    cur = text
+    while len(cur) >= 2 and cur[0] in _PAIR_BRACKETS and cur[-1] == _PAIR_BRACKETS[cur[0]]:
+        open_ch = cur[0]
+        close_ch = _PAIR_BRACKETS[open_ch]
+        depth = 0
+        wraps_all = True
+        for idx, ch in enumerate(cur):
+            if ch == open_ch:
+                depth += 1
+            elif ch == close_ch:
+                depth -= 1
+                if depth == 0 and idx < len(cur) - 1:
+                    wraps_all = False
+                    break
+        if wraps_all and depth == 0:
+            cur = cur[1:-1].strip()
+        else:
+            break
+    return cur
+
+
 def normalize_pharm_term(text: str) -> str:
     """Canonicalize surface term for dictionary lookup across case, unicode hyphens, and spacing."""
     cleaned = unicodedata.normalize("NFKC", text or "")
     cleaned = _UNICODE_HYPHENS.sub("-", cleaned)
-    cleaned = cleaned.strip().strip(".,;:!?\"'`()[]{}")
+    cleaned = cleaned.strip().strip(".,;:!?\"'`")
+    cleaned = _strip_outer_balanced_wrappers(cleaned)
+    cleaned = cleaned.strip(".,;:!?\"'` ")
     cleaned = re.sub(r"\s*-\s*", "-", cleaned)
     cleaned = _WHITESPACE_RE.sub(" ", cleaned)
     return cleaned.lower()
@@ -420,25 +448,32 @@ class PharmacologicalKB:
         protein_gene_terms: Iterable[str] = (),
         schema_version: int = 2,
         metadata: Mapping[str, Any] | None = None,
+        already_normalized: bool = False,
     ) -> None:
         self.schema_version = int(schema_version)
-        self.approved_generics: frozenset[str] = _normalize_term_set(approved_generics)
-        self.approved_brands: frozenset[str] = _normalize_term_set(approved_brands)
-        self.ndc_generics: frozenset[str] = _normalize_term_set(ndc_generics)
-        self.ndc_brands: frozenset[str] = _normalize_term_set(ndc_brands)
-        self.pharm_groups: frozenset[str] = _normalize_term_set(pharm_groups)
-        self.chembl_investigational_terms: frozenset[str] = _normalize_term_set(
+
+        def _prep(items: Iterable[str]) -> frozenset[str]:
+            if already_normalized:
+                return frozenset(s for s in (str(x) for x in items) if len(s) >= 2)
+            return _normalize_term_set(items)
+
+        self.approved_generics: frozenset[str] = _prep(approved_generics)
+        self.approved_brands: frozenset[str] = _prep(approved_brands)
+        self.ndc_generics: frozenset[str] = _prep(ndc_generics)
+        self.ndc_brands: frozenset[str] = _prep(ndc_brands)
+        self.pharm_groups: frozenset[str] = _prep(pharm_groups)
+        self.chembl_investigational_terms: frozenset[str] = _prep(
             chembl_investigational_terms
         )
-        self.chemical_or_toxin_terms: frozenset[str] = _normalize_term_set(chemical_or_toxin_terms)
-        self.mesh_chemicals: frozenset[str] = _normalize_term_set(mesh_chemicals)
-        self.chebi_chemicals: frozenset[str] = _normalize_term_set(chebi_chemicals)
-        self.mesh_toxins_noxae: frozenset[str] = _normalize_term_set(mesh_toxins_noxae)
-        self.chebi_research_roles: frozenset[str] = _normalize_term_set(chebi_research_roles)
-        self.chembl_withdrawn_or_codes: frozenset[str] = _normalize_term_set(
+        self.chemical_or_toxin_terms: frozenset[str] = _prep(chemical_or_toxin_terms)
+        self.mesh_chemicals: frozenset[str] = _prep(mesh_chemicals)
+        self.chebi_chemicals: frozenset[str] = _prep(chebi_chemicals)
+        self.mesh_toxins_noxae: frozenset[str] = _prep(mesh_toxins_noxae)
+        self.chebi_research_roles: frozenset[str] = _prep(chebi_research_roles)
+        self.chembl_withdrawn_or_codes: frozenset[str] = _prep(
             chembl_withdrawn_or_codes
         )
-        self.protein_gene_terms: frozenset[str] = _normalize_term_set(protein_gene_terms)
+        self.protein_gene_terms: frozenset[str] = _prep(protein_gene_terms)
         self.metadata: dict[str, Any] = dict(metadata or {})
 
     @property
@@ -469,6 +504,7 @@ class PharmacologicalKB:
             protein_gene_terms=payload.get("protein_gene_terms", ()),
             schema_version=ver,
             metadata=payload.get("metadata", {}),
+            already_normalized=True,
         )
 
     def to_payload(self) -> dict[str, Any]:

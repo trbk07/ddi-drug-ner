@@ -1,0 +1,634 @@
+{
+  "generated_at": "2026-12-16",
+  "baseline_head_commit": "7071c85adc6fd285bfdba838114bfcf1c3ba00b6",
+  "summary": {
+    "P0": 3,
+    "P1": 13,
+    "P2": 12,
+    "P3": 4,
+    "total": 32
+  },
+  "issues": [
+    {
+      "issue_id": "QA-001",
+      "category": "Cross-Fit / Leakage",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/hard_negative_mining.py:85-196",
+        "scripts/mine_crossfit_hard_negatives.py:76-165"
+      ],
+      "reproduction_steps": "Run split_inner_train_grouped_shards and split_source_shard_for_miner on protocol_b_cv_3fold/fold_{0,1,2}/inner_train.jsonl with seed=42+fold.",
+      "root_cause": "Functions partition by individual document_id instead of atomic normalized duplicate-text clusters.",
+      "impact": "Exact duplicate-document clusters cross Stage-B shards (3/4 Fold0, 1/4 Fold1, 1/5 Fold2) and miner train/val (2 clusters in Fold1).",
+      "proposed_solution": "Cluster documents by _normalized_doc_text_key before stratified assignment and assert 0 cross-split duplicate clusters.",
+      "acceptance_criteria": "0 cross-shard and 0 cross-miner-split duplicate clusters across all folds.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k crossfit_shards",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Historical mined pools require GPU regeneration under fixed splitter to reflect clean clusters in Stage-2 weights.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-002",
+      "category": "KB Integrity",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/pharmacological_kb.py:250-268,383-394,453-472"
+      ],
+      "reproduction_steps": "Load data/external_kb/pharmacological_kb_v3_snapshot.json.gz via PharmacologicalKB.from_payload and compare set sizes against raw JSON.",
+      "root_cause": "normalize_pharm_term strips outer ()[]{} unconditionally and from_payload re-runs _normalize_term_set and strip_salt_suffix.",
+      "impact": "7 of 10 vocabularies mutate on reload (chebi_chemicals +1,924) and stereochemical prefixes/suffixes get unbalanced parentheses.",
+      "proposed_solution": "Strip only balanced wrapping parens/brackets and pass already_normalized=True in from_payload.",
+      "acceptance_criteria": "save_json -> load_json -> to_payload produces exact identical set lengths and SHA-256.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k kb_from_payload_idempotent",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Existing frozen v3 snapshot stays immutable on disk to keep SHA parity with trained checkpoints.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-003",
+      "category": "KB Semantics",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/build_and_audit_pharmacological_kb.py:241-280,397-486",
+        "src/data/pharmacological_kb.py:81-89"
+      ],
+      "reproduction_steps": "Inspect experiments/diagnostics/kb_v3_build_audit.json and kb_v3_semantic_audit.json.",
+      "root_cause": "openFDA generic products populate brand_name with generic name; ChEBI OBO parser ingests obsolete terms and CHEBI:50906 roles; _RESEARCH_ROLE_KEYWORDS matches MOA terms on approved drugs.",
+      "impact": "43.9% of approved_generics appear in approved_brands (r=+0.7919); chebi_research_role_exact fires 60.58% on drug vs 30.16% on drug_n.",
+      "proposed_solution": "Subtract normalized generics from brands in openFDA parsers and filter obsolete/role stanzas in parse_chebi_lite_obo for future KB builds.",
+      "acceptance_criteria": "Builder tests verify 0 generic-in-brand overlap and exclusion of is_obsolete/CHEBI:50906.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k kb_builder",
+      "status": "PARTIALLY_RESOLVED",
+      "remaining_risk": "Trained KB v3 checkpoints used immutable snapshot v3; rebuilding KB v4 requires GPU retraining.",
+      "blocker": "GPU retrain for KB v4"
+    },
+    {
+      "issue_id": "QA-004",
+      "category": "KB Audit",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/audit_kb_v3_semantics.py:155-178"
+      ],
+      "reproduction_steps": "Inspect minus_FDA_DrugsAtFDA ablation in scripts/audit_kb_v3_semantics.py.",
+      "root_cause": "When ChEMBL is skipped, feature 15 equals not (f0 or f2), leaking FDA approval into minus_FDA_DrugsAtFDA; train items exclude Stage-1 FPs while val items include them.",
+      "impact": "Abated FDA score underestimates reliance on FDA features.",
+      "proposed_solution": "Mask/recompute feature 15 in minus_FDA_DrugsAtFDA and align negative sampling.",
+      "acceptance_criteria": "kb_v3_semantic_audit.json reflects non-leaking FDA ablation.",
+      "validation_command": "python scripts/audit_kb_v3_semantics.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None after rerun.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-005",
+      "category": "Test Governance",
+      "severity": "P0",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/training/trainer.py:369-370",
+        "scripts/run_stage2_strict_kbv3_official_test.py:65-105,223-316",
+        "scripts/evaluate_frozen_roster.py:314-360",
+        "scripts/compare_task92_expansion_official_test.py:138",
+        "scripts/run_statistical_validation.py:98-100",
+        "scripts/run_scorer_parity_audit.py:48-50",
+        "scripts/run_generalization_and_rare_class_audits.py:461-463"
+      ],
+      "reproduction_steps": "Call trainer or the 4 analysis scripts with test paths without --allow-test / --freeze-manifest.",
+      "root_cause": "assert_test_split_unlocked was only enforced in select scripts and failed open on empty manifest hashes in strict_kbv3_official_test.",
+      "impact": "Possible unlogged or unmanifested Official Test access.",
+      "proposed_solution": "Centralize test lock in src/utils/test_governance.py, enforce in trainer and all test-touching scripts, fail closed on empty hashes, and verify ensemble rosters.",
+      "acceptance_criteria": "Regression tests confirm PermissionError when accessing test without valid approved manifest.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k test_lock",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Historical post-freeze Official Test exposure cannot be undone retroactively and remains disclosed.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-006",
+      "category": "Provenance / Manifest",
+      "severity": "P0",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/run_methodology_diagnostics.py:847,878-891",
+        "experiments/diagnostics/release_manifest.json",
+        "experiments/diagnostics/final_release_manifest.json"
+      ],
+      "reproduction_steps": "Verify sha256 of all 45 indexed_artifacts in release_manifest.json.",
+      "root_cause": "build_release_manifest() runs before writing updated diagnostic files; boolean official_test_lock_present is inverted; final_release_manifest.json not updated since 2026-12-14.",
+      "impact": "5 of 45 release_manifest.json SHA-256 digests mismatch disk.",
+      "proposed_solution": "Move build_release_manifest() after file writes, fix boolean naming, and update final_release_manifest.json.",
+      "acceptance_criteria": "0/N SHA-256 mismatches in release_manifest.json.",
+      "validation_command": "python scripts/verify_documentation_consistency.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-007",
+      "category": "Metric Rescoring",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/run_methodology_diagnostics.py:50-274,669-783",
+        "experiments/diagnostics/metric_recomputation_audit.json"
+      ],
+      "reproduction_steps": "Inspect metric_recomputation_audit.json: only KB v2 systems are listed under cv_oof_raw_prediction_recomputation and official_test_raw_prediction_recomputation.",
+      "root_cause": "Rescoring paths were never updated for AntiMem KB v3 OOF and Official Test raw prediction directories.",
+      "impact": "Current champion C1_AntiMem_BioLinkBase_3fold_K3 lacked automated raw-prediction rescoring in metric_recomputation_audit.json.",
+      "proposed_solution": "Extend rescoring, CSV arithmetic audit, and error decomposition to all 16 Official Test and 9 OOF AntiMem KB v3 systems.",
+      "acceptance_criteria": "All 16 AntiMem Official Test + 9 AntiMem OOF raw predictions verified with max_abs_diff <= 1e-6.",
+      "validation_command": "python scripts/run_methodology_diagnostics.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Strict Cross-Fit Run #1 raw OOF .jsonl files remain on Kaggle output only (only calibrators local).",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-008",
+      "category": "Model / CRF",
+      "severity": "P0",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/models/crf_token_classifier.py:123,194,217-279,360-362"
+      ],
+      "reproduction_steps": "Call LinearChainCRF.forward/decode with mask=[[True, False, True]].",
+      "root_cause": "Assumes left-aligned contiguous mask without validation; class nested inside factory; torch.load lacks weights_only=True.",
+      "impact": "Silent math/Viterbi corruption if called directly with non-contiguous mask; unpicklable module.",
+      "proposed_solution": "Move LinearChainCRF to module top-level, enforce _validate_contiguous_mask in forward/decode, pass weights_only=True.",
+      "acceptance_criteria": "Brute-force CRF tests pass and non-contiguous masks raise ValueError cleanly.",
+      "validation_command": "pytest tests/test_crf_mathematical_correctness.py tests/test_quality_audit_fixes.py -k crf",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-009",
+      "category": "Model / Stage-2",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/models/staged_span_verifier.py:592,623,696-713,810-830"
+      ],
+      "reproduction_steps": "Inspect feature dropout at lines 696-713 and config_dict at lines 623-636.",
+      "root_cause": "No 1/(1-p) scaling on stage1/kb feature dropout; dropout omitted from config_dict; pooler left trainable; double encoder save.",
+      "impact": "0.5x train/eval scale mismatch on Stage-1 priors; doubled checkpoint storage; wrong dropout on reload.",
+      "proposed_solution": "Add rescale_dropped_features option, persist dropout, freeze unused pooler, support optional head-only save, add BertTokenizerFast fallback.",
+      "acceptance_criteria": "Unit tests verify config round-trip, frozen pooler, and feature rescaling.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k staged_verifier",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Existing historical checkpoints keep rescale_dropped_features=False compatibility.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-010",
+      "category": "Training / Stage-2",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/train_staged_span_verifier.py:417,424-432,694"
+      ],
+      "reproduction_steps": "Inspect grad accumulation loop and total_optim_steps calculation in scripts/train_staged_span_verifier.py.",
+      "root_cause": "Fixed divisor grad_accum_steps on final partial window; unconditional scheduler.step(); off-by-1 epoch ceiling.",
+      "impact": "Minor LR schedule & gradient scaling inaccuracy when batch count % grad_accum != 0, plus no --resume support.",
+      "proposed_solution": "Scale by actual accum_count, guard scheduler.step() on scaler step, fix total_optim_steps, persist config/env and --resume.",
+      "acceptance_criteria": "Stage-2 synthetic integration and resume tests pass.",
+      "validation_command": "pytest tests/test_master_hardening_and_parity.py -k stage2",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-011",
+      "category": "Training / Resume",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/training/trainer.py:462,494-530",
+        "src/training/checkpointing.py:115,166",
+        "src/training/losses.py:55-58",
+        "src/models/token_classifier.py:67"
+      ],
+      "reproduction_steps": "Inspect config_signature and save_resumable_checkpoint.",
+      "root_cause": "Missing keys in config_signature; non-atomic trainer_state.pt write; set_rng_state_all GPU count mismatch; BIO_LABELS used for 17-tag BIOES weights.",
+      "impact": "Unsafe crash recovery and inaccurate BIOES weight logging.",
+      "proposed_solution": "Extend config_signature, atomic write, GPU-count guard, tag_scheme-aware weight logging, classifier_dropout fix.",
+      "acceptance_criteria": "Existing trainer & round3 tests pass.",
+      "validation_command": "pytest tests/test_stabilized_training_and_llrd.py tests/test_round3_bioes_rdrop_dombal.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-012",
+      "category": "Data / BIO Decode",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/entity_representation.py:206-243,344-376",
+        "src/training/evaluator_loop.py:105-160"
+      ],
+      "reproduction_steps": "Decode all_subwords tags ['B-drug', 'B-brand'] on split word 'aspirin' or encode partially truncated entity.",
+      "root_cause": "evaluator_loop unconditionally passes word_ids to decode_bio_to_spans; encode_sentence_bio checks offsets==start/end before checking truncation boundary.",
+      "impact": "Overlapping decoded spans under all_subwords; partial truncations misclassified as alignment_mismatch.",
+      "proposed_solution": "Pass word_ids=None for all_subwords decoding; classify end > max_covered_char_end as 'truncated'.",
+      "acceptance_criteria": "Regression tests pass for all_subwords non-overlap and partial-truncation reason.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k bio_all_subwords",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Zero historical impact at max_length=512 with first_subword.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-013",
+      "category": "Audit Script",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/run_master_audit_suite.py:107-118"
+      ],
+      "reproduction_steps": "Inspect residual_test_overlap_recorded in experiments/diagnostics/data_and_split_integrity_audit.json.",
+      "root_cause": "Reads nonexistent key 'residual_overlap_counts' instead of 'post_decontamination_sentence_overlap'.",
+      "impact": "Silent empty dict {} reported in data_and_split_integrity_audit.json.",
+      "proposed_solution": "Fix key name, read counts dynamically from t92_audit, update model_selection_decision_record.",
+      "acceptance_criteria": "data_and_split_integrity_audit.json populates exact overlap counts.",
+      "validation_command": "python scripts/run_master_audit_suite.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-014",
+      "category": "Evaluation / SemEval",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/evaluation/strict_span_evaluator.py:38,107-114",
+        "src/evaluation/semeval_reference_scorer.py:127-158",
+        "scripts/run_scorer_parity_audit.py"
+      ],
+      "reproduction_steps": "Evaluate C1_AntiMem_BioLinkBase_3fold_K3.jsonl with semeval_reference_scorer and compare MAVG vs arithmetic Macro-F1.",
+      "root_cause": "MAVG omitted; discontinuous spans unsorted in key(); list-order greedy matching in partial/type.",
+      "impact": "SemEval MAVG (0.811897) vs Macro-F1 (0.811433) not reported; scorer parity audit excludes AntiMem systems.",
+      "proposed_solution": "Add mavg dict, sort discontinuous spans, bipartite matching for partial/type, extend parity audit.",
+      "acceptance_criteria": "0.0 strict F1 delta across Protocol A + AntiMem KB v3 systems.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k semeval",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Original 2013 Java JAR not executed in CPU CI (documented limitation).",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-015",
+      "category": "Statistical Analysis",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/evaluation/statistical_tests.py",
+        "scripts/run_statistical_validation.py",
+        "scripts/evaluate_span_verification_and_kb.py:227-270",
+        "experiments/diagnostics/statistical_validation_10k.json"
+      ],
+      "reproduction_steps": "Inspect experiments/diagnostics/statistical_validation_10k.json.",
+      "root_cause": "Not rerun after Stage-2 AntiMem Official Test; evaluate_span_verification_and_kb pools m=34 tests into one Holm family.",
+      "impact": "Missing statistical CIs, effect sizes, and per-class/domain significance for current final model in canonical JSON.",
+      "proposed_solution": "Extend statistical_tests.py with metric selection, Cohen's dz, win/tie/loss, and update statistical_validation_10k.json.",
+      "acceptance_criteria": "statistical_validation_10k.json covers C1_AntiMem_BioLinkBase_3fold_K3 with exact reproducible stats.",
+      "validation_command": "python scripts/run_statistical_validation.py --allow-test --freeze-manifest experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "n=112 Official Test docs yields low statistical power.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-016",
+      "category": "Baselines & Compact KD",
+      "severity": "P1",
+      "evidence_level": "MISSING_EVIDENCE",
+      "affected_files": [
+        "src/models/",
+        "scripts/",
+        "experiments/diagnostics/pareto_efficiency_audit.json"
+      ],
+      "reproduction_steps": "Search configs/ and src/models/ for BiLSTM-CRF or distillation.",
+      "root_cause": "No non-Transformer classical neural baseline or Compact KD pipeline implemented; Pareto audit misses 15/21-ckpt AntiMem models.",
+      "impact": "Cannot quantify gain over classical BiLSTM-CharCNN-CRF; lacks KD path to compress 15-ckpt pipeline.",
+      "proposed_solution": "Implement & CPU-train 3-seed BiLSTM-CharCNN-CRF baseline; build Compact KD pipeline + GPU notebook; update Pareto frontier.",
+      "acceptance_criteria": "Verified 3-seed BiLSTM-CRF results on disk, KD tests pass, Pareto JSON/figure updated.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k 'bilstm or distillation'",
+      "status": "BLOCKED_BY_COMPUTE",
+      "remaining_risk": "Offline code/configs/dry-run/1-epoch smoke & notebook 11 verified; full 3-seed GPU training requires Kaggle/Colab compute.",
+      "blocker": "GPU compute for Transformer KD"
+    },
+    {
+      "issue_id": "QA-017",
+      "category": "Mention Augmentation",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/mention_augmentation.py:128-135"
+      ],
+      "reproduction_steps": "Inspect document_id assigned in augment_sentence_mention_replacement.",
+      "root_cause": "Reuses original document_id, mixing augmented copies into doc_groups for cross_sentence_window > 0.",
+      "impact": "Silent context corruption if combined with cross-sentence context.",
+      "proposed_solution": "Assign isolated synthetic document_id suffix .aug_mr.",
+      "acceptance_criteria": "Unit test confirms augmented sentence has distinct document_id.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k mention_augmentation",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-018",
+      "category": "Portable Manifests",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/grouped_cv.py:359",
+        "data/splits/grouped_cv_3fold_manifest.json"
+      ],
+      "reproduction_steps": "grep 'D:/DDI NER' data/splits/grouped_cv_3fold_manifest.json.",
+      "root_cause": "write_grouped_cv_splits wrote absolute out_path.as_posix().",
+      "impact": "Non-portable path metadata in manifest.",
+      "proposed_solution": "Store repo-relative POSIX paths in write_grouped_cv_splits; preserve existing SHA-pinned manifest.",
+      "acceptance_criteria": "New manifests store repo-relative POSIX paths.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k grouped_cv_writer",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Existing pinned manifest kept immutable to preserve Protocol B SHA parity.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-019",
+      "category": "Task 9.2 Diagnostics",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/data/training_data_expansion.py:98-99,157-162",
+        "scripts/build_task92_expansion.py:192-193"
+      ],
+      "reproduction_steps": "Inspect the 7 label disagreements in experiments/task92_expansion/data_and_leakage_audit.json.",
+      "root_cause": "Raw span/text comparison marks 3 whitespace/hyphenation cases as disagreements; materialize-only skips test reference dict; sentence pruning creates 23 gaps.",
+      "impact": "Overstated disagreement count (4 real vs 7 reported); potential non-adjacent context neighbors if window>0 used on Task 9.2.",
+      "proposed_solution": "Add normalized entity signature check and document pruning gaps explicitly.",
+      "acceptance_criteria": "Disagreement diagnostic distinguishes raw vs normalized entity text/type parity.",
+      "validation_command": "pytest tests/test_training_data_expansion.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "14 Task 9.2 docs with sentence gaps noted as limitation.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-020",
+      "category": "Transformers Deprecation",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/training/trainer.py:462-467",
+        "src/models/staged_span_verifier.py:566-572",
+        "src/models/llm_span_reranker.py:408-409"
+      ],
+      "reproduction_steps": "Run pytest -q and observe FutureWarning in transformers 5.27.0.",
+      "root_cause": "Calls deprecated gradient_checkpointing_enable instead of activation_checkpointing_enable.",
+      "impact": "Deprecated API will be removed in transformers v6.",
+      "proposed_solution": "Prefer activation_checkpointing_enable with fallback to gradient_checkpointing_enable.",
+      "acceptance_criteria": "pytest -q runs with 0 FutureWarnings.",
+      "validation_command": "pytest -q",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-021",
+      "category": "Inference CLI",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/infer.py:155,248-259,348,352,359-472"
+      ],
+      "reproduction_steps": "Inspect scripts/infer.py for batching, confidence, provenance, tiers, and tag_scheme lookup.",
+      "root_cause": "Looks up data.tag_scheme instead of model.tag_scheme; hardcodes first_subword and batch_size=1; omits confidence/provenance/tiers/Stage-2.",
+      "impact": "Incomplete user inference experience and potential scheme/policy mismatch.",
+      "proposed_solution": "Fix config resolution, add DataLoader batching, --input-txt, --tier presets, honest confidence, provenance, and Stage-2 verifier option.",
+      "acceptance_criteria": "CLI tests verify batching, txt input, confidence, and provenance output.",
+      "validation_command": "pytest tests/test_quality_audit_fixes.py -k infer_cli",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-022",
+      "category": "Calibration Rigor",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/calibrate_span_verifier.py:46",
+        "src/evaluation/span_calibration.py:492-494",
+        "scripts/run_stage2_verifier_kaggle_pipeline.py:996"
+      ],
+      "reproduction_steps": "Inspect calibrate_span_verifier.py --help and run_stage2_verifier_kaggle_pipeline.py:996.",
+      "root_cause": "CLI omits bounded_empty_guarded; calibration metrics mix T-only with logit_bias; missing per-class/domain ECE.",
+      "impact": "Incomplete calibration diagnostics.",
+      "proposed_solution": "Add bounded_empty_guarded choice, per-class/domain/binary calibration metrics, pass single_vote_margin, and aggregate saved AntiMem calibrators.",
+      "acceptance_criteria": "Calibration audit summary and reliability figure generated from real artifacts.",
+      "validation_command": "python scripts/audit_calibration_and_robustness.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Held-out Official Test logit-level ECE requires saved Test logits (available only on Kaggle output).",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-023",
+      "category": "Reproducibility Audit",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "scripts/run_fresh_runtime_reproduction_audit.py:48-54",
+        "scripts/benchmark_end_to_end_inference.py:217,279"
+      ],
+      "reproduction_steps": "Inspect hardcoded paths in run_fresh_runtime_reproduction_audit.py and batch divisor in benchmark_end_to_end_inference.py.",
+      "root_cause": "Scripts not updated for AntiMem KB v3 and partial final batches.",
+      "impact": "Audit targets superseded KB v2; cold KB load omitted from T4 table.",
+      "proposed_solution": "Fix partial batch divisor, include KB cold-load accounting, add BiLSTM-CRF and Protocol C-v3 AntiMem to benchmarks.",
+      "acceptance_criteria": "Updated benchmark and Pareto JSONs reflect all active systems.",
+      "validation_command": "python scripts/benchmark_end_to_end_inference.py",
+      "status": "PARTIALLY_RESOLVED",
+      "remaining_risk": "Stage-2 verifier_state.pt weights are stored externally on Kaggle/Drive, not in local outputs/.",
+      "blocker": "External checkpoint weights for local Stage-2 CPU timing"
+    },
+    {
+      "issue_id": "QA-024",
+      "category": "Robustness Suite",
+      "severity": "P2",
+      "evidence_level": "MISSING_EVIDENCE",
+      "affected_files": [
+        "src/evaluation/stress_views.py",
+        "experiments/diagnostics/"
+      ],
+      "reproduction_steps": "Check experiments/diagnostics/ for casing/perturbation robustness evaluation.",
+      "root_cause": "Only static subset stress views existed; no perturbation robustness suite run on validation.",
+      "impact": "Missing empirical sensitivity evidence for casing and punctuation shifts.",
+      "proposed_solution": "Run live CPU validation robustness suite (clean, lower, upper, punct spacing, unseen, long, empty) on local BioBERT-CRF Fold-0.",
+      "acceptance_criteria": "experiments/diagnostics/robustness_validation_audit.json generated from real inference.",
+      "validation_command": "python scripts/audit_calibration_and_robustness.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Measured on Stage-1 Fold-0 BioBERT-CRF due to local CPU and available local checkpoint.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-025",
+      "category": "Cache Provenance & Early Split",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "src/utils/cache_provenance.py:36-38,86",
+        "src/data/dataset_split.py:67-183"
+      ],
+      "reproduction_steps": "Inspect compute_source_fingerprint and experiments/diagnostics/duplicate_content_sensitivity.json.",
+      "root_cause": "compute_source_fingerprint skips missing files silently; legacy 1-split dataset_split.py did not cluster duplicate documents.",
+      "impact": "DDI-DrugBank.d25 crossed Train-sub/Val in legacy E01-E12 pilot split (already fixed in 3-fold CV).",
+      "proposed_solution": "Record MISSING in compute_source_fingerprint, sort output_files, and document legacy 1-split impact.",
+      "acceptance_criteria": "Unit test verifies MISSING marker on nonexistent source path.",
+      "validation_command": "pytest tests/test_master_hardening_and_parity.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-026",
+      "category": "Seed & LLRD",
+      "severity": "P2",
+      "evidence_level": "POTENTIAL_RISK",
+      "affected_files": [
+        "src/training/dispatch.py:18-32",
+        "src/training/layerwise_decay.py:6,25"
+      ],
+      "reproduction_steps": "Inspect seed_everything and _LAYER_PATTERN.",
+      "root_cause": "No deterministic CuDNN option; LLRD regex only matches .layer.(\\d+).",
+      "impact": "Non-BERT backbones fall back to top LR; CuDNN nondeterminism possible on GPU.",
+      "proposed_solution": "Add deterministic flag to seed_everything; broaden LLRD regex and clarify docstring.",
+      "acceptance_criteria": "Training dispatch tests pass.",
+      "validation_command": "pytest tests/test_training_dispatch.py tests/test_stabilized_training_and_llrd.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-027",
+      "category": "Scientific Figures",
+      "severity": "P2",
+      "evidence_level": "IMPROVEMENT_OPPORTUNITY",
+      "affected_files": [
+        "reports/figures/"
+      ],
+      "reproduction_steps": "List reports/figures/*.png.",
+      "root_cause": "Figures predate Run #2 AntiMem v3 Official Test and calibration reliability plots.",
+      "impact": "Visualizations do not show final Pareto frontier, calibration curves, or AntiMem v3 decomposition.",
+      "proposed_solution": "Create scripts/generate_quality_audit_figures.py plotting strictly from verified JSON/CSV artifacts.",
+      "acceptance_criteria": "3 publication-grade figures saved in reports/figures/.",
+      "validation_command": "python scripts/generate_quality_audit_figures.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-028",
+      "category": "Vietnamese Docs & Freshness",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "README.md",
+        "research_log.md",
+        "docs/REPRODUCTION_GUIDE.md"
+      ],
+      "reproduction_steps": "Read README.md, research_log.md, and docs/REPRODUCTION_GUIDE.md:61.",
+      "root_cause": "README and research_log are in English; REPRODUCTION_GUIDE still says Run #2 v3 is RUNNING.",
+      "impact": "Violates Master Prompt §§24-26 language standard and contains stale status.",
+      "proposed_solution": "Rewrite README.md and research_log.md header+entries in scientific Vietnamese; sync all docs/ and add verify_documentation_consistency.py.",
+      "acceptance_criteria": "verify_documentation_consistency.py passes with 0 errors.",
+      "validation_command": "python scripts/verify_documentation_consistency.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "None.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-029",
+      "category": "Google Docs Sync",
+      "severity": "P2",
+      "evidence_level": "CONFIRMED_DEFECT",
+      "affected_files": [
+        "reports/final_project_report.md",
+        "reports/paper_review_report.md"
+      ],
+      "reproduction_steps": "Run gdocs readonly structure 1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM.",
+      "root_cause": "Sections 4.3-4.5, Ref [30], and Tables 35a-35c/10a were appended after Phu luc A on Google Docs; n=297 vs n=311 discrepancy.",
+      "impact": "Structural misplacement in canonical Google Doc.",
+      "proposed_solution": "Update local reports/*.md and produce exact GOOGLE_DOCS_SYNC_CORRECTIONS.md without mutating remote Docs.",
+      "acceptance_criteria": "Exact line/heading correction guide documented and local reports synchronized.",
+      "validation_command": "python scripts/verify_documentation_consistency.py",
+      "status": "FIXED_AND_VERIFIED",
+      "remaining_risk": "Minor manual page-break visual inspection recommended after inline image embedding.",
+      "blocker": null
+    },
+    {
+      "issue_id": "QA-030",
+      "category": "Independent Generalization",
+      "severity": "P1",
+      "evidence_level": "CONFIRMED_LIMITATION",
+      "affected_files": [
+        "docs/RESEARCH_PROTOCOLS.md",
+        "docs/BENCHMARK_COMPARABILITY.md"
+      ],
+      "reproduction_steps": "Check Official Test freeze history and external dataset coverage.",
+      "root_cause": "Official Test (112 docs) evaluated across multiple post-freeze cycles; no external real-world corpus evaluated; Nested CV not run.",
+      "impact": "Post-freeze Official Test results cannot be claimed as blind confirmatory proof.",
+      "proposed_solution": "Document transparently, maintain Protocol A (0.8029) as blind reference, and provide executable BC5CDR-Chemical external validation & Nested CV protocol.",
+      "acceptance_criteria": "Protocol documented in SCIENTIFIC_VALIDITY_AUDIT.md and notebook 11.",
+      "validation_command": "Manual review of docs/quality_audit/SCIENTIFIC_VALIDITY_AUDIT.md",
+      "status": "BLOCKED_BY_COMPUTE",
+      "remaining_risk": "External corpus overlap auditor & notebook 11 protocol verified; GPU zero-shot transfer requires external corpus & GPU execution.",
+      "blocker": "GPU compute & external corpus evaluation"
+    },
+    {
+      "issue_id": "QA-031",
+      "category": "KB Temporal Skew & ChEMBL",
+      "severity": "P3",
+      "evidence_level": "CONFIRMED_LIMITATION",
+      "affected_files": [
+        "data/external_kb/pharmacological_kb_v3_snapshot.json.gz"
+      ],
+      "reproduction_steps": "Inspect experiments/diagnostics/kb_v3_semantic_audit.json.",
+      "root_cause": "2026 FDA/NDC vs 2013 DDI gold annotations; ChEMBL API unavailable during offline build.",
+      "impact": "11.13% of Fold-0 drug_n matches 2026 FDA/NDC; 2 ChEMBL columns identically 0.",
+      "proposed_solution": "Document transparently as known scientific limitation.",
+      "acceptance_criteria": "Explicitly reported in README, REMAINING_LIMITATIONS.md, and MODEL_AND_DATASET_CARD.md.",
+      "validation_command": "Manual review",
+      "status": "ACCEPTED_SCIENTIFIC_LIMITATION",
+      "remaining_risk": "Inherent temporal gap.",
+      "blocker": "External ChEMBL API / 2013 historical snapshot"
+    },
+    {
+      "issue_id": "QA-032",
+      "category": "Discontinuous & Human Audit",
+      "severity": "P3",
+      "evidence_level": "CONFIRMED_LIMITATION",
+      "affected_files": [
+        "src/data/entity_representation.py",
+        "experiments/error_analysis/"
+      ],
+      "reproduction_steps": "Inspect discontinuous_recall=0.0 in official_test_comparison.csv.",
+      "root_cause": "0/2 discontinuous Test entities recovered; error audit performed by single researcher without second human annotator.",
+      "impact": "Cannot measure inter-reviewer Cohen's kappa on model error taxonomy.",
+      "proposed_solution": "Provide human error review protocol, annotation sheet, and IAA procedure in REMAINING_LIMITATIONS.md.",
+      "acceptance_criteria": "Human audit protocol and guidelines documented.",
+      "validation_command": "Manual review",
+      "status": "REQUIRES_HUMAN_REVIEW",
+      "remaining_risk": "Blinded 150-sample OOF review sheet generated & kappa evaluator tested; requires two human domain annotators.",
+      "blocker": "Human reviewers unavailable"
+    }
+  ],
+  "updated_at": "2026-12-16",
+  "status_summary": {
+    "FIXED_AND_VERIFIED": 26,
+    "PARTIALLY_RESOLVED": 2,
+    "BLOCKED_BY_COMPUTE": 2,
+    "ACCEPTED_SCIENTIFIC_LIMITATION": 1,
+    "REQUIRES_HUMAN_REVIEW": 1
+  }
+}

@@ -78,6 +78,103 @@
       }
     }
   },
+  "antimem_kb_v3_systems": {
+    "C1_AntiMem_BioLinkBase_Raw_OOF": {
+      "fn_decomposition": {
+        "total_gold": 14765,
+        "tp_exact": 13856,
+        "fn_total": 909,
+        "fn_no_candidate_at_all": 168,
+        "fn_wrong_boundary_partial_only": 196,
+        "fn_verifier_raw_rejected_to_none": 181,
+        "fn_calibration_rejected": 0,
+        "fn_correct_boundary_wrong_type": 364
+      },
+      "fp_decomposition": {
+        "fp_total": 1065,
+        "fp_wrong_type_on_exact_gold_span": 369,
+        "fp_wrong_boundary_partial_gold_overlap": 211,
+        "fp_spurious_empty_sentence": 84,
+        "fp_spurious_nonempty_sentence": 401
+      }
+    },
+    "C1_AntiMem_BioLinkBase_K1_OOF": {
+      "fn_decomposition": {
+        "total_gold": 14765,
+        "tp_exact": 13844,
+        "fn_total": 921,
+        "fn_no_candidate_at_all": 171,
+        "fn_wrong_boundary_partial_only": 196,
+        "fn_verifier_raw_rejected_to_none": 169,
+        "fn_calibration_rejected": 17,
+        "fn_correct_boundary_wrong_type": 368
+      },
+      "fp_decomposition": {
+        "fp_total": 1068,
+        "fp_wrong_type_on_exact_gold_span": 371,
+        "fp_wrong_boundary_partial_gold_overlap": 212,
+        "fp_spurious_empty_sentence": 88,
+        "fp_spurious_nonempty_sentence": 397
+      }
+    },
+    "C1_AntiMem_BioLinkBase_K3_OOF": {
+      "fn_decomposition": {
+        "total_gold": 14765,
+        "tp_exact": 13752,
+        "fn_total": 1013,
+        "fn_no_candidate_at_all": 186,
+        "fn_wrong_boundary_partial_only": 199,
+        "fn_verifier_raw_rejected_to_none": 164,
+        "fn_calibration_rejected": 105,
+        "fn_correct_boundary_wrong_type": 359
+      },
+      "fp_decomposition": {
+        "fp_total": 881,
+        "fp_wrong_type_on_exact_gold_span": 359,
+        "fp_wrong_boundary_partial_gold_overlap": 176,
+        "fp_spurious_empty_sentence": 54,
+        "fp_spurious_nonempty_sentence": 292
+      }
+    },
+    "C1_AntiMem_PubMedBERT_K3_OOF": {
+      "fn_decomposition": {
+        "total_gold": 14765,
+        "tp_exact": 13507,
+        "fn_total": 1258,
+        "fn_no_candidate_at_all": 185,
+        "fn_wrong_boundary_partial_only": 200,
+        "fn_verifier_raw_rejected_to_none": 201,
+        "fn_calibration_rejected": 237,
+        "fn_correct_boundary_wrong_type": 435
+      },
+      "fp_decomposition": {
+        "fp_total": 910,
+        "fp_wrong_type_on_exact_gold_span": 435,
+        "fp_wrong_boundary_partial_gold_overlap": 162,
+        "fp_spurious_empty_sentence": 50,
+        "fp_spurious_nonempty_sentence": 263
+      }
+    },
+    "C1_AntiMem_BioBERTCased_K3_OOF": {
+      "fn_decomposition": {
+        "total_gold": 14765,
+        "tp_exact": 13682,
+        "fn_total": 1083,
+        "fn_no_candidate_at_all": 184,
+        "fn_wrong_boundary_partial_only": 199,
+        "fn_verifier_raw_rejected_to_none": 126,
+        "fn_calibration_rejected": 192,
+        "fn_correct_boundary_wrong_type": 382
+      },
+      "fp_decomposition": {
+        "fp_total": 923,
+        "fp_wrong_type_on_exact_gold_span": 383,
+        "fp_wrong_boundary_partial_gold_overlap": 175,
+        "fp_spurious_empty_sentence": 60,
+        "fp_spurious_nonempty_sentence": 305
+      }
+    }
+  },
   "strict_crossfit_kb_v3_summary": {
     "Stage1_ENS4_DomainClassAware_OOF": {
       "system": "Stage1_ENS4_DomainClassAware_OOF",

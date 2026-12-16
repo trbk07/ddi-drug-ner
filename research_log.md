@@ -1,15 +1,49 @@
-# Research Log — DDI Named Entity Recognition
+# Research Log — Nhật ký Nghiên cứu Khoa học (DDI Drug NER)
 
-This log tracks the research protocol, evidence-based decisions, daily execution outcomes, GPU budget ledger, and links to project deliverables.
+Tài liệu này là hồ sơ nghiên cứu khoa học có khả năng truy vết đầy đủ cho bài toán **Biomedical Named Entity Recognition (NER)** trên **DDI Corpus 2013 (SemEval-2013 Task 9.1)**. Mọi thực nghiệm lịch sử, kết quả âm tính, sai sót phương pháp luận và quyết định điều chỉnh đều được bảo toàn nguyên vẹn theo trình tự thời gian.
 
-## Deliverable Links
-- Paper Review Report (Markdown summary): `reports/paper_review_report.md`
-- Paper Review Report (Canonical Vietnamese Google Docs): https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit
-- Final Project Report (Markdown summary): `reports/final_project_report.md`
-- Final Project Report (Canonical Vietnamese Google Docs): https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit
+---
+
+## A. Tổng quan quá trình nghiên cứu & Executive Summary (Tiếng Việt)
+
+1. **Research Timeline (Tóm tắt mốc thời gian thực tế):**
+   - **2026-12-07:** Khởi tạo repository, xác minh `DDICorpus-2013.zip` (`SHA256: 87fc63e3...`), kiểm định đối chiếu toàn văn *Herrero-Zazo et al. (2013)* & *Segura-Bedmar et al. (2013)* (`714` Train docs, `112` Test 9.1 docs, `191` Test 9.2 docs).
+   - **2026-12-08 – 2026-12-12 (`Protocol A`):** EDA chuyên sâu, kiểm chứng BIO/BIOES oracle (`99.04%` coverage / `91` thực thể Train không biểu diễn được bởi BIO-9), screening `BioBERT` / `PubMedBERT` / `BioLinkBERT`, thiết kế `LinearChainCRF`, confirm multi-seed (`42, 123, 2026`), và xây dựng **Grouped 3-Fold Cross-Validation (`714` docs)** (`ENS3_CV_R1_9ckpt = 0.9223` OOF).
+   - **2026-12-13 – 2026-12-14 (Initial Freeze & `Protocol B / B2`):** Đánh giá mù đầu tiên (`ENS3_CV_R1_9ckpt = 0.802899` Official Test Micro-F1); phân tích lỗi chỉ ra Domain Shift `DrugBank -> MEDLINE` và tỷ lệ nhầm `drug_n -> drug`; mở rộng Task 9.2 đã khử nhiễm (`191 -> 188` docs, `0` trùng lặp câu), áp dụng `BIOES-CRF + R-Drop + Domain-Balanced Sampling` (`BioLinkBERT_R3_PB_3fold = 0.808633`, `BioLinkBERT_R3_Refit90_PB = 0.807692` trong `2.681s` T4).
+   - **2026-12-15 (`Protocol C` v2 & `C2` QLoRA):** Xây dựng kiến trúc hai giai đoạn `StagedSpanVerifier` + Contrastive Prototype + Pharmacological KB v2 (`12-D`) (`C1_PharmKB_3fold_K2 = 0.811168` Test); hủy bỏ `C2_QLoRA_Qwen25_7B_Fold0` tại step 1000 (`26.72s/step`, `~47.25h/epoch`) do bất khả thi tính toán.
+   - **2026-12-16 (Strict Cross-Fit KB v3, AntiMem & Re-Audit toàn diện):** Khắc phục triệt để target-shard validation leakage bằng Strict Cross-Fit (`85/15`), tách biệt FDA Drugs@FDA khỏi openFDA NDC trong **KB Schema v3 (`16-D`)**, bổ sung cơ chế Anti-memorization (`AM0–AM3`), chọn **`C1_AntiMem_BioLinkBase_3fold_K3`** từ OOF (`0.935574` OOF -> `0.828550` Test CPU); sau đó thực hiện 4 vòng kiểm toán toàn diện (`Quality Audit Rounds 1–4`), sửa lỗi kiến trúc/dữ liệu/evaluation/governance, chạy kiểm định thống kê `10k`, calibration & robustness CPU, dựng biểu đồ và đồng bộ tài liệu.
+
+2. **Research Questions (`RQ1–RQ5`):**
+   - **RQ1:** So sánh `Softmax Argmax`, `Constrained BIO/BIOES Viterbi` và word-level `LinearChainCRF` về độ chính xác và phương sai qua các fold.
+   - **RQ2:** Ảnh hưởng của domain pretraining (`BioBERT`, `PubMedBERT`, `BioLinkBERT`) và casing lên từng lớp thực thể.
+   - **RQ3:** Nguồn gốc Domain Shift (`DrugBank` vs `MEDLINE`) và nút thắt nhận dạng `drug_n`.
+   - **RQ4:** Hiệu quả thực chứng của Task 9.2 decontamination, `BIOES-CRF + R-Drop + DomBal`, và Stage-2 `StagedSpanVerifier` (KB v3 + AntiMem + K3 calibration).
+   - **RQ5:** Độ tin cậy hiệu chuẩn, độ vững trên biến động bề mặt (robustness), đường biên hiệu năng–chi phí Pareto và khả năng tái lập CPU.
+
+3. **Experiment Index & Protocol Index:**
+   - **`Protocol A (v1.0 — Confirmatory Pre-Freeze)`:** Train 714 docs gốc, không lexicon -> `ENS3_CV_R1_9ckpt` (`0.802899` Test, `336ac2d`).
+   - **`Protocol B / B2 (v1.1–v1.2 — Post-Freeze Exploratory)`:** +188 Task 9.2 docs -> `BioLinkBERT_R3_Refit90_PB` (`0.807692`), `BioLinkBERT_R3_PB_3fold` (`0.808633`), `ENS4_DomainClassAware_Bagged_12ckpt` (`0.802941`).
+   - **`Protocol C (v2.0 — Historical Superseded)`:** Stage-2 KB v2 `12-D` (`C1_PharmKB_3fold_K2 = 0.811168`; tồn tại target-shard cross-fit cũ & gộp NDC/FDA).
+   - **`Protocol C-v3 AntiMem (v3.0 — Canonical Final Exploratory)`:** Strict 85/15 Cross-Fit + KB v3 `16-D` + AntiMem + K3 -> `C1_AntiMem_BioLinkBase_3fold_K3` (`0.935574` OOF / `0.828550` Test).
+
+4. **Major Findings & Major Negative Results:**
+   - **Major Positive Findings:** (a) CRF thắng Viterbi ở `3/3` fold và giảm Fold SD từ `0.0132` xuống `0.0057`; (b) `KB Schema v3` vượt `S4 Strict` phi-KB `+1.16` pts trên OOF (`p_holm = 0.0004`, `K1`); (c) `AntiMem + K3` đưa `C1_AntiMem_BioLinkBase_3fold_K3` lên `0.828550` Test (`+4.05` pts MEDLINE và giảm nhầm `drug_n -> drug` từ `46` xuống `27` so với Protocol A).
+   - **Major Failures / Negative Results:** (a) `C2_QLoRA_Qwen25_7B_Fold0` bất khả thi trên Tesla T4 (`47.25h/epoch`); (b) `BioLinkBERT-Large (340M)` tụt hậu trên Test (`0.7692` vs `0.8086` Base); (c) `Joint SpanTypeRefiner` (`0.9174` vs `0.9183` OOF) và Class-Aware Stage-1 Thresholding bị loại; (d) `ENS3_AntiMem_Base3_3fold_K3` (`21` ckpts) thua chính `C1_AntiMem_BioLinkBase_3fold_K3` (`15` ckpts) trên cả OOF (`0.9336` vs `0.9356`) lẫn Test (`0.8276` vs `0.8286`) với chi phí CPU gấp `2.68×`.
+
+5. **Historical Methodology Issues & Current Limitations:**
+   - Toàn bộ chi tiết sai sót lịch sử được theo dõi tại [docs/quality_audit/HISTORICAL_IMPACT_MATRIX.md](docs/quality_audit/HISTORICAL_IMPACT_MATRIX.md). Các giới hạn chưa thể giải quyết bằng CPU: thiếu `BiLSTM-CharCNN-CRF`, chưa chưng cất `Compact KD`, chưa chạy multi-seed toàn CV, chưa kiểm chứng ngoại vi `BC5CDR-Chemical` (tất cả ở trạng thái **`BLOCKED_BY_COMPUTE`** sau khi cạn hạn mức Kaggle GPU), `p_holm = 0.9683` (`m=4`) / `1.00` (`m=16`) trên `112` tài liệu Test, và độ lệch thời gian KB `2013 vs 2026`.
+
+## B. Deliverable Links
+- Paper Review Report (Markdown Snapshot): `reports/paper_review_report.md`
+- Paper Review Report (Google Docs): https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit
+- Final Project Report (Markdown Snapshot): `reports/final_project_report.md`
+- Final Project Report (Google Docs): https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit
+- Quality Audit Suite & Issue Registry: `docs/quality_audit/MASTER_ISSUE_REGISTRY.md`
 - Corpus Provenance Manifest: `data/corpus_provenance.json`
 
 ---
+
+## C. Historical Entries (2026-12-07 — 2026-12-16T14:55+07:00, Preserved Verbatim)
 
 ## 2026-12-07
 - **Completed task IDs / commits:** D01.01–D01.06 (initial repository setup, corpus provenance verification, full-text reviews of *The DDI corpus* [Herrero-Zazo et al., 2013] and *SemEval-2013 Task 9* [Segura-Bedmar et al., 2013], and English report drafts).
@@ -1479,3 +1513,100 @@ Executed cleanly once (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-15
   - **Honest Statistical Disclosure:** All pairwise Official Test deltas on `n = 112` docs retain `holm_bonferroni_adjusted_p = 1.00` (for `C1_AntiMem_BioLinkBase_3fold_K3` vs. `ENS3_CV_R1_9ckpt`: `+2.57` pts, `95% CI [-1.30, +7.00]`, win `89.29%`, `raw_p = 0.2665`), and the run is strictly classified **`EXPLORATORY_POST_FREEZE_REVALIDATED`**.
   - Verified **`199 passed` (`174` test functions)** offline CPU tests including `tests/test_stage2_strict_official_test.py` and `67` audited `master_leaderboard.csv` rows.
 
+---
+
+## D. Quality Audit & Engineering/Methodology Remediation Entries (Tiếng Việt)
+
+### Research Entry ID: `QA-AUDIT-2026-12-16-R1`
+- **Date:** `2026-12-16T18:45+07:00`
+- **Research Phase:** Comprehensive Quality Audit, Code/Data/Governance Hardening & CPU Verification
+- **Research Question:** Hệ thống mã nguồn, đường ống dữ liệu, bộ chấm điểm SemEval, quản trị khóa Test chính thức và tài liệu khoa học có còn khiếm khuyết ẩn nào ảnh hưởng đến **Scientific Validity**, **Correctness** hoặc **Reproducibility** hay không?
+- **Hypothesis:** Các phân tích chéo sâu về data/cross-fit clustering, KB v3 semantic masks, `LinearChainCRF` non-contiguous mask guards, bộ khớp hai phía trong SemEval `partial/type` scoring, kiểm định thống kê đa chỉ số và tính nhất quán `release_manifest.json` sẽ phát hiện và cho phép loại bỏ các lỗi kỹ thuật/phương pháp còn tồn đọng mà không cần huấn luyện lại GPU.
+- **Motivation:** Sau khi cạn ngân sách Kaggle GPU, ưu tiên cao nhất là tối đa hóa tính đúng đắn khoa học, khả năng tái lập trên CPU và tính trung thực phương pháp luận của toàn bộ kho lưu trữ.
+- **Previous Evidence:** Snapshot baseline tại commit `7071c85adc6fd285bfdba838114bfcf1c3ba00b6` cho thấy `5/45` tệp trong `release_manifest.json` bị lệch SHA-256, `4` script đánh giá Test thiếu CLI guard `--allow-test`, `semeval_reference_scorer.py` dùng khớp tham lam cho `partial/type`, `benchmark_end_to_end_inference.py` chia cứng batch `8.0` và `metrics` chỉ mới rescore 8/8 KB v2 OOF mà chưa rescore 9/9 AntiMem OOF & 16/16 AntiMem Official Test ngay trong `run_methodology_diagnostics.py`.
+- **Experiment Design:** Thực thi chuỗi Audit–Fix–Verify gồm: (1) Sửa lõi dữ liệu, KB, cross-fit duplicate clustering, `LinearChainCRF` (top-level class + contiguous mask fail-fast + brute-force parity), `StagedSpanVerifier` (lưu `dropout`, `rescale_dropped_features`, giữ `pooler` đóng băng, config-only reload) và `trainer.py` (`assert_test_split_unlocked` + `activation_checkpointing_enable`); (2) Hợp nhất `src/utils/test_governance.py` và khóa tất cả script đụng tới Test chính thức; (3) Nâng cấp `semeval_reference_scorer.py` lên thuật toán Kuhn (exact maximum-cardinality bipartite matching) + tách `SemEval MAVG` khỏi `Macro-F1`; (4) Rescoring lại toàn bộ 49 tập dự đoán `.jsonl` thô; (5) Bổ sung kiểm định thống kê `10k` cho gia đình `Protocol C-v3 AntiMem`, tổng hợp 9 calibrators, chạy kiểm định **Live CPU Robustness** trên 200 câu phân tầng Fold 0 (`BioBERT-CRF fold0`) và dựng biểu đồ Pareto/Calibration/Error Decomposition trực tiếp từ artifacts thật.
+- **Configuration:** Môi trường CPU offline (`.venv`, Python `3.13.14`, PyTorch `2.15.0+cpu`, `HF_HUB_OFFLINE=1`); bất biến tuyệt đối `grouped_cv_3fold_manifest.json` và `pharmacological_kb_v3_snapshot.json.gz`.
+- **Dataset and Protocol:** Official Train (`714` docs), Protocol B CV (`902` docs), Protocol A/C-v3 Test (`112` docs, `686` gold chỉ mở khóa qua freeze manifest đã duyệt khi chạy parity/statistical audits), và `200` câu Fold-0 `outer_val` cho robustness CPU.
+- **Expected Outcome:** Toàn bộ raw prediction rescoring giữ nguyên sai số `0.000000`, Parity đạt `0.000000` qua Kuhn bipartite matching, bộ kiểm thử mới `test_quality_audit_fixes.py` và bộ cũ đạt 100% PASS với `0` warnings.
+- **Actual Results:**
+  - `pytest -q`: **`205 passed in 45.02s, 0 warnings`** (loại bỏ hoàn toàn deprecation warning `gradient_checkpointing_enable`).
+  - `run_scorer_parity_audit.py` (23 hệ thống Protocol A + C-v3): **`max_abs_f1_diff = 0.0`, `max_abs_mavg_diff = 0.0`**; trên `C1_AntiMem_BioLinkBase_3fold_K3`, `SemEval MAVG = 0.811897` vs. `Macro-F1 = 0.811433`.
+  - `run_methodology_diagnostics.py`: **`77` CSV rows** khớp số học (`max_abs_prf_rounding_diff = 7e-7`); **49 tập `.jsonl` thô** (`8` KBv2 OOF + `9` AntiMem OOF + `16` KBv2 Test + `16` AntiMem Test) đều đạt **`max_abs_diff = 0.0`**. Phân rã lỗi OOF của `C1_AntiMem_BioLinkBase_K3_OOF` (`14,765` gold): `13,752` TP, `1,013` FN (`186` thiếu ứng viên Stage-1, `199` sai biên một phần -> `385` trần giới hạn Stage-1; `359` đúng biên sai kiểu; `164` verifier loại; `105` calibration loại), `881` FP (`359` sai kiểu, `176` sai biên, `54` câu rỗng, `292` câu có thực thể).
+  - **Live CPU Robustness (`200` câu Fold-0, `460` thực thể, `43` câu rỗng):** `clean = 0.8998`, `lowercase = 0.8549 (-4.49 pts)`, `uppercase = 0.2546 (-64.52 pts, emptyFP = 39.53/100)`, `hyphen_to_space = 0.8996 (-0.02 pts)`, `context_distractor_suffix = 0.8935 (-0.63 pts)`.
+  - **Calibration (`9` AntiMem fold calibrators):** `C1_AntiMem_BioLinkBase K3` đạt `T = 0.874 ± 0.076`, giảm NLL `0.2933 -> 0.2835`, giảm ECE `0.0253 -> 0.0169`, giảm Empty FP/100 `7.27 -> 3.92`.
+  - **Multi-Protocol Pareto Frontier:** `BioLinkBERT_R3_Refit90_PB` (`1` ckpt, `0.807692`, `2.681s` T4) -> `BioLinkBERT_R3_PB_3fold` (`3` ckpts, `0.808633`, `7.7092s` T4) -> `C1_AntiMem_BioLinkBase_3fold_K3` (`15` ckpts, `0.828550`, Stage-2 CPU cached `854.07s`).
+- **Statistical Evidence:** Trên `112` tài liệu Official Test (`m = 4` đối chứng ưu tiên trong `statistical_validation_10k.json`), `C1_AntiMem_BioLinkBase_3fold_K3` vs. `ENS3_CV_R1_9ckpt` có `+2.5652` pts (`CI95 [-1.30, +7.00]`, thắng/hòa/thua `21/77/14` tài liệu, paired Cohen's `dz = -0.0090`, `raw_p = 0.266473`, `p_holm = 0.968304`). Giá trị `dz` gần 0 dù Micro-F1 tăng do độ lợi tập trung ở một số ít tài liệu MEDLINE mật độ thực thể cao chứ không đồng đều trên toàn bộ 112 tài liệu.
+- **Analysis:** Các sửa lỗi đã nâng cấp đáng kể độ chặt toán học, tính cô lập dữ liệu và khả năng đối chiếu minh bạch, đồng thời phát lộ rõ điểm yếu cốt lõi của mô hình dựa trên transformer cased trước biến dạng chữ hoa toàn bộ (`uppercase`) và giới hạn trần `385` thực thể từ Stage-1 (`fn_no_candidate_at_all + fn_wrong_boundary_partial_only`).
+- **Failure Modes:** Sụp đổ trước đầu vào viết hoa toàn bộ (`-64.52` pts trên `BioBERT-CRF cased`), phụ thuộc độ tin cậy thống kê thấp do kích thước mẫu Test nhỏ (`n = 112` tài liệu), và chưa khôi phục được thực thể gián đoạn (`0/2` trên Test).
+- **Limitations:** Mọi thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, kiểm chứng ngoại vi `BC5CDR-Chemical`) bị chặn bởi giới hạn tài nguyên GPU (`BLOCKED_BY_COMPUTE`); `verifier_state.pt` không nằm trong repo Git local nên chỉ benchmark được CPU Stage-1 trực tiếp.
+- **Research Decision:** Giữ nguyên **`C1_AntiMem_BioLinkBase_3fold_K3`** làm hệ thống nghiên cứu chuẩn hóa (`EXPLORATORY_POST_FREEZE`), giữ **`ENS3_CV_R1_9ckpt`** làm mốc **Confirmatory Primary Reference**, và đề xuất **`BioLinkBERT_R3_Refit90_PB`** / **`BioBERT_CRF_fold0`** (`local_demo`) cho triển khai nhẹ theo `configs/inference_tiers.yaml`.
+- **Artifacts:** `docs/quality_audit/MASTER_ISSUE_REGISTRY.md`, `docs/quality_audit/*.md`, `experiments/diagnostics/{metric_recomputation_audit,scorer_compatibility_audit,statistical_validation_10k,calibration_audit_summary,robustness_validation_audit,end_to_end_inference_benchmark,pareto_efficiency_audit,release_manifest}.json`, `reports/figures/{pareto_frontier_efficiency_vs_f1,calibration_reliability_and_risk_coverage,antimem_v3_ablation_and_error_decomposition}.png`.
+- **Next Research Direction:** Khi có ngân sách GPU mới, ưu tiên huấn luyện `BiLSTM-CharCNN-CRF` làm baseline phi-Transformer, chưng cất tri thức sang 1 checkpoint gọn nhẹ trên nhánh Train hợp lệ, và kiểm chứng ngoại vi trên `BC5CDR-Chemical` theo giao thức ghi sẵn trong `docs/quality_audit/SCIENTIFIC_VALIDITY_AUDIT.md`.
+
+---
+
+### Research Entry ID: `QA-AUDIT-2026-12-16-R2`
+- **Date:** `2026-12-16T19:30+07:00`
+- **Research Phase:** Non-Training Continuation — Baselines/KD Infrastructure, External Overlap Guard, Human Audit Sheet & Reproduction Hardening
+- **Research Question:** Các lỗ hổng còn lại ở tầng hạ tầng cho GPU tương lai (`BiLSTM-CharCNN-CRF`, `Compact KD`, kiểm tra nhiễm tập ngoài `BC5CDR-Chemical`), tách family kiểm định Holm theo baseline, cập nhật kiểm toán tái lập AntiMem v3 và biểu mẫu kiểm toán lỗi người dùng có thể hoàn thiện triệt để bằng kiểm chứng CPU không?
+- **Hypothesis:** Đóng gói trọn vẹn mã nguồn, cấu hình, kiểm thử hồi quy, khóa Test-lock và biểu mẫu thực từ OOF giúp toàn bộ các hướng tiếp theo sẵn sàng chạy ngay bằng một nút bấm hoặc một vòng lặp khi có GPU mà không cần chỉnh sửa thêm pipeline hay có nguy cơ rò rỉ dữ liệu.
+- **Motivation:** Tối đa hóa tính sẵn sàng kỹ thuật (engineering & experimental readiness) dù bị chặn bởi hạn mức GPU Kaggle hiện hành.
+- **Previous Evidence:** Vòng kiểm toán R1 ghi nhận `QA-016` thiếu mã nguồn `BiLSTM-CharCNN-CRF` / `Compact KD`, `QA-023` còn trỏ `run_fresh_runtime_reproduction_audit.py` vào KB v2, `QA-015` chưa tách per-baseline Holm trong `evaluate_span_verification_and_kb.py`, và `QA-032` chưa sinh bảng chấm lỗi thật `150` mẫu từ OOF.
+- **Experiment Design:** Cài đặt và kiểm thử offline trên CPU: (1) `src/models/bilstm_charcnn_crf.py` + `configs/bilstm_charcnn_crf.yaml` + `scripts/train_bilstm_crf.py` (kèm smoke 1 epoch trên tập tổng hợp nhỏ + khóa Official Test); (2) `src/training/distillation.py` + `configs/compact_biolinkbert_kd.yaml` + `scripts/train_distilled_student.py` (chặn Official Test trên cả `teacher_logits`); (3) `scripts/audit_external_corpus_overlap.py` (kiểm tra PMID + câu chuẩn hóa + Token-Jaccard); (4) `scripts/evaluate_human_error_audit.py` sinh bảng `150` lỗi phân tầng mù hóa từ 3-fold OOF `C1_AntiMem_BioLinkBase_K3` (`1,366` ca lỗi thực) và bộ chấm Cohen's $\kappa$; (5) nâng cấp `run_fresh_runtime_reproduction_audit.py` xác minh `15` frozen models + `KB v3` SHA-256 + `9/9` AntiMem calibrators, bổ sung `apply_per_baseline_holm()` tại `evaluate_span_verification_and_kb.py`, và tạo `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb` với các cờ bảo vệ `False`.
+- **Configuration:** Môi trường CPU offline (`.venv`, `HF_HUB_OFFLINE=1`); bất biến tuyệt đối `grouped_cv_3fold_manifest.json`, `pharmacological_kb_v3_snapshot.json.gz`, và không chỉnh sửa trực tiếp Google Docs.
+- **Dataset and Protocol:** 3-fold OOF `protocol_b_cv_3fold/fold_{0,1,2}/outer_val.jsonl` (`0` tiếp xúc Official Test) để sinh `human_error_review_sheet_template.csv`.
+- **Expected Outcome:** Toàn bộ smoke/unit tests (bao gồm training smoke 1 epoch BiLSTM-CRF, KD loss masking, overlap detection, Cohen's $\kappa$, per-baseline Holm) đạt PASS, `11/11` notebooks pass kiểm tra toàn vẹn, và `run_fresh_runtime_reproduction_audit.py` pass với `24/24` + `9/9` AntiMem calibrators.
+- **Actual Results:**
+  - Sinh thành công `experiments/error_analysis/human_error_review_sheet_template.csv` (`150` mẫu mù hóa từ `1,366` lỗi OOF: `37` `fn_missing`, `37` `fp_spurious`, `37` `boundary_error`, `39` `type_error`; `80` `MedLine`, `70` `DrugBank`).
+  - `run_fresh_runtime_reproduction_audit.py`: `all_subprocesses_passed = true`, `24/24` KB v2/S2 hashes, `Raw/K2/K3` Fold-0 decode `abs_f1_diff = 0.0`, và `stage2_antimem_v3_manifest_and_calibrators = VERIFIED_MANIFEST_AND_9_CALIBRATORS` (`15/15` frozen models + `kb_v3_sha256_verified = true` + `9/9` calibrators).
+  - Kiểm tra trong quá trình phát triển test smoke đã bắt và sửa ngay lỗi gọi thiếu giải nén 2-tuple `gold_records_from_sentences()` trong `scripts/train_bilstm_crf.py`.
+  - `check_notebooks_integrity()` xác nhận **`11/11` notebooks** hợp lệ (`0` AST errors, `0` roadmap IDs, `0` secrets).
+- **Statistical Evidence:** `apply_per_baseline_holm()` đảm bảo các phép đối chứng theo từng baseline trong `evaluate_span_verification_and_kb.py` được hiệu chỉnh Holm-Bonferroni độc lập theo family riêng biệt thay vì gộp chung một family lớn.
+- **Analysis:** Mọi thành phần phần mềm cho vòng lặp tiếp theo đã hoàn thiện, có test bảo vệ và hoàn toàn tái lập trên CPU trước khi chạy GPU.
+- **Failure Modes:** Huấn luyện full `BiLSTM-CharCNN-CRF`, `Compact KD`, `multi-seed Stage-2`, và đánh giá `BC5CDR-Chemical` vẫn bị chặn do thiếu GPU (`BLOCKED_BY_COMPUTE`); `150` ca kiểm toán lỗi vẫn chờ 2 chuyên gia con người điền cột verdict (`REQUIRES_HUMAN_REVIEW`).
+- **Limitations:** Không huấn luyện thêm checkpoint mới trong phiên này theo giới hạn tài nguyên Kaggle.
+- **Research Decision:** Đóng gói vào commit sạch trên nhánh `main` và bàn giao sẵn sàng cho chu kỳ GPU tiếp theo hoặc bảo vệ học thuật.
+- **Artifacts:** `src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `configs/{bilstm_charcnn_crf,compact_biolinkbert_kd}.yaml`, `scripts/{train_bilstm_crf,train_distilled_student,audit_external_corpus_overlap,evaluate_human_error_audit}.py`, `experiments/error_analysis/human_error_review_sheet_{template.csv,metadata.json}`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`, `tests/test_continuation_pipelines.py`, `experiments/diagnostics/fresh_runtime_reproduction_audit.json`.
+- **Next Research Direction:** Kích hoạt các cờ `RUN_* = True` trong `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb` khi có GPU mới để thu nhận điểm số thực nghiệm cho `BiLSTM-CRF`, `Compact KD`, `multi-seed Stage-2` và `BC5CDR-Chemical`.
+
+---
+
+### Research Entry ID: `QA-AUDIT-2026-12-16-R3`
+- **Date:** `2026-12-16T20:20+07:00`
+- **Research Phase:** Canonical Google Docs Structural & Statistical Synchronization
+- **Research Question:** Hai báo cáo Google Docs chính thức trên Drive có được sửa trực tiếp hết lỗi cấu trúc dưới `Phụ lục A`, sai lệch mẫu số `n = 297` vs `n = 311`, và bổ sung đầy đủ bằng chứng kiểm toán hậu nghiệm mà không làm hỏng comment hay định dạng bảng không?
+- **Hypothesis:** Thực thi chèn ngược từ chỉ số cao xuống thấp (`bottom-up`) bằng `gdocs mutate batch` qua tài khoản editor `bkientrg@gmail.com` sau đó xóa đúng dải trùng lặp cũ và chạy `auto-fit-tables` sẽ khôi phục toàn vẹn cấu trúc chương mục và bảng biểu.
+- **Motivation:** Hoàn thiện đồng bộ hai chiều giữa mã nguồn/diagnostics cục bộ và báo cáo nộp chính thức trên Google Docs theo đề nghị trực tiếp của chủ dự án.
+- **Previous Evidence:** Lỗi cấu trúc đặt mục `4.3–4.5`, Reference `[30]` và các bảng `35a–35c`, `10a` dưới `Phụ lục A` đã được ghi nhận tại `GOOGLE_DOCS_SYNC_CORRECTIONS.md` (`QA-029`).
+- **Experiment Design:** Sao lưu JSON nguyên bản (`$env:TEMP\backup_*_before_sync.json`); chèn `[30]` sau `[29]`, chuyển `Bảng 35a–35c`/`10a` + bổ sung mục `6.11` trước `7. Conclusion`, chuyển `4.3–4.5` về trước `5. Experimental Setup`, xóa bản sao trùng lặp ở đuôi `Phụ lục A`, chèn `3` hình biểu đồ mới (`Hình 18–20`), cập nhật `7. Conclusion` (`RQ4`, `RQ5`), chạy `auto-fit-tables` và đồng bộ mục `5.6` của `Paper Review Report`.
+- **Configuration:** Tài khoản Google `bkientrg@gmail.com` (`gdocs version cl/999922155`); `Final Project Report` (`1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM`) & `Paper Review Report` (`1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo`).
+- **Dataset and Protocol:** Số liệu trích nguyên gốc từ `experiments/diagnostics/` và `official_error_analysis.json` (`n = 311` `unseen_lower`).
+- **Expected Outcome:** `gdocs readonly toc` không còn tiểu mục `4.3–4.5` dưới `Phụ lục A`, `3` ảnh nội tuyến mới hiển thị trong `6.11`, và `QA-029` chuyển sang `FIXED_AND_VERIFIED`.
+- **Actual Results:**
+  - `Final Project Report`: mục lục sạch (`4.3–4.5` thuộc Chương 4, `6.11` thuộc Chương 6, `Phụ lục A` sạch); `3` ảnh mới (`kix.pp6fka9t8beg`, `kix.p0zkwl6cx1l2`, `kix.6vcmrfel2ehn`) đã chèn đúng sau `Hình 18–20`; `40` bảng được `auto-fit`; tiêu đề cột `Bảng 35c` sửa thành `Unseen R (unseen_lower, n=311)` và `Bảng 10a` bổ sung `SemEval MAVG 0,8119` cùng `854,07s cached Stage-2 Kaggle CPU`.
+  - `Paper Review Report`: đã cập nhật mục `5.6` ngay trước `6. Kết luận`.
+- **Statistical Evidence:** Đồng bộ đầy đủ `m = 4` Holm (`p_holm = 0,9683`, `dz = -0,0090`, `21/77/14`) và `p_holm = 0,0004` (`KB v3 OOF`).
+- **Analysis:** Chênh lệch giữa báo cáo cục bộ và Google Docs (`QA-029`) đã được đóng hoàn toàn.
+- **Failure Modes:** Không phát hiện mất nội dung hay lệch vị trí; chỉ cần người chủ dự án xem nhanh ngắt trang hiển thị quanh `Hình 18–20` trên trình duyệt.
+- **Limitations:** Ảnh được chèn không gắn `alt-title` tự động do giới hạn suggestion-mode của `gdocs` API với `set-alt-text`.
+- **Research Decision:** Đánh dấu `QA-029` là `FIXED_AND_VERIFIED` (`26/32` hạng mục đã sửa hoàn chỉnh).
+- **Artifacts:** `docs/quality_audit/GOOGLE_DOCS_SYNC_CORRECTIONS.md`, `docs/quality_audit/{MASTER_ISSUE_REGISTRY.md,master_issue_registry.json,FINAL_VERIFICATION_REPORT.md}`.
+- **Next Research Direction:** Thực hiện các thí nghiệm GPU trong `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb` khi có tài nguyên mới.
+
+
+
+---
+
+### Research Entry ID: `FINAL-REPORT-OPT-2026-12-16`
+- **Date:** `2026-12-16T20:50+07:00`
+- **Research Phase:** Final Project Report Academic Optimization & Lecturer Rubric Alignment
+- **Research Question:** Bản báo cáo tổng kết có thể được tái cấu trúc từ nhật ký 24,5 nghìn từ xuống mật độ học thuật cao (`7.000–9.000` từ thân chính) mà vẫn giữ nguyên 100% tính chính xác thực nghiệm, truy xuất nguồn gốc, đối chiếu tiêu chí giảng viên và tính trung thực về ranh giới đánh giá mù không?
+- **Hypothesis:** Sao lưu nguyên bản sang Google Doc riêng (`1PZA6OQia2_EXyuQ8MZFirlEvVhmlUY2hl8KPprSxyP4`), sinh sơ đồ kiến trúc cuối cùng trực tiếp từ cấu hình mã nguồn, hợp nhất 40 bảng thành 12 bảng trọng tâm kèm 8 biểu đồ chuẩn hóa, và rà soát qua 3 vòng tự phản biện sẽ đưa báo cáo đạt chuẩn nộp đại học nghiêm ngặt mà không làm mất bất kỳ bằng chứng lịch sử nào.
+- **Motivation:** Bản thảo 24.486 từ bị phình to ở `Results & Discussion` (~54–58%), lặp lại nhiều số liệu giữa văn xuôi và 40 bảng, gây khó theo dõi trục lập luận chính theo 7 tiêu chí của `Đề bài.pdf`.
+- **Experiment Design:** Thực hiện `scripts/generate_final_architecture_diagram.py`, lưu trữ nguyên bản vào Drive ID `1PZA6OQia2_EXyuQ8MZFirlEvVhmlUY2hl8KPprSxyP4`, xây dựng báo cáo tối ưu ([final_project_report_optimized_vn.md](file:///d:/DDI%20NER/reports/final_project_report_optimized_vn.md)), đẩy lên Google Doc nộp bài (`1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM`, `tab t.0`), chèn 8 biểu đồ theo thứ tự ngược (`Hình 8`→`Hình 1`), chạy `auto-fit-tables`, thực hiện 3 vòng tự phản biện (sửa chính xác số liệu `BioLinkBERT_R3_Refit90_PB`, 4 chữ số thập phân `Bảng 11`, hiển thị `K3` ở `4.4`), và lập ma trận đối chiếu rubric ([FINAL_REPORT_OPTIMIZATION_AUDIT.md](file:///d:/DDI%20NER/docs/quality_audit/FINAL_REPORT_OPTIMIZATION_AUDIT.md)).
+- **Configuration & Artifacts Verified:**
+  - Optimized Google Doc (`t.0`): `8.990` từ tổng (`7.319` từ thân chính `Sec 1–7`), `12` bảng auto-fit, `8/8` hình nội tuyến, `30/30` IEEE refs `[1]–[30]` khớp 1-1, `0` ký tự `$`.
+  - Archive Backup Doc: `1PZA6OQia2_EXyuQ8MZFirlEvVhmlUY2hl8KPprSxyP4` (nguyên vẹn bản `24.486` từ).
+  - Architecture Diagram: `reports/figures/final_system_architecture_stage2_antimem.png`.
+- **Self-Assessment (Honest Rubric Scoring):** System A = `9,57 / 10`; System B = `9,56 / 10,0` (trừ điểm minh bạch cho `BLOCKED_BY_COMPUTE` trên `BiLSTM-CharCNN-CRF`/`Compact KD`, Stage-2 `seed = 42`, `n = 112` Test `p_holm = 0,9683`, thiếu đánh giá ngoại lai và thiếu chấm thủ công 150 mẫu OOF từ chuyên gia).
+- **Research Decision:** Hoàn tất tối ưu hóa báo cáo nộp chính thức; giữ nguyên trạng thái trung thực mọi giới hạn tính toán và thống kê.

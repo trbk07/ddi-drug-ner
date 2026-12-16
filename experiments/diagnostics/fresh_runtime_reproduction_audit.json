@@ -10,25 +10,25 @@
     {
       "name": "verify_fresh_runtime_parity_stage1",
       "returncode": 0,
-      "elapsed_seconds": 5.93,
+      "elapsed_seconds": 5.85,
       "passed": true
     },
     {
       "name": "audit_entity_truncation",
       "returncode": 0,
-      "elapsed_seconds": 43.96,
+      "elapsed_seconds": 41.08,
       "passed": true
     },
     {
       "name": "stage2_pipeline_kbv3_dry_run",
       "returncode": 0,
-      "elapsed_seconds": 6.21,
+      "elapsed_seconds": 4.34,
       "passed": true
     },
     {
       "name": "antimem_cv_kbv3_dry_run",
       "returncode": 0,
-      "elapsed_seconds": 6.39,
+      "elapsed_seconds": 4.3,
       "passed": true
     }
   ],
@@ -143,5 +143,14 @@
       "verifier_state_present_locally": false
     }
   },
-  "gpu_full_retraining_status": "BLOCKED_LOCALLY_CUDA_FALSE_QUEUED_POST_C2"
+  "stage2_antimem_v3_manifest_and_calibrators": {
+    "status": "VERIFIED_MANIFEST_AND_9_CALIBRATORS",
+    "manifest_path": "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+    "kb_v3_sha256_verified": true,
+    "frozen_models_count": 15,
+    "frozen_models_with_hashes": 15,
+    "local_calibrators_verified": "9/9",
+    "note": "Full Stage-2 verifier_state.pt weights are archived on Kaggle outputs; local CPU checks verify KB v3 SHA-256, frozen manifest hashes, and all 9 calibrators."
+  },
+  "gpu_full_retraining_status": "BLOCKED_BY_COMPUTE_KAGGLE_QUOTA_EXHAUSTED"
 }

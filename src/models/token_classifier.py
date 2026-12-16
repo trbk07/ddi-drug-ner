@@ -64,7 +64,7 @@ def load_token_classifier(
     try:
         config = AutoConfig.from_pretrained(checkpoint, **common_kwargs)
         if dropout is not None:
-            if hasattr(config, "classifier_dropout") and config.classifier_dropout is not None:
+            if hasattr(config, "classifier_dropout"):
                 config.classifier_dropout = dropout
             config.hidden_dropout_prob = dropout
         load_kwargs = {"config": config}

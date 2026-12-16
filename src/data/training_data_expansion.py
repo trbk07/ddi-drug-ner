@@ -99,6 +99,10 @@ def _entity_signature(sent: CanonicalSentence) -> Counter[tuple[Any, ...]]:
     return Counter((ent.spans, ent.type) for ent in sent.entities)
 
 
+def _normalized_entity_signature(sent: CanonicalSentence) -> Counter[tuple[str, str]]:
+    return Counter((normalized_text(ent.text), ent.type) for ent in sent.entities)
+
+
 def decontaminate_expansion(
     expansion: Sequence[CanonicalSentence],
     reference: dict[str, Sequence[CanonicalSentence]],
@@ -152,14 +156,19 @@ def decontaminate_expansion(
     kept: list[CanonicalSentence] = []
     removed_sentences: list[dict[str, Any]] = []
     exact_label_disagreements = 0
+    exact_normalized_label_disagreements = 0
     for sent in candidate_sents:
         norm = normalized_text(sent.text)
         exact_hits = index.exact.get(norm)
         if exact_hits:
             ref_partition, ref_sid = exact_hits[0]
-            label_consistent = _entity_signature(ref_sent_by_id[ref_sid]) == _entity_signature(sent)
+            ref_sent = ref_sent_by_id[ref_sid]
+            label_consistent = _entity_signature(ref_sent) == _entity_signature(sent)
+            norm_label_consistent = _normalized_entity_signature(ref_sent) == _normalized_entity_signature(sent)
             if not label_consistent:
                 exact_label_disagreements += 1
+            if not norm_label_consistent:
+                exact_normalized_label_disagreements += 1
             removed_sentences.append(
                 {
                     "sentence_id": sent.sentence_id,
@@ -170,6 +179,7 @@ def decontaminate_expansion(
                     "jaccard": 1.0,
                     "entities": len(sent.entities),
                     "label_consistent_with_match": label_consistent,
+                    "normalized_label_consistent_with_match": norm_label_consistent,
                     "n_exact_reference_matches": len(exact_hits),
                 }
             )
@@ -219,6 +229,7 @@ def decontaminate_expansion(
         "removed_sentence_entities": sum(r["entities"] for r in removed_sentences),
         "removed_sentences_by_reason_and_partition": dict(sorted(removed_by_reason_partition.items())),
         "exact_duplicates_with_label_disagreement": exact_label_disagreements,
+        "exact_duplicates_with_normalized_label_disagreement": exact_normalized_label_disagreements,
         "removed_sentences": removed_sentences,
         "output": {
             "documents": len(group_by_document(kept)),

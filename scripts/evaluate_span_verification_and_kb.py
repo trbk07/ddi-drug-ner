@@ -172,6 +172,21 @@ def run_fresh_runtime_parity(
     return report
 
 
+def apply_per_baseline_holm(deltas_rows: list[dict[str, Any]]) -> None:
+    """Populate per-baseline Holm-Bonferroni family adjustments on contrast rows."""
+    by_base_indices: dict[str, list[int]] = {}
+    for idx, drow in enumerate(deltas_rows):
+        base = str(drow.get("baseline", "default"))
+        by_base_indices.setdefault(base, []).append(idx)
+    for base, indices in by_base_indices.items():
+        p_vals = [float(deltas_rows[i]["raw_p_value"]) for i in indices]
+        holm = holm_bonferroni_correction(p_vals)
+        for local_i, row_idx in enumerate(indices):
+            deltas_rows[row_idx]["holm_by_baseline_family_size"] = len(indices)
+            deltas_rows[row_idx]["holm_by_baseline_adjusted_p"] = holm["adjusted_p_values"][local_i]
+            deltas_rows[row_idx]["holm_by_baseline_rejected_at_0_05"] = holm["rejected"][local_i]
+
+
 def run_official_test_evaluation(
     *,
     test_jsonl: Path,
@@ -268,6 +283,7 @@ def run_official_test_evaluation(
         for idx, drow in enumerate(deltas_rows):
             drow["holm_bonferroni_adjusted_p"] = holm["adjusted_p_values"][idx]
             drow["holm_rejected_at_0_05"] = holm["rejected"][idx]
+        apply_per_baseline_holm(deltas_rows)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     _write_csv(rows, output_dir / "official_test_comparison.csv")

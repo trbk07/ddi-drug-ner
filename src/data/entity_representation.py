@@ -186,6 +186,10 @@ def encode_sentence_bio(
             is_active.append(True)
             prev_word_id = wid
 
+    max_covered_char_end = max(
+        (int(off[1]) for off in offsets if not _is_special_offset(off)),
+        default=0,
+    )
     dropped: list[DroppedEntityRecord] = []
     candidates: list[tuple[int, int, int, str, CanonicalEntity, int, int]] = []
 
@@ -205,7 +209,7 @@ def encode_sentence_bio(
 
         start, end = entity.spans[0]
         located = _locate_token_span(start, end, offsets)
-        if located is None:
+        if located is None or end > max_covered_char_end:
             dropped.append(
                 DroppedEntityRecord(
                     sentence_id=sentence.sentence_id,

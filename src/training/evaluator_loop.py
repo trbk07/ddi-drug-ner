@@ -85,6 +85,7 @@ def _decode_batch_predictions(
         for i in range(n_items)
     ]
 
+    decode_word_ids_enabled = supervision_policy == "first_subword"
     if decoding == "crf":
         packed_emit, packed_mask = pack_emissions_by_positions(logits, active_positions)
         crf_paths = crf.decode(packed_emit, packed_mask)
@@ -102,13 +103,11 @@ def _decode_batch_predictions(
                     masked_preds[pos] = int(tag_id)
             batch_spans.extend(
                 decode_bio_to_spans(
-                    sentence_id=batch["sentence_id" if "sentence_id" in batch else "sentence_ids"][i]
-                    if False
-                    else batch["sentence_ids"][i],
+                    sentence_id=batch["sentence_ids"][i],
                     text=batch["texts"][i],
                     label_ids=masked_preds,
                     offsets=offsets,
-                    word_ids=batch["word_ids"][i],
+                    word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                     tag_scheme=resolved_scheme,
                     labels=scheme_labels,
                 )
@@ -134,7 +133,7 @@ def _decode_batch_predictions(
                     text=batch["texts"][i],
                     label_ids=masked_preds,
                     offsets=offsets,
-                    word_ids=batch["word_ids"][i],
+                    word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                     tag_scheme=resolved_scheme,
                     labels=scheme_labels,
                 )
@@ -157,7 +156,7 @@ def _decode_batch_predictions(
                 text=batch["texts"][i],
                 label_ids=masked_preds,
                 offsets=offsets,
-                word_ids=batch["word_ids"][i],
+                word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                 tag_scheme=resolved_scheme,
                 labels=scheme_labels,
             )

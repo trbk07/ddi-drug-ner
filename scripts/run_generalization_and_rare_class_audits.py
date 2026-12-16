@@ -3,6 +3,7 @@ Official Train-Test content overlap sensitivity, Pareto efficiency, and visualiz
 
 from __future__ import annotations
 
+import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
@@ -30,6 +31,10 @@ from src.evaluation.strict_span_evaluator import (  # noqa: E402
     EntitySpanRecord,
     evaluate_strict_spans,
     gold_records_from_sentences,
+)
+from src.utils.test_governance import (  # noqa: E402
+    append_official_test_access_log,
+    assert_test_split_unlocked,
 )
 
 
@@ -456,8 +461,27 @@ def make_figure(
     plt.close(fig)
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--freeze-manifest", type=Path, default=None)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    freeze_path = (
+        args.freeze_manifest
+        if (args.freeze_manifest is None or args.freeze_manifest.is_absolute())
+        else REPO_ROOT / args.freeze_manifest
+    )
     pred_dir = REPO_ROOT / "outputs" / "audit_cache" / "official_test" / "predictions"
+    assert_test_split_unlocked(
+        split="test",
+        allow_test=bool(args.allow_test),
+        freeze_manifest=freeze_path,
+        data_path=pred_dir,
+    )
     data_cfg = load_yaml_config(REPO_ROOT / "configs" / "data.yaml")
     extract_root = REPO_ROOT / Path(data_cfg["dataset"]["extract_root"])
     test_sentences = parse_corpus_split(extract_root=extract_root, split_spec=data_cfg["splits"]["test_task_9_1"])
@@ -646,6 +670,14 @@ def main() -> None:
         pareto_rows=[r for r in pareto_rows if r["num_checkpoints"] >= 3 or r["system_id"] == "BioBERT_CRF_fold0"],
         out_path=REPO_ROOT / "reports/figures/domain_shift_and_drug_n_analysis.png",
     )
+    if freeze_path is not None:
+        append_official_test_access_log(
+            REPO_ROOT / "experiments/diagnostics/official_test_access_log.json",
+            script_name="scripts/run_generalization_and_rare_class_audits.py",
+            freeze_manifest=freeze_path,
+            data_path=pred_dir,
+            details={"n_pareto_systems": len(pareto_rows)},
+        )
     print("Completed domain_shift, rare_class_drug_n, train_test_duplication, pareto audits and Figure.")
 
 

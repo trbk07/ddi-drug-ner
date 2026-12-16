@@ -215,7 +215,11 @@ def fetch_or_load_chembl_approval_cache(
     return sets, meta
 
 
-def parse_openfda_drugsfda(zip_path: Path) -> tuple[set[str], set[str], set[str]]:
+def parse_openfda_drugsfda(
+    zip_path: Path,
+    *,
+    exclude_generics_from_brands: bool = True,
+) -> tuple[set[str], set[str], set[str]]:
     """Extract FDA approved generic ingredients, brand names, and pharmacological classes."""
     generics: set[str] = set()
     brands: set[str] = set()
@@ -256,10 +260,16 @@ def parse_openfda_drugsfda(zip_path: Path) -> tuple[set[str], set[str], set[str]
                 iname = normalize_pharm_term(str(ing.get("name") or ""))
                 if len(iname) >= 3:
                     generics.add(iname)
+    if exclude_generics_from_brands:
+        brands -= generics
     return generics, brands, groups
 
 
-def parse_openfda_ndc(zip_path: Path) -> tuple[set[str], set[str], set[str]]:
+def parse_openfda_ndc(
+    zip_path: Path,
+    *,
+    exclude_generics_from_brands: bool = True,
+) -> tuple[set[str], set[str], set[str]]:
     """Extract marketed FDA NDC generic/nonproprietary names, brand names, and pharm classes."""
     generics: set[str] = set()
     brands: set[str] = set()
@@ -294,6 +304,8 @@ def parse_openfda_ndc(zip_path: Path) -> tuple[set[str], set[str], set[str]]:
             norm = normalize_pharm_term(str(sub))
             if len(norm) >= 3:
                 generics.add(norm)
+    if exclude_generics_from_brands:
+        brands -= generics
     return generics, brands, groups
 
 
@@ -392,17 +404,18 @@ def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
     cur_terms: list[str] = []
     cur_role_ids: list[str] = []
     cur_role_comments: list[str] = []
+    cur_obsolete: bool = False
     in_term = False
 
     def _flush() -> None:
-        nonlocal cur_id, cur_terms, cur_role_ids, cur_role_comments
-        if cur_terms:
-            chemicals.update(cur_terms)
-            term_records.append((cur_terms, cur_role_ids, cur_role_comments))
+        nonlocal cur_id, cur_terms, cur_role_ids, cur_role_comments, cur_obsolete
+        if cur_terms and not cur_obsolete:
+            term_records.append((cur_id, cur_terms, cur_role_ids, cur_role_comments))
         cur_id = None
         cur_terms = []
         cur_role_ids = []
         cur_role_comments = []
+        cur_obsolete = False
 
     with obo_path.open("r", encoding="utf-8", errors="replace") as handle:
         for raw in handle:
@@ -419,6 +432,8 @@ def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
                 continue
             if line.startswith("id: "):
                 cur_id = line[4:].strip()
+            elif line == "is_obsolete: true":
+                cur_obsolete = True
             elif line.startswith("name: "):
                 raw_name = line[6:].strip()
                 if cur_id and cur_id not in term_names:
@@ -445,8 +460,31 @@ def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
                     cur_role_comments.append(parts[1].strip().lower())
         _flush()
 
-    # Pass 2: Memoized transitive role classification over is_a DAG for CHEBI role IDs.
+    # Pass 2: Memoized transitive role classification and CHEBI:50906 (role) exclusion
     role_flag_cache: dict[str, tuple[bool, bool]] = {}
+    is_role_subtree_cache: dict[str, bool] = {}
+
+    def _is_role_subtree(term_id: str | None) -> bool:
+        if not term_id:
+            return False
+        if term_id in is_role_subtree_cache:
+            return is_role_subtree_cache[term_id]
+        visited: set[str] = set()
+        stack = [term_id]
+        is_role = False
+        while stack:
+            tid = stack.pop()
+            if tid in visited:
+                continue
+            visited.add(tid)
+            if tid == "CHEBI:50906":
+                is_role = True
+                break
+            for parent in is_a_parents.get(tid, ()):
+                if parent not in visited:
+                    stack.append(parent)
+        is_role_subtree_cache[term_id] = is_role
+        return is_role
 
     def _classify_role_id(role_id: str) -> tuple[bool, bool]:
         if role_id in role_flag_cache:
@@ -471,7 +509,10 @@ def parse_chebi_lite_obo(obo_path: Path) -> tuple[set[str], set[str], set[str]]:
         role_flag_cache[role_id] = (is_tox, is_res)
         return is_tox, is_res
 
-    for terms, role_ids, role_comments in term_records:
+    for tid, terms, role_ids, role_comments in term_records:
+        if _is_role_subtree(tid):
+            continue
+        chemicals.update(terms)
         term_is_tox = any(any(k in blob for k in _TOXIN_ROLE_KEYWORDS) for blob in role_comments)
         term_is_res = any(any(k in blob for k in _RESEARCH_ROLE_KEYWORDS) for blob in role_comments)
         for rid in role_ids:
@@ -816,7 +857,7 @@ def main(argv: list[str] | None = None) -> int:
     audit_payload = {
         "built_at_utc": built_at,
         "schema_version": schema_version,
-        "snapshot_path": str(snap_out.relative_to(REPO_ROOT)),
+        "snapshot_path": snap_out.relative_to(REPO_ROOT).as_posix(),
         "snapshot_sha256": snap_sha,
         "snapshot_size_bytes": snap_out.stat().st_size,
         "kb_feature_dim": kb.feature_dim,
@@ -827,7 +868,7 @@ def main(argv: list[str] | None = None) -> int:
         "zero_leakage_attestation": {
             "official_test_task91_accessed": False,
             "manual_test_rules_used": False,
-            "audit_evaluated_only_on": str(inner_val_path.relative_to(REPO_ROOT)),
+            "audit_evaluated_only_on": inner_val_path.relative_to(REPO_ROOT).as_posix(),
         },
         "fold0_inner_val_lift_audit": val_audit,
     }

@@ -3,14 +3,13 @@
 Deep encoders (for example the 24-layer, 340M-parameter BioLinkBERT-large) are
 prone to unstable fine-tuning when every layer receives the same learning rate:
 the lower layers, which hold general lexical knowledge, are overwritten while
-the randomly initialised head is still noisy. LLRD assigns the top encoder layer
-the base learning rate and multiplies the rate by ``decay`` for every layer
-below it (Howard & Ruder, 2018; Clark et al., 2020).
+Below it, the classifier head at depth ``L + 1`` receives ``base_lr``, while the top
+transformer block (depth ``L``) receives ``base_lr * decay`` (Howard & Ruder, 2018; Clark et al., 2020).
 
 Layer indices follow the convention:
 
 - ``0``: token, position, and segment embeddings;
-- ``1 .. L``: encoder block ``i - 1`` (matched by ``.layer.<i>.`` in the name);
+- ``1 .. L``: encoder block ``i - 1`` (matched by ``.layer.<i>.`` or ``.layers.<i>.`` in the name);
 - ``L + 1``: everything above the encoder (classification head, pooler, and
   shared relative-position embeddings such as DeBERTa ``rel_embeddings``).
 
@@ -22,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
-_LAYER_PATTERN = re.compile(r"\.layer\.(\d+)\.")
+_LAYER_PATTERN = re.compile(r"(?:\.layer\.|\.layers\.)(\d+)\.")
 NO_DECAY_KEYS = ("bias", "LayerNorm.weight", "LayerNorm.bias", "layer_norm.weight", "layer_norm.bias")
 
 

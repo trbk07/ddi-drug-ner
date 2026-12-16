@@ -135,5 +135,146 @@
     "BioBERT_CRF_3fold",
     "E12_BioBERT_CRF_Ctx1_3fold",
     "ENS3_CV_R1_9ckpt"
-  ]
+  ],
+  "multi_protocol_pareto": {
+    "systems": [
+      {
+        "system_id": "BioBERT_CRF_fold0",
+        "protocol": "Protocol_A",
+        "role": "Confirmatory 1-ckpt CRF (fold0)",
+        "stage1_checkpoints": 1,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 1,
+        "official_test_micro_f1": 0.774284,
+        "official_test_macro_f1": 0.726654,
+        "official_test_drug_n_f1": 0.395833,
+        "t4_end_to_end_seconds": 3.1127,
+        "t4_peak_vram_mb": 507.4,
+        "pareto_optimal_f1_vs_checkpoints": false
+      },
+      {
+        "system_id": "BioBERT_CRF_3fold",
+        "protocol": "Protocol_A",
+        "role": "Confirmatory 3-fold CRF",
+        "stage1_checkpoints": 3,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 3,
+        "official_test_micro_f1": 0.791667,
+        "official_test_macro_f1": 0.751709,
+        "official_test_drug_n_f1": 0.435233,
+        "t4_end_to_end_seconds": 9.3849,
+        "t4_peak_vram_mb": 507.7,
+        "pareto_optimal_f1_vs_checkpoints": false
+      },
+      {
+        "system_id": "ENS3_CV_R1_9ckpt",
+        "protocol": "Protocol_A",
+        "role": "Confirmatory primary 3-family ensemble",
+        "stage1_checkpoints": 9,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 9,
+        "official_test_micro_f1": 0.802899,
+        "official_test_macro_f1": 0.756284,
+        "official_test_drug_n_f1": 0.414894,
+        "t4_end_to_end_seconds": 25.0653,
+        "t4_peak_vram_mb": 508.3,
+        "pareto_optimal_f1_vs_checkpoints": false
+      },
+      {
+        "system_id": "BioLinkBERT_R3_Refit90_PB",
+        "protocol": "Protocol_B",
+        "role": "Compact 1-ckpt BIOES-CRF + R-Drop + DomBal + Task9.2",
+        "stage1_checkpoints": 1,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 1,
+        "official_test_micro_f1": 0.807692,
+        "official_test_macro_f1": 0.775684,
+        "official_test_drug_n_f1": 0.484305,
+        "t4_end_to_end_seconds": 2.68,
+        "t4_peak_vram_mb": 477.0,
+        "pareto_optimal_f1_vs_checkpoints": true
+      },
+      {
+        "system_id": "BioLinkBERT_R3_PB_3fold",
+        "protocol": "Protocol_B",
+        "role": "Protocol B 3-fold BioLinkBERT BIOES-CRF",
+        "stage1_checkpoints": 3,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 3,
+        "official_test_micro_f1": 0.808633,
+        "official_test_macro_f1": 0.770861,
+        "official_test_drug_n_f1": 0.490385,
+        "t4_end_to_end_seconds": 7.71,
+        "t4_peak_vram_mb": 477.5,
+        "pareto_optimal_f1_vs_checkpoints": true
+      },
+      {
+        "system_id": "ENS4_DomainClassAware_Bagged_12ckpt",
+        "protocol": "Protocol_B2",
+        "role": "12-ckpt Stage-1 candidate ensemble",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 0,
+        "total_checkpoints": 12,
+        "official_test_micro_f1": 0.802941,
+        "official_test_macro_f1": 0.775424,
+        "official_test_drug_n_f1": 0.443439,
+        "t4_end_to_end_seconds": 48.093,
+        "t4_peak_vram_mb": 1315.8,
+        "pareto_optimal_f1_vs_checkpoints": false
+      },
+      {
+        "system_id": "C1_PharmKB_3fold_K2",
+        "protocol": "Protocol_C",
+        "role": "Historical 12-D KB v2 Stage-2 verifier",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 3,
+        "total_checkpoints": 15,
+        "official_test_micro_f1": 0.811168,
+        "official_test_macro_f1": 0.798187,
+        "official_test_drug_n_f1": 0.497778,
+        "t4_end_to_end_seconds": 83.2232,
+        "t4_peak_vram_mb": 1315.8,
+        "pareto_optimal_f1_vs_checkpoints": false
+      },
+      {
+        "system_id": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "protocol": "Protocol_C_v3_AntiMem",
+        "role": "Canonical final Strict Cross-Fit KB v3 + AntiMem + K3",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 3,
+        "total_checkpoints": 15,
+        "official_test_micro_f1": 0.82855,
+        "official_test_macro_f1": 0.811433,
+        "official_test_drug_n_f1": 0.573913,
+        "t4_end_to_end_seconds": null,
+        "t4_peak_vram_mb": null,
+        "pareto_optimal_f1_vs_checkpoints": true
+      },
+      {
+        "system_id": "ENS3_AntiMem_Base3_3fold_K3",
+        "protocol": "Protocol_C_v3_AntiMem",
+        "role": "3-backbone AntiMem ensemble (dominated by single BioLinkBase)",
+        "stage1_checkpoints": 12,
+        "stage2_checkpoints": 9,
+        "total_checkpoints": 21,
+        "official_test_micro_f1": 0.827637,
+        "official_test_macro_f1": 0.816161,
+        "official_test_drug_n_f1": 0.587719,
+        "t4_end_to_end_seconds": null,
+        "t4_peak_vram_mb": null,
+        "pareto_optimal_f1_vs_checkpoints": false
+      }
+    ],
+    "pareto_frontier_ids": [
+      "BioLinkBERT_R3_Refit90_PB",
+      "BioLinkBERT_R3_PB_3fold",
+      "C1_AntiMem_BioLinkBase_3fold_K3"
+    ],
+    "recommended_deployment_tiers": {
+      "lightweight": "BioLinkBERT_R3_Refit90_PB (1 ckpt, 0.807692 micro-F1, 2.681s T4)",
+      "balanced": "BioLinkBERT_R3_PB_3fold (3 ckpts, 0.808633 micro-F1, 7.7092s T4)",
+      "confirmatory_primary": "ENS3_CV_R1_9ckpt (9 ckpts, 0.802899 micro-F1, 25.0653s T4)",
+      "research_canonical": "C1_AntiMem_BioLinkBase_3fold_K3 (15 ckpts, 0.828550 micro-F1; Stage-2 revalidated on Kaggle CPU 854.0673s cached)"
+    }
+  }
 }

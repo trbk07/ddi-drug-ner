@@ -19,7 +19,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer, BertConfig, BertModel, BertTokenizerFast
+from transformers import AutoConfig, AutoModel, AutoTokenizer, BertConfig, BertModel, BertTokenizerFast
 
 from src.data.hard_negative_mining import VERIFIER_LABELS
 from src.data.tokenizer_utils import load_fast_tokenizer
@@ -492,6 +492,26 @@ def compute_symmetric_kl_loss(
     return per_item.mean()
 
 
+def _enable_encoder_activation_checkpointing(encoder: Any) -> None:
+    """Enable activation/gradient checkpointing across Transformers versions."""
+    if hasattr(encoder, "activation_checkpointing_enable"):
+        try:
+            encoder.activation_checkpointing_enable(
+                activation_checkpointing_kwargs={"use_reentrant": False}
+            )
+            return
+        except TypeError:
+            encoder.activation_checkpointing_enable()
+            return
+    if hasattr(encoder, "gradient_checkpointing_enable"):
+        try:
+            encoder.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs={"use_reentrant": False}
+            )
+        except TypeError:
+            encoder.gradient_checkpointing_enable()
+
+
 class StagedSpanVerifier(nn.Module):
     """5-class abstract-context span verifier with optional KB gating & contrastive prototypes."""
 
@@ -506,6 +526,7 @@ class StagedSpanVerifier(nn.Module):
         kb_feature_dropout: float = 0.0,
         proj_dim: int = 256,
         dropout: float = 0.1,
+        rescale_dropped_features: bool = False,
         unfreeze_top_n_layers: int = 4,
         entity_mask_prob: float = 0.0,
         mask_token_id: int | None = None,
@@ -521,6 +542,8 @@ class StagedSpanVerifier(nn.Module):
         self.kb_feature_dim = int(kb_feature_dim)
         self.kb_feature_dropout = float(kb_feature_dropout)
         self.proj_dim = int(proj_dim)
+        self.dropout = float(dropout)
+        self.rescale_dropped_features = bool(rescale_dropped_features)
         self.unfreeze_top_n_layers = int(unfreeze_top_n_layers)
         self.entity_mask_prob = float(entity_mask_prob)
         self.mask_token_id = int(mask_token_id) if mask_token_id is not None else None
@@ -563,13 +586,8 @@ class StagedSpanVerifier(nn.Module):
 
         self.configure_trainable_layers(unfreeze_top_n_layers)
         self._register_pretrained_embedding_freeze_hook()
-        if self.gradient_checkpointing and hasattr(self.encoder, "gradient_checkpointing_enable"):
-            try:
-                self.encoder.gradient_checkpointing_enable(
-                    gradient_checkpointing_kwargs={"use_reentrant": False}
-                )
-            except TypeError:
-                self.encoder.gradient_checkpointing_enable()
+        if self.gradient_checkpointing:
+            _enable_encoder_activation_checkpointing(self.encoder)
 
     def configure_trainable_layers(self, unfreeze_top_n_layers: int) -> None:
         """Freeze lower encoder layers while keeping top N transformer blocks + embeddings optional."""
@@ -589,8 +607,6 @@ class StagedSpanVerifier(nn.Module):
                     trainable = layer_idx >= min_trainable
                 except (IndexError, ValueError):
                     trainable = False
-            elif "pooler" in name:
-                trainable = True
             elif "embeddings.word_embeddings" in name and (
                 unfreeze_top_n_layers > 0
                 or self.freeze_pretrained_word_embeddings
@@ -628,6 +644,8 @@ class StagedSpanVerifier(nn.Module):
             "kb_feature_dim": self.kb_feature_dim,
             "kb_feature_dropout": self.kb_feature_dropout,
             "proj_dim": self.proj_dim,
+            "dropout": self.dropout,
+            "rescale_dropped_features": self.rescale_dropped_features,
             "unfreeze_top_n_layers": self.unfreeze_top_n_layers,
             "entity_mask_prob": self.entity_mask_prob,
             "mask_token_id": self.mask_token_id,
@@ -698,6 +716,8 @@ class StagedSpanVerifier(nn.Module):
                     torch.rand(bsz, 1, device=s1.device) >= self.stage1_feature_dropout
                 ).to(dtype=s1.dtype)
                 s1 = s1 * keep_mask
+                if self.rescale_dropped_features and self.stage1_feature_dropout < 1.0:
+                    s1 = s1 / (1.0 - self.stage1_feature_dropout)
             parts.append(s1)
 
         if self.kb_proj is not None and self.kb_gate is not None:
@@ -710,6 +730,8 @@ class StagedSpanVerifier(nn.Module):
                     torch.rand(bsz, 1, device=kb_in.device) >= self.kb_feature_dropout
                 ).to(dtype=kb_in.dtype)
                 kb_in = kb_in * kb_keep
+                if self.rescale_dropped_features and self.kb_feature_dropout < 1.0:
+                    kb_in = kb_in / (1.0 - self.kb_feature_dropout)
             kb_h = self.kb_proj(kb_in)
             gate = self.kb_gate(torch.cat([h_cls, h_mean, kb_h], dim=-1))
             parts.append(gate * kb_h)
@@ -766,6 +788,7 @@ def build_verifier_model(
     kb_feature_dropout: float = 0.0,
     proj_dim: int = 256,
     dropout: float = 0.1,
+    rescale_dropped_features: bool = False,
     unfreeze_top_n_layers: int = 4,
     entity_mask_prob: float = 0.0,
     mask_token_id: int | None = None,
@@ -787,6 +810,7 @@ def build_verifier_model(
         kb_feature_dropout=kb_feature_dropout,
         proj_dim=proj_dim,
         dropout=dropout,
+        rescale_dropped_features=rescale_dropped_features,
         unfreeze_top_n_layers=unfreeze_top_n_layers,
         entity_mask_prob=entity_mask_prob,
         mask_token_id=resolved_mask_id,
@@ -803,11 +827,15 @@ def save_verifier_checkpoint(
     tokenizer: Any,
     *,
     extra_meta: dict[str, Any] | None = None,
+    save_encoder_weights: bool = True,
 ) -> None:
-    """Persist verifier encoder, tokenizer, and full classification/prototype weights."""
+    """Persist verifier encoder config/weights, tokenizer, and full state dict."""
     output_dir.mkdir(parents=True, exist_ok=True)
     tokenizer.save_pretrained(output_dir)
-    verifier.encoder.save_pretrained(output_dir)
+    if save_encoder_weights:
+        verifier.encoder.save_pretrained(output_dir)
+    else:
+        verifier.encoder.config.save_pretrained(output_dir)
     torch.save(verifier.state_dict(), output_dir / "verifier_state.pt")
     cfg_payload = verifier.config_dict()
     if extra_meta:
@@ -817,6 +845,41 @@ def save_verifier_checkpoint(
     )
 
 
+def _load_tokenizer_with_bert_fallback(checkpoint_dir: Path) -> Any:
+    try:
+        return AutoTokenizer.from_pretrained(checkpoint_dir, use_fast=True)
+    except ValueError as exc:
+        msg = str(exc).lower()
+        if (
+            "model_type" not in msg
+            and "unrecognized model" not in msg
+            and "couldn't instantiate the backend tokenizer" not in msg
+        ):
+            raise
+        return BertTokenizerFast.from_pretrained(checkpoint_dir)
+
+
+def _load_encoder_shell_for_state_dict(checkpoint_dir: Path, vocab_size: int) -> Any:
+    has_weights = any(
+        (checkpoint_dir / fname).is_file()
+        for fname in (
+            "model.safetensors",
+            "pytorch_model.bin",
+            "model.safetensors.index.json",
+            "pytorch_model.bin.index.json",
+        )
+    )
+    if has_weights:
+        return _load_encoder_with_bert_fallback(checkpoint_dir)
+    try:
+        cfg_obj = AutoConfig.from_pretrained(checkpoint_dir)
+    except ValueError:
+        cfg_obj = BertConfig.from_pretrained(checkpoint_dir)
+    encoder = AutoModel.from_config(cfg_obj)
+    encoder.resize_token_embeddings(vocab_size)
+    return encoder
+
+
 def load_verifier_checkpoint(
     checkpoint_dir: Path,
     *,
@@ -824,10 +887,10 @@ def load_verifier_checkpoint(
 ) -> tuple[StagedSpanVerifier, Any, int, int, dict[str, Any]]:
     """Reload a saved ``StagedSpanVerifier`` checkpoint cleanly for inference or calibration."""
     cfg_payload = json.loads((checkpoint_dir / "verifier_config.json").read_text(encoding="utf-8"))
-    tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir, use_fast=True)
+    tokenizer = _load_tokenizer_with_bert_fallback(checkpoint_dir)
     ent_start_id = int(tokenizer.convert_tokens_to_ids(ENT_START_TOKEN))
     ent_end_id = int(tokenizer.convert_tokens_to_ids(ENT_END_TOKEN))
-    encoder = _load_encoder_with_bert_fallback(checkpoint_dir)
+    encoder = _load_encoder_shell_for_state_dict(checkpoint_dir, len(tokenizer))
     verifier = StagedSpanVerifier(
         encoder,
         num_labels=int(cfg_payload["num_labels"]),
@@ -836,6 +899,8 @@ def load_verifier_checkpoint(
         kb_feature_dim=int(cfg_payload["kb_feature_dim"]),
         kb_feature_dropout=float(cfg_payload.get("kb_feature_dropout", 0.0)),
         proj_dim=int(cfg_payload["proj_dim"]),
+        dropout=float(cfg_payload.get("dropout", 0.1)),
+        rescale_dropped_features=bool(cfg_payload.get("rescale_dropped_features", False)),
         unfreeze_top_n_layers=int(cfg_payload.get("unfreeze_top_n_layers", -1)),
         entity_mask_prob=float(cfg_payload.get("entity_mask_prob", 0.0)),
         mask_token_id=cfg_payload.get("mask_token_id", tokenizer.mask_token_id),

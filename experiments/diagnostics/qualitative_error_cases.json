@@ -358,7 +358,7 @@
         },
         "stage1_exact_match": false,
         "stage1_proposal": null,
-        "kb_v3_evidence": "CHEMICAL_ONTOLOGY_TERM",
+        "kb_v3_evidence": "APPROVAL_STATUS_UNKNOWN",
         "explanation": "Discontinuous coordinate mention sharing head word across separated character segments."
       }
     ]

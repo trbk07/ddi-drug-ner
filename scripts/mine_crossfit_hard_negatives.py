@@ -144,19 +144,28 @@ def main(argv: list[str] | None = None) -> int:
             )
         member_preds["crossfit_miner"] = miner_preds
 
+    external_shard_preds: dict[str, dict[str, Any]] = {}
     for spec in args.shard_preds:
         if "=" not in spec:
             raise ValueError(f"Expected --shard-preds name=path, got '{spec}'.")
         name, raw_p = spec.split("=", 1)
-        member_preds[name] = [
+        pred_path = _resolve(Path(raw_p))
+        loaded_recs = [
             EntitySpanRecord(
                 sentence_id=r.sentence_id,
                 spans=r.spans,
                 type=r.type,
                 source=r.source or source_by_sid.get(r.sentence_id),
             )
-            for r in read_predictions_jsonl(_resolve(Path(raw_p)))
+            for r in read_predictions_jsonl(pred_path)
         ]
+        member_preds[name] = loaded_recs
+        external_shard_preds[name] = {
+            "path": pred_path.as_posix(),
+            "record_count": len(loaded_recs),
+            "sha256": hashlib.sha256(pred_path.read_bytes()).hexdigest(),
+            "shard_disjoint_verified_locally": False,
+        }
 
     if member_preds:
         cands = build_candidate_union(inner_train_sents, member_preds, min_votes=1)
@@ -181,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         "shard_document_counts": [len(d) for d in shard_doc_sets],
         "pairwise_shard_doc_overlap": 0,
         "split_provenance": split_provenance,
+        "external_shard_preds_provenance": external_shard_preds,
         "mined_candidate_sources": sorted(member_preds.keys()),
         "labeling_summary": label_stats,
         "output_jsonl": str(out_jsonl),

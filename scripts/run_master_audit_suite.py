@@ -93,6 +93,10 @@ def build_data_and_split_audit() -> dict[str, Any]:
         int(v) for v in va_drop_sum["by_reason_and_type"]["truncated"].values()
     )
 
+    decontam_removed = len((t92_audit.get("decontamination") or {}).get("removed_document_ids", []))
+    raw_t92_docs = int(t92_audit.get("task92_raw_counts", {}).get("documents", 191))
+    excluded_t92_docs = decontam_removed if decontam_removed > 0 else max(0, raw_t92_docs - len(t92_docs))
+
     return {
         "official_train_verification": {
             "docs": len(train_docs),
@@ -102,19 +106,20 @@ def build_data_and_split_audit() -> dict[str, Any]:
             "corpus_zip_sha256": prov.get("archive_sha256") or (prov.get("archive_verification") or {}).get("sha256"),
         },
         "protocol_a_cv_3fold": _audit_cv_folds(REPO_ROOT / "data/processed/cv_3fold", expected_union_docs=714),
-        "protocol_b_cv_3fold": _audit_cv_folds(REPO_ROOT / "data/processed/protocol_b_cv_3fold", expected_union_docs=902),
+        "protocol_b_cv_3fold": _audit_cv_folds(REPO_ROOT / "data/processed/protocol_b_cv_3fold", expected_union_docs=714 + len(t92_docs)),
         "task92_decontamination_audit": {
-            "raw_xml_documents": 191,
-            "excluded_by_decontamination": 3,
+            "raw_xml_documents": raw_t92_docs,
+            "excluded_by_decontamination": excluded_t92_docs,
             "retained_decontaminated_docs": len(t92_docs),
             "retained_sentences": len(t92_sents),
             "retained_entity_only_annotations": t92_ents,
             "doc_overlap_with_official_train": len(train_docs & t92_docs),
             "historical_leakage_audit_path": "experiments/task92_expansion/data_and_leakage_audit.json",
-            "residual_test_overlap_recorded": t92_audit.get("residual_overlap_counts", {}),
+            "post_decontamination_sentence_overlap": t92_audit.get("post_decontamination_sentence_overlap", {}),
         },
         "bio_91_unrepresentable_entities_breakdown": {
             "total_unrepresentable_official_train": disc_total + align_total,
+            "total_dropped_including_overlap_and_trunc": disc_total + align_total + overlap_total + trunc_total,
             "discontinuous_mentions": disc_total,
             "tokenization_alignment_mismatches": align_total,
             "nested_or_overlap_dropped": overlap_total,
@@ -213,13 +218,22 @@ def build_impact_and_decision_matrix() -> dict[str, Any]:
                 "status": "HISTORICAL_KB_V2_TEST_SUPERSEDED_FOR_RANKING_REQUIRES_KB_V3_REVALIDATION",
             },
             "verified_strict_kb_v3_development": {
-                "system_id": "C1_Contrastive_PharmKB_Raw_OOF",
-                "protocol": "Protocol_C_v3 (Strict cross-fit + 16-D KB v3; 15 end-to-end checkpoints)",
-                "cv_oof_micro_f1": 0.930495,
-                "cv_oof_macro_f1": 0.871374,
-                "cv_oof_drug_n_f1": 0.68097,
-                "holm_adjusted_p_vs_s4_k1": 0.0004,
-                "status": "VERIFIED_DEVELOPMENT_OOF",
+                "system_id": "C1_AntiMem_BioLinkBase_K3_OOF (and C1_Contrastive_PharmKB_Raw_OOF)",
+                "protocol": "Protocol_C_v3_AntiMem (Strict cross-fit 85/15 + AntiMem + 16-D KB v3 + K3; 15 end-to-end checkpoints)",
+                "cv_oof_micro_f1": 0.935574,
+                "cv_oof_macro_f1": 0.878884,
+                "cv_oof_drug_n_f1": 0.702479,
+                "baseline_c1_kb_v3_raw_oof_micro_f1": 0.930495,
+                "status": "VERIFIED_STRICT_CROSSFIT_DEVELOPMENT_OOF",
+            },
+            "exploratory_post_freeze_canonical_stage2_kb_v3_antimem": {
+                "system_id": "C1_AntiMem_BioLinkBase_3fold_K3",
+                "protocol": "Protocol_C_v3_AntiMem (12 Stage-1 + 3 Stage-2 = 15 end-to-end checkpoints)",
+                "official_test_micro_f1": 0.828550,
+                "official_test_macro_f1": 0.811433,
+                "official_test_drug_n_f1": 0.573913,
+                "holm_adjusted_p_vs_ens3": 1.0,
+                "status": "EXPLORATORY_POST_FREEZE_CANONICAL_FINAL_SYSTEM",
             },
             "retired_c2_qlora": {
                 "system_id": "C2_QLoRA_Qwen25_7B_Fold0",

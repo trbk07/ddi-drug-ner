@@ -1,0 +1,3420 @@
+{
+  "audit_scope": "9 saved Stage-2 AntiMem KB v3 fold calibrators (inner_val temperature & threshold stability)",
+  "definition_note": "Metrics are 5-class candidate-level NLL, multi-class Brier score, and 10-bin ECE measured on each fold's inner_val candidate union.",
+  "backbones": {
+    "C1_AntiMem_BioLinkBase": {
+      "K1": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold0_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.790079,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.5,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.312344,
+            "calibrated_nll": 0.303307,
+            "uncalibrated_brier": 0.157868,
+            "calibrated_brier": 0.160417,
+            "uncalibrated_ece_10bins": 0.034811,
+            "calibrated_ece_10bins": 0.015768,
+            "raw_empty_fp_per_100": 10.4895,
+            "calibrated_empty_fp_per_100": 9.7902,
+            "calibrated_inner_val_f1": 0.915758,
+            "calibrated_drug_n_f1": 0.571429,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000583,
+                "mean_confidence": 0.283354,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 10,
+                "proportion": 0.005831,
+                "mean_confidence": 0.372163,
+                "accuracy": 0.2
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 41,
+                "proportion": 0.023907,
+                "mean_confidence": 0.464089,
+                "accuracy": 0.609756
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 77,
+                "proportion": 0.044898,
+                "mean_confidence": 0.549115,
+                "accuracy": 0.506494
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 80,
+                "proportion": 0.046647,
+                "mean_confidence": 0.646132,
+                "accuracy": 0.6625
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 106,
+                "proportion": 0.061808,
+                "mean_confidence": 0.760094,
+                "accuracy": 0.707547
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 172,
+                "proportion": 0.100292,
+                "mean_confidence": 0.860952,
+                "accuracy": 0.813953
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1228,
+                "proportion": 0.716035,
+                "mean_confidence": 0.97246,
+                "accuracy": 0.973127
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.891545,
+                "selective_risk": 0.108455
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1714,
+                "coverage": 0.999417,
+                "selective_accuracy": 0.892065,
+                "selective_risk": 0.107935
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1704,
+                "coverage": 0.993586,
+                "selective_accuracy": 0.896127,
+                "selective_risk": 0.103873
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1663,
+                "coverage": 0.969679,
+                "selective_accuracy": 0.903187,
+                "selective_risk": 0.096813
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1586,
+                "coverage": 0.924781,
+                "selective_accuracy": 0.922446,
+                "selective_risk": 0.077554
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1506,
+                "coverage": 0.878134,
+                "selective_accuracy": 0.936255,
+                "selective_risk": 0.063745
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1400,
+                "coverage": 0.816327,
+                "selective_accuracy": 0.953571,
+                "selective_risk": 0.046429
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1228,
+                "coverage": 0.716035,
+                "selective_accuracy": 0.973127,
+                "selective_risk": 0.026873
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold1_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.937509,
+            "global_threshold": 0.35,
+            "domain_threshold_drugbank": 0.35,
+            "domain_threshold_medline": 0.35,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.321071,
+            "calibrated_nll": 0.316689,
+            "uncalibrated_brier": 0.150699,
+            "calibrated_brier": 0.14943,
+            "uncalibrated_ece_10bins": 0.015905,
+            "calibrated_ece_10bins": 0.01355,
+            "raw_empty_fp_per_100": 5.9259,
+            "calibrated_empty_fp_per_100": 5.9259,
+            "calibrated_inner_val_f1": 0.919879,
+            "calibrated_drug_n_f1": 0.705882,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000596,
+                "mean_confidence": 0.27515,
+                "accuracy": 1.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 10,
+                "proportion": 0.005956,
+                "mean_confidence": 0.370187,
+                "accuracy": 0.4
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 17,
+                "proportion": 0.010125,
+                "mean_confidence": 0.46646,
+                "accuracy": 0.470588
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 47,
+                "proportion": 0.027993,
+                "mean_confidence": 0.554292,
+                "accuracy": 0.468085
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 53,
+                "proportion": 0.031566,
+                "mean_confidence": 0.652387,
+                "accuracy": 0.45283
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 67,
+                "proportion": 0.039905,
+                "mean_confidence": 0.745923,
+                "accuracy": 0.716418
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 150,
+                "proportion": 0.089339,
+                "mean_confidence": 0.861941,
+                "accuracy": 0.846667
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1334,
+                "proportion": 0.794521,
+                "mean_confidence": 0.9567,
+                "accuracy": 0.958771
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.901132,
+                "selective_risk": 0.098868
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1678,
+                "coverage": 0.999404,
+                "selective_accuracy": 0.901073,
+                "selective_risk": 0.098927
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1668,
+                "coverage": 0.993448,
+                "selective_accuracy": 0.904077,
+                "selective_risk": 0.095923
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1651,
+                "coverage": 0.983323,
+                "selective_accuracy": 0.90854,
+                "selective_risk": 0.09146
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1604,
+                "coverage": 0.955331,
+                "selective_accuracy": 0.921446,
+                "selective_risk": 0.078554
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1551,
+                "coverage": 0.923764,
+                "selective_accuracy": 0.93746,
+                "selective_risk": 0.06254
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1484,
+                "coverage": 0.883859,
+                "selective_accuracy": 0.947439,
+                "selective_risk": 0.052561
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1334,
+                "coverage": 0.794521,
+                "selective_accuracy": 0.958771,
+                "selective_risk": 0.041229
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold2_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.893293,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.55,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.246518,
+            "calibrated_nll": 0.242424,
+            "uncalibrated_brier": 0.114781,
+            "calibrated_brier": 0.115484,
+            "uncalibrated_ece_10bins": 0.025147,
+            "calibrated_ece_10bins": 0.01802,
+            "raw_empty_fp_per_100": 5.3846,
+            "calibrated_empty_fp_per_100": 3.8462,
+            "calibrated_inner_val_f1": 0.943587,
+            "calibrated_drug_n_f1": 0.536585,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001726,
+                "mean_confidence": 0.365482,
+                "accuracy": 0.333333
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 17,
+                "proportion": 0.009781,
+                "mean_confidence": 0.473855,
+                "accuracy": 0.705882
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 31,
+                "proportion": 0.017837,
+                "mean_confidence": 0.550328,
+                "accuracy": 0.387097
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 46,
+                "proportion": 0.026467,
+                "mean_confidence": 0.641435,
+                "accuracy": 0.717391
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 63,
+                "proportion": 0.036249,
+                "mean_confidence": 0.755473,
+                "accuracy": 0.571429
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 107,
+                "proportion": 0.061565,
+                "mean_confidence": 0.861336,
+                "accuracy": 0.803738
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1471,
+                "proportion": 0.846375,
+                "mean_confidence": 0.972785,
+                "accuracy": 0.972128
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.926352,
+                "selective_risk": 0.073648
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.926352,
+                "selective_risk": 0.073648
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1735,
+                "coverage": 0.998274,
+                "selective_accuracy": 0.927378,
+                "selective_risk": 0.072622
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1718,
+                "coverage": 0.988493,
+                "selective_accuracy": 0.929569,
+                "selective_risk": 0.070431
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1687,
+                "coverage": 0.970656,
+                "selective_accuracy": 0.939538,
+                "selective_risk": 0.060462
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1641,
+                "coverage": 0.944189,
+                "selective_accuracy": 0.945765,
+                "selective_risk": 0.054235
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1578,
+                "coverage": 0.90794,
+                "selective_accuracy": 0.96071,
+                "selective_risk": 0.03929
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1471,
+                "coverage": 0.846375,
+                "selective_accuracy": 0.972128,
+                "selective_risk": 0.027872
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.873627,
+            "std": 0.075657,
+            "min": 0.790079,
+            "max": 0.937509
+          },
+          "global_threshold": {
+            "mean": 0.516667,
+            "std": 0.144338,
+            "min": 0.35,
+            "max": 0.6
+          },
+          "uncalibrated_nll": {
+            "mean": 0.293311,
+            "std": 0.040758,
+            "min": 0.246518,
+            "max": 0.321071
+          },
+          "calibrated_nll": {
+            "mean": 0.287473,
+            "std": 0.039583,
+            "min": 0.242424,
+            "max": 0.316689
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.025288,
+            "std": 0.009454,
+            "min": 0.015905,
+            "max": 0.034811
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.015779,
+            "std": 0.002235,
+            "min": 0.01355,
+            "max": 0.01802
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 7.266667,
+            "std": 2.804147,
+            "min": 5.3846,
+            "max": 10.4895
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 6.520767,
+            "std": 3.01632,
+            "min": 3.8462,
+            "max": 9.7902
+          }
+        }
+      },
+      "K3": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold0_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.790079,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.55,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.4,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.312344,
+            "calibrated_nll": 0.303307,
+            "uncalibrated_brier": 0.157868,
+            "calibrated_brier": 0.160417,
+            "uncalibrated_ece_10bins": 0.034811,
+            "calibrated_ece_10bins": 0.015768,
+            "raw_empty_fp_per_100": 10.4895,
+            "calibrated_empty_fp_per_100": 4.1958,
+            "calibrated_inner_val_f1": 0.917223,
+            "calibrated_drug_n_f1": 0.578125,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000583,
+                "mean_confidence": 0.283354,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 10,
+                "proportion": 0.005831,
+                "mean_confidence": 0.372163,
+                "accuracy": 0.2
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 41,
+                "proportion": 0.023907,
+                "mean_confidence": 0.464089,
+                "accuracy": 0.609756
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 77,
+                "proportion": 0.044898,
+                "mean_confidence": 0.549115,
+                "accuracy": 0.506494
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 80,
+                "proportion": 0.046647,
+                "mean_confidence": 0.646132,
+                "accuracy": 0.6625
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 106,
+                "proportion": 0.061808,
+                "mean_confidence": 0.760094,
+                "accuracy": 0.707547
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 172,
+                "proportion": 0.100292,
+                "mean_confidence": 0.860952,
+                "accuracy": 0.813953
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1228,
+                "proportion": 0.716035,
+                "mean_confidence": 0.97246,
+                "accuracy": 0.973127
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.891545,
+                "selective_risk": 0.108455
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1714,
+                "coverage": 0.999417,
+                "selective_accuracy": 0.892065,
+                "selective_risk": 0.107935
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1704,
+                "coverage": 0.993586,
+                "selective_accuracy": 0.896127,
+                "selective_risk": 0.103873
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1663,
+                "coverage": 0.969679,
+                "selective_accuracy": 0.903187,
+                "selective_risk": 0.096813
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1586,
+                "coverage": 0.924781,
+                "selective_accuracy": 0.922446,
+                "selective_risk": 0.077554
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1506,
+                "coverage": 0.878134,
+                "selective_accuracy": 0.936255,
+                "selective_risk": 0.063745
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1400,
+                "coverage": 0.816327,
+                "selective_accuracy": 0.953571,
+                "selective_risk": 0.046429
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1228,
+                "coverage": 0.716035,
+                "selective_accuracy": 0.973127,
+                "selective_risk": 0.026873
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold1_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.937509,
+            "global_threshold": 0.45,
+            "domain_threshold_drugbank": 0.45,
+            "domain_threshold_medline": 0.55,
+            "single_vote_margin": 0.4,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.321071,
+            "calibrated_nll": 0.311923,
+            "uncalibrated_brier": 0.150699,
+            "calibrated_brier": 0.14779,
+            "uncalibrated_ece_10bins": 0.015905,
+            "calibrated_ece_10bins": 0.021082,
+            "raw_empty_fp_per_100": 5.9259,
+            "calibrated_empty_fp_per_100": 3.7037,
+            "calibrated_inner_val_f1": 0.916808,
+            "calibrated_drug_n_f1": 0.738462,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000596,
+                "mean_confidence": 0.267038,
+                "accuracy": 1.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 10,
+                "proportion": 0.005956,
+                "mean_confidence": 0.365465,
+                "accuracy": 0.5
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 19,
+                "proportion": 0.011316,
+                "mean_confidence": 0.462121,
+                "accuracy": 0.526316
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 45,
+                "proportion": 0.026802,
+                "mean_confidence": 0.550676,
+                "accuracy": 0.488889
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 63,
+                "proportion": 0.037522,
+                "mean_confidence": 0.655573,
+                "accuracy": 0.492063
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 57,
+                "proportion": 0.033949,
+                "mean_confidence": 0.747027,
+                "accuracy": 0.736842
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 179,
+                "proportion": 0.106611,
+                "mean_confidence": 0.861374,
+                "accuracy": 0.826816
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1305,
+                "proportion": 0.777248,
+                "mean_confidence": 0.955364,
+                "accuracy": 0.964751
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.90411,
+                "selective_risk": 0.09589
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1678,
+                "coverage": 0.999404,
+                "selective_accuracy": 0.904052,
+                "selective_risk": 0.095948
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1668,
+                "coverage": 0.993448,
+                "selective_accuracy": 0.906475,
+                "selective_risk": 0.093525
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1649,
+                "coverage": 0.982132,
+                "selective_accuracy": 0.910855,
+                "selective_risk": 0.089145
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1604,
+                "coverage": 0.955331,
+                "selective_accuracy": 0.922693,
+                "selective_risk": 0.077307
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1541,
+                "coverage": 0.917808,
+                "selective_accuracy": 0.940298,
+                "selective_risk": 0.059702
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1484,
+                "coverage": 0.883859,
+                "selective_accuracy": 0.948113,
+                "selective_risk": 0.051887
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1305,
+                "coverage": 0.777248,
+                "selective_accuracy": 0.964751,
+                "selective_risk": 0.035249
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold2_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.893293,
+            "global_threshold": 0.55,
+            "domain_threshold_drugbank": 0.55,
+            "domain_threshold_medline": 0.45,
+            "single_vote_margin": 0.3,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.246518,
+            "calibrated_nll": 0.235418,
+            "uncalibrated_brier": 0.114781,
+            "calibrated_brier": 0.113135,
+            "uncalibrated_ece_10bins": 0.025147,
+            "calibrated_ece_10bins": 0.013735,
+            "raw_empty_fp_per_100": 5.3846,
+            "calibrated_empty_fp_per_100": 3.8462,
+            "calibrated_inner_val_f1": 0.945604,
+            "calibrated_drug_n_f1": 0.54321,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000575,
+                "mean_confidence": 0.290887,
+                "accuracy": 1.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001726,
+                "mean_confidence": 0.378495,
+                "accuracy": 0.333333
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 12,
+                "proportion": 0.006904,
+                "mean_confidence": 0.473895,
+                "accuracy": 0.666667
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 36,
+                "proportion": 0.020713,
+                "mean_confidence": 0.552857,
+                "accuracy": 0.472222
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 49,
+                "proportion": 0.028193,
+                "mean_confidence": 0.646853,
+                "accuracy": 0.693878
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 63,
+                "proportion": 0.036249,
+                "mean_confidence": 0.752201,
+                "accuracy": 0.587302
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 108,
+                "proportion": 0.06214,
+                "mean_confidence": 0.858369,
+                "accuracy": 0.824074
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1466,
+                "proportion": 0.843498,
+                "mean_confidence": 0.971068,
+                "accuracy": 0.972033
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.927503,
+                "selective_risk": 0.072497
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1737,
+                "coverage": 0.999425,
+                "selective_accuracy": 0.927461,
+                "selective_risk": 0.072539
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1734,
+                "coverage": 0.997699,
+                "selective_accuracy": 0.928489,
+                "selective_risk": 0.071511
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1722,
+                "coverage": 0.990794,
+                "selective_accuracy": 0.930314,
+                "selective_risk": 0.069686
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1686,
+                "coverage": 0.970081,
+                "selective_accuracy": 0.940095,
+                "selective_risk": 0.059905
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1637,
+                "coverage": 0.941887,
+                "selective_accuracy": 0.947465,
+                "selective_risk": 0.052535
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1574,
+                "coverage": 0.905639,
+                "selective_accuracy": 0.961881,
+                "selective_risk": 0.038119
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1466,
+                "coverage": 0.843498,
+                "selective_accuracy": 0.972033,
+                "selective_risk": 0.027967
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.873627,
+            "std": 0.075657,
+            "min": 0.790079,
+            "max": 0.937509
+          },
+          "global_threshold": {
+            "mean": 0.533333,
+            "std": 0.076376,
+            "min": 0.45,
+            "max": 0.6
+          },
+          "uncalibrated_nll": {
+            "mean": 0.293311,
+            "std": 0.040758,
+            "min": 0.246518,
+            "max": 0.321071
+          },
+          "calibrated_nll": {
+            "mean": 0.283549,
+            "std": 0.041905,
+            "min": 0.235418,
+            "max": 0.311923
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.025288,
+            "std": 0.009454,
+            "min": 0.015905,
+            "max": 0.034811
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.016862,
+            "std": 0.003794,
+            "min": 0.013735,
+            "max": 0.021082
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 7.266667,
+            "std": 2.804147,
+            "min": 5.3846,
+            "max": 10.4895
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 3.915233,
+            "std": 0.253209,
+            "min": 3.7037,
+            "max": 4.1958
+          }
+        }
+      }
+    },
+    "C1_AntiMem_PubMedBERT": {
+      "K1": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold0_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.846871,
+            "global_threshold": 0.35,
+            "domain_threshold_drugbank": 0.35,
+            "domain_threshold_medline": 0.35,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.370887,
+            "calibrated_nll": 0.362036,
+            "uncalibrated_brier": 0.188505,
+            "calibrated_brier": 0.188198,
+            "uncalibrated_ece_10bins": 0.029912,
+            "calibrated_ece_10bins": 0.013581,
+            "raw_empty_fp_per_100": 9.7902,
+            "calibrated_empty_fp_per_100": 11.1888,
+            "calibrated_inner_val_f1": 0.909866,
+            "calibrated_drug_n_f1": 0.608187,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 9,
+                "proportion": 0.005248,
+                "mean_confidence": 0.351948,
+                "accuracy": 0.222222
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 44,
+                "proportion": 0.025656,
+                "mean_confidence": 0.466881,
+                "accuracy": 0.5
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 99,
+                "proportion": 0.057726,
+                "mean_confidence": 0.548111,
+                "accuracy": 0.464646
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 103,
+                "proportion": 0.060058,
+                "mean_confidence": 0.647973,
+                "accuracy": 0.640777
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 116,
+                "proportion": 0.067638,
+                "mean_confidence": 0.750774,
+                "accuracy": 0.741379
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 222,
+                "proportion": 0.129446,
+                "mean_confidence": 0.854091,
+                "accuracy": 0.815315
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1122,
+                "proportion": 0.654227,
+                "mean_confidence": 0.967947,
+                "accuracy": 0.969697
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.869388,
+                "selective_risk": 0.130612
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.869388,
+                "selective_risk": 0.130612
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1706,
+                "coverage": 0.994752,
+                "selective_accuracy": 0.872802,
+                "selective_risk": 0.127198
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1662,
+                "coverage": 0.969096,
+                "selective_accuracy": 0.882671,
+                "selective_risk": 0.117329
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1563,
+                "coverage": 0.91137,
+                "selective_accuracy": 0.909149,
+                "selective_risk": 0.090851
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1460,
+                "coverage": 0.851312,
+                "selective_accuracy": 0.928082,
+                "selective_risk": 0.071918
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1344,
+                "coverage": 0.783673,
+                "selective_accuracy": 0.944196,
+                "selective_risk": 0.055804
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1122,
+                "coverage": 0.654227,
+                "selective_accuracy": 0.969697,
+                "selective_risk": 0.030303
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold1_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.979067,
+            "global_threshold": 0.4,
+            "domain_threshold_drugbank": 0.4,
+            "domain_threshold_medline": 0.4,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.319378,
+            "calibrated_nll": 0.319203,
+            "uncalibrated_brier": 0.149561,
+            "calibrated_brier": 0.149786,
+            "uncalibrated_ece_10bins": 0.01268,
+            "calibrated_ece_10bins": 0.013266,
+            "raw_empty_fp_per_100": 5.1852,
+            "calibrated_empty_fp_per_100": 5.9259,
+            "calibrated_inner_val_f1": 0.921477,
+            "calibrated_drug_n_f1": 0.728682,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001787,
+                "mean_confidence": 0.376247,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 17,
+                "proportion": 0.010125,
+                "mean_confidence": 0.469545,
+                "accuracy": 0.588235
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 45,
+                "proportion": 0.026802,
+                "mean_confidence": 0.547687,
+                "accuracy": 0.533333
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 46,
+                "proportion": 0.027397,
+                "mean_confidence": 0.655803,
+                "accuracy": 0.695652
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 74,
+                "proportion": 0.044074,
+                "mean_confidence": 0.757951,
+                "accuracy": 0.689189
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 155,
+                "proportion": 0.092317,
+                "mean_confidence": 0.85738,
+                "accuracy": 0.793548
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1339,
+                "proportion": 0.797499,
+                "mean_confidence": 0.960169,
+                "accuracy": 0.958925
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.907683,
+                "selective_risk": 0.092317
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.907683,
+                "selective_risk": 0.092317
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1676,
+                "coverage": 0.998213,
+                "selective_accuracy": 0.909308,
+                "selective_risk": 0.090692
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1659,
+                "coverage": 0.988088,
+                "selective_accuracy": 0.912598,
+                "selective_risk": 0.087402
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1614,
+                "coverage": 0.961286,
+                "selective_accuracy": 0.923172,
+                "selective_risk": 0.076828
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1568,
+                "coverage": 0.933889,
+                "selective_accuracy": 0.929847,
+                "selective_risk": 0.070153
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1494,
+                "coverage": 0.889815,
+                "selective_accuracy": 0.941767,
+                "selective_risk": 0.058233
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1339,
+                "coverage": 0.797499,
+                "selective_accuracy": 0.958925,
+                "selective_risk": 0.041075
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold2_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.9317,
+            "global_threshold": 0.65,
+            "domain_threshold_drugbank": 0.65,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.277261,
+            "calibrated_nll": 0.263034,
+            "uncalibrated_brier": 0.129133,
+            "calibrated_brier": 0.125655,
+            "uncalibrated_ece_10bins": 0.020476,
+            "calibrated_ece_10bins": 0.02248,
+            "raw_empty_fp_per_100": 6.1538,
+            "calibrated_empty_fp_per_100": 4.6154,
+            "calibrated_inner_val_f1": 0.93875,
+            "calibrated_drug_n_f1": 0.483516,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001726,
+                "mean_confidence": 0.340687,
+                "accuracy": 0.666667
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 19,
+                "proportion": 0.010932,
+                "mean_confidence": 0.463627,
+                "accuracy": 0.578947
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 43,
+                "proportion": 0.024741,
+                "mean_confidence": 0.543251,
+                "accuracy": 0.488372
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 57,
+                "proportion": 0.032796,
+                "mean_confidence": 0.654257,
+                "accuracy": 0.754386
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 79,
+                "proportion": 0.045455,
+                "mean_confidence": 0.763036,
+                "accuracy": 0.64557
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 113,
+                "proportion": 0.065017,
+                "mean_confidence": 0.855708,
+                "accuracy": 0.79646
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1424,
+                "proportion": 0.819333,
+                "mean_confidence": 0.963582,
+                "accuracy": 0.97191
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.921749,
+                "selective_risk": 0.078251
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.921749,
+                "selective_risk": 0.078251
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1735,
+                "coverage": 0.998274,
+                "selective_accuracy": 0.92219,
+                "selective_risk": 0.07781
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1716,
+                "coverage": 0.987342,
+                "selective_accuracy": 0.925991,
+                "selective_risk": 0.074009
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1673,
+                "coverage": 0.962601,
+                "selective_accuracy": 0.937239,
+                "selective_risk": 0.062761
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1616,
+                "coverage": 0.929804,
+                "selective_accuracy": 0.943688,
+                "selective_risk": 0.056312
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1537,
+                "coverage": 0.88435,
+                "selective_accuracy": 0.959011,
+                "selective_risk": 0.040989
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1424,
+                "coverage": 0.819333,
+                "selective_accuracy": 0.97191,
+                "selective_risk": 0.02809
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.919213,
+            "std": 0.066977,
+            "min": 0.846871,
+            "max": 0.979067
+          },
+          "global_threshold": {
+            "mean": 0.466667,
+            "std": 0.160728,
+            "min": 0.35,
+            "max": 0.65
+          },
+          "uncalibrated_nll": {
+            "mean": 0.322509,
+            "std": 0.046891,
+            "min": 0.277261,
+            "max": 0.370887
+          },
+          "calibrated_nll": {
+            "mean": 0.314758,
+            "std": 0.04965,
+            "min": 0.263034,
+            "max": 0.362036
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.021023,
+            "std": 0.008629,
+            "min": 0.01268,
+            "max": 0.029912
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.016442,
+            "std": 0.005231,
+            "min": 0.013266,
+            "max": 0.02248
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 7.043067,
+            "std": 2.42788,
+            "min": 5.1852,
+            "max": 9.7902
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 7.243367,
+            "std": 3.479107,
+            "min": 4.6154,
+            "max": 11.1888
+          }
+        }
+      },
+      "K3": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold0_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.846871,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.55,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.3,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.370887,
+            "calibrated_nll": 0.37462,
+            "uncalibrated_brier": 0.188505,
+            "calibrated_brier": 0.198948,
+            "uncalibrated_ece_10bins": 0.029912,
+            "calibrated_ece_10bins": 0.016307,
+            "raw_empty_fp_per_100": 9.7902,
+            "calibrated_empty_fp_per_100": 4.1958,
+            "calibrated_inner_val_f1": 0.895726,
+            "calibrated_drug_n_f1": 0.611465,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000583,
+                "mean_confidence": 0.284253,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 8,
+                "proportion": 0.004665,
+                "mean_confidence": 0.361171,
+                "accuracy": 0.125
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 34,
+                "proportion": 0.019825,
+                "mean_confidence": 0.464893,
+                "accuracy": 0.617647
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 122,
+                "proportion": 0.071137,
+                "mean_confidence": 0.555258,
+                "accuracy": 0.565574
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 128,
+                "proportion": 0.074636,
+                "mean_confidence": 0.649537,
+                "accuracy": 0.617188
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 141,
+                "proportion": 0.082216,
+                "mean_confidence": 0.753837,
+                "accuracy": 0.666667
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 212,
+                "proportion": 0.123615,
+                "mean_confidence": 0.853502,
+                "accuracy": 0.863208
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1069,
+                "proportion": 0.623324,
+                "mean_confidence": 0.966463,
+                "accuracy": 0.967259
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.863557,
+                "selective_risk": 0.136443
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1714,
+                "coverage": 0.999417,
+                "selective_accuracy": 0.864061,
+                "selective_risk": 0.135939
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1706,
+                "coverage": 0.994752,
+                "selective_accuracy": 0.867526,
+                "selective_risk": 0.132474
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1672,
+                "coverage": 0.974927,
+                "selective_accuracy": 0.872608,
+                "selective_risk": 0.127392
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1550,
+                "coverage": 0.90379,
+                "selective_accuracy": 0.896774,
+                "selective_risk": 0.103226
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1422,
+                "coverage": 0.829155,
+                "selective_accuracy": 0.921941,
+                "selective_risk": 0.078059
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1281,
+                "coverage": 0.746939,
+                "selective_accuracy": 0.950039,
+                "selective_risk": 0.049961
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1069,
+                "coverage": 0.623324,
+                "selective_accuracy": 0.967259,
+                "selective_risk": 0.032741
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold1_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.979067,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.6,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.4,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.319378,
+            "calibrated_nll": 0.319203,
+            "uncalibrated_brier": 0.149561,
+            "calibrated_brier": 0.149786,
+            "uncalibrated_ece_10bins": 0.01268,
+            "calibrated_ece_10bins": 0.013266,
+            "raw_empty_fp_per_100": 5.1852,
+            "calibrated_empty_fp_per_100": 4.4444,
+            "calibrated_inner_val_f1": 0.919065,
+            "calibrated_drug_n_f1": 0.725806,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001787,
+                "mean_confidence": 0.376247,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 17,
+                "proportion": 0.010125,
+                "mean_confidence": 0.469545,
+                "accuracy": 0.588235
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 45,
+                "proportion": 0.026802,
+                "mean_confidence": 0.547687,
+                "accuracy": 0.533333
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 46,
+                "proportion": 0.027397,
+                "mean_confidence": 0.655803,
+                "accuracy": 0.695652
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 74,
+                "proportion": 0.044074,
+                "mean_confidence": 0.757951,
+                "accuracy": 0.689189
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 155,
+                "proportion": 0.092317,
+                "mean_confidence": 0.85738,
+                "accuracy": 0.793548
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1339,
+                "proportion": 0.797499,
+                "mean_confidence": 0.960169,
+                "accuracy": 0.958925
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.907683,
+                "selective_risk": 0.092317
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.907683,
+                "selective_risk": 0.092317
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1676,
+                "coverage": 0.998213,
+                "selective_accuracy": 0.909308,
+                "selective_risk": 0.090692
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1659,
+                "coverage": 0.988088,
+                "selective_accuracy": 0.912598,
+                "selective_risk": 0.087402
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1614,
+                "coverage": 0.961286,
+                "selective_accuracy": 0.923172,
+                "selective_risk": 0.076828
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1568,
+                "coverage": 0.933889,
+                "selective_accuracy": 0.929847,
+                "selective_risk": 0.070153
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1494,
+                "coverage": 0.889815,
+                "selective_accuracy": 0.941767,
+                "selective_risk": 0.058233
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1339,
+                "coverage": 0.797499,
+                "selective_accuracy": 0.958925,
+                "selective_risk": 0.041075
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold2_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.9317,
+            "global_threshold": 0.65,
+            "domain_threshold_drugbank": 0.65,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.2,
+            "empty_fp_guard_satisfied": false,
+            "uncalibrated_nll": 0.277261,
+            "calibrated_nll": 0.263034,
+            "uncalibrated_brier": 0.129133,
+            "calibrated_brier": 0.125655,
+            "uncalibrated_ece_10bins": 0.020476,
+            "calibrated_ece_10bins": 0.02248,
+            "raw_empty_fp_per_100": 6.1538,
+            "calibrated_empty_fp_per_100": 4.6154,
+            "calibrated_inner_val_f1": 0.940204,
+            "calibrated_drug_n_f1": 0.488889,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001726,
+                "mean_confidence": 0.340687,
+                "accuracy": 0.666667
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 19,
+                "proportion": 0.010932,
+                "mean_confidence": 0.463627,
+                "accuracy": 0.578947
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 43,
+                "proportion": 0.024741,
+                "mean_confidence": 0.543251,
+                "accuracy": 0.488372
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 57,
+                "proportion": 0.032796,
+                "mean_confidence": 0.654257,
+                "accuracy": 0.754386
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 79,
+                "proportion": 0.045455,
+                "mean_confidence": 0.763036,
+                "accuracy": 0.64557
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 113,
+                "proportion": 0.065017,
+                "mean_confidence": 0.855708,
+                "accuracy": 0.79646
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1424,
+                "proportion": 0.819333,
+                "mean_confidence": 0.963582,
+                "accuracy": 0.97191
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.921749,
+                "selective_risk": 0.078251
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.921749,
+                "selective_risk": 0.078251
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1735,
+                "coverage": 0.998274,
+                "selective_accuracy": 0.92219,
+                "selective_risk": 0.07781
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1716,
+                "coverage": 0.987342,
+                "selective_accuracy": 0.925991,
+                "selective_risk": 0.074009
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1673,
+                "coverage": 0.962601,
+                "selective_accuracy": 0.937239,
+                "selective_risk": 0.062761
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1616,
+                "coverage": 0.929804,
+                "selective_accuracy": 0.943688,
+                "selective_risk": 0.056312
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1537,
+                "coverage": 0.88435,
+                "selective_accuracy": 0.959011,
+                "selective_risk": 0.040989
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1424,
+                "coverage": 0.819333,
+                "selective_accuracy": 0.97191,
+                "selective_risk": 0.02809
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.919213,
+            "std": 0.066977,
+            "min": 0.846871,
+            "max": 0.979067
+          },
+          "global_threshold": {
+            "mean": 0.616667,
+            "std": 0.028868,
+            "min": 0.6,
+            "max": 0.65
+          },
+          "uncalibrated_nll": {
+            "mean": 0.322509,
+            "std": 0.046891,
+            "min": 0.277261,
+            "max": 0.370887
+          },
+          "calibrated_nll": {
+            "mean": 0.318952,
+            "std": 0.055793,
+            "min": 0.263034,
+            "max": 0.37462
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.021023,
+            "std": 0.008629,
+            "min": 0.01268,
+            "max": 0.029912
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.017351,
+            "std": 0.004695,
+            "min": 0.013266,
+            "max": 0.02248
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 7.043067,
+            "std": 2.42788,
+            "min": 5.1852,
+            "max": 9.7902
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 4.418533,
+            "std": 0.210993,
+            "min": 4.1958,
+            "max": 4.6154
+          }
+        }
+      }
+    },
+    "C1_AntiMem_BioBERTCased": {
+      "K1": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold0_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.86251,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.5,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.325076,
+            "calibrated_nll": 0.318272,
+            "uncalibrated_brier": 0.164833,
+            "calibrated_brier": 0.166078,
+            "uncalibrated_ece_10bins": 0.025876,
+            "calibrated_ece_10bins": 0.023786,
+            "raw_empty_fp_per_100": 13.2867,
+            "calibrated_empty_fp_per_100": 9.0909,
+            "calibrated_inner_val_f1": 0.920604,
+            "calibrated_drug_n_f1": 0.564103,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000583,
+                "mean_confidence": 0.294225,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 8,
+                "proportion": 0.004665,
+                "mean_confidence": 0.349086,
+                "accuracy": 0.375
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 39,
+                "proportion": 0.022741,
+                "mean_confidence": 0.467315,
+                "accuracy": 0.384615
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 65,
+                "proportion": 0.037901,
+                "mean_confidence": 0.549318,
+                "accuracy": 0.492308
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 71,
+                "proportion": 0.041399,
+                "mean_confidence": 0.647781,
+                "accuracy": 0.605634
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 96,
+                "proportion": 0.055977,
+                "mean_confidence": 0.751679,
+                "accuracy": 0.697917
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 195,
+                "proportion": 0.113703,
+                "mean_confidence": 0.861548,
+                "accuracy": 0.758974
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1240,
+                "proportion": 0.723032,
+                "mean_confidence": 0.971608,
+                "accuracy": 0.975806
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.885131,
+                "selective_risk": 0.114869
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1714,
+                "coverage": 0.999417,
+                "selective_accuracy": 0.885648,
+                "selective_risk": 0.114352
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1706,
+                "coverage": 0.994752,
+                "selective_accuracy": 0.888042,
+                "selective_risk": 0.111958
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1667,
+                "coverage": 0.972012,
+                "selective_accuracy": 0.89982,
+                "selective_risk": 0.10018
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1602,
+                "coverage": 0.934111,
+                "selective_accuracy": 0.916355,
+                "selective_risk": 0.083645
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1531,
+                "coverage": 0.892711,
+                "selective_accuracy": 0.930764,
+                "selective_risk": 0.069236
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1435,
+                "coverage": 0.836735,
+                "selective_accuracy": 0.946341,
+                "selective_risk": 0.053659
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1240,
+                "coverage": 0.723032,
+                "selective_accuracy": 0.975806,
+                "selective_risk": 0.024194
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold1_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.949233,
+            "global_threshold": 0.5,
+            "domain_threshold_drugbank": 0.5,
+            "domain_threshold_medline": 0.5,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.360842,
+            "calibrated_nll": 0.34494,
+            "uncalibrated_brier": 0.183385,
+            "calibrated_brier": 0.173942,
+            "uncalibrated_ece_10bins": 0.025292,
+            "calibrated_ece_10bins": 0.026835,
+            "raw_empty_fp_per_100": 6.6667,
+            "calibrated_empty_fp_per_100": 6.6667,
+            "calibrated_inner_val_f1": 0.911893,
+            "calibrated_drug_n_f1": 0.666667,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000596,
+                "mean_confidence": 0.276196,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 22,
+                "proportion": 0.013103,
+                "mean_confidence": 0.372434,
+                "accuracy": 0.454545
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 35,
+                "proportion": 0.020846,
+                "mean_confidence": 0.458298,
+                "accuracy": 0.514286
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 73,
+                "proportion": 0.043478,
+                "mean_confidence": 0.551269,
+                "accuracy": 0.589041
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 81,
+                "proportion": 0.048243,
+                "mean_confidence": 0.649227,
+                "accuracy": 0.703704
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 108,
+                "proportion": 0.064324,
+                "mean_confidence": 0.75418,
+                "accuracy": 0.759259
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 253,
+                "proportion": 0.150685,
+                "mean_confidence": 0.854765,
+                "accuracy": 0.794466
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1106,
+                "proportion": 0.658725,
+                "mean_confidence": 0.958373,
+                "accuracy": 0.974684
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.886837,
+                "selective_risk": 0.113163
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1678,
+                "coverage": 0.999404,
+                "selective_accuracy": 0.887366,
+                "selective_risk": 0.112634
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1656,
+                "coverage": 0.986301,
+                "selective_accuracy": 0.893116,
+                "selective_risk": 0.106884
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1621,
+                "coverage": 0.965456,
+                "selective_accuracy": 0.901295,
+                "selective_risk": 0.098705
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1548,
+                "coverage": 0.921977,
+                "selective_accuracy": 0.916021,
+                "selective_risk": 0.083979
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1467,
+                "coverage": 0.873734,
+                "selective_accuracy": 0.927744,
+                "selective_risk": 0.072256
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1359,
+                "coverage": 0.80941,
+                "selective_accuracy": 0.941133,
+                "selective_risk": 0.058867
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1106,
+                "coverage": 0.658725,
+                "selective_accuracy": 0.974684,
+                "selective_risk": 0.025316
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold2_seed42/calibrator.json",
+            "objective": "prior_shift_stress",
+            "temperature": 0.900349,
+            "global_threshold": 0.45,
+            "domain_threshold_drugbank": 0.45,
+            "domain_threshold_medline": 0.4,
+            "single_vote_margin": 0.0,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.256847,
+            "calibrated_nll": 0.238274,
+            "uncalibrated_brier": 0.118981,
+            "calibrated_brier": 0.116829,
+            "uncalibrated_ece_10bins": 0.025871,
+            "calibrated_ece_10bins": 0.021303,
+            "raw_empty_fp_per_100": 5.3846,
+            "calibrated_empty_fp_per_100": 4.6154,
+            "calibrated_inner_val_f1": 0.94604,
+            "calibrated_drug_n_f1": 0.54321,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 3,
+                "proportion": 0.001726,
+                "mean_confidence": 0.315524,
+                "accuracy": 0.666667
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 12,
+                "proportion": 0.006904,
+                "mean_confidence": 0.449084,
+                "accuracy": 0.416667
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 34,
+                "proportion": 0.019563,
+                "mean_confidence": 0.546575,
+                "accuracy": 0.411765
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 52,
+                "proportion": 0.029919,
+                "mean_confidence": 0.646618,
+                "accuracy": 0.615385
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 65,
+                "proportion": 0.037399,
+                "mean_confidence": 0.756301,
+                "accuracy": 0.676923
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 139,
+                "proportion": 0.079977,
+                "mean_confidence": 0.864447,
+                "accuracy": 0.798561
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1433,
+                "proportion": 0.824511,
+                "mean_confidence": 0.964371,
+                "accuracy": 0.974878
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.923475,
+                "selective_risk": 0.076525
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.923475,
+                "selective_risk": 0.076525
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1735,
+                "coverage": 0.998274,
+                "selective_accuracy": 0.923919,
+                "selective_risk": 0.076081
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1723,
+                "coverage": 0.991369,
+                "selective_accuracy": 0.927452,
+                "selective_risk": 0.072548
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1689,
+                "coverage": 0.971807,
+                "selective_accuracy": 0.937833,
+                "selective_risk": 0.062167
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1637,
+                "coverage": 0.941887,
+                "selective_accuracy": 0.948076,
+                "selective_risk": 0.051924
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1572,
+                "coverage": 0.904488,
+                "selective_accuracy": 0.959288,
+                "selective_risk": 0.040712
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1433,
+                "coverage": 0.824511,
+                "selective_accuracy": 0.974878,
+                "selective_risk": 0.025122
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.904031,
+            "std": 0.043479,
+            "min": 0.86251,
+            "max": 0.949233
+          },
+          "global_threshold": {
+            "mean": 0.516667,
+            "std": 0.076376,
+            "min": 0.45,
+            "max": 0.6
+          },
+          "uncalibrated_nll": {
+            "mean": 0.314255,
+            "std": 0.052835,
+            "min": 0.256847,
+            "max": 0.360842
+          },
+          "calibrated_nll": {
+            "mean": 0.300495,
+            "std": 0.055511,
+            "min": 0.238274,
+            "max": 0.34494
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.02568,
+            "std": 0.000336,
+            "min": 0.025292,
+            "max": 0.025876
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.023975,
+            "std": 0.002771,
+            "min": 0.021303,
+            "max": 0.026835
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 8.446,
+            "std": 4.240899,
+            "min": 5.3846,
+            "max": 13.2867
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 6.791,
+            "std": 2.240338,
+            "min": 4.6154,
+            "max": 9.0909
+          }
+        }
+      },
+      "K3": {
+        "n_folds": 3,
+        "folds": [
+          {
+            "fold": 0,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold0_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.86251,
+            "global_threshold": 0.55,
+            "domain_threshold_drugbank": 0.45,
+            "domain_threshold_medline": 0.65,
+            "single_vote_margin": 0.2,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.325076,
+            "calibrated_nll": 0.308377,
+            "uncalibrated_brier": 0.164833,
+            "calibrated_brier": 0.164159,
+            "uncalibrated_ece_10bins": 0.025876,
+            "calibrated_ece_10bins": 0.022288,
+            "raw_empty_fp_per_100": 13.2867,
+            "calibrated_empty_fp_per_100": 4.1958,
+            "calibrated_inner_val_f1": 0.914822,
+            "calibrated_drug_n_f1": 0.578947,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 5,
+                "proportion": 0.002915,
+                "mean_confidence": 0.368953,
+                "accuracy": 0.6
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 42,
+                "proportion": 0.02449,
+                "mean_confidence": 0.461148,
+                "accuracy": 0.380952
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 103,
+                "proportion": 0.060058,
+                "mean_confidence": 0.549049,
+                "accuracy": 0.524272
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 84,
+                "proportion": 0.04898,
+                "mean_confidence": 0.649276,
+                "accuracy": 0.630952
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 140,
+                "proportion": 0.081633,
+                "mean_confidence": 0.756252,
+                "accuracy": 0.692857
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 222,
+                "proportion": 0.129446,
+                "mean_confidence": 0.855769,
+                "accuracy": 0.882883
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1119,
+                "proportion": 0.652478,
+                "mean_confidence": 0.966296,
+                "accuracy": 0.979446
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.883382,
+                "selective_risk": 0.116618
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1715,
+                "coverage": 1.0,
+                "selective_accuracy": 0.883382,
+                "selective_risk": 0.116618
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1710,
+                "coverage": 0.997085,
+                "selective_accuracy": 0.884211,
+                "selective_risk": 0.115789
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1668,
+                "coverage": 0.972595,
+                "selective_accuracy": 0.896882,
+                "selective_risk": 0.103118
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1565,
+                "coverage": 0.912536,
+                "selective_accuracy": 0.921406,
+                "selective_risk": 0.078594
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1481,
+                "coverage": 0.863557,
+                "selective_accuracy": 0.93788,
+                "selective_risk": 0.06212
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1341,
+                "coverage": 0.781924,
+                "selective_accuracy": 0.96346,
+                "selective_risk": 0.03654
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1119,
+                "coverage": 0.652478,
+                "selective_accuracy": 0.979446,
+                "selective_risk": 0.020554
+              }
+            ]
+          },
+          {
+            "fold": 1,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold1_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.949233,
+            "global_threshold": 0.6,
+            "domain_threshold_drugbank": 0.6,
+            "domain_threshold_medline": 0.6,
+            "single_vote_margin": 0.4,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.360842,
+            "calibrated_nll": 0.34494,
+            "uncalibrated_brier": 0.183385,
+            "calibrated_brier": 0.173942,
+            "uncalibrated_ece_10bins": 0.025292,
+            "calibrated_ece_10bins": 0.026835,
+            "raw_empty_fp_per_100": 6.6667,
+            "calibrated_empty_fp_per_100": 2.2222,
+            "calibrated_inner_val_f1": 0.912779,
+            "calibrated_drug_n_f1": 0.68254,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 1,
+                "proportion": 0.000596,
+                "mean_confidence": 0.276196,
+                "accuracy": 0.0
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 22,
+                "proportion": 0.013103,
+                "mean_confidence": 0.372434,
+                "accuracy": 0.454545
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 35,
+                "proportion": 0.020846,
+                "mean_confidence": 0.458298,
+                "accuracy": 0.514286
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 73,
+                "proportion": 0.043478,
+                "mean_confidence": 0.551269,
+                "accuracy": 0.589041
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 81,
+                "proportion": 0.048243,
+                "mean_confidence": 0.649227,
+                "accuracy": 0.703704
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 108,
+                "proportion": 0.064324,
+                "mean_confidence": 0.75418,
+                "accuracy": 0.759259
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 253,
+                "proportion": 0.150685,
+                "mean_confidence": 0.854765,
+                "accuracy": 0.794466
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1106,
+                "proportion": 0.658725,
+                "mean_confidence": 0.958373,
+                "accuracy": 0.974684
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1679,
+                "coverage": 1.0,
+                "selective_accuracy": 0.886837,
+                "selective_risk": 0.113163
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1678,
+                "coverage": 0.999404,
+                "selective_accuracy": 0.887366,
+                "selective_risk": 0.112634
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1656,
+                "coverage": 0.986301,
+                "selective_accuracy": 0.893116,
+                "selective_risk": 0.106884
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1621,
+                "coverage": 0.965456,
+                "selective_accuracy": 0.901295,
+                "selective_risk": 0.098705
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1548,
+                "coverage": 0.921977,
+                "selective_accuracy": 0.916021,
+                "selective_risk": 0.083979
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1467,
+                "coverage": 0.873734,
+                "selective_accuracy": 0.927744,
+                "selective_risk": 0.072256
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1359,
+                "coverage": 0.80941,
+                "selective_accuracy": 0.941133,
+                "selective_risk": 0.058867
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1106,
+                "coverage": 0.658725,
+                "selective_accuracy": 0.974684,
+                "selective_risk": 0.025316
+              }
+            ]
+          },
+          {
+            "fold": 2,
+            "calibrator_path": "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold2_seed42/calibrator_k3.json",
+            "objective": "bounded_empty_guarded",
+            "temperature": 0.900349,
+            "global_threshold": 0.55,
+            "domain_threshold_drugbank": 0.55,
+            "domain_threshold_medline": 0.5,
+            "single_vote_margin": 0.4,
+            "empty_fp_guard_satisfied": true,
+            "uncalibrated_nll": 0.256847,
+            "calibrated_nll": 0.253095,
+            "uncalibrated_brier": 0.118981,
+            "calibrated_brier": 0.119832,
+            "uncalibrated_ece_10bins": 0.025871,
+            "calibrated_ece_10bins": 0.01472,
+            "raw_empty_fp_per_100": 5.3846,
+            "calibrated_empty_fp_per_100": 3.8462,
+            "calibrated_inner_val_f1": 0.948767,
+            "calibrated_drug_n_f1": 0.55,
+            "reliability_bins": [
+              {
+                "bin_index": 0,
+                "lower": 0.0,
+                "upper": 0.1,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 1,
+                "lower": 0.1,
+                "upper": 0.2,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 2,
+                "lower": 0.2,
+                "upper": 0.3,
+                "count": 0,
+                "proportion": 0.0,
+                "mean_confidence": null,
+                "accuracy": null
+              },
+              {
+                "bin_index": 3,
+                "lower": 0.3,
+                "upper": 0.4,
+                "count": 5,
+                "proportion": 0.002877,
+                "mean_confidence": 0.366665,
+                "accuracy": 0.6
+              },
+              {
+                "bin_index": 4,
+                "lower": 0.4,
+                "upper": 0.5,
+                "count": 14,
+                "proportion": 0.008055,
+                "mean_confidence": 0.464987,
+                "accuracy": 0.357143
+              },
+              {
+                "bin_index": 5,
+                "lower": 0.5,
+                "upper": 0.6,
+                "count": 30,
+                "proportion": 0.017261,
+                "mean_confidence": 0.554908,
+                "accuracy": 0.6
+              },
+              {
+                "bin_index": 6,
+                "lower": 0.6,
+                "upper": 0.7,
+                "count": 38,
+                "proportion": 0.021864,
+                "mean_confidence": 0.64895,
+                "accuracy": 0.684211
+              },
+              {
+                "bin_index": 7,
+                "lower": 0.7,
+                "upper": 0.8,
+                "count": 50,
+                "proportion": 0.028769,
+                "mean_confidence": 0.750585,
+                "accuracy": 0.56
+              },
+              {
+                "bin_index": 8,
+                "lower": 0.8,
+                "upper": 0.9,
+                "count": 110,
+                "proportion": 0.063291,
+                "mean_confidence": 0.860503,
+                "accuracy": 0.763636
+              },
+              {
+                "bin_index": 9,
+                "lower": 0.9,
+                "upper": 1.0,
+                "count": 1491,
+                "proportion": 0.857883,
+                "mean_confidence": 0.969128,
+                "accuracy": 0.969148
+              }
+            ],
+            "risk_coverage_curve": [
+              {
+                "confidence_threshold": 0.0,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.925777,
+                "selective_risk": 0.074223
+              },
+              {
+                "confidence_threshold": 0.3,
+                "covered_count": 1738,
+                "coverage": 1.0,
+                "selective_accuracy": 0.925777,
+                "selective_risk": 0.074223
+              },
+              {
+                "confidence_threshold": 0.4,
+                "covered_count": 1733,
+                "coverage": 0.997123,
+                "selective_accuracy": 0.926717,
+                "selective_risk": 0.073283
+              },
+              {
+                "confidence_threshold": 0.5,
+                "covered_count": 1719,
+                "coverage": 0.989068,
+                "selective_accuracy": 0.931355,
+                "selective_risk": 0.068645
+              },
+              {
+                "confidence_threshold": 0.6,
+                "covered_count": 1689,
+                "coverage": 0.971807,
+                "selective_accuracy": 0.937241,
+                "selective_risk": 0.062759
+              },
+              {
+                "confidence_threshold": 0.7,
+                "covered_count": 1651,
+                "coverage": 0.949942,
+                "selective_accuracy": 0.943065,
+                "selective_risk": 0.056935
+              },
+              {
+                "confidence_threshold": 0.8,
+                "covered_count": 1601,
+                "coverage": 0.921174,
+                "selective_accuracy": 0.955028,
+                "selective_risk": 0.044972
+              },
+              {
+                "confidence_threshold": 0.9,
+                "covered_count": 1491,
+                "coverage": 0.857883,
+                "selective_accuracy": 0.969148,
+                "selective_risk": 0.030852
+              }
+            ]
+          }
+        ],
+        "fold_stability_summary": {
+          "temperature": {
+            "mean": 0.904031,
+            "std": 0.043479,
+            "min": 0.86251,
+            "max": 0.949233
+          },
+          "global_threshold": {
+            "mean": 0.566667,
+            "std": 0.028868,
+            "min": 0.55,
+            "max": 0.6
+          },
+          "uncalibrated_nll": {
+            "mean": 0.314255,
+            "std": 0.052835,
+            "min": 0.256847,
+            "max": 0.360842
+          },
+          "calibrated_nll": {
+            "mean": 0.302137,
+            "std": 0.046239,
+            "min": 0.253095,
+            "max": 0.34494
+          },
+          "uncalibrated_ece_10bins": {
+            "mean": 0.02568,
+            "std": 0.000336,
+            "min": 0.025292,
+            "max": 0.025876
+          },
+          "calibrated_ece_10bins": {
+            "mean": 0.021281,
+            "std": 0.00612,
+            "min": 0.01472,
+            "max": 0.026835
+          },
+          "raw_empty_fp_per_100": {
+            "mean": 8.446,
+            "std": 4.240899,
+            "min": 5.3846,
+            "max": 13.2867
+          },
+          "calibrated_empty_fp_per_100": {
+            "mean": 3.4214,
+            "std": 1.053146,
+            "min": 2.2222,
+            "max": 4.1958
+          }
+        }
+      }
+    }
+  }
+}

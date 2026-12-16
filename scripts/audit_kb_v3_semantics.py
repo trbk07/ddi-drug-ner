@@ -166,8 +166,11 @@ def run_audit(
     iv_vecs_v2 = [kb_v2.featurize(t) for t, _ in iv_items]
     full_kb_v2_score = _fit_kb_only_classifier(tr_vecs_v2, tr_y, iv_vecs_v2, iv_y)
 
+    # Note: when ChEMBL is unavailable, feature 15 (approval_status_unknown_flag) is ~not(f0 or f2),
+    # so minus_FDA_DrugsAtFDA also masks index 15 to prevent deterministic label leakage of FDA status.
+    chembl_empty = not (kb_v3.chembl_investigational_terms or kb_v3.chembl_withdrawn_or_codes)
     group_masks: dict[str, tuple[int, ...]] = {
-        "minus_FDA_DrugsAtFDA": (0, 2),
+        "minus_FDA_DrugsAtFDA": (0, 2, 15) if chembl_empty else (0, 2),
         "minus_NDC_Listings": (1, 3),
         "minus_PharmGroups": (4, 13),
         "minus_MeSH_Chems": (5,),

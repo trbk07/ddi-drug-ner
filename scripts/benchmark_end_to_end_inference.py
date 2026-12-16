@@ -197,10 +197,11 @@ def benchmark_stage1_and_stage2_cpu(
             shuffle=False,
             collate_fn=partial(collate_verifier_batch, pad_token_id=pad_id),
         )
-        batch_times: list[float] = []
+        batch_times_per_item: list[float] = []
         t2 = time.perf_counter()
         with torch.no_grad():
             for batch in dl:
+                actual_bs = max(1, int(batch["input_ids"].size(0)))
                 tb = time.perf_counter()
                 verifier(
                     input_ids=batch["input_ids"],
@@ -212,10 +213,11 @@ def benchmark_stage1_and_stage2_cpu(
                     stage1_features=batch["stage1_features"],
                     kb_features=batch.get("kb_features"),
                 )
-                batch_times.append(time.perf_counter() - tb)
+                batch_times_per_item.append((time.perf_counter() - tb) / float(actual_bs))
         fwd_s = time.perf_counter() - t2
-        p50_ms, p95_ms = _p50_p95_ms([bt / 8.0 for bt in batch_times])
+        p50_ms, p95_ms = _p50_p95_ms(batch_times_per_item)
         out["stage2_single_ckpt_cpu"] = {
+            "status": "BENCHMARKED_LOCAL_CPU",
             "checkpoint": str(stage2_ckpt.relative_to(REPO_ROOT).as_posix()),
             "kb_feature_dim": kb_dim,
             "disk_mb": _dir_size_mb(stage2_ckpt),
@@ -225,6 +227,12 @@ def benchmark_stage1_and_stage2_cpu(
             "approx_p50_ms_per_candidate": p50_ms,
             "approx_p95_ms_per_candidate": p95_ms,
             "ms_per_sentence": round(1000.0 * (enc_s + fwd_s) / max(1, len(ov_sents)), 2),
+        }
+    else:
+        out["stage2_single_ckpt_cpu"] = {
+            "status": "SKIPPED_VERIFIER_WEIGHTS_NOT_LOCAL",
+            "checkpoint": str(stage2_ckpt.relative_to(REPO_ROOT).as_posix()),
+            "reason": "Local repository stores calibrators, config, and raw predictions; full verifier_state.pt resides in Kaggle output artifacts.",
         }
 
     return out
@@ -352,6 +360,180 @@ def compile_t4_end_to_end_accounting(union_bench: dict[str, Any], kb_bench: dict
     }
 
 
+def compile_antimem_cpu_revalidation_accounting(
+    kb_v3_bench: dict[str, Any],
+) -> dict[str, Any]:
+    """Summarize Kaggle CPU cached-candidate runtime for Strict KB v3 + AntiMem Test revalidation."""
+    t_path = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/inference_timing_summary.json"
+    if not t_path.is_file():
+        return {"status": "MISSING_ANTIMEM_TIMING_SUMMARY"}
+    data = json.loads(t_path.read_text(encoding="utf-8"))
+    per_ckpt = data.get("per_checkpoint_timing", {})
+
+    def _sum_prefix(prefixes: tuple[str, ...]) -> tuple[float, int]:
+        total = 0.0
+        cnt = 0
+        for k, v in per_ckpt.items():
+            if any(k.startswith(p) for p in prefixes):
+                total += float(v["infer_seconds"])
+                cnt += 1
+        return round(total, 4), cnt
+
+    c1_biolink_cpu_s, c1_n = _sum_prefix(("C1_AntiMem_BioLinkBase_",))
+    ens3_antimem_cpu_s, ens3_n = _sum_prefix(
+        ("C1_AntiMem_BioLinkBase_", "C1_AntiMem_PubMedBERT_", "C1_AntiMem_BioBERTCased_")
+    )
+    kb_load_and_771 = round(
+        float(kb_v3_bench.get("load_seconds", 0.0))
+        + float(kb_v3_bench["batch_featurize_seconds"]) * (771.0 / max(1, kb_v3_bench["n_candidates"])),
+        4,
+    )
+    return {
+        "hardware": "Kaggle CPU notebook (separate from T4 GPU benchmarks; DO NOT compare CPU vs GPU seconds directly)",
+        "device": data.get("device", "cpu"),
+        "n_test_sentences": int(data.get("n_test_sentences", 665)),
+        "n_base_candidates": int(data.get("n_base_candidates", 771)),
+        "kb_v3_cold_load_plus_771_lookup_cpu_seconds": kb_load_and_771,
+        "systems_cached_stage2_cpu": [
+            {
+                "system": "C1_AntiMem_BioLinkBase_3fold_K3",
+                "stage1_checkpoints": 12,
+                "stage2_checkpoints": c1_n,
+                "total_checkpoints": 12 + c1_n,
+                "cached_stage2_cpu_seconds": c1_biolink_cpu_s,
+                "cached_stage2_ms_per_sentence": round((c1_biolink_cpu_s * 1000.0) / 665.0, 2),
+                "note": "Stage-2 cached-candidate forward pass only on CPU; Stage-1 12-ckpt generation timed separately on T4.",
+            },
+            {
+                "system": "ENS3_AntiMem_Base3_3fold_K3",
+                "stage1_checkpoints": 12,
+                "stage2_checkpoints": ens3_n,
+                "total_checkpoints": 12 + ens3_n,
+                "cached_stage2_cpu_seconds": ens3_antimem_cpu_s,
+                "cached_stage2_ms_per_sentence": round((ens3_antimem_cpu_s * 1000.0) / 665.0, 2),
+                "note": "Stage-2 9-ckpt ensemble cached-candidate forward pass only on CPU.",
+            },
+        ],
+    }
+
+
+def compile_multi_protocol_pareto_audit(t4_accounting: dict[str, Any]) -> dict[str, Any]:
+    """Compute exact Pareto frontier across Protocol A, B, B2, C, and C-v3 AntiMem on Test micro-F1 vs cost."""
+    lb_csv = REPO_ROOT / "experiments/diagnostics/master_leaderboard.csv"
+    t4_by_sys = {r["system"].split(" (")[0]: r for r in t4_accounting.get("systems", [])}
+    test_targets = [
+        ("BioBERT_CRF_fold0", "Protocol_A", "Confirmatory 1-ckpt CRF (fold0)", 1, 0),
+        ("BioBERT_CRF_3fold", "Protocol_A", "Confirmatory 3-fold CRF", 3, 0),
+        ("ENS3_CV_R1_9ckpt", "Protocol_A", "Confirmatory primary 3-family ensemble", 9, 0),
+        ("BioLinkBERT_R3_Refit90_PB", "Protocol_B", "Compact 1-ckpt BIOES-CRF + R-Drop + DomBal + Task9.2", 1, 0),
+        ("BioLinkBERT_R3_PB_3fold", "Protocol_B", "Protocol B 3-fold BioLinkBERT BIOES-CRF", 3, 0),
+        ("ENS4_DomainClassAware_Bagged_12ckpt", "Protocol_B2", "12-ckpt Stage-1 candidate ensemble", 12, 0),
+        ("C1_PharmKB_3fold_K2", "Protocol_C", "Historical 12-D KB v2 Stage-2 verifier", 12, 3),
+        ("C1_AntiMem_BioLinkBase_3fold_K3", "Protocol_C_v3_AntiMem", "Canonical final Strict Cross-Fit KB v3 + AntiMem + K3", 12, 3),
+        ("ENS3_AntiMem_Base3_3fold_K3", "Protocol_C_v3_AntiMem", "3-backbone AntiMem ensemble (dominated by single BioLinkBase)", 12, 9),
+    ]
+    lb_rows: dict[str, dict[str, Any]] = {}
+    if lb_csv.is_file():
+        with lb_csv.open("r", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if "TEST" in r.get("evidence_tier", ""):
+                    lb_rows[r["system"]] = dict(r)
+
+    antimem_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv"
+    if antimem_csv.is_file():
+        with antimem_csv.open("r", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                lb_rows.setdefault(r["system"], dict(r))
+
+    ot_compact_p = REPO_ROOT / "experiments/diagnostics/official_test_compact_report.json"
+    ot_compact = json.loads(ot_compact_p.read_text(encoding="utf-8")) if ot_compact_p.is_file() else {}
+    for r in ot_compact.get("leaderboard", []):
+        if "system_id" in r:
+            lb_rows.setdefault(str(r["system_id"]), dict(r))
+
+    r3_p = REPO_ROOT / "experiments/round3_bioes_rdrop_dombal/round3_official_test_comparison.json"
+    r3_data = json.loads(r3_p.read_text(encoding="utf-8")) if r3_p.is_file() else {}
+    for r in r3_data.get("rows", []):
+        sid = str(r.get("system_id", r.get("system", "")))
+        if sid:
+            lb_rows.setdefault(sid, dict(r))
+
+    r3_timing: dict[str, tuple[float, float]] = {}
+    for _k, v in (r3_data.get("per_checkpoint_timing") or {}).items():
+        fam = str(v.get("family", ""))
+        if not fam:
+            continue
+        if v.get("kind") == "refit90":
+            r3_timing[fam] = (float(v["infer_seconds"]), float(v["peak_vram_mb"]))
+        elif fam == "BioLinkBERT_R3_PB":
+            prev_s, prev_v = r3_timing.get("BioLinkBERT_R3_PB_3fold", (0.0, 0.0))
+            r3_timing["BioLinkBERT_R3_PB_3fold"] = (
+                round(prev_s + float(v["infer_seconds"]), 4),
+                max(prev_v, float(v["peak_vram_mb"])),
+            )
+
+    pareto_existing_p = REPO_ROOT / "experiments/diagnostics/pareto_efficiency_audit.json"
+    pa_pareto_t4: dict[str, tuple[float, float]] = {}
+    if pareto_existing_p.is_file():
+        pe = json.loads(pareto_existing_p.read_text(encoding="utf-8"))
+        for s in pe.get("systems", []):
+            pa_pareto_t4[str(s["system_id"])] = (
+                float(s["inference_seconds_t4"]),
+                float(s["peak_vram_mb"]),
+            )
+
+    entries: list[dict[str, Any]] = []
+    for sys_id, proto, role, s1_n, s2_n in test_targets:
+        row = lb_rows.get(sys_id)
+        if row is None or not row.get("micro_f1"):
+            continue
+        micro_f1 = float(row["micro_f1"])
+        macro_f1 = float(row["macro_f1"]) if row.get("macro_f1") else None
+        drug_n_f1 = float(row["drug_n_f1"]) if row.get("drug_n_f1") else None
+        t4_rec = t4_by_sys.get(sys_id)
+        t4_sec: float | None = t4_rec["end_to_end_seconds"] if t4_rec else None
+        t4_vram: float | None = t4_rec["peak_vram_mb"] if t4_rec else None
+        if t4_sec is None and sys_id in r3_timing:
+            t4_sec, t4_vram = r3_timing[sys_id]
+        if t4_sec is None and sys_id in pa_pareto_t4:
+            t4_sec, t4_vram = pa_pareto_t4[sys_id]
+        entries.append(
+            {
+                "system_id": sys_id,
+                "protocol": proto,
+                "role": role,
+                "stage1_checkpoints": s1_n,
+                "stage2_checkpoints": s2_n,
+                "total_checkpoints": s1_n + s2_n,
+                "official_test_micro_f1": round(micro_f1, 6),
+                "official_test_macro_f1": round(macro_f1, 6) if macro_f1 is not None else None,
+                "official_test_drug_n_f1": round(drug_n_f1, 6) if drug_n_f1 is not None else None,
+                "t4_end_to_end_seconds": round(t4_sec, 4) if t4_sec is not None else None,
+                "t4_peak_vram_mb": round(t4_vram, 1) if t4_vram is not None else None,
+            }
+        )
+
+    for e in entries:
+        dom_by_ckpt = any(
+            (o["total_checkpoints"] <= e["total_checkpoints"] and o["official_test_micro_f1"] > e["official_test_micro_f1"])
+            or (o["total_checkpoints"] < e["total_checkpoints"] and o["official_test_micro_f1"] >= e["official_test_micro_f1"])
+            for o in entries
+            if o["system_id"] != e["system_id"]
+        )
+        e["pareto_optimal_f1_vs_checkpoints"] = not dom_by_ckpt
+    frontier_ckpts = [e["system_id"] for e in entries if e["pareto_optimal_f1_vs_checkpoints"]]
+    return {
+        "systems": entries,
+        "pareto_frontier_ids": frontier_ckpts,
+        "recommended_deployment_tiers": {
+            "lightweight": "BioLinkBERT_R3_Refit90_PB (1 ckpt, 0.807692 micro-F1, 2.681s T4)",
+            "balanced": "BioLinkBERT_R3_PB_3fold (3 ckpts, 0.808633 micro-F1, 7.7092s T4)",
+            "confirmatory_primary": "ENS3_CV_R1_9ckpt (9 ckpts, 0.802899 micro-F1, 25.0653s T4)",
+            "research_canonical": "C1_AntiMem_BioLinkBase_3fold_K3 (15 ckpts, 0.828550 micro-F1; Stage-2 revalidated on Kaggle CPU 854.0673s cached)",
+        },
+    }
+
+
 def main() -> int:
     splits_dir = REPO_ROOT / "data/processed/protocol_b_cv_3fold"
     assert_test_split_unlocked(split="validation", allow_test=False, freeze_manifest=None, data_path=splits_dir)
@@ -379,9 +561,16 @@ def main() -> int:
         n_sents=50,
     )
     t4_accounting = compile_t4_end_to_end_accounting(union_bench, kb_v3_bench, cal_bench)
+    antimem_cpu_accounting = compile_antimem_cpu_revalidation_accounting(kb_v3_bench)
+    multi_pareto = compile_multi_protocol_pareto_audit(t4_accounting)
+
+    pareto_path = REPO_ROOT / "experiments/diagnostics/pareto_efficiency_audit.json"
+    existing_pareto = json.loads(pareto_path.read_text(encoding="utf-8")) if pareto_path.is_file() else {}
+    existing_pareto["multi_protocol_pareto"] = multi_pareto
+    pareto_path.write_text(json.dumps(existing_pareto, indent=2) + "\n", encoding="utf-8")
 
     report = {
-        "benchmark_scope": "Validation-only live CPU timing + reconciled frozen T4 GPU end-to-end cost accounting",
+        "benchmark_scope": "Validation-only live CPU timing + reconciled frozen T4 GPU end-to-end cost accounting + Kaggle CPU AntiMem accounting",
         "environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
@@ -393,6 +582,8 @@ def main() -> int:
         "calibration_decoding_fold0": cal_bench,
         "cpu_checkpoint_forward_50sents": cpu_bench,
         "t4_gpu_end_to_end_accounting": t4_accounting,
+        "antimem_cpu_revalidation_accounting": antimem_cpu_accounting,
+        "multi_protocol_pareto_summary": multi_pareto,
     }
     out_path = REPO_ROOT / "experiments/diagnostics/end_to_end_inference_benchmark.json"
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

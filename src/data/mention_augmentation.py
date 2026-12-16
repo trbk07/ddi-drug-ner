@@ -126,7 +126,7 @@ def augment_sentence_mention_replacement(
             )
 
     return CanonicalSentence(
-        document_id=sentence.document_id,
+        document_id=f"{sentence.document_id}.aug_mr",
         sentence_id=f"{sentence.sentence_id}.aug_mr",
         source=sentence.source,
         source_file=sentence.source_file,

@@ -13,6 +13,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+try:
+    import torch
+    import torch.nn as nn
+except ImportError:  # pragma: no cover - CPU environment without torch
+    torch = None  # type: ignore[assignment]
+    nn = None  # type: ignore[assignment]
+
 from src.data.bio_decoder import build_tag_transition_constraints
 from src.data.entity_representation import (
     BIO_LABELS,
@@ -108,149 +115,153 @@ def pack_emissions_by_positions(
     return packed_emissions, packed_mask
 
 
-def build_crf_module(
-    num_tags: int | None = None,
-    constrain_bio: bool = True,
-    tag_scheme: str = "bio",
-) -> Any:
-    """Construct a pure-PyTorch ``LinearChainCRF`` nn.Module for BIO or BIOES."""
-    import torch
-    import torch.nn as nn
+_CRF_BASE: type[Any] = nn.Module if nn is not None else object
 
-    expected_labels = get_tag_labels(tag_scheme)
-    resolved_num_tags = len(expected_labels) if num_tags is None else int(num_tags)
 
-    class LinearChainCRF(nn.Module):
-        CONSTRAINT_PENALTY = -10000.0
+class LinearChainCRF(_CRF_BASE):  # type: ignore[misc]
+    """Exact linear-chain CRF layer supporting BIO and BIOES transition constraints."""
 
-        def __init__(
-            self,
-            n_tags: int,
-            use_bio_constraints: bool = True,
-            scheme: str = "bio",
-        ) -> None:
-            super().__init__()
-            self.num_tags = n_tags
-            self.tag_scheme = scheme
-            scheme_labels = get_tag_labels(scheme)
-            self.use_bio_constraints = bool(
-                use_bio_constraints and n_tags == len(scheme_labels)
+    CONSTRAINT_PENALTY = -10000.0
+
+    def __init__(
+        self,
+        n_tags: int,
+        use_bio_constraints: bool = True,
+        scheme: str = "bio",
+    ) -> None:
+        if torch is None or nn is None:
+            raise ImportError("PyTorch is required to instantiate LinearChainCRF.")
+        super().__init__()
+        self.num_tags = n_tags
+        self.tag_scheme = scheme
+        scheme_labels = get_tag_labels(scheme)
+        self.use_bio_constraints = bool(
+            use_bio_constraints and n_tags == len(scheme_labels)
+        )
+        self.start_transitions = nn.Parameter(torch.empty(n_tags))
+        self.end_transitions = nn.Parameter(torch.empty(n_tags))
+        self.transitions = nn.Parameter(torch.empty(n_tags, n_tags))
+        nn.init.uniform_(self.start_transitions, -0.1, 0.1)
+        nn.init.uniform_(self.end_transitions, -0.1, 0.1)
+        nn.init.uniform_(self.transitions, -0.1, 0.1)
+
+        allowed_start_mask = torch.ones(n_tags, dtype=torch.bool)
+        allowed_end_mask = torch.ones(n_tags, dtype=torch.bool)
+        allowed_trans_mask = torch.ones((n_tags, n_tags), dtype=torch.bool)
+        if self.use_bio_constraints:
+            allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
+                tag_scheme=scheme, labels=scheme_labels
             )
-            self.start_transitions = nn.Parameter(torch.empty(n_tags))
-            self.end_transitions = nn.Parameter(torch.empty(n_tags))
-            self.transitions = nn.Parameter(torch.empty(n_tags, n_tags))
-            nn.init.uniform_(self.start_transitions, -0.1, 0.1)
-            nn.init.uniform_(self.end_transitions, -0.1, 0.1)
-            nn.init.uniform_(self.transitions, -0.1, 0.1)
+            allowed_start_mask = torch.tensor(allowed_start, dtype=torch.bool)
+            allowed_end_mask = torch.tensor(allowed_end, dtype=torch.bool)
+            allowed_trans_mask = torch.tensor(allowed_trans, dtype=torch.bool)
+            with torch.no_grad():
+                self.start_transitions.masked_fill_(~allowed_start_mask, self.CONSTRAINT_PENALTY)
+                self.end_transitions.masked_fill_(~allowed_end_mask, self.CONSTRAINT_PENALTY)
+                self.transitions.masked_fill_(~allowed_trans_mask, self.CONSTRAINT_PENALTY)
 
-            allowed_start_mask = torch.ones(n_tags, dtype=torch.bool)
-            allowed_end_mask = torch.ones(n_tags, dtype=torch.bool)
-            allowed_trans_mask = torch.ones((n_tags, n_tags), dtype=torch.bool)
-            if self.use_bio_constraints:
-                allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
-                    tag_scheme=scheme, labels=scheme_labels
-                )
-                allowed_start_mask = torch.tensor(allowed_start, dtype=torch.bool)
-                allowed_end_mask = torch.tensor(allowed_end, dtype=torch.bool)
-                allowed_trans_mask = torch.tensor(allowed_trans, dtype=torch.bool)
-                with torch.no_grad():
-                    self.start_transitions.masked_fill_(~allowed_start_mask, self.CONSTRAINT_PENALTY)
-                    self.end_transitions.masked_fill_(~allowed_end_mask, self.CONSTRAINT_PENALTY)
-                    self.transitions.masked_fill_(~allowed_trans_mask, self.CONSTRAINT_PENALTY)
+        # Non-persistent buffers enforce hard BIO/BIOES masks in forward() and decode()
+        # without breaking state_dict compatibility with previously saved checkpoints.
+        self.register_buffer("_allowed_start_mask", allowed_start_mask, persistent=False)
+        self.register_buffer("_allowed_end_mask", allowed_end_mask, persistent=False)
+        self.register_buffer("_allowed_trans_mask", allowed_trans_mask, persistent=False)
 
-            # Non-persistent buffers enforce hard BIO/BIOES masks in forward() and decode()
-            # without breaking state_dict compatibility with previously saved checkpoints.
-            self.register_buffer("_allowed_start_mask", allowed_start_mask, persistent=False)
-            self.register_buffer("_allowed_end_mask", allowed_end_mask, persistent=False)
-            self.register_buffer("_allowed_trans_mask", allowed_trans_mask, persistent=False)
+    @staticmethod
+    def _validate_contiguous_mask(mask: Any) -> None:
+        if mask.size(1) > 1 and bool((mask[:, 1:] & ~mask[:, :-1]).any().item()):
+            raise ValueError(
+                "LinearChainCRF requires left-aligned contiguous masks with no False->True gaps."
+            )
 
-        def _effective_transitions(
-            self, *, use_neg_inf: bool = False
-        ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-            """Return FP32 ``(start, end, trans)`` with BIO/BIOES masks applied.
+    def _effective_transitions(
+        self, *, use_neg_inf: bool = False
+    ) -> tuple[Any, Any, Any]:
+        """Return FP32 ``(start, end, trans)`` with BIO/BIOES masks applied.
 
-            During training (``use_neg_inf=False``), disallowed transitions receive the
-            finite ``CONSTRAINT_PENALTY`` (``-10000.0``) so the FP32 partition function
-            remains differentiable without NaNs; during Viterbi ``decode()``
-            (``use_neg_inf=True``), disallowed transitions receive ``-inf`` so they are
-            strictly unreachable regardless of emission magnitudes.
-            """
-            start_t = self.start_transitions.float()
-            end_t = self.end_transitions.float()
-            trans = self.transitions.float()
-            if self.use_bio_constraints:
-                fill_val = float("-inf") if use_neg_inf else self.CONSTRAINT_PENALTY
-                penalty = torch.tensor(fill_val, dtype=start_t.dtype, device=start_t.device)
-                start_t = torch.where(self._allowed_start_mask, start_t, penalty)
-                end_t = torch.where(self._allowed_end_mask, end_t, penalty)
-                trans = torch.where(self._allowed_trans_mask, trans, penalty)
-            return start_t, end_t, trans
+        During training (``use_neg_inf=False``), disallowed transitions receive the
+        finite ``CONSTRAINT_PENALTY`` (``-10000.0``) so the FP32 partition function
+        remains differentiable without NaNs; during Viterbi ``decode()``
+        (``use_neg_inf=True``), disallowed transitions receive ``-inf`` so they are
+        strictly unreachable regardless of emission magnitudes.
+        """
+        start_t = self.start_transitions.float()
+        end_t = self.end_transitions.float()
+        trans = self.transitions.float()
+        if self.use_bio_constraints:
+            fill_val = float("-inf") if use_neg_inf else self.CONSTRAINT_PENALTY
+            penalty = torch.tensor(fill_val, dtype=start_t.dtype, device=start_t.device)
+            start_t = torch.where(self._allowed_start_mask, start_t, penalty)
+            end_t = torch.where(self._allowed_end_mask, end_t, penalty)
+            trans = torch.where(self._allowed_trans_mask, trans, penalty)
+        return start_t, end_t, trans
 
-        def _compute_log_partition(self, emissions: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-            # emissions: (B, W, C), mask: (B, W) bool; compute in FP32 for numerical stability
+    def _compute_log_partition(self, emissions: Any, mask: Any) -> Any:
+        # emissions: (B, W, C), mask: (B, W) bool; compute in FP32 for numerical stability
+        emissions = emissions.float()
+        start_t, end_t, trans = self._effective_transitions()
+
+        score = start_t.unsqueeze(0) + emissions[:, 0]  # (B, C)
+        seq_len = emissions.size(1)
+        for t in range(1, seq_len):
+            broadcast_score = score.unsqueeze(2)          # (B, C, 1)
+            broadcast_emit = emissions[:, t].unsqueeze(1) # (B, 1, C)
+            next_score = broadcast_score + trans.unsqueeze(0) + broadcast_emit
+            next_score = torch.logsumexp(next_score, dim=1)  # (B, C)
+            m = mask[:, t].unsqueeze(1)
+            score = torch.where(m, next_score, score)
+        score = score + end_t.unsqueeze(0)
+        return torch.logsumexp(score, dim=1)  # (B,)
+
+    def _compute_gold_score(
+        self,
+        emissions: Any,
+        tags: Any,
+        mask: Any,
+    ) -> Any:
+        emissions = emissions.float()
+        start_t, end_t, trans = self._effective_transitions()
+
+        batch_size, seq_len = tags.shape
+        batch_idx = torch.arange(batch_size, device=emissions.device)
+        score = start_t[tags[:, 0]] + emissions[batch_idx, 0, tags[:, 0]]
+        for t in range(1, seq_len):
+            m = mask[:, t].float()
+            step_score = trans[tags[:, t - 1], tags[:, t]] + emissions[batch_idx, t, tags[:, t]]
+            score = score + step_score * m
+        last_idx = mask.long().sum(dim=1).clamp(min=1) - 1
+        last_tags = tags[batch_idx, last_idx]
+        score = score + end_t[last_tags]
+        return score
+
+    def forward(
+        self,
+        emissions: Any,
+        tags: Any,
+        mask: Any,
+    ) -> Any:
+        """Return mean negative log-likelihood over non-empty sequences in the batch."""
+        if emissions.size(1) == 0:
+            return emissions.sum() * 0.0
+        self._validate_contiguous_mask(mask)
+        valid_seq = mask[:, 0]
+        if not valid_seq.any():
+            return emissions.sum() * 0.0
+        log_z = self._compute_log_partition(emissions[valid_seq], mask[valid_seq])
+        gold = self._compute_gold_score(emissions[valid_seq], tags[valid_seq], mask[valid_seq])
+        return (log_z - gold).mean()
+
+    def decode(self, emissions: Any, mask: Any) -> list[list[int]]:
+        """Exact Viterbi decoding returning a tag-ID list per batch item."""
+        with torch.no_grad():
             emissions = emissions.float()
-            start_t, end_t, trans = self._effective_transitions()
-
-            score = start_t.unsqueeze(0) + emissions[:, 0]  # (B, C)
-            seq_len = emissions.size(1)
-            for t in range(1, seq_len):
-                broadcast_score = score.unsqueeze(2)          # (B, C, 1)
-                broadcast_emit = emissions[:, t].unsqueeze(1) # (B, 1, C)
-                next_score = broadcast_score + trans.unsqueeze(0) + broadcast_emit
-                next_score = torch.logsumexp(next_score, dim=1)  # (B, C)
-                m = mask[:, t].unsqueeze(1)
-                score = torch.where(m, next_score, score)
-            score = score + end_t.unsqueeze(0)
-            return torch.logsumexp(score, dim=1)  # (B,)
-
-        def _compute_gold_score(
-            self,
-            emissions: torch.Tensor,
-            tags: torch.Tensor,
-            mask: torch.Tensor,
-        ) -> torch.Tensor:
-            emissions = emissions.float()
-            start_t, end_t, trans = self._effective_transitions()
-
-            batch_size, seq_len = tags.shape
-            batch_idx = torch.arange(batch_size, device=emissions.device)
-            score = start_t[tags[:, 0]] + emissions[batch_idx, 0, tags[:, 0]]
-            for t in range(1, seq_len):
-                m = mask[:, t].float()
-                step_score = trans[tags[:, t - 1], tags[:, t]] + emissions[batch_idx, t, tags[:, t]]
-                score = score + step_score * m
-            last_idx = mask.long().sum(dim=1).clamp(min=1) - 1
-            last_tags = tags[batch_idx, last_idx]
-            score = score + end_t[last_tags]
-            return score
-
-        def forward(
-            self,
-            emissions: torch.Tensor,
-            tags: torch.Tensor,
-            mask: torch.Tensor,
-        ) -> torch.Tensor:
-            """Return mean negative log-likelihood over non-empty sequences in the batch."""
-            if emissions.size(1) == 0:
-                return emissions.sum() * 0.0
-            valid_seq = mask[:, 0]
-            if not valid_seq.any():
-                return emissions.sum() * 0.0
-            log_z = self._compute_log_partition(emissions[valid_seq], mask[valid_seq])
-            gold = self._compute_gold_score(emissions[valid_seq], tags[valid_seq], mask[valid_seq])
-            return (log_z - gold).mean()
-
-        @torch.no_grad()
-        def decode(self, emissions: torch.Tensor, mask: torch.Tensor) -> list[list[int]]:
-            """Exact Viterbi decoding returning a tag-ID list per batch item."""
-            emissions = emissions.float()
-            start_t, end_t, trans = self._effective_transitions(use_neg_inf=True)
-
             batch_size, seq_len, _ = emissions.shape
             if seq_len == 0:
                 return [[] for _ in range(batch_size)]
+            self._validate_contiguous_mask(mask)
+            start_t, end_t, trans = self._effective_transitions(use_neg_inf=True)
+
             score = start_t.unsqueeze(0) + emissions[:, 0]
-            history: list[torch.Tensor] = []
+            history: list[Any] = []
 
             for t in range(1, seq_len):
                 broadcast_score = score.unsqueeze(2)
@@ -278,6 +289,15 @@ def build_crf_module(
                 best_paths.append(path)
             return best_paths
 
+
+def build_crf_module(
+    num_tags: int | None = None,
+    constrain_bio: bool = True,
+    tag_scheme: str = "bio",
+) -> Any:
+    """Construct a pure-PyTorch ``LinearChainCRF`` nn.Module for BIO or BIOES."""
+    expected_labels = get_tag_labels(tag_scheme)
+    resolved_num_tags = len(expected_labels) if num_tags is None else int(num_tags)
     return LinearChainCRF(resolved_num_tags, constrain_bio, tag_scheme)
 
 
@@ -357,9 +377,9 @@ def load_crf_state_if_present(
     head_file = ckpt / "crf_head.pt"
 
     if state_file.is_file():
-        state_dict = torch.load(state_file, map_location="cpu")
+        state_dict = torch.load(state_file, map_location="cpu", weights_only=True)
     elif head_file.is_file():
-        payload = torch.load(head_file, map_location="cpu")
+        payload = torch.load(head_file, map_location="cpu", weights_only=True)
         state_dict = payload["crf_state_dict"]
     else:
         return None

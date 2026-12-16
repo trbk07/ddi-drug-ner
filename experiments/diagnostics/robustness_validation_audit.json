@@ -1,0 +1,69 @@
+{
+  "status": "VERIFIED_LIVE_CPU_VALIDATION_SUBSET",
+  "checkpoint": "outputs/audit_cache/ckpt_biobert_crf_fold0/best_model",
+  "dataset": "data/processed/cv_3fold/fold_0/outer_val.jsonl (zero Official Test access)",
+  "n_sentences": 200,
+  "n_gold_entities": 460,
+  "n_empty_sentences": 43,
+  "domain_counts": {
+    "DrugBank": 166,
+    "MedLine": 34
+  },
+  "perturbation_results": {
+    "clean": {
+      "micro_precision": 0.901747,
+      "micro_recall": 0.897826,
+      "micro_f1": 0.899782,
+      "macro_f1": 0.747046,
+      "drugbank_f1": 0.909091,
+      "medline_f1": 0.766667,
+      "drug_n_f1": 0.266667,
+      "fp_per_100_empty": 9.3023,
+      "delta_vs_clean_pts": 0.0
+    },
+    "lowercase": {
+      "micro_precision": 0.87844,
+      "micro_recall": 0.832609,
+      "micro_f1": 0.854911,
+      "macro_f1": 0.696117,
+      "drugbank_f1": 0.860548,
+      "medline_f1": 0.77193,
+      "drug_n_f1": 0.285714,
+      "fp_per_100_empty": 4.6512,
+      "delta_vs_clean_pts": -4.4871
+    },
+    "uppercase": {
+      "micro_precision": 0.269417,
+      "micro_recall": 0.241304,
+      "micro_f1": 0.254587,
+      "macro_f1": 0.24019,
+      "drugbank_f1": 0.252185,
+      "medline_f1": 0.28169,
+      "drug_n_f1": 0.139535,
+      "fp_per_100_empty": 39.5349,
+      "delta_vs_clean_pts": -64.5195
+    },
+    "hyphen_to_space": {
+      "micro_precision": 0.903509,
+      "micro_recall": 0.895652,
+      "micro_f1": 0.899563,
+      "macro_f1": 0.759068,
+      "drugbank_f1": 0.908879,
+      "medline_f1": 0.766667,
+      "drug_n_f1": 0.307692,
+      "fp_per_100_empty": 9.3023,
+      "delta_vs_clean_pts": -0.0219
+    },
+    "context_distractor_suffix": {
+      "micro_precision": 0.893478,
+      "micro_recall": 0.893478,
+      "micro_f1": 0.893478,
+      "macro_f1": 0.741091,
+      "drugbank_f1": 0.903376,
+      "medline_f1": 0.754098,
+      "drug_n_f1": 0.285714,
+      "fp_per_100_empty": 11.6279,
+      "delta_vs_clean_pts": -0.6304
+    }
+  }
+}

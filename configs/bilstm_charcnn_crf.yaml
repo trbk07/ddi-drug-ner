@@ -1,0 +1,34 @@
+# Classical non-Transformer baseline: Word Embedding + Char-CNN + BiLSTM + CRF
+experiment:
+  run_name: "bilstm_charcnn_crf_bioes"
+  model_id: "B0_BiLSTM_CharCNN_CRF"
+  variant: "classical_word_charcnn_bilstm_crf"
+
+model:
+  tag_scheme: "bioes"
+  word_emb_dim: 100
+  char_emb_dim: 30
+  char_cnn_filters: 50
+  char_kernel_sizes: [3, 4]
+  lstm_hidden_dim: 256
+  lstm_layers: 1
+  dropout: 0.3
+  max_char_len: 24
+  min_word_freq: 1
+  lowercase_words: true
+
+data:
+  train_jsonl: "data/processed/cv_3fold/fold_0/inner_train.jsonl"
+  val_jsonl: "data/processed/cv_3fold/fold_0/inner_val.jsonl"
+
+training:
+  seed: 42
+  confirmed_seeds: [42, 123, 2026]
+  batch_size: 32
+  eval_batch_size: 64
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  max_grad_norm: 5.0
+  epochs: 40
+  early_stopping_patience: 6
+  selection_metric: "micro_f1"

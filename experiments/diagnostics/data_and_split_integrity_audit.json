@@ -200,10 +200,26 @@
     "retained_entity_only_annotations": 2883,
     "doc_overlap_with_official_train": 0,
     "historical_leakage_audit_path": "experiments/task92_expansion/data_and_leakage_audit.json",
-    "residual_test_overlap_recorded": {}
+    "post_decontamination_sentence_overlap": {
+      "vs_official_train": {
+        "query_sentences": 1223,
+        "exact_normalized_duplicates": 0,
+        "near_duplicates_only": 0,
+        "exact_or_near": 0,
+        "exact_or_near_ratio": 0.0
+      },
+      "vs_official_test_task_9_1": {
+        "query_sentences": 1223,
+        "exact_normalized_duplicates": 0,
+        "near_duplicates_only": 0,
+        "exact_or_near": 0,
+        "exact_or_near_ratio": 0.0
+      }
+    }
   },
   "bio_91_unrepresentable_entities_breakdown": {
     "total_unrepresentable_official_train": 91,
+    "total_dropped_including_overlap_and_trunc": 91,
     "discontinuous_mentions": 38,
     "tokenization_alignment_mismatches": 53,
     "nested_or_overlap_dropped": 0,

@@ -14,14 +14,17 @@ Segura-Bedmar et al. (SemEval-2013, p. 343):
   - ``partial``: overlapping boundary within the same sentence, regardless of entity type
   - ``type``: overlapping boundary within the same sentence and exact entity type
 
-All four modes use one-to-one greedy matching.
+All four modes use exact maximum-cardinality one-to-one bipartite matching
+(Kuhn's augmenting-path algorithm) within each sentence.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
+
+from src.data.xml_parser import VALID_ENTITY_TYPES
 
 
 @dataclass(frozen=True)
@@ -48,7 +51,7 @@ class SemEvalStandoffEntity:
             segs.append((lo, hi + 1))
         if not segs:
             raise ValueError(f"Empty SemEval charOffset '{self.char_offset}'")
-        return tuple(segs)
+        return tuple(sorted(segs))
 
 
 def canonical_spans_to_semeval_char_offset(spans: list[tuple[int, int]] | tuple[tuple[int, int], ...]) -> str:
@@ -56,12 +59,10 @@ def canonical_spans_to_semeval_char_offset(spans: list[tuple[int, int]] | tuple[
     if not spans:
         raise ValueError("Cannot convert empty span sequence to SemEval charOffset")
     parts: list[str] = []
-    for start, end in spans:
-        s = int(start)
-        e = int(end)
-        if e <= s:
-            raise ValueError(f"Half-open span must have end > start, got ({s}, {e})")
-        parts.append(f"{s}-{e - 1}")
+    for start, end in sorted((int(s), int(e)) for s, e in spans):
+        if end <= start:
+            raise ValueError(f"Half-open span must have end > start, got ({start}, {end})")
+        parts.append(f"{start}-{end - 1}")
     return ";".join(parts)
 
 
@@ -109,11 +110,12 @@ def _prf_summary(tp: int, fp: int, fn: int) -> dict[str, Any]:
 def score_semeval_standoff(
     gold_entities: list[SemEvalStandoffEntity],
     pred_entities: list[SemEvalStandoffEntity],
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, Any]:
     """Score standoff SemEval entities cleanly under Strict, Exact, Partial, and Type rules.
 
-    Each rule performs exact 1-to-1 matching within each sentence without modifying
-    gold annotations or collapsing duplicate predictions silently.
+    Each rule performs exact maximum-cardinality 1-to-1 bipartite matching within
+    each sentence without modifying gold annotations or silently collapsing
+    duplicate predictions.
     """
     gold_by_sent: dict[str, list[SemEvalStandoffEntity]] = defaultdict(list)
     pred_by_sent: dict[str, list[SemEvalStandoffEntity]] = defaultdict(list)
@@ -124,36 +126,96 @@ def score_semeval_standoff(
 
     all_sids = sorted(set(gold_by_sent.keys()) | set(pred_by_sent.keys()))
 
-    def _run_rule(match_fn: Any) -> dict[str, Any]:
+    def _run_rule(
+        match_fn: Any,
+    ) -> tuple[dict[str, Any], Counter[str], Counter[str], Counter[str]]:
         tp = fp = fn = 0
+        tp_by_cls: Counter[str] = Counter()
+        fp_by_cls: Counter[str] = Counter()
+        fn_by_cls: Counter[str] = Counter()
+
         for sid in all_sids:
             g_list = gold_by_sent.get(sid, [])
             p_list = pred_by_sent.get(sid, [])
-            used_gold: set[int] = set()
-            matched_sent = 0
-            for pred_item in p_list:
-                for gi, gold_item in enumerate(g_list):
-                    if gi in used_gold:
+            adj: list[list[int]] = [
+                [gi for gi, gold_item in enumerate(g_list) if match_fn(gold_item, pred_item)]
+                for pred_item in p_list
+            ]
+            # Kuhn's maximum-cardinality bipartite matching (exact 1-to-1 assignment).
+            match_g: list[int] = [-1] * len(g_list)
+
+            def _dfs(pi: int, visited: set[int]) -> bool:
+                for gi in adj[pi]:
+                    if gi in visited:
                         continue
-                    if match_fn(gold_item, pred_item):
-                        used_gold.add(gi)
-                        matched_sent += 1
-                        break
+                    visited.add(gi)
+                    if match_g[gi] == -1 or _dfs(match_g[gi], visited):
+                        match_g[gi] = pi
+                        return True
+                return False
+
+            matched_preds: set[int] = set()
+            for pi in range(len(p_list)):
+                _dfs(pi, set())
+            for gi, pi in enumerate(match_g):
+                if pi >= 0:
+                    matched_preds.add(pi)
+                    tp_by_cls[g_list[gi].entity_type] += 1
+                else:
+                    fn_by_cls[g_list[gi].entity_type] += 1
+            for pi, pred_item in enumerate(p_list):
+                if pi not in matched_preds:
+                    fp_by_cls[pred_item.entity_type] += 1
+
+            matched_sent = len(matched_preds)
             tp += matched_sent
             fp += len(p_list) - matched_sent
             fn += len(g_list) - matched_sent
-        return _prf_summary(tp, fp, fn)
 
-    strict = _run_rule(lambda g, p: g.char_offset == p.char_offset and g.entity_type == p.entity_type)
-    exact = _run_rule(lambda g, p: g.char_offset == p.char_offset)
-    partial = _run_rule(lambda g, p: _segments_overlap(g.parsed_segments(), p.parsed_segments()))
-    type_match = _run_rule(
+        return _prf_summary(tp, fp, fn), tp_by_cls, fp_by_cls, fn_by_cls
+
+    strict, s_tp, s_fp, s_fn = _run_rule(
+        lambda g, p: g.parsed_segments() == p.parsed_segments() and g.entity_type == p.entity_type
+    )
+    exact, _, _, _ = _run_rule(lambda g, p: g.parsed_segments() == p.parsed_segments())
+    partial, _, _, _ = _run_rule(
+        lambda g, p: _segments_overlap(g.parsed_segments(), p.parsed_segments())
+    )
+    type_match, _, _, _ = _run_rule(
         lambda g, p: g.entity_type == p.entity_type
         and _segments_overlap(g.parsed_segments(), p.parsed_segments())
     )
+    per_class = {
+        etype: _prf_summary(s_tp[etype], s_fp[etype], s_fn[etype])
+        for etype in VALID_ENTITY_TYPES
+    }
+    raw_p = [
+        (s_tp[t] / (s_tp[t] + s_fp[t])) if (s_tp[t] + s_fp[t]) > 0 else 0.0
+        for t in VALID_ENTITY_TYPES
+    ]
+    raw_r = [
+        (s_tp[t] / (s_tp[t] + s_fn[t])) if (s_tp[t] + s_fn[t]) > 0 else 0.0
+        for t in VALID_ENTITY_TYPES
+    ]
+    p_mavg = sum(raw_p) / len(VALID_ENTITY_TYPES)
+    r_mavg = sum(raw_r) / len(VALID_ENTITY_TYPES)
+    f1_mavg = (2.0 * p_mavg * r_mavg / (p_mavg + r_mavg)) if (p_mavg + r_mavg) > 0 else 0.0
+    macro_f1 = sum(per_class[t]["f1"] for t in VALID_ENTITY_TYPES) / len(VALID_ENTITY_TYPES)
+
     return {
         "strict": strict,
         "exact": exact,
         "partial": partial,
         "type": type_match,
+        "per_class": per_class,
+        "macro": {
+            "precision": round(p_mavg, 6),
+            "recall": round(r_mavg, 6),
+            "f1": round(macro_f1, 6),
+        },
+        "mavg": {
+            "precision": round(p_mavg, 6),
+            "recall": round(r_mavg, 6),
+            "f1": round(f1_mavg, 6),
+        },
     }

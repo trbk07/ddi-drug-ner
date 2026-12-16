@@ -585,3 +585,67 @@ def save_calibrator_json(calibrator_report: dict[str, Any], path: Path) -> None:
     """Persist fitted temperature, thresholds, and validation diagnostics cleanly."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(calibrator_report, indent=2) + "\n", encoding="utf-8")
+
+
+def compute_per_class_and_binary_calibration(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    temperature: float = 1.0,
+    logit_bias: Sequence[float] | None = None,
+    n_bins: int = 10,
+) -> dict[str, Any]:
+    """Compute multiclass, binary entity-vs-NONE, and per-class OvR calibration diagnostics."""
+    multiclass = compute_calibration_metrics(
+        logits, labels, temperature=temperature, logit_bias=logit_bias, num_bins=n_bins
+    )
+    logits_fp32 = logits.detach().float() / float(temperature)
+    if logit_bias is not None:
+        bias_t = torch.tensor(
+            list(logit_bias), dtype=torch.float32, device=logits_fp32.device
+        ).view(1, -1)
+        logits_fp32 = logits_fp32 + bias_t
+    labels_long = labels.detach().long()
+    probs = F.softmax(logits_fp32, dim=-1)
+    n = float(max(1, probs.size(0)))
+
+    def _binary_ece_brier(prob_pos: torch.Tensor, target_pos: torch.Tensor) -> tuple[float, float]:
+        brier_val = float(((prob_pos - target_pos) ** 2).mean().item())
+        ece_val = 0.0
+        for b in range(n_bins):
+            lo = float(b) / float(n_bins)
+            hi = float(b + 1) / float(n_bins)
+            mask = (prob_pos >= lo) & (prob_pos <= hi) if b == 0 else (prob_pos > lo) & (prob_pos <= hi)
+            cnt = int(mask.sum().item())
+            if cnt > 0:
+                ece_val += (float(cnt) / n) * abs(
+                    float(target_pos[mask].mean().item()) - float(prob_pos[mask].mean().item())
+                )
+        return round(ece_val, 6), round(brier_val, 6)
+
+    p_entity = (1.0 - probs[:, 0]).clamp(0.0, 1.0)
+    y_entity = (labels_long != 0).float()
+    bin_ece, bin_brier = _binary_ece_brier(p_entity, y_entity)
+
+    per_class: dict[str, Any] = {}
+    for cls_idx, cls_name in enumerate(VERIFIER_LABELS):
+        p_c = probs[:, cls_idx]
+        y_c = (labels_long == cls_idx).float()
+        c_ece, c_brier = _binary_ece_brier(p_c, y_c)
+        per_class[cls_name] = {
+            "support": int(y_c.sum().item()),
+            "mean_pred_prob": round(float(p_c.mean().item()), 6),
+            "ovr_brier": c_brier,
+            "ovr_ece_10bins": c_ece,
+        }
+
+    return {
+        "multiclass": multiclass,
+        "binary_entity_vs_none": {
+            "positive_support": int(y_entity.sum().item()),
+            "total_candidates": int(probs.size(0)),
+            "ece_10bins": bin_ece,
+            "brier": bin_brier,
+        },
+        "per_class_ovr": per_class,
+    }

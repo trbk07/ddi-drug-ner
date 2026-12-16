@@ -34,12 +34,13 @@ def compute_source_fingerprint(
     root = repo_root or Path(__file__).resolve().parents[2]
     out: dict[str, str] = {}
     for p in sorted(paths, key=lambda x: x.as_posix()):
-        if not p.is_file():
-            continue
         try:
             key = p.resolve().relative_to(root.resolve()).as_posix()
         except ValueError:
             key = p.resolve().as_posix()
+        if not p.is_file():
+            out[key] = "MISSING"
+            continue
         out[key] = sha256_file(p)
     return out
 
@@ -83,7 +84,10 @@ def write_cache_manifest(
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     record = dict(manifest)
     if output_files is not None:
-        record["output_sha256"] = {name: sha256_file(path) for name, path in output_files.items()}
+        record["output_sha256"] = {
+            name: sha256_file(path)
+            for name, path in sorted(output_files.items(), key=lambda kv: kv[0])
+        }
     payload = json.dumps(record, indent=2) + "\n"
     tmp_path: Path | None = None
     try:

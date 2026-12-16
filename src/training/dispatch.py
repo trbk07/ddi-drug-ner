@@ -15,7 +15,7 @@ SUPPORTED_SELECTION_METRICS = ("strict_entity_micro_f1", "balanced_domain_f1")
 SUPPORTED_LR_SCHEDULERS = ("linear", "cosine")
 
 
-def seed_everything(seed: int) -> None:
+def seed_everything(seed: int, *, deterministic: bool = False) -> None:
     """Seed Python, NumPy, and PyTorch RNGs deterministically."""
     random.seed(seed)
     try:
@@ -29,6 +29,11 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+    if deterministic:
+        torch.use_deterministic_algorithms(True, warn_only=True)
+        if hasattr(torch.backends, "cudnn"):
+            torch.backends.cudnn.deterministic = True
+            torch.backends.cudnn.benchmark = False
 
 
 def _git_commit_sha(repo_root: Path) -> str:

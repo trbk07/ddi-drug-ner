@@ -35,6 +35,10 @@ from src.evaluation.strict_span_evaluator import (  # noqa: E402
     evaluate_strict_spans,
     gold_records_from_sentences,
 )
+from src.utils.test_governance import (  # noqa: E402
+    append_official_test_access_log,
+    assert_test_split_unlocked,
+)
 
 SYSTEMS: list[tuple[str, str]] = [
     ("BioBERT + Viterbi (3-fold)", "BioBERT_Viterbi_3fold"),
@@ -130,14 +134,33 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=Path("experiments/task92_expansion"),
     )
+    parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--freeze-manifest", type=Path, default=None)
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    test_sents = read_canonical_jsonl(_resolve(args.test_jsonl))
-    train_a_sents = read_canonical_jsonl(_resolve(args.official_train_jsonl))
-    train_b_sents = train_a_sents + read_canonical_jsonl(_resolve(args.expansion_jsonl))
+    test_path = _resolve(args.test_jsonl)
+    official_train_path = _resolve(args.official_train_jsonl)
+    expansion_path = _resolve(args.expansion_jsonl)
+    freeze_path = _resolve(args.freeze_manifest) if args.freeze_manifest is not None else None
+    assert_test_split_unlocked(
+        split="test",
+        allow_test=bool(args.allow_test),
+        freeze_manifest=freeze_path,
+        data_path=test_path,
+    )
+    assert_test_split_unlocked(
+        split="train", allow_test=False, freeze_manifest=None, data_path=official_train_path
+    )
+    assert_test_split_unlocked(
+        split="train", allow_test=False, freeze_manifest=None, data_path=expansion_path
+    )
+
+    test_sents = read_canonical_jsonl(test_path)
+    train_a_sents = read_canonical_jsonl(official_train_path)
+    train_b_sents = train_a_sents + read_canonical_jsonl(expansion_path)
     gold_recs, sentence_sources = gold_records_from_sentences(test_sents)
     gold_set = {(r.sentence_id, r.spans, r.type) for r in gold_recs}
 
@@ -253,6 +276,15 @@ def main(argv: list[str] | None = None) -> int:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         writer.writerows(rows)
+
+    if freeze_path is not None:
+        append_official_test_access_log(
+            out_dir / "official_test_access_log.json",
+            script_name="scripts/compare_task92_expansion_official_test.py",
+            freeze_manifest=freeze_path,
+            data_path=test_path,
+            details={"n_systems": len(SYSTEMS), "bootstrap_samples": args.bootstrap_samples},
+        )
 
     print(f"Saved Official Test comparison -> {out_json} and {out_csv}")
     for row in rows:

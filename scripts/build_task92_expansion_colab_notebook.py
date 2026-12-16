@@ -370,6 +370,8 @@ else:
 
     subprocess.run([
         sys.executable, "scripts/compare_task92_expansion_official_test.py",
+        "--allow-test",
+        "--freeze-manifest", str(FREEZE_MANIFEST_PATH),
         "--test-jsonl", str(test_jsonl),
         "--protocol-a-preds-dir", str(PROTOCOL_A_TEST_ROOT / "predictions"),
         "--protocol-b-preds-dir", str(PROTOCOL_B_TEST_ROOT / "predictions"),

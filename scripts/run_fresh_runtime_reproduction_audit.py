@@ -167,6 +167,52 @@ def verify_stage2_c1_fold0_cpu_parity(n_sents: int = 50) -> dict[str, Any]:
     }
 
 
+def verify_stage2_antimem_v3_manifest_and_calibrators() -> dict[str, Any]:
+    """Verify AntiMem KB v3 freeze manifest integrity, local KB hash, and 9 saved calibrators."""
+    manifest_p = REPO_ROOT / "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json"
+    kb_v3_p = REPO_ROOT / "data/external_kb/pharmacological_kb_v3_snapshot.json.gz"
+    cal_root = REPO_ROOT / "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints"
+
+    if not manifest_p.is_file():
+        return {"status": "MISSING_ANTIMEM_MANIFEST"}
+
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+    frozen_models = list(manifest.get("frozen_models") or [])
+    kb_hash_ok = kb_v3_p.is_file() and sha256_file(kb_v3_p) == str(manifest.get("kb_snapshot_sha256", ""))
+
+    models_with_hashes = 0
+    for entry in frozen_models:
+        if entry.get("checkpoint_artifact_hashes"):
+            models_with_hashes += 1
+
+    calibrators_checked = 0
+    calibrators_valid = 0
+    for backbone in ("C1_AntiMem_BioLinkBase", "C1_AntiMem_PubMedBERT", "C1_AntiMem_BioBERTCased"):
+        for fold in (0, 1, 2):
+            cal_p = cal_root / f"{backbone}_fold{fold}_seed42/calibrator.json"
+            calibrators_checked += 1
+            if cal_p.is_file():
+                payload = json.loads(cal_p.read_text(encoding="utf-8"))
+                if "temperature" in payload or "modes" in payload or "K3" in payload:
+                    calibrators_valid += 1
+
+    all_ok = (
+        kb_hash_ok
+        and len(frozen_models) == 15
+        and models_with_hashes == len(frozen_models)
+        and calibrators_valid == calibrators_checked
+    )
+    return {
+        "status": "VERIFIED_MANIFEST_AND_9_CALIBRATORS" if all_ok else "PARTIAL",
+        "manifest_path": "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+        "kb_v3_sha256_verified": kb_hash_ok,
+        "frozen_models_count": len(frozen_models),
+        "frozen_models_with_hashes": models_with_hashes,
+        "local_calibrators_verified": f"{calibrators_valid}/{calibrators_checked}",
+        "note": "Full Stage-2 verifier_state.pt weights are archived on Kaggle outputs; local CPU checks verify KB v3 SHA-256, frozen manifest hashes, and all 9 calibrators.",
+    }
+
+
 def run_fresh_isolated_commands() -> list[dict[str, Any]]:
     """Run core offline CLI audits and GPU dry-runs in clean fresh Python subprocesses."""
     env = os.environ.copy()
@@ -229,6 +275,7 @@ def main() -> int:
     s1_parity_path = REPO_ROOT / "experiments/diagnostics/fresh_runtime_parity_audit.json"
     s1_parity = json.loads(s1_parity_path.read_text(encoding="utf-8")) if s1_parity_path.is_file() else {}
     s2_parity = verify_stage2_c1_fold0_cpu_parity(n_sents=50)
+    antimem_v3_check = verify_stage2_antimem_v3_manifest_and_calibrators()
 
     report = {
         "environment": {
@@ -242,7 +289,8 @@ def main() -> int:
         "all_subprocesses_passed": all(r["passed"] for r in sub_checks),
         "stage1_biobert_crf_fold0_parity": s1_parity.get("inference_check"),
         "stage2_c1_fold0_cpu_parity": s2_parity,
-        "gpu_full_retraining_status": "BLOCKED_LOCALLY_CUDA_FALSE_QUEUED_POST_C2",
+        "stage2_antimem_v3_manifest_and_calibrators": antimem_v3_check,
+        "gpu_full_retraining_status": "BLOCKED_BY_COMPUTE_KAGGLE_QUOTA_EXHAUSTED",
     }
     out_path = REPO_ROOT / "experiments/diagnostics/fresh_runtime_reproduction_audit.json"
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

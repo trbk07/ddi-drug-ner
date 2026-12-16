@@ -1,0 +1,35 @@
+[
+  {
+    "timestamp_utc": "2026-12-16T11:30:18.701226+00:00",
+    "script": "scripts/run_scorer_parity_audit.py",
+    "freeze_manifest": "D:\\DDI NER\\experiments\\span_verification_antimem_v3\\stage2_strict_kbv3_official_test_manifest.json",
+    "freeze_manifest_sha256": "80ee0620508ed0e4eeb3c25b9df8b2049596601c6129f0adb4aee5c223360ce9",
+    "data_path": "D:\\DDI NER\\outputs\\audit_cache\\official_test\\predictions",
+    "details": {
+      "systems_audited": 15,
+      "exact_parity": true
+    }
+  },
+  {
+    "timestamp_utc": "2026-12-16T11:31:36.555260+00:00",
+    "script": "scripts/run_scorer_parity_audit.py",
+    "freeze_manifest": "D:\\DDI NER\\experiments\\span_verification_antimem_v3\\stage2_strict_kbv3_official_test_manifest.json",
+    "freeze_manifest_sha256": "80ee0620508ed0e4eeb3c25b9df8b2049596601c6129f0adb4aee5c223360ce9",
+    "data_path": "D:\\DDI NER\\outputs\\audit_cache\\official_test\\predictions",
+    "details": {
+      "systems_audited": 23,
+      "exact_parity": true
+    }
+  },
+  {
+    "timestamp_utc": "2026-12-16T11:35:15.544472+00:00",
+    "script": "scripts/run_statistical_validation.py",
+    "freeze_manifest": "D:\\DDI NER\\experiments\\span_verification_antimem_v3\\stage2_strict_kbv3_official_test_manifest.json",
+    "freeze_manifest_sha256": "80ee0620508ed0e4eeb3c25b9df8b2049596601c6129f0adb4aee5c223360ce9",
+    "data_path": "D:\\DDI NER\\outputs\\audit_cache\\official_test\\predictions",
+    "details": {
+      "official_test_pairs": 5,
+      "antimem_available": true
+    }
+  }
+]

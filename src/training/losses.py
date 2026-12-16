@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
-from src.data.entity_representation import BIO_LABELS, IGNORE_INDEX
+from src.data.entity_representation import BIO_LABELS, IGNORE_INDEX, get_tag_labels
 
 
 def compute_train_only_class_weights(
@@ -23,6 +23,7 @@ def compute_train_only_class_weights(
     power: float = 0.5,
     max_weight: float = 5.0,
     ignore_index: int = IGNORE_INDEX,
+    tag_scheme: str | None = None,
 ) -> tuple[list[float], dict[str, int]]:
     """Compute clipped inverse-power tag weights strictly from training label IDs.
 
@@ -52,8 +53,10 @@ def compute_train_only_class_weights(
             raw_w = (o_count / c) ** power
             weights.append(round(min(max_weight, max(1.0, raw_w)), 6))
 
+    resolved_scheme = tag_scheme if tag_scheme is not None else ("bioes" if num_tags == 17 else "bio")
+    tag_labels = get_tag_labels(resolved_scheme)
     named_counts = {
-        (BIO_LABELS[i] if i < len(BIO_LABELS) else str(i)): counts.get(i, 0)
+        (tag_labels[i] if i < len(tag_labels) else str(i)): counts.get(i, 0)
         for i in range(num_tags)
     }
     return weights, named_counts

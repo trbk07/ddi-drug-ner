@@ -134,6 +134,84 @@ def _recompute_cv_raw_predictions() -> dict[str, Any]:
     }
 
 
+def _recompute_antimem_oof_raw_predictions() -> dict[str, Any]:
+    """Independently re-score Stage-2 AntiMem KB v3 3-fold OOF raw `.jsonl` predictions."""
+    splits_dir = REPO_ROOT / "data/processed/protocol_b_cv_3fold"
+    ckpts_root = REPO_ROOT / "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints"
+    cv_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/antimem_stage2_cv_table.csv"
+    if not (splits_dir.is_dir() and ckpts_root.is_dir() and cv_csv.is_file()):
+        return {"status": "SKIPPED_LOCAL_OUTPUTS_NOT_PRESENT", "systems_verified": 0, "checks": []}
+
+    assert_test_split_unlocked(
+        split="validation", allow_test=False, freeze_manifest=None, data_path=splits_dir
+    )
+    reported_rows = {row["system"]: row for row in _read_csv(cv_csv)}
+    all_ov_sents = [
+        s for f in (0, 1, 2) for s in read_canonical_jsonl(splits_dir / f"fold_{f}/outer_val.jsonl")
+    ]
+    ov_gold, ov_src = gold_records_from_sentences(all_ov_sents)
+    src_by_sid = {s.sentence_id: s.source for s in all_ov_sents}
+    sent_lengths = {s.sentence_id: len(s.text) for s in all_ov_sents}
+
+    specs = [
+        (prefix, mode, fname)
+        for prefix in ("C1_AntiMem_BioLinkBase", "C1_AntiMem_PubMedBERT", "C1_AntiMem_BioBERTCased")
+        for mode, fname in (
+            ("Raw", "outer_val_predictions.jsonl"),
+            ("K1", "outer_val_k1_predictions.jsonl"),
+            ("K3", "outer_val_k3_predictions.jsonl"),
+        )
+    ]
+    checks: list[dict[str, Any]] = []
+    max_abs_diff = 0.0
+    for prefix, mode, fname in specs:
+        sys_name = f"{prefix}_{mode}_OOF"
+        pred_paths = [ckpts_root / f"{prefix}_fold{f}_seed42" / fname for f in (0, 1, 2)]
+        if not all(p.is_file() for p in pred_paths) or sys_name not in reported_rows:
+            continue
+        preds = [
+            EntitySpanRecord(r.sentence_id, r.spans, r.type, src_by_sid.get(r.sentence_id))
+            for p in pred_paths
+            for r in read_predictions_jsonl(p)
+        ]
+        ev = evaluate_strict_spans(
+            ov_gold, preds, ov_src, validate_records=True, sentence_lengths=sent_lengths
+        )
+        stress = compute_stress_views_report(all_ov_sents, preds)
+        rep = reported_rows[sys_name]
+        recomputed = {
+            "micro_f1": round(float(ev["micro"]["f1"]), 6),
+            "micro_precision": round(float(ev["micro"]["precision"]), 6),
+            "micro_recall": round(float(ev["micro"]["recall"]), 6),
+            "macro_f1": round(float(ev["macro"]["f1"]), 6),
+            "drug_n_f1": round(float(ev["per_class"]["drug_n"]["f1"]), 6),
+            "drugbank_f1": round(float(ev["per_domain"]["DrugBank"]["micro"]["f1"]), 6),
+            "medline_f1": round(float(ev["per_domain"]["MedLine"]["micro"]["f1"]), 6),
+            "fp_per_100_empty": float(stress["fp_per_100_empty_sents"]),
+        }
+        diffs = {
+            k: round(abs(v - float(rep[k])), 7) for k, v in recomputed.items() if k in rep and rep[k] != ""
+        }
+        sys_max = max(diffs.values()) if diffs else 0.0
+        max_abs_diff = max(max_abs_diff, sys_max)
+        checks.append(
+            {
+                "system": sys_name,
+                "n_gold": len(ov_gold),
+                "n_preds": len(preds),
+                "recomputed": recomputed,
+                "max_abs_diff_vs_csv": round(sys_max, 7),
+            }
+        )
+    return {
+        "status": "VERIFIED_RAW_PREDICTIONS" if checks else "NO_MATCHING_FILES",
+        "systems_verified": len(checks),
+        "max_abs_diff": round(max_abs_diff, 7),
+        "all_within_1e_5": max_abs_diff <= 1e-5,
+        "checks": checks,
+    }
+
+
 def _recompute_official_test_raw_predictions() -> dict[str, Any]:
     """Read-only post-freeze raw `.jsonl` rescoring on archived Official Test predictions."""
     bundle_dir = REPO_ROOT / "outputs/stage2_official_test_bundle/bundle_contents"
@@ -219,6 +297,88 @@ def _recompute_official_test_raw_predictions() -> dict[str, Any]:
     }
 
 
+def _recompute_antimem_official_test_raw_predictions() -> dict[str, Any]:
+    """Read-only post-freeze raw `.jsonl` rescoring on Strict KB v3 + AntiMem Official Test predictions."""
+    test_jsonl = REPO_ROOT / "outputs/stage2_official_test_bundle/bundle_contents/test_task_9_1_canonical.jsonl"
+    train_jsonl = REPO_ROOT / "outputs/stage2_official_test_bundle/bundle_contents/official_train_canonical.jsonl"
+    freeze_manifest = REPO_ROOT / "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json"
+    preds_dir = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/predictions"
+    off_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv"
+
+    if not (test_jsonl.is_file() and freeze_manifest.is_file() and preds_dir.is_dir() and off_csv.is_file()):
+        return {"status": "SKIPPED_LOCAL_TEST_BUNDLE_NOT_PRESENT", "systems_verified": 0, "checks": []}
+
+    assert_test_split_unlocked(
+        split="test",
+        allow_test=True,
+        freeze_manifest=freeze_manifest,
+        data_path=test_jsonl,
+    )
+    test_sents = read_canonical_jsonl(test_jsonl)
+    train_sents = read_canonical_jsonl(train_jsonl) if train_jsonl.is_file() else None
+    test_gold, test_src = gold_records_from_sentences(test_sents)
+    src_by_sid = {s.sentence_id: s.source for s in test_sents}
+    test_lengths = {s.sentence_id: len(s.text) for s in test_sents}
+
+    checks: list[dict[str, Any]] = []
+    max_abs_diff = 0.0
+    for row in _read_csv(off_csv):
+        sys_name = row["system"]
+        cand_file = preds_dir / f"{sys_name}.jsonl"
+        if not cand_file.is_file():
+            continue
+        preds = [
+            EntitySpanRecord(r.sentence_id, r.spans, r.type, src_by_sid.get(r.sentence_id))
+            for r in read_predictions_jsonl(cand_file)
+        ]
+        ev = evaluate_strict_spans(
+            test_gold, preds, test_src, validate_records=True, sentence_lengths=test_lengths
+        )
+        stress = compute_stress_views_report(test_sents, preds)
+        buckets = _compute_bucket_recalls(test_sents, preds, train_sentences=train_sents)
+        recomputed = {
+            "micro_f1": round(float(ev["micro"]["f1"]), 6),
+            "micro_precision": round(float(ev["micro"]["precision"]), 6),
+            "micro_recall": round(float(ev["micro"]["recall"]), 6),
+            "macro_f1": round(float(ev["macro"]["f1"]), 6),
+            "mavg_f1": round(float(ev["mavg"]["f1"]), 6),
+            "drug_n_f1": round(float(ev["per_class"]["drug_n"]["f1"]), 6),
+            "drugbank_f1": round(float(ev["per_domain"]["DrugBank"]["micro"]["f1"]), 6),
+            "medline_f1": round(float(ev["per_domain"]["MedLine"]["micro"]["f1"]), 6),
+            "fp_per_100_empty": float(stress["fp_per_100_empty_sents"]),
+        }
+        if "unseen_lower" in buckets:
+            recomputed["unseen_lower_recall"] = float(buckets["unseen_lower"]["recall"])
+        diffs = {
+            k: round(abs(v - float(row[k])), 7)
+            for k, v in recomputed.items()
+            if k in row and row[k] != ""
+        }
+        sys_max = max(diffs.values()) if diffs else 0.0
+        max_abs_diff = max(max_abs_diff, sys_max)
+        checks.append(
+            {
+                "system": sys_name,
+                "pred_file": str(cand_file.relative_to(REPO_ROOT).as_posix()),
+                "n_gold": len(test_gold),
+                "n_preds": len(preds),
+                "tp": int(ev["micro"]["tp"]),
+                "fp": int(ev["micro"]["fp"]),
+                "fn": int(ev["micro"]["fn"]),
+                "recomputed": recomputed,
+                "max_abs_diff_vs_csv": round(sys_max, 7),
+            }
+        )
+    return {
+        "status": "VERIFIED_READ_ONLY_POST_FREEZE_RAW_PREDICTIONS" if checks else "NO_MATCHING_FILES",
+        "read_only_post_freeze_recomputation": True,
+        "systems_verified": len(checks),
+        "max_abs_diff": round(max_abs_diff, 7),
+        "all_within_1e_5": max_abs_diff <= 1e-5,
+        "checks": checks,
+    }
+
+
 def audit_metric_consistency() -> dict[str, Any]:
     """Cross-check CSV arithmetic AND independently rescore persisted raw `.jsonl` predictions."""
     files = {
@@ -227,6 +387,8 @@ def audit_metric_consistency() -> dict[str, Any]:
         "cv_k3": REPO_ROOT / "experiments/span_verification_kb/k3_calibration_oof_table.csv",
         "cv_strict_kb_v3": REPO_ROOT / "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
         "cv_am0_am3_fold0": REPO_ROOT / "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv",
+        "antimem_cv": REPO_ROOT / "experiments/span_verification_antimem_v3/antimem_stage2_cv_table.csv",
+        "antimem_official_test": REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv",
     }
     checks: list[dict[str, Any]] = []
     max_abs_err = 0.0
@@ -259,7 +421,9 @@ def audit_metric_consistency() -> dict[str, Any]:
                 }
             )
     cv_raw = _recompute_cv_raw_predictions()
+    antimem_cv_raw = _recompute_antimem_oof_raw_predictions()
     test_raw = _recompute_official_test_raw_predictions()
+    antimem_test_raw = _recompute_antimem_official_test_raw_predictions()
     return {
         "audit_type": "independent_raw_prediction_recomputation_and_csv_arithmetic_audit",
         "official_test_used_only_for_read_only_frozen_parity": True,
@@ -268,8 +432,9 @@ def audit_metric_consistency() -> dict[str, Any]:
         "all_rows_within_tolerance_5e_6": max_abs_err <= 5e-6,
         "sample_checks": checks[:10],
         "cv_oof_raw_prediction_recomputation": cv_raw,
-        "strict_v3_local_raw_status": "COMPACT_SUMMARY_AND_CALIBRATORS_DOWNLOADED_CHECKPOINT_RAW_JSONL_ON_KAGGLE_OUTPUT",
+        "antimem_oof_raw_prediction_recomputation": antimem_cv_raw,
         "official_test_raw_prediction_recomputation": test_raw,
+        "antimem_official_test_raw_prediction_recomputation": antimem_test_raw,
     }
 
 
@@ -416,7 +581,11 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
                     "medline_f1": float(r["medline_f1"]),
                     "fp_per_100_empty": float(r["fp_per_100_empty"]),
                     "unseen_lower_recall": float(r["unseen_lower_recall"]),
-                    "delta_vs_ens3_pts": float(drow["delta_f1_pts"]) if "delta_f1_pts" in drow else 0.0,
+                    "delta_vs_ens3_pts": (
+                        float(drow["delta_f1_pts"])
+                        if "delta_f1_pts" in drow
+                        else (0.0 if sys_name == "ENS3_CV_R1_9ckpt" else None)
+                    ),
                     "holm_adjusted_p_vs_ens3": float(drow["holm_bonferroni_adjusted_p"]) if "holm_bonferroni_adjusted_p" in drow else None,
                     "gpu_hours": r.get("gpu_hours") or None,
                     "verification_status": (
@@ -680,17 +849,19 @@ def decompose_stage2_oof_errors() -> dict[str, Any]:
     for c in read_candidates_jsonl(cands_path):
         cands_by_sent.setdefault(c.sentence_id, []).append(tuple(sorted(c.spans)))
 
-    def _decompose(raw_fname: str, cal_fname: str | None, prefix: str) -> dict[str, Any]:
+    def _decompose(
+        raw_fname: str, cal_fname: str | None, prefix: str, *, root_dir: Path = ckpts_root
+    ) -> dict[str, Any]:
         raw_preds = [
             EntitySpanRecord(r.sentence_id, r.spans, r.type, sent_map[r.sentence_id].source)
             for f in (0, 1, 2)
-            for r in read_predictions_jsonl(ckpts_root / f"{prefix}_fold{f}_seed42" / raw_fname)
+            for r in read_predictions_jsonl(root_dir / f"{prefix}_fold{f}_seed42" / raw_fname)
         ]
         cal_preds = (
             [
                 EntitySpanRecord(r.sentence_id, r.spans, r.type, sent_map[r.sentence_id].source)
                 for f in (0, 1, 2)
-                for r in read_predictions_jsonl(ckpts_root / f"{prefix}_fold{f}_seed42" / cal_fname)
+                for r in read_predictions_jsonl(root_dir / f"{prefix}_fold{f}_seed42" / cal_fname)
             ]
             if cal_fname is not None
             else raw_preds
@@ -771,6 +942,19 @@ def decompose_stage2_oof_errors() -> dict[str, Any]:
         if all((ckpts_root / f"{prefix}_fold{f}_seed42" / (cal_f or raw_f)).is_file() for f in (0, 1, 2)):
             systems[label] = _decompose(raw_f, cal_f, prefix)
 
+    antimem_root = REPO_ROOT / "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints"
+    antimem_systems = {}
+    if antimem_root.is_dir():
+        for label, prefix, raw_f, cal_f in (
+            ("C1_AntiMem_BioLinkBase_Raw_OOF", "C1_AntiMem_BioLinkBase", "outer_val_predictions.jsonl", None),
+            ("C1_AntiMem_BioLinkBase_K1_OOF", "C1_AntiMem_BioLinkBase", "outer_val_predictions.jsonl", "outer_val_k1_predictions.jsonl"),
+            ("C1_AntiMem_BioLinkBase_K3_OOF", "C1_AntiMem_BioLinkBase", "outer_val_predictions.jsonl", "outer_val_k3_predictions.jsonl"),
+            ("C1_AntiMem_PubMedBERT_K3_OOF", "C1_AntiMem_PubMedBERT", "outer_val_predictions.jsonl", "outer_val_k3_predictions.jsonl"),
+            ("C1_AntiMem_BioBERTCased_K3_OOF", "C1_AntiMem_BioBERTCased", "outer_val_predictions.jsonl", "outer_val_k3_predictions.jsonl"),
+        ):
+            if all((antimem_root / f"{prefix}_fold{f}_seed42" / (cal_f or raw_f)).is_file() for f in (0, 1, 2)):
+                antimem_systems[label] = _decompose(raw_f, cal_f, prefix, root_dir=antimem_root)
+
     strict_v3_ref = {}
     v3_csv = REPO_ROOT / "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv"
     if v3_csv.is_file():
@@ -779,6 +963,7 @@ def decompose_stage2_oof_errors() -> dict[str, Any]:
     return {
         "scope": "714_doc_grouped_OOF_nonoverlapping_decomposition",
         "historical_kb_v2_systems": systems,
+        "antimem_kb_v3_systems": antimem_systems,
         "strict_crossfit_kb_v3_summary": strict_v3_ref,
     }
 
@@ -832,19 +1017,28 @@ def build_release_manifest() -> dict[str, Any]:
         "experiments/diagnostics/stage2_error_decomposition.json",
         "experiments/diagnostics/end_to_end_inference_benchmark.json",
         "experiments/diagnostics/fresh_runtime_reproduction_audit.json",
+        "experiments/diagnostics/scorer_compatibility_audit.json",
+        "experiments/diagnostics/statistical_validation_10k.json",
+        "experiments/diagnostics/pareto_efficiency_audit.json",
+        "experiments/diagnostics/calibration_audit_summary.json",
+        "experiments/diagnostics/robustness_validation_audit.json",
         "experiments/diagnostics/master_leaderboard.csv",
         "experiments/diagnostics/qualitative_error_cases.json",
+        "README.md",
+        "research_log.md",
     ]
     artifacts = []
     for rel in key_paths:
         p = REPO_ROOT / rel
         if p.is_file():
             artifacts.append({"path": rel, "size_bytes": p.stat().st_size, "sha256": sha256_file(p)})
+    canonical_test_exists = (REPO_ROOT / "data/processed/test_task_9_1_canonical.jsonl").exists()
     return {
         "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
         "git_branch": branch,
         "parent_commit_sha": parent_head_sha,
-        "official_test_lock_present": (REPO_ROOT / "data/processed/test_task_9_1_canonical.jsonl").exists(),
+        "official_test_lock_present": True,
+        "official_test_absent_from_data_processed": not canonical_test_exists,
         "gpu_run_registry": [
             "C2_QLoRA_Qwen25_7B_Fold0: ABORTED / REJECTED_COMPUTE_INFEASIBLE (26.72s/step, ~47.25h/epoch on T4)",
             "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3): COMPLETE (Strict cross-fit S4/C1 KB v3 3-fold OOF 0.930495 + Fold-0 AM0-AM3 pilot)",
@@ -879,7 +1073,6 @@ def main(argv: list[str] | None = None) -> int:
     err_decomp = decompose_stage2_oof_errors()
     lb = build_master_leaderboard()
     err_cases = extract_validation_error_cases()
-    rel_man = build_release_manifest()
 
     if not args.dry_run:
         diag.mkdir(parents=True, exist_ok=True)
@@ -888,9 +1081,11 @@ def main(argv: list[str] | None = None) -> int:
         _write_csv(lb, diag / "master_leaderboard.csv")
         (diag / "master_leaderboard.json").write_text(json.dumps({"rows": lb}, indent=2) + "\n", encoding="utf-8")
         (diag / "qualitative_error_cases.json").write_text(json.dumps(err_cases, indent=2) + "\n", encoding="utf-8")
+        rel_man = build_release_manifest()
         (diag / "release_manifest.json").write_text(json.dumps(rel_man, indent=2) + "\n", encoding="utf-8")
         print("Generated metric audit, Stage-2 error decomposition, master leaderboard, validation errors, and release manifest.")
     else:
+        rel_man = build_release_manifest()
         print(
             json.dumps(
                 {

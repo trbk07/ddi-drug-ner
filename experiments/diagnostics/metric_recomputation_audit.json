@@ -1,8 +1,8 @@
 {
   "audit_type": "independent_raw_prediction_recomputation_and_csv_arithmetic_audit",
   "official_test_used_only_for_read_only_frozen_parity": true,
-  "rows_verified": 41,
-  "max_abs_prf_rounding_diff": 7e-07,
+  "rows_verified": 77,
+  "max_abs_prf_rounding_diff": 8e-07,
   "all_rows_within_tolerance_5e_6": true,
   "sample_checks": [
     {
@@ -222,7 +222,158 @@
       }
     ]
   },
-  "strict_v3_local_raw_status": "COMPACT_SUMMARY_AND_CALIBRATORS_DOWNLOADED_CHECKPOINT_RAW_JSONL_ON_KAGGLE_OUTPUT",
+  "antimem_oof_raw_prediction_recomputation": {
+    "status": "VERIFIED_RAW_PREDICTIONS",
+    "systems_verified": 9,
+    "max_abs_diff": 0.0,
+    "all_within_1e_5": true,
+    "checks": [
+      {
+        "system": "C1_AntiMem_BioLinkBase_Raw_OOF",
+        "n_gold": 14765,
+        "n_preds": 14921,
+        "recomputed": {
+          "micro_f1": 0.933504,
+          "micro_precision": 0.928624,
+          "micro_recall": 0.938435,
+          "macro_f1": 0.87927,
+          "drug_n_f1": 0.712106,
+          "drugbank_f1": 0.943444,
+          "medline_f1": 0.863563,
+          "fp_per_100_empty": 5.9322
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioLinkBase_K1_OOF",
+        "n_gold": 14765,
+        "n_preds": 14912,
+        "recomputed": {
+          "micro_f1": 0.932978,
+          "micro_precision": 0.92838,
+          "micro_recall": 0.937623,
+          "macro_f1": 0.877113,
+          "drug_n_f1": 0.703078,
+          "drugbank_f1": 0.943508,
+          "medline_f1": 0.858846,
+          "fp_per_100_empty": 6.2147
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioLinkBase_K3_OOF",
+        "n_gold": 14765,
+        "n_preds": 14633,
+        "recomputed": {
+          "micro_f1": 0.935574,
+          "micro_precision": 0.939794,
+          "micro_recall": 0.931392,
+          "macro_f1": 0.878884,
+          "drug_n_f1": 0.702479,
+          "drugbank_f1": 0.946001,
+          "medline_f1": 0.860872,
+          "fp_per_100_empty": 3.8136
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_Raw_OOF",
+        "n_gold": 14765,
+        "n_preds": 14883,
+        "recomputed": {
+          "micro_f1": 0.924784,
+          "micro_precision": 0.921118,
+          "micro_recall": 0.92848,
+          "macro_f1": 0.855444,
+          "drug_n_f1": 0.633459,
+          "drugbank_f1": 0.941145,
+          "medline_f1": 0.80955,
+          "fp_per_100_empty": 5.9322
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_K1_OOF",
+        "n_gold": 14765,
+        "n_preds": 14914,
+        "recomputed": {
+          "micro_f1": 0.925099,
+          "micro_precision": 0.920477,
+          "micro_recall": 0.929766,
+          "macro_f1": 0.857785,
+          "drug_n_f1": 0.64239,
+          "drugbank_f1": 0.940937,
+          "medline_f1": 0.81355,
+          "fp_per_100_empty": 5.8616
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_K3_OOF",
+        "n_gold": 14765,
+        "n_preds": 14417,
+        "recomputed": {
+          "micro_f1": 0.925708,
+          "micro_precision": 0.93688,
+          "micro_recall": 0.914799,
+          "macro_f1": 0.850474,
+          "drug_n_f1": 0.613226,
+          "drugbank_f1": 0.94247,
+          "medline_f1": 0.804403,
+          "fp_per_100_empty": 3.5311
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_Raw_OOF",
+        "n_gold": 14765,
+        "n_preds": 15067,
+        "recomputed": {
+          "micro_f1": 0.928533,
+          "micro_precision": 0.919227,
+          "micro_recall": 0.938029,
+          "macro_f1": 0.865472,
+          "drug_n_f1": 0.669465,
+          "drugbank_f1": 0.941592,
+          "medline_f1": 0.837903,
+          "fp_per_100_empty": 7.5565
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_K1_OOF",
+        "n_gold": 14765,
+        "n_preds": 14967,
+        "recomputed": {
+          "micro_f1": 0.92836,
+          "micro_precision": 0.922095,
+          "micro_recall": 0.93471,
+          "macro_f1": 0.861791,
+          "drug_n_f1": 0.651546,
+          "drugbank_f1": 0.94176,
+          "medline_f1": 0.834633,
+          "fp_per_100_empty": 7.1328
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_K3_OOF",
+        "n_gold": 14765,
+        "n_preds": 14605,
+        "recomputed": {
+          "micro_f1": 0.931699,
+          "micro_precision": 0.936802,
+          "micro_recall": 0.926651,
+          "macro_f1": 0.859686,
+          "drug_n_f1": 0.632272,
+          "drugbank_f1": 0.944757,
+          "medline_f1": 0.837483,
+          "fp_per_100_empty": 4.2373
+        },
+        "max_abs_diff_vs_csv": 0.0
+      }
+    ]
+  },
   "official_test_raw_prediction_recomputation": {
     "status": "VERIFIED_READ_ONLY_POST_FREEZE_RAW_PREDICTIONS",
     "read_only_post_freeze_recomputation": true,
@@ -563,6 +714,367 @@
           "medline_f1": 0.710089,
           "fp_per_100_empty": 9.0909,
           "unseen_lower_recall": 0.66881
+        },
+        "max_abs_diff_vs_csv": 0.0
+      }
+    ]
+  },
+  "antimem_official_test_raw_prediction_recomputation": {
+    "status": "VERIFIED_READ_ONLY_POST_FREEZE_RAW_PREDICTIONS",
+    "read_only_post_freeze_recomputation": true,
+    "systems_verified": 16,
+    "max_abs_diff": 0.0,
+    "all_within_1e_5": true,
+    "checks": [
+      {
+        "system": "S4_Strict_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/S4_Strict_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 718,
+        "tp": 552,
+        "fp": 166,
+        "fn": 134,
+        "recomputed": {
+          "micro_f1": 0.786325,
+          "micro_precision": 0.768802,
+          "micro_recall": 0.804665,
+          "macro_f1": 0.75194,
+          "mavg_f1": 0.754571,
+          "drug_n_f1": 0.449541,
+          "drugbank_f1": 0.891057,
+          "medline_f1": 0.704689,
+          "fp_per_100_empty": 10.5572,
+          "unseen_lower_recall": 0.652733
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "S4_Strict_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/S4_Strict_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 721,
+        "tp": 553,
+        "fp": 168,
+        "fn": 133,
+        "recomputed": {
+          "micro_f1": 0.78607,
+          "micro_precision": 0.76699,
+          "micro_recall": 0.806122,
+          "macro_f1": 0.757499,
+          "mavg_f1": 0.758917,
+          "drug_n_f1": 0.469565,
+          "drugbank_f1": 0.891057,
+          "medline_f1": 0.704545,
+          "fp_per_100_empty": 10.5572,
+          "unseen_lower_recall": 0.665595
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_KBv3_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_KBv3_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 705,
+        "tp": 562,
+        "fp": 143,
+        "fn": 124,
+        "recomputed": {
+          "micro_f1": 0.808052,
+          "micro_precision": 0.797163,
+          "micro_recall": 0.819242,
+          "macro_f1": 0.787138,
+          "mavg_f1": 0.787447,
+          "drug_n_f1": 0.457627,
+          "drugbank_f1": 0.91954,
+          "medline_f1": 0.721228,
+          "fp_per_100_empty": 9.3842,
+          "unseen_lower_recall": 0.675241
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_KBv3_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_KBv3_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 719,
+        "tp": 565,
+        "fp": 154,
+        "fn": 121,
+        "recomputed": {
+          "micro_f1": 0.80427,
+          "micro_precision": 0.785814,
+          "micro_recall": 0.823615,
+          "macro_f1": 0.784916,
+          "mavg_f1": 0.784971,
+          "drug_n_f1": 0.472,
+          "drugbank_f1": 0.918301,
+          "medline_f1": 0.716267,
+          "fp_per_100_empty": 9.9707,
+          "unseen_lower_recall": 0.694534
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioLinkBase_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioLinkBase_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 704,
+        "tp": 571,
+        "fp": 133,
+        "fn": 115,
+        "recomputed": {
+          "micro_f1": 0.821583,
+          "micro_precision": 0.81108,
+          "micro_recall": 0.832362,
+          "macro_f1": 0.805562,
+          "mavg_f1": 0.805765,
+          "drug_n_f1": 0.557377,
+          "drugbank_f1": 0.911765,
+          "medline_f1": 0.750643,
+          "fp_per_100_empty": 9.3842,
+          "unseen_lower_recall": 0.713826
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioLinkBase_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioLinkBase_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 697,
+        "tp": 569,
+        "fp": 128,
+        "fn": 117,
+        "recomputed": {
+          "micro_f1": 0.822849,
+          "micro_precision": 0.816356,
+          "micro_recall": 0.829446,
+          "macro_f1": 0.806975,
+          "mavg_f1": 0.807127,
+          "drug_n_f1": 0.559671,
+          "drugbank_f1": 0.911765,
+          "medline_f1": 0.75227,
+          "fp_per_100_empty": 8.7977,
+          "unseen_lower_recall": 0.710611
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioLinkBase_3fold_K3.jsonl",
+        "n_gold": 686,
+        "n_preds": 673,
+        "tp": 563,
+        "fp": 110,
+        "fn": 123,
+        "recomputed": {
+          "micro_f1": 0.82855,
+          "micro_precision": 0.836553,
+          "micro_recall": 0.8207,
+          "macro_f1": 0.811433,
+          "mavg_f1": 0.811898,
+          "drug_n_f1": 0.573913,
+          "drugbank_f1": 0.914754,
+          "medline_f1": 0.758344,
+          "fp_per_100_empty": 6.7449,
+          "unseen_lower_recall": 0.697749
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_PubMedBERT_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 701,
+        "tp": 563,
+        "fp": 138,
+        "fn": 123,
+        "recomputed": {
+          "micro_f1": 0.811824,
+          "micro_precision": 0.803138,
+          "micro_recall": 0.8207,
+          "macro_f1": 0.791298,
+          "mavg_f1": 0.791985,
+          "drug_n_f1": 0.532751,
+          "drugbank_f1": 0.914754,
+          "medline_f1": 0.731017,
+          "fp_per_100_empty": 7.3314,
+          "unseen_lower_recall": 0.688103
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_PubMedBERT_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 700,
+        "tp": 562,
+        "fp": 138,
+        "fn": 124,
+        "recomputed": {
+          "micro_f1": 0.810967,
+          "micro_precision": 0.802857,
+          "micro_recall": 0.819242,
+          "macro_f1": 0.789667,
+          "mavg_f1": 0.790277,
+          "drug_n_f1": 0.53913,
+          "drugbank_f1": 0.911475,
+          "medline_f1": 0.731959,
+          "fp_per_100_empty": 7.3314,
+          "unseen_lower_recall": 0.688103
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_PubMedBERT_3fold_K3",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_PubMedBERT_3fold_K3.jsonl",
+        "n_gold": 686,
+        "n_preds": 640,
+        "tp": 535,
+        "fp": 105,
+        "fn": 151,
+        "recomputed": {
+          "micro_f1": 0.806938,
+          "micro_precision": 0.835938,
+          "micro_recall": 0.779883,
+          "macro_f1": 0.785289,
+          "mavg_f1": 0.787927,
+          "drug_n_f1": 0.530806,
+          "drugbank_f1": 0.913043,
+          "medline_f1": 0.71978,
+          "fp_per_100_empty": 4.9853,
+          "unseen_lower_recall": 0.652733
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioBERTCased_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 730,
+        "tp": 576,
+        "fp": 154,
+        "fn": 110,
+        "recomputed": {
+          "micro_f1": 0.813559,
+          "micro_precision": 0.789041,
+          "micro_recall": 0.83965,
+          "macro_f1": 0.788933,
+          "mavg_f1": 0.789999,
+          "drug_n_f1": 0.502165,
+          "drugbank_f1": 0.907317,
+          "medline_f1": 0.741573,
+          "fp_per_100_empty": 10.8504,
+          "unseen_lower_recall": 0.710611
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioBERTCased_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 718,
+        "tp": 568,
+        "fp": 150,
+        "fn": 118,
+        "recomputed": {
+          "micro_f1": 0.809117,
+          "micro_precision": 0.791086,
+          "micro_recall": 0.827988,
+          "macro_f1": 0.785813,
+          "mavg_f1": 0.786308,
+          "drug_n_f1": 0.510638,
+          "drugbank_f1": 0.908795,
+          "medline_f1": 0.731646,
+          "fp_per_100_empty": 10.2639,
+          "unseen_lower_recall": 0.70418
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "C1_AntiMem_BioBERTCased_3fold_K3",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/C1_AntiMem_BioBERTCased_3fold_K3.jsonl",
+        "n_gold": 686,
+        "n_preds": 685,
+        "tp": 564,
+        "fp": 121,
+        "fn": 122,
+        "recomputed": {
+          "micro_f1": 0.822757,
+          "micro_precision": 0.823358,
+          "micro_recall": 0.822157,
+          "macro_f1": 0.799158,
+          "mavg_f1": 0.800973,
+          "drug_n_f1": 0.53211,
+          "drugbank_f1": 0.913257,
+          "medline_f1": 0.75,
+          "fp_per_100_empty": 7.0381,
+          "unseen_lower_recall": 0.691318
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "ENS3_AntiMem_Base3_3fold_Raw",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/ENS3_AntiMem_Base3_3fold_Raw.jsonl",
+        "n_gold": 686,
+        "n_preds": 718,
+        "tp": 577,
+        "fp": 141,
+        "fn": 109,
+        "recomputed": {
+          "micro_f1": 0.821937,
+          "micro_precision": 0.803621,
+          "micro_recall": 0.841108,
+          "macro_f1": 0.803248,
+          "mavg_f1": 0.803357,
+          "drug_n_f1": 0.553719,
+          "drugbank_f1": 0.912052,
+          "medline_f1": 0.751899,
+          "fp_per_100_empty": 9.3842,
+          "unseen_lower_recall": 0.717042
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "ENS3_AntiMem_Base3_3fold_K1",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/ENS3_AntiMem_Base3_3fold_K1.jsonl",
+        "n_gold": 686,
+        "n_preds": 701,
+        "tp": 572,
+        "fp": 129,
+        "fn": 114,
+        "recomputed": {
+          "micro_f1": 0.824802,
+          "micro_precision": 0.815977,
+          "micro_recall": 0.833819,
+          "macro_f1": 0.809483,
+          "mavg_f1": 0.809617,
+          "drug_n_f1": 0.564315,
+          "drugbank_f1": 0.91354,
+          "medline_f1": 0.754522,
+          "fp_per_100_empty": 8.5044,
+          "unseen_lower_recall": 0.713826
+        },
+        "max_abs_diff_vs_csv": 0.0
+      },
+      {
+        "system": "ENS3_AntiMem_Base3_3fold_K3",
+        "pred_file": "experiments/span_verification_antimem_v3/official_test/predictions/ENS3_AntiMem_Base3_3fold_K3.jsonl",
+        "n_gold": 686,
+        "n_preds": 660,
+        "tp": 557,
+        "fp": 103,
+        "fn": 129,
+        "recomputed": {
+          "micro_f1": 0.827637,
+          "micro_precision": 0.843939,
+          "micro_recall": 0.811953,
+          "macro_f1": 0.816161,
+          "mavg_f1": 0.816863,
+          "drug_n_f1": 0.587719,
+          "drugbank_f1": 0.915702,
+          "medline_f1": 0.755735,
+          "fp_per_100_empty": 5.5718,
+          "unseen_lower_recall": 0.70418
         },
         "max_abs_diff_vs_csv": 0.0
       }

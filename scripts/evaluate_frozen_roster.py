@@ -40,7 +40,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
+from src.utils.test_governance import (  # noqa: E402
+    append_official_test_access_log,
+    assert_test_split_unlocked,
+)
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
 from src.data.ner_dataset import DrugNERDataset, collate_ner_batch, prepare_encoded_examples  # noqa: E402
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
@@ -226,6 +229,23 @@ def main(argv: list[str] | None = None) -> int:
                 decoding=decoding,
             )
         resolved_entries.append((run_id, ckpt_dir, cfg_path, decoding))
+
+    # Validate any declared frozen_ensembles against verified frozen_models before decoding
+    verified_run_ids = {rid for rid, _, _, _ in resolved_entries}
+    for ens in manifest.get("frozen_ensembles", []):
+        if not isinstance(ens, dict) or not str(ens.get("name", "")).strip():
+            raise PermissionError(f"Manifest {manifest_path} declares an invalid frozen_ensembles entry: {ens}")
+        members = [str(m) for m in ens.get("member_run_ids", ())]
+        min_votes = int(ens.get("min_votes", 0))
+        if len(members) < 2 or min_votes < 1 or min_votes > len(members):
+            raise PermissionError(
+                f"Manifest {manifest_path} ensemble '{ens.get('name')}' has invalid members/min_votes."
+            )
+        unknown_members = [m for m in members if m not in verified_run_ids]
+        if unknown_members:
+            raise PermissionError(
+                f"Manifest {manifest_path} ensemble '{ens.get('name')}' references unverified members {unknown_members}."
+            )
 
     import torch
     from torch.utils.data import DataLoader
@@ -444,6 +464,15 @@ def main(argv: list[str] | None = None) -> int:
         writer.writeheader()
         for row in leaderboard_rows:
             writer.writerow(row)
+
+    if args.split == "test":
+        append_official_test_access_log(
+            out_dir / "official_test_access_log.json",
+            script_name="scripts/evaluate_frozen_roster.py",
+            freeze_manifest=manifest_path,
+            data_path=gold_path,
+            details={"n_models": len(resolved_entries), "n_ensembles": len(manifest.get("frozen_ensembles", []))},
+        )
 
     for row in leaderboard_rows:
         print(

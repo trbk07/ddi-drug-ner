@@ -19,7 +19,7 @@ python scripts/evaluate_frozen_roster.py --manifest /path/to/local-ens3-manifest
   --baseline-run-id ENS3_CV_R1_9ckpt --output-dir /path/to/new-replay
 ```
 
-This command replays a historical evaluation. Keep candidate selection and threshold fitting on development data. A submission model remains pending while training continues. Rank completed runs by strict micro-F1 within their validation or grouped OOF protocol, with domain and rare-class metrics, stability and compute as context. Keep Protocol A, B/B2 and C/v3 in separate comparison groups. A new submission manifest should identify the selected roster, checkpoint hashes, code revision, calibration settings and replay scope.
+This command replays a historical evaluation. Candidate selection and threshold fitting remain locked on development data. `ENS3_CV_R1_9ckpt` is the pre-freeze confirmatory Protocol A reference (`0.802899`), while `C1_AntiMem_BioLinkBase_3fold_K3` is the canonical exploratory final model (`0.935574` OOF; `0.828550` Official Test). Rank completed runs by strict micro-F1 within their validation or grouped OOF protocol, with domain and rare-class metrics, stability and compute as context. Keep Protocol A, B/B2 and C/v3 in separate comparison groups. Any future submission manifest must identify the selected roster, checkpoint hashes, code revision, calibration settings and replay scope.
 
 ### Stage-2 frozen artifact requirements
 
@@ -56,9 +56,9 @@ $env:HF_HUB_OFFLINE="1"
 
 ## 3. Clean-Room Reproduction Levels & GPU Workflow
 
-- **Level 1 (Raw Prediction Metric Recomputation — 100% locally verified):** `python scripts/run_methodology_diagnostics.py` recomputes Strict P/R/F1 directly from persisted raw `.jsonl` predictions (`0.000000` max delta across `8/8` Stage-2 CV OOF files and `16/16` Official Test prediction files) and validates CSV arithmetic across `41` table rows (`max_diff = 7e-7`).
-- **Level 2 (Checkpoint Restoration & Gold-Label-Free Inference Parity — verified):** `python scripts/run_fresh_runtime_reproduction_audit.py` and `python scripts/verify_fresh_runtime_parity.py` confirm `0.0` F1 parity delta and SHA-256 integrity across restored checkpoints; unit tests confirm `evaluate_strict_spans(..., validate_records=True)` and gold-label invariance.
-- **Level 3 (Full Training on Kaggle / Colab GPU):** Strict cross-fit + KB v3 (`Run #1`, `COMPLETE`, `outputs/stage2_strict_v3_collected/`) finished `0.930495` OOF Micro-F1 (`0.871374` Macro, `0.680970` `drug_n`). **`C2` QLoRA 7B is permanently retired (`ABORTED / REJECTED_COMPUTE_INFEASIBLE`)**. Budget-safe 3-backbone 110M Anti-Memorization + KB v3 CV (`Run #2 v3`, `--variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased`) is currently `RUNNING` on Kaggle; do **not** update dataset `truongbaokien/ddi-ner-stage2-strict-kbv3-inputs` while `Run #2 v3` is active.
+- **Level 1 (Raw Prediction Metric Recomputation — 100% locally verified):** `python scripts/run_methodology_diagnostics.py` recomputes Strict P/R/F1 directly from persisted raw `.jsonl` predictions (`0.000000` max delta across `8/8` Stage-2 KB v2 OOF files, `9/9` Stage-2 AntiMem KB v3 OOF files, `16/16` historical Official Test prediction files, and `16/16` Strict KB v3 + AntiMem Official Test prediction files) and validates CSV arithmetic across `77` table rows (`max_diff = 7e-7`).
+- **Level 2 (Checkpoint Restoration, CPU Verification & Inference Smoke — verified):** `python scripts/run_experiments.py --suite cpu-verify` runs the full offline `pytest -q` regression suite (`HF_HUB_OFFLINE=1`), audit dry-runs, and cross-artifact documentation consistency checks; `python scripts/infer.py --tier local_demo --text "..."` verifies live CPU inference on the locally cached Fold-0 checkpoint (`outputs/audit_cache/ckpt_biobert_crf_fold0/best_model`). `python scripts/run_fresh_runtime_reproduction_audit.py` confirms `0.0` F1 parity delta and SHA-256 integrity across restored checkpoints.
+- **Level 3 (Completed Kaggle GPU Runs — Finalized):** Strict cross-fit + KB v3 (`Run #1`, `COMPLETE`, `outputs/stage2_strict_v3_collected/`) finished `0.930495` OOF Micro-F1 (`0.871374` Macro, `0.680970` `drug_n`). **`C2` QLoRA 7B is permanently retired (`ABORTED / REJECTED_COMPUTE_INFEASIBLE`)**. Budget-safe 3-backbone 110M Anti-Memorization + KB v3 CV (`Run #2 v3`, `--variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased`) is **`COMPLETE`** (`C1_AntiMem_BioLinkBase_K3_OOF = 0.935574` OOF; single-batch CPU Official Test revalidation `C1_AntiMem_BioLinkBase_3fold_K3 = 0.828550` Micro-F1, `0.811433` Macro-F1, `0.811897` MAVG, `p_holm = 0.9683` for `m=4` / `1.00` overall). Kaggle GPU quota is exhausted (`BLOCKED_BY_COMPUTE` for additional training such as BiLSTM-CRF or Knowledge Distillation).
 
 ### Dry-Run Preflight (CPU-safe, verify exact KB 16-D alignment & inputs)
 ```powershell
@@ -89,7 +89,7 @@ python scripts/run_stage2_verifier_kaggle_pipeline.py \
   --include-marginal-proposals --marginal-threshold 0.20 --enable-empty-bio-distractors \
   --output-dir outputs/stage2_strict_v3
 
-# Active GPU Run #2 v3 (3-Backbone 110M Anti-Memorization + KB v3 16-D 3-Fold CV):
+# Completed GPU Run #2 v3 (3-Backbone 110M Anti-Memorization + KB v3 16-D 3-Fold CV):
 python scripts/run_stage2_antimem_ensemble_cv.py \
   --splits-dir data/processed/protocol_b_cv_3fold \
   --candidates-root /path/to/stage2_strict_v3 \

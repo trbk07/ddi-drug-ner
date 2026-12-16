@@ -1,152 +1,230 @@
-# Drug Named Entity Recognition on the DDI Corpus 2013
+# DDI Drug NER — Nhận dạng Thực thể Thuốc trên DDI Corpus 2013 (SemEval-2013 Task 9.1)
 
-A reproducible, scientifically audited Deep Learning research pipeline for **Drug Named Entity Recognition (Drug NER)** on the **DDI Corpus 2013** (**SemEval-2013 Task 9.1**: *Recognition and classification of pharmacological substances*).
-
-> **Scope:** Strictly entity span detection and 4-class typing (`drug`, `brand`, `group`, `drug_n`) under exact character-offset matching (`0`-based half-open `[start, end)`). Out of scope: Drug–Drug Interaction relation extraction (Task 9.2), clinical advice, or drug normalization/linking.
+Hệ thống nghiên cứu Deep Learning cho bài toán **Biomedical Named Entity Recognition (NER)** nhằm trích xuất và phân loại 4 nhóm thực thể dược lý (`drug`, `brand`, `group`, `drug_n`) trên bộ ngữ liệu **DDI Corpus 2013 (SemEval-2013 Task 9.1)** trong hai miền văn bản **DrugBank** và **MEDLINE**. Dự án giới hạn nghiêm ngặt trong phạm vi **Drug NER (Task 9.1)** và không mở rộng sang bài toán trích xuất quan hệ tương tác thuốc–thuốc (Drug–Drug Interaction Relation Extraction, Task 9.2).
 
 ---
 
-## Key Contributions
+## 1. Tổng quan dự án
 
-1. **Leakage-Audited Document-Grouped Evaluation:** Stratified `document_id` 3-fold CV across all `714` Official Train documents (`0/9` exact duplicate-group overlap) and explicit decontamination of `188` supplemental Task 9.2 documents (`0` Train/Test overlap).
-2. **Error-Driven Neural Architectures:** Demonstrated across `3/3` CV folds that trained word-level `LinearChainCRF` beats constrained Viterbi (`0.9183` vs. `0.9119`, cutting Test multi-fold SD), and upgraded to **17-tag `BIOES` + R-Drop (`alpha = 0.7`) + domain-balanced sampling**, reducing MEDLINE spurious false positives by `29.5%`.
-3. **Strict Cross-Fit Stage-2 Contrastive Verifier + Pharmacological KB (`v3`):** Replaced target-shard-exposed mining with `85/15` document-isolated cross-fitting (`0` overlap) and Schema v3 (`16-D`) open biomedical priors (separating FDA `Drugs@FDA` from `openFDA NDC` listings and resolving ChEBI `RO:0000087` toxin/research roles), lifting Clean 3-Fold OOF Macro-F1 to **`0.8714`** and `drug_n` F1 to **`0.6810`** (`C1_Raw = 0.9305`; `C1_Calibrated_K1 = 0.9299` vs. `S4_Calibrated_K1 = 0.9183`, `p_holm = 0.0004`).
-4. **Controlled Anti-Memorization & Compute Governance:** Demonstrated within-fold memorization directly on Fold 0 (`val_drug_n_f1` falling `0.5672 → 0.4038` without masking) and curbed it on Fold-0 MEDLINE by `+4.95` pts total (`+3.52` pts in `am0` from embedding freeze + `kb_dropout = 0.15` + regularization `0.8063 → 0.8414`, plus `+1.43` pts incremental in `am1` from stochastic `[MASK]` replacement `0.8414 → 0.8557`), while retiring infeasible 7B QLoRA (`C2`, `ABORTED / REJECTED_COMPUTE_INFEASIBLE` at `~47.25 h/epoch` vs. `12 h` T4 cap).
-5. **Audit-Grade Reproducibility:** Exact `0.000000` raw-prediction rescoring parity (`8/8` CV and `16/16` Official Test `.jsonl` files), SHA-256 preflight verification, fail-fast span/bounds validation, pure-CPU `--dry-run` audit tooling, and **`199` offline CPU test cases (`174` test functions)** covering brute-force CRF parity and BIOES decoding.
+### 1.1. Đặt vấn đề và động lực y sinh
 
----
+Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (thuốc đã phê duyệt dùng cho người) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
 
-## Dataset Provenance ([`data/corpus_provenance.json`](data/corpus_provenance.json))
+### 1.2. Mục tiêu và phạm vi nghiên cứu
 
-- **Source:** Zenodo Record [`10560167`](https://zenodo.org/records/10560167) (`CC BY-NC 4.0`, `DDICorpus-2013.zip`, SHA-256 `87fc63e32ebce20d9841c372e0c594ec72d60882ab5621550ca73c3eaf80ab60`).
-
-| Split / Protocol Usage | Documents | Sentences | Gold Entities | Notes |
-|---|---:|---:|---:|---|
-| **Official Train (Task 9.1 / 9.2 shared)** | `714` (`572` DB / `142` ML) | `6,976` | `14,765` | Matches SemEval Table 1 exactly; grouped 3-fold CV splits (`0` doc overlap) |
-| **Official Test (Task 9.1 Drug NER)** | `112` (`54` DB / `58` ML) | `665` | `686` | Heavy MEDLINE (`55.7%` entities) & `51.3%` empty sentences (`685` printed vs. `686` XML) |
-| **Task 9.2 Expansion (Protocol B train only)** | `188` kept (`191` raw XML) | `1,223` | `2,883` | `3` overlapping docs removed; `0` Train/Test overlap; entity-only annotations |
+- Xây dựng pipeline có độ đúng toán học, kiểm soát rò rỉ dữ liệu (**Data Leakage**) ở cấp độ tài liệu (`document_id`) và cụm văn bản trùng lặp.
+- Đánh giá định lượng vai trò của Transformer tiền huấn luyện miền y sinh (`BioBERT`, `PubMedBERT`, `BioLinkBERT`), cấu trúc giải mã chuỗi (**BIO / BIOES** + **Linear-Chain CRF** + **Viterbi Decoding**), mở rộng dữ liệu được khử nhiễm (**Decontaminated Task 9.2**) và kiến trúc xác minh hai giai đoạn (**Two-Stage Span Verification** kết hợp **Pharmacological Knowledge Base**, **Contrastive Learning**, **Anti-memorization** và **Confidence Calibration**).
+- Công khai trung thực toàn bộ trạng thái thực nghiệm: phân biệt rạch ròi giữa **Confirmatory Evaluation** (`Protocol A`, đánh giá mù trước freeze) và **Post-Freeze Exploratory Evaluation** (`Protocol B / B2 / C / C-v3 AntiMem`), đồng thời cung cấp bộ kiểm định tự động trên CPU không cần GPU.
 
 ---
 
-## Method & Pipeline Overview
+## 2. Câu hỏi nghiên cứu và đóng góp
 
-```text
-Raw Text -> Stage-1 Diverse Encoders (BIOES + Word-Level LinearChainCRF + R-Drop + DomBal)
-         -> Multi-Backbone Span Candidate Union (97.37%–98.17% CV Exact Recall)
-         -> Strict 85/15 Cross-Fit Hard-Negative Mining (incl. Empty-Sentence Bio Distractors)
-         -> Stage-2 Contrastive StagedSpanVerifier (+ 16-D Gated KB v3 + Entity Surface Masking)
-         -> Fold-Local K1/K3 Prior Calibration & Span Decoding -> Strict Evaluation
-```
+### 2.1. Câu hỏi nghiên cứu (`RQ1–RQ5`)
 
-*Model Selection Summary ([`docs/FINAL_MODEL_DECISION.md`](docs/FINAL_MODEL_DECISION.md)):* **Best Final Model:** **`C1_AntiMem_BioLinkBase_3fold_K3`** (`15` e2e ckpts: `12` Stage-1 + `3` Stage-2; Strict `85/15` cross-fit + `16-D` KB v3 + embedding freeze + `[MASK]=0.25` + `K3`), achieving **`0.9356` grouped 3-fold OOF** and **`0.8286` Official Task 9.1 Test Micro-F1** (`0.8114` Macro, `0.5739` `drug_n`, `0.7583` MEDLINE; `p_holm = 1.00` vs. `ENS3_CV_R1_9ckpt` on `n = 112`). **Baselines & Negative Cost–Benefit Contrast:** Compact single-stage baseline **`BioLinkBERT_R3_PB_3fold`** (`3` ckpts, `0.8086` Test in `7.71 s`; `1`-ckpt `Refit90` `0.8077` in `2.68 s`), Official-Train-only baseline **`ENS3_CV_R1_9ckpt`** (`9` ckpts, `Protocol A`, `0.8029` Test), and 9-ckpt Stage-2 ensemble `ENS3_AntiMem_Base3_K3` (`0.9336` OOF / `0.8276` Test, negative cost–benefit at `3×` Stage-2 cost).
+- **`RQ1` (Architecture & Decoding):** Giữa các biến thể encoder và bộ giải mã (`Softmax Argmax`, `Constrained BIO/BIOES Viterbi`, word-level `LinearChainCRF`), cơ chế nào tối ưu hiệu năng nhận dạng thực thể và độ ổn định qua các fold?
+- **`RQ2` (Pretraining & Casing):** Tiền huấn luyện trên ngữ liệu y sinh (`PubMedBERT`, `BioLinkBERT`, `BioBERT`) và thuộc tính phân biệt chữ hoa/thường (**casing**) ảnh hưởng như thế nào tới từng lớp thực thể (`brand` vs. `drug_n`)?
+- **`RQ3` (Corpus Bottlenecks & Domain Shift):** Nguyên nhân gốc rễ nào gây ra khoảng cách hiệu năng giữa `DrugBank` và `MEDLINE`, tỷ lệ lỗi cao ở `drug_n`, và các lỗi ranh giới/nhầm kiểu?
+- **`RQ4` (Targeted Interventions & Stage-2 Verification):** Mở rộng dữ liệu Task 9.2 đã khử nhiễm, `BIOES-CRF + R-Drop + Domain-Balanced Sampling`, và hệ thống xác minh hai giai đoạn `StagedSpanVerifier` (KB v3 + Anti-memorization + K3 calibration) cải thiện tổng quát hóa ở mức nào, và chi phí đánh đổi ra sao?
+- **`RQ5` (Reproducibility, Calibration & Governance):** Hệ thống có thể tái lập độc lập bằng bộ công cụ CPU hay không, độ tin cậy hiệu chuẩn xác suất (**ECE / Brier / NLL**) ổn định thế nào giữa các fold, và điểm nghẽn tính toán nằm ở đâu?
 
----
+### 2.2. Đóng góp chính và trạng thái xác minh
 
-## Main Results
-
-> **Statistical Note:** On Official Test (`n = 112` docs), `B = 10,000` paired bootstrap & Holm-corrected permutation tests yield `p_holm = 1.00` across top comparators (`insufficient evidence of superiority`, **never** interpreted as equivalence). See [`experiments/diagnostics/master_leaderboard.csv`](experiments/diagnostics/master_leaderboard.csv) for all `67` audited rows.
-
-### Table A — Official SemEval-2013 Task 9.1 Test (`112` Docs, `665` Sents, `686` Entities)
-
-| System | Protocol & Role | Ckpts (e2e) | Strict Micro-F1 | Macro-F1 | `drug_n` F1 | DrugBank / MEDLINE F1 | Empty FP/100 |
-|---|---|---:|---:|---:|---:|---|---:|
-| `BioBERT_CRF_3fold` | Official Train Baseline (`Prot A`) | `3` | `0.7917` | `0.7517` | `0.4352` | `0.8958` / `0.7095` | — |
-| `ENS3_CV_R1_9ckpt` | Official Train Baseline (`Prot A`) | `9` | `0.8029` | `0.7563` | `0.4149` | `0.9100` / `0.7178` | `8.80` |
-| `BioLinkBERT_R3_Refit90_PB` (`1`-ckpt fast) | Compact Single-Stage (`Prot B`) | `1` | `0.8077` | `0.7757` | `0.4843` | `0.8942` / `0.7383` | `6.16` |
-| `BioLinkBERT_R3_PB_3fold` (`BIOES+CRF+RDrop`) | Compact Single-Stage (`Prot B`) | `3` | `0.8086` | `0.7709` | `0.4904` | `0.8864` / `0.7468` | `8.80` |
-| `ENS4_DomainClassAware_Bagged` (Stage-1 Union) | Stage-1 Union (`Prot B2`) | `12` | `0.8029` | `0.7754` | `0.4434` | `0.9070` / `0.7175` | `6.45` |
-| `S4_Strict_3fold_Raw` (`kb=0`, Strict Cross-Fit) | Stage-2 Ablation, `kb=0` (`Prot B2-Strict`) | `15` | `0.7863` | `0.7519` | `0.4495` | `0.8911` / `0.7047` | `10.56` |
-| `C1_KBv3_3fold_Raw` (`16-D` KB v3, Strict) | Stage-2 KB v3 Control (`Prot C-v3`) | `15` | `0.8081` | `0.7871` | `0.4576` | **`0.9195`** / `0.7212` | `9.38` |
-| `C1_AntiMem_BioLinkBase_3fold_Raw` (`[MASK]`, `KB v3`) | Stage-2 Anti-Mem Raw (`Prot C-v3 AM`) | `15` | `0.8216` | `0.8056` | `0.5574` | `0.9118` / `0.7506` | `9.38` |
-| **`C1_AntiMem_BioLinkBase_3fold_K3`** (`p_holm=1.00`) | **Best Final Model (`Prot C-v3 AM`)** | **`15`** | **`0.8286`** | `0.8114` | `0.5739` | `0.9148` / **`0.7583`** | `6.74` |
-| `ENS3_AntiMem_Base3_3fold_K3` (3×110M, `p_holm=1.00`) | Stage-2 3-Backbone Ensemble (`Prot C-v3 AM`) | `21` | `0.8276` | **`0.8162`** | **`0.5877`** | `0.9157` / `0.7557` | **`5.57`** |
-
-### Table B — Verified Development Evidence (Document-Grouped 3-Fold OOF, `714` Docs / `14,765` Entities)
-
-| System | Scope & Verification Status | Ckpts (e2e) | Micro-F1 | Macro-F1 | `drug_n` F1 | DrugBank / MEDLINE F1 | Empty FP/100 |
-|---|---|---:|---:|---:|---:|---|---:|
-| `ENS3_CV_R1` (`Protocol A`) | Verified OOF (`714` docs) | `9` | `0.9223` | `0.8253` | `0.5235` | `0.9397` / `0.7971` | — |
-| `Stage1_ENS4_DomainClassAware` (`Protocol B2`) | Verified Stage-1 OOF (`714` docs) | `12` | `0.9300` | `0.8558` | `0.6326` | `0.9429` / `0.8376` | `4.80` |
-| `S4_Contrastive_HardNeg_K1` (`kb=0`, Strict Cross-Fit) | **Verified Strict OOF** (`714` docs) | `15` | `0.9183` | `0.8440` | `0.6492` | `0.9307` / `0.8319` | `6.57` |
-| `C1_Contrastive_PharmKB_Raw` (Strict + `KB v3` 16-D) | **Verified Strict OOF** (`K1` vs `S4_K1`: `p_holm=0.0004`) | `15` | `0.9305` | `0.8714` | `0.6810` | `0.9440` / `0.8357` | `6.14` |
-| `C1_AntiMem_BioLinkBase_Raw` (`[MASK]`, `KB v3`) | **Verified Strict Anti-Mem OOF** (`Run #2`) | `15` | `0.9335` | `0.8793` | **`0.7121`** | `0.9434` / **`0.8636`** | `5.93` |
-| **`C1_AntiMem_BioLinkBase_K3`** (`[MASK]` + `K3`, `KB v3`) | **Verified Strict Anti-Mem OOF** (`Run #2`) | **`15`** | **`0.9356`** | `0.8789` | `0.7025` | **`0.9460`** / `0.8609` | **`3.81`** |
-| `ENS3_AntiMem_Base3_K1` (`PubMed+BioLink+BioBERT`) | **Verified Anti-Mem Ensemble OOF** | `21` | `0.9340` | **`0.8808`** | `0.7101` | `0.9451` / `0.8561` | `5.37` |
-| `ENS3_AntiMem_Base3_K3` (`PubMed+BioLink+BioBERT`) | **Verified Anti-Mem Ensemble OOF** | `21` | `0.9336` | `0.8711` | `0.6744` | `0.9450` / `0.8513` | `3.67` |
+| Nhóm đóng góp | Trạng thái xác minh | Bằng chứng & ghi chú |
+|---|---|---|
+| Pipeline tiền xử lý XML/JSONL chuẩn xác, audit 91 thực thể không biểu diễn được bởi BIO trên Train và chênh lệch `685` vs. `686` trên Test XML | **Đóng góp đã xác nhận** | `src/data/xml_parser.py`, `src/data/entity_representation.py`, `scripts/run_master_audit_suite.py` |
+| Pure-PyTorch `LinearChainCRF` đóng gói dãy hoạt động liên tục (contiguous active sequence), kiểm tra đối chiếu vét cạn (**brute-force parity**) cho BIO (9 nhãn) và BIOES (17 nhãn) | **Đóng góp đã xác nhận** | `src/models/crf_token_classifier.py`, `tests/test_quality_audit_fixes.py` |
+| Thiết kế **Strict Cross-Fit (85/15)** cô lập cụm trùng lặp + **Pharmacological KB Schema v3 (`16-D`)** tách rạch ròi FDA Drugs@FDA khỏi openFDA NDC và bổ sung vai trò độc tố ChEBI (`RO:0000087`) | **Đóng góp đã xác nhận** | `src/data/hard_negative_mining.py`, `src/data/pharmacological_kb.py`, `experiments/diagnostics/kb_v3_semantic_audit.json` |
+| Cơ chế khóa đánh giá Test chính thức (`assert_test_split_unlocked` + `official_test_access_log.json`), bộ kiểm thử đối chiếu SemEval `MAVG` với ghép cặp hai phía tối ưu (Kuhn's exact bipartite matching) và rescoring 100% file `.jsonl` gốc (`0.0` sai khác) | **Đóng góp đã xác nhận** | `src/utils/test_governance.py`, `src/evaluation/semeval_reference_scorer.py`, `experiments/diagnostics/metric_recomputation_audit.json` |
+| Mô hình Stage-2 Anti-memorization `C1_AntiMem_BioLinkBase_3fold_K3` (`0.935574` OOF Micro-F1; `0.828550` Test Micro-F1) và đánh giá độ vững CPU (`robustness_validation_audit.json`) | **Xác nhận hiệu năng (Exploratory Post-Freeze)** | Tuy nhiên kiểm định hoán vị ghép cặp tài liệu chưa đạt ý nghĩa thống kê trên Test (`p_holm = 0.9683` với `m=4`, `p_holm = 1.00` ở bảng tổng hợp `m=16`) |
+| Mô hình nền không dùng Transformer (`BiLSTM-CharCNN-CRF`), chưng cất tri thức gọn (**Knowledge Distillation**), chạy đa seed cho toàn bộ CV (`42, 123, 2026`), và kiểm chứng ngoại vi độc lập (`BC5CDR-Chemical`) | **`BLOCKED_BY_COMPUTE`** (cạn ngân sách Kaggle GPU) | Đã cung cấp giao thức thực thi và cấu hình đầy đủ tại `docs/quality_audit/REMAINING_LIMITATIONS.md` |
 
 ---
 
-## Key Scientific Findings & Error Analysis
+## 3. Dataset
 
-- **Domain Shift & Empty Sentences:** MEDLINE entity share grows `4.48×` from Official Train (`12.43%`, with `20.3%` empty sentences overall) to Official Test (`55.69%` MEDLINE entities, with `51.3%` empty sentences), explaining `60.5%` (`-7.22` pts) of `ENS3_CV_R1`'s CV→Test drop, with unseen mentions & rare `drug_n` driving the remaining `39.5%` (`-4.72` pts).
-- **Where Stage-2 Helps:** Exact non-overlapping error decomposition ([`stage2_error_decomposition.json`](experiments/diagnostics/stage2_error_decomposition.json)) shows KB-augmented verification slashes exact-boundary wrong-type errors (`545 → 413`, `-24.2%` vs. `S4_Raw`), while bounded `K3` calibration cuts total false positives (`1,039 → 838`) at a calibrated recall trade-off.
-- **Anti-Memorization Evidence:** Without surface masking (`AM0/AM2`), validation `drug_n` F1 degrades `0.5672 → 0.4038` across epochs while seen-surface F1 rises; on Fold 0, embedding freeze + `kb_dropout = 0.15` + regularization (`am0`) lifts MEDLINE F1 `+3.52` pts (`0.8063 → 0.8414`), and adding `[MASK] = 0.25` (`am1`) contributes `+1.43` pts further (`0.8414 → 0.8557`, `+4.95` pts combined).
+### 3.1. Thống kê tập dữ liệu chuẩn
 
-![Official SemEval-2013 Task 9.1 Test results across protocols](reports/figures/official_test_results_summary.png)
+- **Official SemEval-2013 Task 9.1 Train:** `714` documents (`572` DrugBank, `142` MEDLINE), `6,976` sentences, `14,765` entities (`9,425` `drug`, `1,437` `brand`, `3,399` `group`, `504` `drug_n`). Chia thành 3 fold cố định ở cấp độ tài liệu (`data/processed/cv_3fold/`) với `inner_train`, `inner_val` và `outer_val`.
+- **Official SemEval-2013 Task 9.1 Test:** `112` documents (`54` DrugBank theo cấu trúc file XML Zenodo vs. con số in nhầm `"52"` trong văn bản bài báo gốc, `58` MEDLINE), `665` sentences, **`686` gold entities** theo XML thực tế (bài báo Table 1 in `685`, không chỉnh sửa nhãn chuẩn). Đường dẫn Test mặc định bị khóa (`data/processed/test_task_9_1_canonical.jsonl` vắng mặt trong bản checkout mặc định).
+- **Decontaminated Task 9.2 Expansion (`Protocol B / B2 / C`):** Từ `191` tài liệu XML Task 9.2 ban đầu (`1,299` câu, `3,040` thực thể), quy trình khử nhiễm loại bỏ `3` tài liệu (`76` câu trùng khớp/gần trùng với Train), giữ lại **`188` tài liệu** (`1,223` câu, `2,883` thực thể chỉ sử dụng nhãn thực thể — không dùng nhãn quan hệ DDI). Kiểm tra hậu khử nhiễm (`experiments/task92_expansion/data_and_leakage_audit.json`) xác nhận **`0` trùng lặp câu** với Official Train và Official Test.
 
-*Figure 1. Official SemEval-2013 Task 9.1 Test strict Micro-F1 and per-domain/rare-class breakdowns across Protocol A, B, and B2 models ([source](experiments/diagnostics/official_test_compact_report.json)).*
+### 3.2. Độ phủ biểu diễn và External Knowledge Base
 
-![Domain shift decomposition and drug_n error breakdown](reports/figures/domain_shift_and_drug_n_analysis.png)
-
-*Figure 2. Symmetric domain-shift decomposition (`60.5%` domain composition vs. `39.5%` within-domain drop) and rare-class `drug_n` error profile ([source](experiments/diagnostics/domain_shift_and_generalization_audit.json)).*
-
----
-
-## Quick Start
-
-```bash
-# 1. Install pinned CPU verification dependencies (use requirements-train.txt on Kaggle/Colab GPU)
-pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-train.txt -c constraints/local-cpu.txt
-
-# 2. Verify corpus integrity, splits, raw-prediction rescoring & full offline test suite (--dry-run works cleanly under pure-CPU requirements.txt)
-python scripts/run_master_audit_suite.py --dry-run
-python scripts/run_methodology_diagnostics.py --dry-run
-HF_HUB_OFFLINE=1 pytest -q
-
-# 3. Single-text inference from any Stage-1 CRF/Viterbi checkpoint (no gold labels required)
-python scripts/infer.py --checkpoint runs/E06_biobert_v1_1_crf_seed123/best_model \
-  --text "Concomitant administration of warfarin and fluconazole increases bleeding risk." --decoding auto
-```
-
-See [`docs/REPRODUCTION_GUIDE.md`](docs/REPRODUCTION_GUIDE.md) for Level 1/2/3 clean-room reproduction commands, SHA-256 verification, and Kaggle/Colab training entry points.
+- Trên tập Train gốc với BIO-9 và `max_length = 512`, có `91` thực thể bị loại khi mã hóa tuần tự (`51` thực thể gián đoạn — discontinuous mentions, `40` lỗi căn lề tách từ — alignment mismatches, `0` lỗi chồng lấn thực thể lồng nhau hay cắt ngắn ở 512 subwords).
+- **Pharmacological Knowledge Base (`data/external_kb/pharmacological_kb_v3_snapshot.json.gz`, Schema v3, `16-D`):** Tách bạch **FDA Drugs@FDA** (`5,301` generics, `11,695` brands — phản ánh phê duyệt điều trị) khỏi **openFDA NDC** (`17,155` generics, `41,042` brands — danh mục sản phẩm lưu hành), bổ sung **MeSH**, **HGNC** và **ChEBI (`RO:0000087`)** (`2,017` toxin/venoms, `5,730` research roles) cùng `approval_status_unknown_flag`. Nguồn **ChEMBL API** không khả dụng tại thời điểm xây dựng (`missing_source`, trả vector 0 được mask rõ ràng thay vì bịa bản ghi). Trên kiểm định nội bộ Fold 0, việc loại bỏ FDA Drugs@FDA làm `brand` F1 giảm từ `0.8235` xuống `0.6006` (`delta = -0.0192` Micro-F1 trong `experiments/diagnostics/kb_v3_semantic_audit.json`).
 
 ---
 
-## Repository Structure
+## 4. Kiến trúc mô hình
+
+### 4.1. Giai đoạn 1 (`Stage-1 Sequence Tagging` & `Candidate Union`)
+
+- **Encoders:** `BioBERT-v1.1`, `PubMedBERT-fulltext`, `BioLinkBERT-base`, `BioLinkBERT-large`, `SciBERT`, `BioMed-RoBERTa`.
+- **Sequence Decoding & Loss:** Kết hợp nhãn **BIOES (17 tags)**, **Word-level Linear-Chain CRF** với ràng buộc chuyển trạng thái hợp lệ ở cả `forward()` và `decode()`, **Cross-Sentence Document Context (±1 sentence)**, **R-Drop KL consistency**, **Domain-Balanced Sampling** (`MedLine` target `0.35`), và **Empty-Sentence Weighting (`1.5`)**.
+- **Stage-1 Union (`ENS4`):** Hợp nhất đề xuất ứng viên (`SpanCandidate`) từ `12` checkpoints (`4` backbones × `3` folds) kèm đặc trưng số phiếu bầu (`stage1_votes`, phân bố nhãn Stage-1, chiều dài).
+
+### 4.2. Giai đoạn 2 (`Stage-2 StagedSpanVerifier` + AntiMem + Calibration)
+
+- **Kiến trúc `StagedSpanVerifier` (`src/models/staged_span_verifier.py`):** Đánh dấu ứng viên trong ngữ cảnh tài liệu (`±2` câu) bằng cặp token đặc biệt `[ENT] ... [/ENT]`, tổng hợp biểu diễn `[CLS]`, mean-pooling cụm thực thể, biên trái/phải, width embedding, Stage-1 priors (`7-D`, có `stage1_feature_dropout`) và vector tri thức **KB v3 (`16-D`)** qua cổng lọc phi tuyến (`kb_gate`).
+- **Hàm mục tiêu kết hợp:** Cross-Entropy 5 lớp `(NONE, drug, brand, group, drug_n)` + Supervised Contrastive Prototype Loss + R-Drop symmetric KL.
+- **Anti-memorization (`AntiMem`):** Đóng băng ma trận từ vựng tiền huấn luyện (`freeze_pretrained_word_embeddings=True`, giữ nguyên gradient cho `[ENT]`/`[/ENT]`), che ngẫu nhiên bề mặt thực thể bằng `[MASK]` với xác suất `0.25`, và giữ nguyên trạng thái đóng băng cho nhánh `pooler` không dùng.
+- **Confidence Calibration (`K1 / K3`):** Tối ưu scalar **Temperature Scaling** (L-BFGS trên NLL ở `inner_val`), tinh chỉnh ngưỡng toàn cục / từng miền có chặn giới hạn **Empty-Sentence False Positive (`empty_fp_per_100`)**, kết hợp tham số `single_vote_margin` (`K3`) nhằm lọc nhiễu các ứng viên chỉ có `1` phiếu Stage-1.
+
+### 4.3. Nhánh mô hình gọn (`Compact Deployment Tiers`)
+
+- **`BioLinkBERT_R3_Refit90_PB`** (`1` checkpoint, `BIOES-CRF + R-Drop + Domain-Balanced + Task 9.2`): Đạt **`0.807692` Official Test Strict Micro-F1** trong **`2.681s`** trên Tesla T4 (`476.5 MB` VRAM), đóng vai trò điểm khởi đầu gọn nhẹ trên đường biên Pareto.
+- **`BioLinkBERT_R3_PB_3fold`** (`3` checkpoints): Đạt **`0.808633` Test Micro-F1** (`7.709s` T4).
+
+---
+
+## 5. Research Methodology
+
+1. **Grouped Cross-Validation & Strict Cross-Fit Isolation:** Mọi phân chia `outer_val` và shard Stage-B đều khóa theo `document_id` và cụm nội dung chuẩn hóa (`_normalized_doc_text_key`) trong `src/data/hard_negative_mining.py`. Trong quy trình Strict Cross-Fit (`85/15`), phân vùng mục tiêu (`target_shard`) hoàn toàn vắng mặt trong cả `miner_train` lẫn `miner_inner_val` chọn checkpoint sinh ứng viên hard negative.
+2. **Test-Lock Governance (`src/utils/test_governance.py`):** Các script huấn luyện và đánh giá (`src/training/trainer.py`, `scripts/evaluate.py`, `scripts/evaluate_frozen_roster.py`, `scripts/run_stage2_strict_kbv3_official_test.py`, `scripts/run_statistical_validation.py`, `scripts/run_scorer_parity_audit.py`, `scripts/compare_task92_expansion_official_test.py`, `scripts/run_generalization_and_rare_class_audits.py`) đều từ chối truy cập dữ liệu Test trừ khi có `--allow-test` và `--freeze-manifest` hợp lệ có chữ ký duyệt (`owner_approved: true`), đồng thời ghi nhật ký vào `official_test_access_log.json`.
+3. **Phân tách Confirmatory vs. Exploratory:** Chỉ `ENS3_CV_R1_9ckpt` (`Protocol A`) là chuẩn đối chiếu tiền khóa (**Confirmatory Pre-Freeze**). Do tập Official Test (`n = 112` tài liệu) đã được đánh giá qua nhiều vòng phát triển `Protocol B -> C -> C-v3`, mọi kết quả sau `Protocol A` được phân loại trung thực là **Post-Freeze Exploratory** và lựa chọn cấu hình cuối (`C1_AntiMem_BioLinkBase_3fold_K3`) được thực hiện hoàn toàn trên **3-Fold CV OOF** trước khi chạy đánh giá Test một lần trên CPU.
+
+---
+
+## 6. Kết quả thực nghiệm
+
+### 6.1. Bảng đối chuẩn chuẩn hóa (`Canonical Benchmark Summary`)
+
+| Hệ thống (`system_id`) | Protocol & Phạm vi | Tổng ckpts (S1+S2) | OOF Micro-F1 (`714` docs) | Test Micro-F1 (`686` gold) | Test Macro-F1 | `drug_n` Test F1 | DrugBank Test F1 | MEDLINE Test F1 | Trạng thái bằng chứng |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `BioBERT_CRF_3fold` | `Protocol A` (Train gốc) | 3 (3+0) | `0.9183` | `0.791667` | — | — | — | — | `FROZEN_CONFIRMATORY` |
+| `ENS3_CV_R1_9ckpt` | `Protocol A` (Train gốc) | 9 (9+0) | `0.9223` | **`0.802899`** | `0.7563` | `0.4149` | `0.9100` | `0.7178` | **`CONFIRMATORY_PRIMARY`** |
+| `BioLinkBERT_R3_Refit90_PB` | `Protocol B` (+Task 9.2) | 1 (1+0) | `—` (`Refit90`) | `0.807692` | `0.775684` | `0.484305` | — | — | `POST_FREEZE_EXPLORATORY` |
+| `BioLinkBERT_R3_PB_3fold` | `Protocol B` (+Task 9.2) | 3 (3+0) | `0.9168` | `0.808633` | `0.770861` | `0.490385` | — | — | `POST_FREEZE_EXPLORATORY` |
+| `ENS4_DomainClassAware_Bagged_12ckpt` | `Protocol B2` (Stage-1 union) | 12 (12+0) | `0.9300` | `0.802941` | `0.766227` | `0.440000` | `0.903226` | `0.722456` | `POST_FREEZE_EXPLORATORY` |
+| `C1_PharmKB_3fold_K2` | `Protocol C` (KB v2 historical) | 15 (12+3) | `0.9321` | `0.811168` | `0.7982` | `0.4978` | — | — | `HISTORICAL_SUPERSEDED` |
+| `S4_Strict_3fold_K1` | `Protocol C-v3` (No KB, K1) | 15 (12+3) | `0.9183` | `0.793129` | `0.771747` | `0.478261` | `0.892754` | `0.712406` | `POST_FREEZE_EXPLORATORY` |
+| `C1_KBv3_3fold_K1` | `Protocol C-v3` (BioLinkLarge, K1) | 15 (12+3) | `0.9299` | `0.804270` | `0.773620` | `0.464646` | `0.895062` | `0.728947` | `POST_FREEZE_EXPLORATORY` |
+| **`C1_AntiMem_BioLinkBase_3fold_K3`** | **`Protocol C-v3 AntiMem`** | **15 (12+3)** | **`0.935574`** | **`0.828550`** | **`0.811433`** | **`0.573913`** | **`0.914754`** | **`0.758344`** | **`CANONICAL_FINAL_EXPLORATORY`** |
+| `ENS3_AntiMem_Base3_3fold_K3` | `Protocol C-v3 AntiMem` | 21 (12+9) | `0.933592` | `0.827637` | `0.816161` | `0.587719` | `0.917315` | `0.753408` | `EXPLORATORY_DOMINATED_BY_SINGLE` |
+| `C2_QLoRA_Qwen25_7B_Fold0` | `Protocol C` (7B 4-bit) | 13 | — | — | — | — | — | — | `ABORTED_COMPUTE_INFEASIBLE` |
+
+*Lưu ý chuẩn xác về định nghĩa chỉ số:* Theo chuẩn SemEval-2013, chỉ số **`MAVG`** (harmonic mean của Macro-Precision và Macro-Recall) trên Test của `C1_AntiMem_BioLinkBase_3fold_K3` là **`0.811897`**, phân biệt với trung bình cộng F1 từng lớp **`Macro-F1 = 0.811433`**. Đối chiếu lại từ toàn bộ file dự đoán `.jsonl` thô thông qua `scripts/run_scorer_parity_audit.py` (23 hệ thống) và `scripts/run_methodology_diagnostics.py` (49 tập dự đoán gồm 8 KBv2 OOF + 9 AntiMem OOF + 16 KBv2 Test + 16 AntiMem Test) cho sai số tối đa **`0.000000`**.
+
+### 6.2. Kiểm định ý nghĩa thống kê, hiệu chuẩn và độ vững (`Statistical, Calibration & Robustness`)
+
+- **Statistical Significance (`n = 112` Official Test docs, `B = R = 10,000`):** Khi đối chiếu trực tiếp `C1_AntiMem_BioLinkBase_3fold_K3` với `ENS3_CV_R1_9ckpt`, chênh lệch quan sát đạt **`+2.5652` điểm phần trăm** (`CI95 [-1.30, +7.00]` pts, `bootstrap_win_proportion = 0.8929`, tỷ lệ thắng/hòa/thua cấp tài liệu `21/77/14`, paired Cohen's `dz = -0.0090`), nhưng `raw_p = 0.266473` và **`p_holm = 0.968304`** (cho gia đình `m = 4` đối chứng ưu tiên trong `statistical_validation_10k.json`, hoặc `p_holm = 1.00` ở bảng tổng hợp `m = 16`). Do đó, **chưa đủ bằng chứng thống kê bác bỏ giả thuyết không** ở ngưỡng `alpha = 0.05` trên `112` tài liệu Test.
+- **Stage-2 Inner-Val Calibration (`9` fold calibrators):** Trên 3 fold của `C1_AntiMem_BioLinkBase K3`, Temperature Scaling đạt `T = 0.874 ± 0.076`, giảm `NLL` từ `0.2933` xuống `0.2835`, giảm `ECE (10 bins)` từ `0.0253` xuống `0.0169` và giảm cảnh báo giả trên câu rỗng (`empty_fp_per_100`) từ `7.27` xuống `3.92`.
+- **Live CPU Robustness (`200` stratified Fold-0 `outer_val` sentences trên `BioBERT-CRF fold0`):** Điểm F1 gốc `0.8998` hầu như không đổi khi bỏ dấu gạch nối (`hyphen_to_space: 0.8996`, `-0.02` pts) hoặc thêm nhiễu ngữ cảnh cuối câu (`context_distractor_suffix: 0.8935`, `-0.63` pts), giảm trung bình khi chuyển sang chữ thường (`lowercase: 0.8549`, `-4.49` pts tập trung ở DrugBank), và sụp đổ nghiêm trọng khi viết hoa toàn bộ (`uppercase: 0.2546`, `-64.52` pts, `emptyFP = 39.53/100`).
+
+---
+
+## 7. Final Model Decision
+
+- **Lựa chọn cuối cùng (`Canonical Final System`):** **`C1_AntiMem_BioLinkBase_3fold_K3`** (`12` Stage-1 checkpoints + `3` Stage-2 `BioLinkBERT-base` + `KB v3 16-D` + `AntiMem` + `K3 calibration`), được chọn dựa trên vị trí **hạng 1 trên Grouped 3-Fold CV OOF (`0.935574` Micro-F1)** trước khi mở đánh giá CPU trên Test (`0.828550`).
+- **Kết quả âm tính về hiệu quả chi phí của Ensemble Stage-2 (`ENS3_AntiMem_Base3_3fold_K3`):** Hòa trộn 3 backbone Stage-2 (`21` checkpoints tổng) không vượt qua được một họ `BioLinkBERT-base` (`15` checkpoints) cả trên OOF (`0.933592` vs. `0.935574`) lẫn Test (`0.827637` vs. `0.828550`) do `PubMedBERT` suy giảm trên `MEDLINE`, trong khi tăng gấp `2.68×` thời gian chạy Stage-2 cached trên CPU (`2,285.70s` vs. `854.07s` cho `665` câu).
+- **Lựa chọn triển khai theo tầng (`configs/inference_tiers.yaml`):**
+  - `local_demo`: `BioBERT_CRF_fold0` (`outputs/audit_cache/ckpt_biobert_crf_fold0/best_model`) — sẵn sàng chạy CPU offline ngay trong repo.
+  - `lightweight`: `BioLinkBERT_R3_Refit90_PB` (`1` checkpoint, `0.807692` Test F1, `2.681s` trên Tesla T4).
+  - `balanced`: `BioLinkBERT_R3_PB_3fold` (`3` checkpoints, `0.808633` Test F1, `7.709s` trên Tesla T4).
+  - `confirmatory_primary`: `ENS3_CV_R1_9ckpt` (`9` checkpoints, `0.802899` Test F1, `25.065s` trên T4).
+  - `research`: `C1_AntiMem_BioLinkBase_3fold_K3` (`15` checkpoints, `0.828550` Test F1).
+
+---
+
+## 8. Repository Structure
 
 ```text
 ddi-drug-ner/
-├── configs/        # YAML configs for encoders, BIOES-CRF, KB v2/v3, and AM0–AM3 ablations
-├── constraints/    # Environment locks (local-cpu.txt, colab-t4.txt, kaggle-t4.txt)
-├── data/           # Provenance, split manifests, oracle summaries, and KB v2/v3 snapshots
-├── docs/           # Protocol governance, final decision record, reproduction guide, defense Q&A
-├── experiments/    # Diagnostics JSONs, Master Leaderboard CSV, Stage-1 & Stage-2 CV/Test results
-├── notebooks/      # EDA, training, grouped CV, and Stage-2 Kaggle/Colab notebooks
-├── reports/        # Markdown snapshots & publication figures
-├── scripts/        # CLI preprocessing, training, cross-fit mining, calibration, & auditing
-├── src/            # Core parsing, BIO/BIOES-CRF, verifier, KB lookup, evaluation, & provenance
-├── tests/          # Offline unit, brute-force CRF parity, invariance, and integration tests
-└── research_log.md # Chronological experiment, hypothesis, bug, and decision log
+├── .github/workflows/ci.yml        # GitHub Actions CPU CI (pytest, notebook & exclusion checks, consistency dry-run)
+├── configs/                        # Cấu hình thực nghiệm YAML & configs/inference_tiers.yaml
+├── constraints/local-cpu.txt       # Khóa phiên bản dependency CPU để chạy offline
+├── data/
+│   ├── external_kb/                # Snapshot KB v2 (12-D) và KB v3 (16-D) nén .json.gz
+│   ├── processed/                  # Các phân tách train/val và 3-fold CV (Protocol A & Protocol B)
+│   └── splits/                     # Manifest SHA-256 cố định của grouped_cv_3fold & protocol_b
+├── docs/                           # Tài liệu thiết kế, quy trình, đối chiếu trích dẫn & báo cáo kiểm toán
+│   └── quality_audit/              # Master Issue Registry, Audit Rounds 1–4, Historical Impact & Sync Guides
+├── experiments/                    # Kết quả tổng hợp CSV/JSON, manifest freeze và experiments/diagnostics/
+├── notebooks/                      # 10 Jupyter notebooks nghiên cứu (EDA, baselines, CV, Stage-2, diagnostics)
+├── outputs/                        # Cache cục bộ (ckpt_biobert_crf_fold0, official_test predictions, calibrators)
+├── reports/                        # Snapshot báo cáo khoa học (final_project_report.md, paper_review_report.md) & figures/
+├── scripts/                        # CLI scripts (train, evaluate, infer, run_experiments, verify_documentation_consistency, audit)
+├── src/                            # Thư viện lõi (data/, models/, training/, evaluation/, utils/test_governance.py)
+└── tests/                          # Bộ kiểm thử đơn vị và hồi quy offline (pytest)
 ```
 
 ---
 
-## Official Reports & Research Log
+## 9. Quick Start
 
-- **Final Project Report (Google Docs):** [Final Project Report — Drug NER on DDI Corpus 2013](https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit)
-- **Paper Review Report (Google Docs):** [Paper Review Report — Drug NER on DDI Corpus 2013](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit)
-- **Research Log:** [`research_log.md`](research_log.md)
+Tất cả các lệnh dưới đây đã được chạy và xác minh trực tiếp trên môi trường CPU local (`.venv`, Python `3.13.14`, PyTorch `2.15.0+cpu`, `HF_HUB_OFFLINE=1`):
+
+### 9.1. Cài đặt môi trường CPU & kiểm thử toàn diện
+
+```powershell
+pip install -r requirements-train.txt -c constraints/local-cpu.txt
+python scripts/run_experiments.py --suite cpu-verify
+```
+
+Lệnh `--suite cpu-verify` lần lượt chạy `pytest -q` (toàn bộ unit/integration/regression tests offline), `run_master_audit_suite.py --dry-run`, `run_methodology_diagnostics.py --dry-run` và `verify_documentation_consistency.py`.
+
+### 9.2. Suy luận cục bộ trên CPU (`Inference`)
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+python scripts/infer.py --tier local_demo `
+  --text "Concomitant administration of warfarin and fluconazole increases bleeding risk."
+```
+
+*(Lưu ý: Trọng số `model.safetensors` / `verifier_state.pt` cho các tier `lightweight`, `balanced`, `research` được lưu trên Kaggle/Google Drive do giới hạn dung lượng Git; xem hướng dẫn tải về và kiểm tra checksum SHA-256 tại [docs/REPRODUCTION_GUIDE.md](docs/REPRODUCTION_GUIDE.md).)*
+
+### 9.3. Chạy lại toàn bộ bộ kiểm toán CPU (Audit, Efficiency, Calibration & Robustness)
+
+```powershell
+python scripts/run_experiments.py --suite audit
+python scripts/run_experiments.py --suite calibration-robustness
+python scripts/run_experiments.py --suite efficiency
+```
 
 ---
 
-## Key Limitations
+## 10. Reviewer Quick Navigation
 
-- **Official Test Exposure & Statistical Power:** Official Test (`112` docs) was evaluated across earlier development iterations; `C1_AntiMem_BioLinkBase_3fold_K3` was selected strictly by 3-fold CV OOF (`0.9356`, #1 prior to testing) with zero hyperparameter or threshold tuning on Test, and small sample size (`n = 112`) yields `p_holm = 1.00` across top systems.
-- **Temporal & Ontology Skew:** KB v3 (2026 snapshots) introduces temporal mismatch against 2013 gold annotations; ChEMBL API was unavailable during offline build (zero-masked explicitly).
-- **Hardware & Scorer Scope:** Local runtime is CPU-only; exact-match evaluation uses `custom_strict_span_f1` (verified against golden fixtures; original 2013 Java JAR not executed in CI).
+| Tài liệu / Thành phần | Đường dẫn | Nội dung tóm tắt |
+|---|---|---|
+| **Final Project Report (Local Snapshot)** | [reports/final_project_report.md](reports/final_project_report.md) | Báo cáo kỹ thuật đầy đủ từ EDA, mô hình, thực nghiệm tới phân tích lỗi |
+| **Paper Review Report (Local Snapshot)** | [reports/paper_review_report.md](reports/paper_review_report.md) | Tổng quan tài liệu (Literature Review) và ma trận so sánh độ tương thích |
+| **Research Log** | [research_log.md](research_log.md) | Nhật ký nghiên cứu khoa học theo trình tự thời gian & quyết định |
+| **Master Issue Registry & Quality Audits** | [docs/quality_audit/MASTER_ISSUE_REGISTRY.md](docs/quality_audit/MASTER_ISSUE_REGISTRY.md) | Danh mục toàn bộ vấn đề kiểm toán (`QA-001`–`QA-032`), nguyên nhân gốc và bằng chứng sửa chữa |
+| **Audit Rounds & Final Verification** | [docs/quality_audit/FINAL_VERIFICATION_REPORT.md](docs/quality_audit/FINAL_VERIFICATION_REPORT.md) | Tổng kết Audit Rounds 1–4, bảng Before–After, Traceability và Rubric tự đánh giá |
+| **Dataset & Leakage Audit** | [docs/quality_audit/DATA_INTEGRITY_AUDIT.md](docs/quality_audit/DATA_INTEGRITY_AUDIT.md) | Kiểm toán dữ liệu thô, BIOES, Task 9.2 decontamination, Domain Shift & KB v3 |
+| **Model Implementation (`CRF` & `Verifier`)** | [src/models/crf_token_classifier.py](src/models/crf_token_classifier.py) | Cài đặt `LinearChainCRF` & `StagedSpanVerifier` ([staged_span_verifier.py](src/models/staged_span_verifier.py)) |
+| **Master Leaderboard** | [experiments/diagnostics/master_leaderboard.csv](experiments/diagnostics/master_leaderboard.csv) | Bảng xếp hạng hợp nhất phân cấp theo evidence tier (`67` dòng) |
+| **Statistical Validation (10k)** | [experiments/diagnostics/statistical_validation_10k.json](experiments/diagnostics/statistical_validation_10k.json) | Bootstrap 10k, Permutation test, Holm-Bonferroni, Win/Tie/Loss & Cohen's $d_z$ |
+| **Error Decomposition & Human Audit** | [experiments/diagnostics/stage2_error_decomposition.json](experiments/diagnostics/stage2_error_decomposition.json) | Phân rã lỗi FN/FP OOF & Test; biểu mẫu chấm người [human_error_review_sheet_template.csv](experiments/error_analysis/human_error_review_sheet_template.csv) (`n=150`) |
+| **Reproduction & Tier Configs** | [docs/REPRODUCTION_GUIDE.md](docs/REPRODUCTION_GUIDE.md) | Quy trình tái lập sạch, [configs/inference_tiers.yaml](configs/inference_tiers.yaml), notebook GPU kế tiếp [11_compact_kd_and_multiseed_confirmation.ipynb](notebooks/11_compact_kd_and_multiseed_confirmation.ipynb) |
+| **Test Suite & CI** | [tests/test_quality_audit_fixes.py](tests/test_quality_audit_fixes.py) | Kiểm thử tự động ([test_continuation_pipelines.py](tests/test_continuation_pipelines.py)) & [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+| **Remaining Limitations & GPU Protocols** | [docs/quality_audit/REMAINING_LIMITATIONS.md](docs/quality_audit/REMAINING_LIMITATIONS.md) | Toàn bộ giới hạn khoa học, thiết kế Human Audit & lệnh GPU cho giai đoạn kế tiếp |
 
-## References & License
+---
 
-- Segura-Bedmar, I., Martínez, P., & Herrero-Zazo, M. (2013). *SemEval-2013 Task 9: Extraction of Drug-Drug Interactions from Biomedical Texts (DDIExtraction 2013)*.
-- Herrero-Zazo, M., Segura-Bedmar, I., Martínez, P., & Declerck, T. (2013). *The DDI corpus: An annotated corpus with pharmacological substances and drug–drug interactions*. *JBI*, 46(5), 914–920.
-- Code in this repository is documented for academic research; DDI Corpus 2013 raw data remains subject to its **CC BY-NC 4.0** license (`data/raw/` excluded from Git).
+## 11. Limitations
+
+1. **Official Test Exposure & Adaptive OOF Reuse:** Tập Official Task 9.1 Test (`n = 112` tài liệu) chỉ thực sự mù ở lần khóa `Protocol A` (`ENS3_CV_R1_9ckpt = 0.8029`). Các kết quả `Protocol B / C / C-v3 AntiMem` là **Post-Freeze Exploratory**; tương tự, 714 tài liệu Train cũng đã được tái sử dụng nhiều vòng cho OOF selection (chưa có vòng lặp lồng **Nested Grouped CV** độc lập).
+2. **Độ bất định thống kê & Khoảng cách tổng quát hóa miền:** Trên 112 tài liệu Test, mức cải thiện của `C1_AntiMem_BioLinkBase_3fold_K3` so với `ENS3_CV_R1_9ckpt` chưa có ý nghĩa thống kê (`p_holm = 0.9683`). Khoảng cách `OOF -> Test` còn `10.70` điểm phần trăm (`93.56% -> 82.86%`) và khoảng cách `DrugBank -> MEDLINE` trên Test là `15.64` điểm phần trăm (`91.48% -> 75.83%`).
+3. **Thực thể hiếm (`drug_n`), thực thể gián đoạn & Giới hạn Stage-1:** `drug_n` chỉ đạt `57.39%` trên Test (`0/6` recall trên DrugBank Test); các thực thể gián đoạn (`0/2` recall trên Test) bị loại khỏi biểu diễn BIO Stage-1 ngay từ khâu dựng ứng viên (`186` thiếu ứng viên hoàn toàn + `199` lệch biên một phần trên 714 docs OOF — giới hạn trần lý thuyết của Stage-2).
+4. **Độ lệch thời gian của Knowledge Base (Temporal Mismatch 2013 vs. 2026) & Thiếu ChEMBL:** Các nguồn FDA Drugs@FDA và openFDA NDC hiện đại có thuốc mới phê duyệt sau năm 2013 dẫn đến nguy cơ phân loại sai các chất từng là `drug_n` năm 2013; ChEMBL API timeout tại thời điểm thu thập nên chỉ được xử lý bằng zero-masking.
+5. **Tài nguyên tính toán & Kiểm chứng ngoại vi:** Vì đã sử dụng hết hạn mức Kaggle GPU hiện có, các thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, chưng cất mô hình gọn `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, đánh giá ngoài trên `BC5CDR-Chemical`) đang ở trạng thái **`BLOCKED_BY_COMPUTE`** — tuy nhiên toàn bộ mã nguồn, cấu hình, bộ kiểm tra trùng lặp, kiểm thử CPU và notebook thực thi (`src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `scripts/audit_external_corpus_overlap.py`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`) đã được cài đặt và kiểm chứng đầy đủ `--dry-run`. File `verifier_state.pt` của Stage-2 nằm trên lưu trữ Kaggle bên ngoài nên chưa thể benchmark Stage-2 live forward trên CPU local. Ngoài ra, bộ đánh giá SemEval Java năm 2013 gốc đã ngừng lưu trữ trực tuyến nên độ tương thích chỉ được chứng minh qua bộ standoff sạch tự kiểm chứng (`scorer_compatibility_audit.json`, `max_abs_diff = 0.0`).
+
+---
+
+## 12. References và Citation
+
+- Herrero-Zazo, M., Segura-Bedmar, I., Martínez, P., & Declerck, T. (2013). The DDI corpus: An annotated corpus with pharmacological substances and drug-drug interactions. *Journal of Biomedical Informatics*, 46(5), 914–920.
+- Segura-Bedmar, I., Martínez, P., & Herrero-Zazo, M. (2013). SemEval-2013 Task 9: Extraction of drug-drug interactions from biomedical texts (DDIExtraction 2013). *Proceedings of SemEval-2013*, 341–350.
+- Segura-Bedmar, I., Suárez-Paniagua, V., & Martínez, P. (2015). Exploring word embedding for drug name recognition. *Proceedings of BioNLP 2015*, 64–72.
+- Lee, J., et al. (2020). BioBERT: a pre-trained biomedical language representation model for biomedical text mining. *Bioinformatics*, 36(4), 1234–1240.
+- Gu, Y., et al. (2021). Domain-specific language model pretraining for biomedical natural language processing (PubMedBERT). *ACM Transactions on Computing for Healthcare*, 3(1), 1–23.
+- Yasunaga, M., Leskovec, J., & Liang, P. (2022). LinkBERT: Pretraining language models with document links. *Proceedings of ACL 2022*, 8003–8016.
+- Lample, G., Ballesteros, M., Subramanian, S., Kawakami, K., & Dyer, C. (2016). Neural architectures for named entity recognition. *Proceedings of NAACL-HLT 2016*, 260–270.
+- Luoma, J., & Pyysalo, S. (2020). Exploring cross-sentence contexts for named entity recognition with BERT. *Proceedings of COLING 2020*, 904–914.
+- Wu, L., et al. (2021). R-Drop: Regularized dropout for neural networks. *NeurIPS 2021*, 34, 10890–10905.
+- Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. *ICML 2017*, 1321–1330.
+- External KBs: openFDA Drugs@FDA & NDC APIs; MeSH (NLM); HGNC; ChEBI (EMBL-EBI).
+- Giấy phép mã nguồn: Xem tệp `LICENSE` nếu áp dụng hoặc sử dụng cho mục đích nghiên cứu học thuật trên bộ DDI Corpus 2013 theo điều khoản gốc của tác giả ngữ liệu.

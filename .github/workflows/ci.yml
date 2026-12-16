@@ -36,3 +36,8 @@ jobs:
       - name: Verify notebooks integrity and local-only exclusions
         run: |
           python -c "import json; from scripts.run_prefreeze_rehearsal import check_git_and_local_exclusions, check_notebooks_integrity; g = check_git_and_local_exclusions(); nb = check_notebooks_integrity(); print(json.dumps({'git': g, 'notebooks': nb}, indent=2)); assert g['passed'] and nb['passed']"
+
+      - name: Verify experiment runner dry-run and documentation consistency
+        run: |
+          python scripts/run_experiments.py --suite cpu-verify --dry-run
+          python scripts/verify_documentation_consistency.py --skip-manifest-hashes

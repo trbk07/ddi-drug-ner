@@ -23,7 +23,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
+from src.utils.test_governance import (  # noqa: E402
+    append_official_test_access_log,
+    assert_test_split_unlocked,
+)
 from scripts.evaluate_span_verification_and_kb import (  # noqa: E402
     _evaluate_predictions_full,
     run_official_test_evaluation,
@@ -72,17 +75,21 @@ def _verify_kb_and_inputs(
 ) -> dict[str, str]:
     """Fail closed if Official Test, KB v3 (16-D), or Stage-1 hashes diverge."""
     expected_test = str(manifest_data.get("test_jsonl_sha256") or "").strip().lower()
+    if not expected_test:
+        raise ValueError("Freeze manifest missing required 'test_jsonl_sha256'.")
     actual_test = sha256_file(test_jsonl)
-    if expected_test and actual_test != expected_test:
+    if actual_test != expected_test:
         raise ValueError(f"Official Test SHA-256 mismatch: actual={actual_test}, expected={expected_test}")
 
     expected_kb = str(manifest_data.get("kb_snapshot_sha256") or "").strip().lower()
     expected_kb_raw = str(manifest_data.get("kb_snapshot_sha256_uncompressed") or "").strip().lower()
     allowed_kb_hashes = {h for h in (expected_kb, expected_kb_raw) if h}
+    if not allowed_kb_hashes:
+        raise ValueError("Freeze manifest missing required 'kb_snapshot_sha256'.")
     if kb_snapshot_json is None or not kb_snapshot_json.is_file() or kb is None:
         raise FileNotFoundError(f"KB v3 snapshot is required for Strict KB v3 verification: {kb_snapshot_json}")
     actual_kb = sha256_file(kb_snapshot_json)
-    if allowed_kb_hashes and actual_kb not in allowed_kb_hashes:
+    if actual_kb not in allowed_kb_hashes:
         raise ValueError(
             f"KB v3 SHA-256 mismatch: actual={actual_kb}, expected one of {sorted(allowed_kb_hashes)}"
         )
@@ -94,12 +101,16 @@ def _verify_kb_and_inputs(
 
     verified_s1: dict[str, str] = {}
     s1_hashes = manifest_data.get("stage1_prediction_hashes") or {}
+    if not isinstance(s1_hashes, dict) or not s1_hashes:
+        raise ValueError("Freeze manifest missing required 'stage1_prediction_hashes'.")
     for fname, exp_sha in sorted(s1_hashes.items()):
+        if not isinstance(exp_sha, str) or not exp_sha.strip():
+            raise ValueError(f"Freeze manifest missing SHA-256 digest for Stage-1 file '{fname}'.")
         fpath = stage1_preds_dir / fname
         if not fpath.is_file():
             raise FileNotFoundError(f"Missing Stage-1 Official Test file: {fpath}")
         act_sha = sha256_file(fpath)
-        if exp_sha and act_sha != exp_sha.strip().lower():
+        if act_sha != exp_sha.strip().lower():
             raise ValueError(f"Stage-1 SHA-256 mismatch for {fname}: actual={act_sha}, expected={exp_sha}")
         verified_s1[fname] = act_sha
     return {"test_jsonl_sha256": actual_test, "kb_snapshot_sha256": actual_kb, **verified_s1}
@@ -281,6 +292,18 @@ def run_strict_kbv3_official_test(
                 raise FileNotFoundError(
                     f"Missing checkpoint '{run_dir_name}/best_model/verifier_state.pt' under {ckpts_root}"
                 )
+            frozen_lookup = {
+                str(fm.get("run_id")): fm for fm in manifest_data.get("frozen_models", []) if isinstance(fm, dict)
+            }
+            if run_dir_name in frozen_lookup:
+                fm_hashes = frozen_lookup[run_dir_name].get("checkpoint_artifact_hashes") or {}
+                exp_vstate = str(fm_hashes.get("verifier_state.pt") or "").strip().lower()
+                if exp_vstate and (bm_dir / "verifier_state.pt").is_file():
+                    act_vstate = sha256_file(bm_dir / "verifier_state.pt")
+                    if act_vstate != exp_vstate:
+                        raise ValueError(
+                            f"verifier_state.pt SHA-256 mismatch for {run_dir_name}: actual={act_vstate}, expected={exp_vstate}"
+                        )
             _check_checkpoint_kb_dim(bm_dir, expected_kb_dim, run_dir_name)
 
             print(f"[Infer] {run_dir_name} (device={device}, kb_dim={expected_kb_dim})...", flush=True)
@@ -393,6 +416,13 @@ def run_strict_kbv3_official_test(
         bootstrap_samples=bootstrap_samples,
         seed=seed,
         output_dir=output_dir,
+    )
+    append_official_test_access_log(
+        output_dir / "official_test_access_log.json",
+        script_name="scripts/run_stage2_strict_kbv3_official_test.py",
+        freeze_manifest=freeze_manifest,
+        data_path=test_jsonl,
+        details={"n_evaluated_systems": len(comp.get("results", []))},
     )
     return comp
 

@@ -1,5 +1,5 @@
 {
-  "protocol_note": "All statistical hypothesis tests (two-sided document-level paired approximate randomization / permutation tests with R=10,000 permutations and Holm-Bonferroni correction across m=5 comparisons) plus B=10,000 paired bootstrap intervals were executed strictly post-freeze over immutable frozen predictions without altering any checkpoint, voting threshold, or final model selection. These analyses are classified as `retrospective_statistical_analysis`, and `bootstrap_win_proportion` is explicitly separated from frequentist permutation p-values.",
+  "protocol_note": "All statistical hypothesis tests (two-sided document-level paired approximate randomization / permutation tests with R=10,000 permutations and Holm-Bonferroni correction) plus B=10,000 paired bootstrap intervals, document-level win/tie/loss counts, and paired Cohen's dz were executed strictly post-freeze over immutable frozen predictions without altering any checkpoint, voting threshold, or final model selection. These analyses are classified as `retrospective_statistical_analysis` / `exploratory_post_freeze_statistical_analysis`, and `bootstrap_win_proportion` is explicitly separated from frequentist permutation p-values.",
   "official_test_family": {
     "n_documents": 112,
     "n_resamples": 10000,
@@ -9,13 +9,22 @@
     "comparisons": [
       {
         "pair_id": "T1_CRF_vs_Viterbi_3fold",
+        "metric": "micro_f1",
         "system_a": "BioBERT_Viterbi_3fold",
         "system_b": "BioBERT_CRF_3fold",
         "rationale": "Prespecified decoder comparison",
         "f1_a": 0.779221,
         "f1_b": 0.791667,
         "observed_diff_b_minus_a": 0.012446,
+        "percentage_point_diff": 1.2446,
+        "win_tie_loss": {
+          "b_wins": 15,
+          "ties": 82,
+          "a_wins": 15
+        },
+        "paired_cohens_dz": -0.0228,
         "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": false,
           "n_documents": 112,
@@ -24,11 +33,19 @@
           "f1_a": 0.779221,
           "f1_b": 0.791667,
           "observed_diff_b_minus_a": 0.012446,
+          "percentage_point_diff": 1.2446,
           "ci_95_low": -0.009087,
           "ci_95_high": 0.036252,
-          "bootstrap_win_proportion": 0.862
+          "bootstrap_win_proportion": 0.862,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 82,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0228
         },
         "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": true,
           "n_documents": 112,
@@ -37,11 +54,19 @@
           "f1_a": 0.779221,
           "f1_b": 0.791667,
           "observed_diff_b_minus_a": 0.012446,
+          "percentage_point_diff": 1.2446,
           "ci_95_low": -0.009491,
           "ci_95_high": 0.035781,
-          "bootstrap_win_proportion": 0.8551
+          "bootstrap_win_proportion": 0.8551,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 82,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0228
         },
         "paired_permutation_10k": {
+          "metric": "micro_f1",
           "statistical_test": "document_level_two_sided_paired_approximate_randomization",
           "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
           "alternative_hypothesis": "H1: F1(B) != F1(A)",
@@ -52,6 +77,13 @@
           "f1_a": 0.779221,
           "f1_b": 0.791667,
           "observed_diff_b_minus_a": 0.012446,
+          "percentage_point_diff": 1.2446,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 82,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0228,
           "extreme_count": 3115,
           "raw_p_value": 0.311569
         },
@@ -60,13 +92,22 @@
       },
       {
         "pair_id": "T2_ENS3_R1_vs_CRF_3fold",
+        "metric": "micro_f1",
         "system_a": "BioBERT_CRF_3fold",
         "system_b": "ENS3_CV_R1_9ckpt",
         "rationale": "Promoted ensemble vs single baseline",
         "f1_a": 0.791667,
         "f1_b": 0.802899,
         "observed_diff_b_minus_a": 0.011232,
+        "percentage_point_diff": 1.1232,
+        "win_tie_loss": {
+          "b_wins": 14,
+          "ties": 90,
+          "a_wins": 8
+        },
+        "paired_cohens_dz": 0.1142,
         "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": false,
           "n_documents": 112,
@@ -75,11 +116,19 @@
           "f1_a": 0.791667,
           "f1_b": 0.802899,
           "observed_diff_b_minus_a": 0.011232,
+          "percentage_point_diff": 1.1232,
           "ci_95_low": -0.006984,
           "ci_95_high": 0.030624,
-          "bootstrap_win_proportion": 0.8846
+          "bootstrap_win_proportion": 0.8846,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 90,
+            "a_wins": 8
+          },
+          "paired_cohens_dz": 0.1142
         },
         "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": true,
           "n_documents": 112,
@@ -88,11 +137,19 @@
           "f1_a": 0.791667,
           "f1_b": 0.802899,
           "observed_diff_b_minus_a": 0.011232,
+          "percentage_point_diff": 1.1232,
           "ci_95_low": -0.007106,
           "ci_95_high": 0.031058,
-          "bootstrap_win_proportion": 0.8824
+          "bootstrap_win_proportion": 0.8824,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 90,
+            "a_wins": 8
+          },
+          "paired_cohens_dz": 0.1142
         },
         "paired_permutation_10k": {
+          "metric": "micro_f1",
           "statistical_test": "document_level_two_sided_paired_approximate_randomization",
           "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
           "alternative_hypothesis": "H1: F1(B) != F1(A)",
@@ -103,6 +160,13 @@
           "f1_a": 0.791667,
           "f1_b": 0.802899,
           "observed_diff_b_minus_a": 0.011232,
+          "percentage_point_diff": 1.1232,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 90,
+            "a_wins": 8
+          },
+          "paired_cohens_dz": 0.1142,
           "extreme_count": 2575,
           "raw_p_value": 0.257574
         },
@@ -111,13 +175,22 @@
       },
       {
         "pair_id": "T3_E12_Ctx1_vs_CRF_3fold",
+        "metric": "micro_f1",
         "system_a": "BioBERT_CRF_3fold",
         "system_b": "E12_BioBERT_CRF_Ctx1_3fold",
         "rationale": "Cross-sentence context vs baseline",
         "f1_a": 0.791667,
         "f1_b": 0.796841,
         "observed_diff_b_minus_a": 0.005175,
+        "percentage_point_diff": 0.5175,
+        "win_tie_loss": {
+          "b_wins": 15,
+          "ties": 86,
+          "a_wins": 11
+        },
+        "paired_cohens_dz": -0.015,
         "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": false,
           "n_documents": 112,
@@ -126,11 +199,19 @@
           "f1_a": 0.791667,
           "f1_b": 0.796841,
           "observed_diff_b_minus_a": 0.005175,
+          "percentage_point_diff": 0.5175,
           "ci_95_low": -0.012978,
           "ci_95_high": 0.021132,
-          "bootstrap_win_proportion": 0.7223
+          "bootstrap_win_proportion": 0.7223,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.015
         },
         "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": true,
           "n_documents": 112,
@@ -139,11 +220,19 @@
           "f1_a": 0.791667,
           "f1_b": 0.796841,
           "observed_diff_b_minus_a": 0.005175,
+          "percentage_point_diff": 0.5175,
           "ci_95_low": -0.013569,
           "ci_95_high": 0.021158,
-          "bootstrap_win_proportion": 0.7259
+          "bootstrap_win_proportion": 0.7259,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.015
         },
         "paired_permutation_10k": {
+          "metric": "micro_f1",
           "statistical_test": "document_level_two_sided_paired_approximate_randomization",
           "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
           "alternative_hypothesis": "H1: F1(B) != F1(A)",
@@ -154,6 +243,13 @@
           "f1_a": 0.791667,
           "f1_b": 0.796841,
           "observed_diff_b_minus_a": 0.005175,
+          "percentage_point_diff": 0.5175,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.015,
           "extreme_count": 5790,
           "raw_p_value": 0.579042
         },
@@ -162,13 +258,22 @@
       },
       {
         "pair_id": "T4_ENS5_R2_vs_ENS3_R1",
+        "metric": "micro_f1",
         "system_a": "ENS3_CV_R1_9ckpt",
         "system_b": "ENS5_CV_R2_15ckpt",
         "rationale": "Adaptive 5-family vs promoted 3-family",
         "f1_a": 0.802899,
         "f1_b": 0.796524,
         "observed_diff_b_minus_a": -0.006374,
+        "percentage_point_diff": -0.6374,
+        "win_tie_loss": {
+          "b_wins": 14,
+          "ties": 83,
+          "a_wins": 15
+        },
+        "paired_cohens_dz": -0.0873,
         "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": false,
           "n_documents": 112,
@@ -177,11 +282,19 @@
           "f1_a": 0.802899,
           "f1_b": 0.796524,
           "observed_diff_b_minus_a": -0.006374,
+          "percentage_point_diff": -0.6374,
           "ci_95_low": -0.02663,
           "ci_95_high": 0.012416,
-          "bootstrap_win_proportion": 0.2573
+          "bootstrap_win_proportion": 0.2573,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 83,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0873
         },
         "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": true,
           "n_documents": 112,
@@ -190,11 +303,19 @@
           "f1_a": 0.802899,
           "f1_b": 0.796524,
           "observed_diff_b_minus_a": -0.006374,
+          "percentage_point_diff": -0.6374,
           "ci_95_low": -0.026529,
           "ci_95_high": 0.012927,
-          "bootstrap_win_proportion": 0.2638
+          "bootstrap_win_proportion": 0.2638,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 83,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0873
         },
         "paired_permutation_10k": {
+          "metric": "micro_f1",
           "statistical_test": "document_level_two_sided_paired_approximate_randomization",
           "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
           "alternative_hypothesis": "H1: F1(B) != F1(A)",
@@ -205,6 +326,13 @@
           "f1_a": 0.802899,
           "f1_b": 0.796524,
           "observed_diff_b_minus_a": -0.006374,
+          "percentage_point_diff": -0.6374,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 83,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": -0.0873,
           "extreme_count": 5511,
           "raw_p_value": 0.551145
         },
@@ -213,13 +341,22 @@
       },
       {
         "pair_id": "T5_ENS3_R2_reg_vs_ENS3_R1",
+        "metric": "micro_f1",
         "system_a": "ENS3_CV_R1_9ckpt",
         "system_b": "ENS3_CV_R2_registered_9ckpt",
         "rationale": "Round-2 registered 3-family vs promoted",
         "f1_a": 0.802899,
         "f1_b": 0.802326,
         "observed_diff_b_minus_a": -0.000573,
+        "percentage_point_diff": -0.0573,
+        "win_tie_loss": {
+          "b_wins": 13,
+          "ties": 89,
+          "a_wins": 10
+        },
+        "paired_cohens_dz": -0.1047,
         "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": false,
           "n_documents": 112,
@@ -228,11 +365,19 @@
           "f1_a": 0.802899,
           "f1_b": 0.802326,
           "observed_diff_b_minus_a": -0.000573,
+          "percentage_point_diff": -0.0573,
           "ci_95_low": -0.024754,
           "ci_95_high": 0.021421,
-          "bootstrap_win_proportion": 0.4881
+          "bootstrap_win_proportion": 0.4881,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 89,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.1047
         },
         "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
           "unit_of_resampling": "document_id",
           "stratified_by_domain": true,
           "n_documents": 112,
@@ -241,11 +386,19 @@
           "f1_a": 0.802899,
           "f1_b": 0.802326,
           "observed_diff_b_minus_a": -0.000573,
+          "percentage_point_diff": -0.0573,
           "ci_95_low": -0.025016,
           "ci_95_high": 0.021561,
-          "bootstrap_win_proportion": 0.4803
+          "bootstrap_win_proportion": 0.4803,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 89,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.1047
         },
         "paired_permutation_10k": {
+          "metric": "micro_f1",
           "statistical_test": "document_level_two_sided_paired_approximate_randomization",
           "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
           "alternative_hypothesis": "H1: F1(B) != F1(A)",
@@ -256,8 +409,1360 @@
           "f1_a": 0.802899,
           "f1_b": 0.802326,
           "observed_diff_b_minus_a": -0.000573,
+          "percentage_point_diff": -0.0573,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 89,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.1047,
           "extreme_count": 9765,
           "raw_p_value": 0.976502
+        },
+        "holm_adjusted_p_value": 1.0,
+        "holm_reject_null_alpha_0_05": false
+      }
+    ]
+  },
+  "protocol_c_v3_antimem_primary_family": {
+    "available": true,
+    "n_documents": 112,
+    "n_resamples": 10000,
+    "seed": 42,
+    "alpha": 0.05,
+    "num_hypotheses_m": 4,
+    "classification": "exploratory_post_freeze_10k_statistical_analysis_strict_kb_v3_antimem",
+    "micro_f1_comparisons": [
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_ENS3_R1",
+        "metric": "micro_f1",
+        "system_a": "ENS3_CV_R1_9ckpt",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol A ENS3 confirmatory baseline",
+        "f1_a": 0.802899,
+        "f1_b": 0.82855,
+        "observed_diff_b_minus_a": 0.025652,
+        "percentage_point_diff": 2.5652,
+        "win_tie_loss": {
+          "b_wins": 21,
+          "ties": 77,
+          "a_wins": 14
+        },
+        "paired_cohens_dz": -0.009,
+        "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.802899,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.025652,
+          "percentage_point_diff": 2.5652,
+          "ci_95_low": -0.013003,
+          "ci_95_high": 0.069993,
+          "bootstrap_win_proportion": 0.8929,
+          "win_tie_loss": {
+            "b_wins": 21,
+            "ties": 77,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.009
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.802899,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.025652,
+          "percentage_point_diff": 2.5652,
+          "ci_95_low": -0.012758,
+          "ci_95_high": 0.069976,
+          "bootstrap_win_proportion": 0.8936,
+          "win_tie_loss": {
+            "b_wins": 21,
+            "ties": 77,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.009
+        },
+        "paired_permutation_10k": {
+          "metric": "micro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.802899,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.025652,
+          "percentage_point_diff": 2.5652,
+          "win_tie_loss": {
+            "b_wins": 21,
+            "ties": 77,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.009,
+          "extreme_count": 2664,
+          "raw_p_value": 0.266473
+        },
+        "holm_adjusted_p_value": 0.968304,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_BioLinkBERT_R3_PB",
+        "metric": "micro_f1",
+        "system_a": "BioLinkBERT_R3_PB_3fold",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol B Stage-1 BioLinkBERT leader",
+        "f1_a": 0.808633,
+        "f1_b": 0.82855,
+        "observed_diff_b_minus_a": 0.019917,
+        "percentage_point_diff": 1.9917,
+        "win_tie_loss": {
+          "b_wins": 17,
+          "ties": 81,
+          "a_wins": 14
+        },
+        "paired_cohens_dz": 0.0533,
+        "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.808633,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.019917,
+          "percentage_point_diff": 1.9917,
+          "ci_95_low": -0.010345,
+          "ci_95_high": 0.057212,
+          "bootstrap_win_proportion": 0.8819,
+          "win_tie_loss": {
+            "b_wins": 17,
+            "ties": 81,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0533
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.808633,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.019917,
+          "percentage_point_diff": 1.9917,
+          "ci_95_low": -0.009989,
+          "ci_95_high": 0.058648,
+          "bootstrap_win_proportion": 0.8788,
+          "win_tie_loss": {
+            "b_wins": 17,
+            "ties": 81,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0533
+        },
+        "paired_permutation_10k": {
+          "metric": "micro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.808633,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.019917,
+          "percentage_point_diff": 1.9917,
+          "win_tie_loss": {
+            "b_wins": 17,
+            "ties": 81,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0533,
+          "extreme_count": 3105,
+          "raw_p_value": 0.310569
+        },
+        "holm_adjusted_p_value": 0.968304,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_C1_KBv3_K1",
+        "metric": "micro_f1",
+        "system_a": "C1_KBv3_3fold_K1",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "BioLinkBase AntiMem+K3 vs legacy BioLinkLarge Strict KB v3 K1",
+        "f1_a": 0.80427,
+        "f1_b": 0.82855,
+        "observed_diff_b_minus_a": 0.02428,
+        "percentage_point_diff": 2.428,
+        "win_tie_loss": {
+          "b_wins": 14,
+          "ties": 84,
+          "a_wins": 14
+        },
+        "paired_cohens_dz": -0.0739,
+        "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.80427,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.02428,
+          "percentage_point_diff": 2.428,
+          "ci_95_low": -0.005086,
+          "ci_95_high": 0.065715,
+          "bootstrap_win_proportion": 0.9298,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 84,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.0739
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.80427,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.02428,
+          "percentage_point_diff": 2.428,
+          "ci_95_low": -0.005511,
+          "ci_95_high": 0.065103,
+          "bootstrap_win_proportion": 0.9211,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 84,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.0739
+        },
+        "paired_permutation_10k": {
+          "metric": "micro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.80427,
+          "f1_b": 0.82855,
+          "observed_diff_b_minus_a": 0.02428,
+          "percentage_point_diff": 2.428,
+          "win_tie_loss": {
+            "b_wins": 14,
+            "ties": 84,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": -0.0739,
+          "extreme_count": 2420,
+          "raw_p_value": 0.242076
+        },
+        "holm_adjusted_p_value": 0.968304,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "ENS3_AntiMem_Base3_K3_vs_C1_AntiMem_BioLinkBase_K3",
+        "metric": "micro_f1",
+        "system_a": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "system_b": "ENS3_AntiMem_Base3_3fold_K3",
+        "rationale": "3-backbone AntiMem ensemble (21 ckpts) vs single-backbone BioLinkBase (15 ckpts)",
+        "f1_a": 0.82855,
+        "f1_b": 0.827637,
+        "observed_diff_b_minus_a": -0.000913,
+        "percentage_point_diff": -0.0913,
+        "win_tie_loss": {
+          "b_wins": 7,
+          "ties": 98,
+          "a_wins": 7
+        },
+        "paired_cohens_dz": 0.0615,
+        "bootstrap_unstratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.82855,
+          "f1_b": 0.827637,
+          "observed_diff_b_minus_a": -0.000913,
+          "percentage_point_diff": -0.0913,
+          "ci_95_low": -0.014704,
+          "ci_95_high": 0.012005,
+          "bootstrap_win_proportion": 0.4601,
+          "win_tie_loss": {
+            "b_wins": 7,
+            "ties": 98,
+            "a_wins": 7
+          },
+          "paired_cohens_dz": 0.0615
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "micro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.82855,
+          "f1_b": 0.827637,
+          "observed_diff_b_minus_a": -0.000913,
+          "percentage_point_diff": -0.0913,
+          "ci_95_low": -0.014732,
+          "ci_95_high": 0.012089,
+          "bootstrap_win_proportion": 0.4686,
+          "win_tie_loss": {
+            "b_wins": 7,
+            "ties": 98,
+            "a_wins": 7
+          },
+          "paired_cohens_dz": 0.0615
+        },
+        "paired_permutation_10k": {
+          "metric": "micro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.82855,
+          "f1_b": 0.827637,
+          "observed_diff_b_minus_a": -0.000913,
+          "percentage_point_diff": -0.0913,
+          "win_tie_loss": {
+            "b_wins": 7,
+            "ties": 98,
+            "a_wins": 7
+          },
+          "paired_cohens_dz": 0.0615,
+          "extreme_count": 9014,
+          "raw_p_value": 0.90141
+        },
+        "holm_adjusted_p_value": 0.968304,
+        "holm_reject_null_alpha_0_05": false
+      }
+    ],
+    "macro_f1_comparisons": [
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_ENS3_R1",
+        "metric": "macro_f1",
+        "system_a": "ENS3_CV_R1_9ckpt",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol A ENS3 confirmatory baseline",
+        "f1_a": 0.756284,
+        "f1_b": 0.811433,
+        "observed_diff_b_minus_a": 0.055149,
+        "percentage_point_diff": 5.5149,
+        "win_tie_loss": {
+          "b_wins": 18,
+          "ties": 80,
+          "a_wins": 14
+        },
+        "paired_cohens_dz": 0.0299,
+        "bootstrap_unstratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.756284,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.055149,
+          "percentage_point_diff": 5.5149,
+          "ci_95_low": 0.008792,
+          "ci_95_high": 0.11353,
+          "bootstrap_win_proportion": 0.9902,
+          "win_tie_loss": {
+            "b_wins": 18,
+            "ties": 80,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0299
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.756284,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.055149,
+          "percentage_point_diff": 5.5149,
+          "ci_95_low": 0.008086,
+          "ci_95_high": 0.112842,
+          "bootstrap_win_proportion": 0.9898,
+          "win_tie_loss": {
+            "b_wins": 18,
+            "ties": 80,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0299
+        },
+        "paired_permutation_10k": {
+          "metric": "macro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.756284,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.055149,
+          "percentage_point_diff": 5.5149,
+          "win_tie_loss": {
+            "b_wins": 18,
+            "ties": 80,
+            "a_wins": 14
+          },
+          "paired_cohens_dz": 0.0299,
+          "extreme_count": 469,
+          "raw_p_value": 0.046995
+        },
+        "holm_adjusted_p_value": 0.18798,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_BioLinkBERT_R3_PB",
+        "metric": "macro_f1",
+        "system_a": "BioLinkBERT_R3_PB_3fold",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol B Stage-1 BioLinkBERT leader",
+        "f1_a": 0.770861,
+        "f1_b": 0.811433,
+        "observed_diff_b_minus_a": 0.040572,
+        "percentage_point_diff": 4.0572,
+        "win_tie_loss": {
+          "b_wins": 13,
+          "ties": 84,
+          "a_wins": 15
+        },
+        "paired_cohens_dz": 0.0925,
+        "bootstrap_unstratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.770861,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.040572,
+          "percentage_point_diff": 4.0572,
+          "ci_95_low": 0.00443,
+          "ci_95_high": 0.080884,
+          "bootstrap_win_proportion": 0.988,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 84,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": 0.0925
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.770861,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.040572,
+          "percentage_point_diff": 4.0572,
+          "ci_95_low": 0.004149,
+          "ci_95_high": 0.081874,
+          "bootstrap_win_proportion": 0.9875,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 84,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": 0.0925
+        },
+        "paired_permutation_10k": {
+          "metric": "macro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.770861,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.040572,
+          "percentage_point_diff": 4.0572,
+          "win_tie_loss": {
+            "b_wins": 13,
+            "ties": 84,
+            "a_wins": 15
+          },
+          "paired_cohens_dz": 0.0925,
+          "extreme_count": 471,
+          "raw_p_value": 0.047195
+        },
+        "holm_adjusted_p_value": 0.18798,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_C1_KBv3_K1",
+        "metric": "macro_f1",
+        "system_a": "C1_KBv3_3fold_K1",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "BioLinkBase AntiMem+K3 vs legacy BioLinkLarge Strict KB v3 K1",
+        "f1_a": 0.784916,
+        "f1_b": 0.811433,
+        "observed_diff_b_minus_a": 0.026517,
+        "percentage_point_diff": 2.6517,
+        "win_tie_loss": {
+          "b_wins": 8,
+          "ties": 87,
+          "a_wins": 17
+        },
+        "paired_cohens_dz": -0.1385,
+        "bootstrap_unstratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.784916,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.026517,
+          "percentage_point_diff": 2.6517,
+          "ci_95_low": -0.009513,
+          "ci_95_high": 0.065792,
+          "bootstrap_win_proportion": 0.8886,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 87,
+            "a_wins": 17
+          },
+          "paired_cohens_dz": -0.1385
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.784916,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.026517,
+          "percentage_point_diff": 2.6517,
+          "ci_95_low": -0.010613,
+          "ci_95_high": 0.066631,
+          "bootstrap_win_proportion": 0.8811,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 87,
+            "a_wins": 17
+          },
+          "paired_cohens_dz": -0.1385
+        },
+        "paired_permutation_10k": {
+          "metric": "macro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.784916,
+          "f1_b": 0.811433,
+          "observed_diff_b_minus_a": 0.026517,
+          "percentage_point_diff": 2.6517,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 87,
+            "a_wins": 17
+          },
+          "paired_cohens_dz": -0.1385,
+          "extreme_count": 3184,
+          "raw_p_value": 0.318468
+        },
+        "holm_adjusted_p_value": 0.636936,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "ENS3_AntiMem_Base3_K3_vs_C1_AntiMem_BioLinkBase_K3",
+        "metric": "macro_f1",
+        "system_a": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "system_b": "ENS3_AntiMem_Base3_3fold_K3",
+        "rationale": "3-backbone AntiMem ensemble (21 ckpts) vs single-backbone BioLinkBase (15 ckpts)",
+        "f1_a": 0.811433,
+        "f1_b": 0.816162,
+        "observed_diff_b_minus_a": 0.004728,
+        "percentage_point_diff": 0.4728,
+        "win_tie_loss": {
+          "b_wins": 8,
+          "ties": 98,
+          "a_wins": 6
+        },
+        "paired_cohens_dz": 0.085,
+        "bootstrap_unstratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.811433,
+          "f1_b": 0.816162,
+          "observed_diff_b_minus_a": 0.004728,
+          "percentage_point_diff": 0.4728,
+          "ci_95_low": -0.012036,
+          "ci_95_high": 0.023722,
+          "bootstrap_win_proportion": 0.7196,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 98,
+            "a_wins": 6
+          },
+          "paired_cohens_dz": 0.085
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "macro_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.811433,
+          "f1_b": 0.816162,
+          "observed_diff_b_minus_a": 0.004728,
+          "percentage_point_diff": 0.4728,
+          "ci_95_low": -0.012098,
+          "ci_95_high": 0.023622,
+          "bootstrap_win_proportion": 0.7276,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 98,
+            "a_wins": 6
+          },
+          "paired_cohens_dz": 0.085
+        },
+        "paired_permutation_10k": {
+          "metric": "macro_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.811433,
+          "f1_b": 0.816162,
+          "observed_diff_b_minus_a": 0.004728,
+          "percentage_point_diff": 0.4728,
+          "win_tie_loss": {
+            "b_wins": 8,
+            "ties": 98,
+            "a_wins": 6
+          },
+          "paired_cohens_dz": 0.085,
+          "extreme_count": 6021,
+          "raw_p_value": 0.60214
+        },
+        "holm_adjusted_p_value": 0.636936,
+        "holm_reject_null_alpha_0_05": false
+      }
+    ],
+    "drug_n_f1_comparisons": [
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_ENS3_R1",
+        "metric": "drug_n_f1",
+        "system_a": "ENS3_CV_R1_9ckpt",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol A ENS3 confirmatory baseline",
+        "f1_a": 0.414894,
+        "f1_b": 0.573913,
+        "observed_diff_b_minus_a": 0.159019,
+        "percentage_point_diff": 15.9019,
+        "win_tie_loss": {
+          "b_wins": 9,
+          "ties": 101,
+          "a_wins": 2
+        },
+        "paired_cohens_dz": 0.1813,
+        "bootstrap_unstratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.414894,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.159019,
+          "percentage_point_diff": 15.9019,
+          "ci_95_low": 0.018363,
+          "ci_95_high": 0.358491,
+          "bootstrap_win_proportion": 0.9868,
+          "win_tie_loss": {
+            "b_wins": 9,
+            "ties": 101,
+            "a_wins": 2
+          },
+          "paired_cohens_dz": 0.1813
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.414894,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.159019,
+          "percentage_point_diff": 15.9019,
+          "ci_95_low": 0.013944,
+          "ci_95_high": 0.355461,
+          "bootstrap_win_proportion": 0.9858,
+          "win_tie_loss": {
+            "b_wins": 9,
+            "ties": 101,
+            "a_wins": 2
+          },
+          "paired_cohens_dz": 0.1813
+        },
+        "paired_permutation_10k": {
+          "metric": "drug_n_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.414894,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.159019,
+          "percentage_point_diff": 15.9019,
+          "win_tie_loss": {
+            "b_wins": 9,
+            "ties": 101,
+            "a_wins": 2
+          },
+          "paired_cohens_dz": 0.1813,
+          "extreme_count": 727,
+          "raw_p_value": 0.072793
+        },
+        "holm_adjusted_p_value": 0.291172,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_BioLinkBERT_R3_PB",
+        "metric": "drug_n_f1",
+        "system_a": "BioLinkBERT_R3_PB_3fold",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol B Stage-1 BioLinkBERT leader",
+        "f1_a": 0.490385,
+        "f1_b": 0.573913,
+        "observed_diff_b_minus_a": 0.083528,
+        "percentage_point_diff": 8.3528,
+        "win_tie_loss": {
+          "b_wins": 5,
+          "ties": 104,
+          "a_wins": 3
+        },
+        "paired_cohens_dz": 0.1224,
+        "bootstrap_unstratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.490385,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.083528,
+          "percentage_point_diff": 8.3528,
+          "ci_95_low": -0.015901,
+          "ci_95_high": 0.190021,
+          "bootstrap_win_proportion": 0.9311,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 104,
+            "a_wins": 3
+          },
+          "paired_cohens_dz": 0.1224
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.490385,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.083528,
+          "percentage_point_diff": 8.3528,
+          "ci_95_low": -0.01734,
+          "ci_95_high": 0.18986,
+          "bootstrap_win_proportion": 0.9279,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 104,
+            "a_wins": 3
+          },
+          "paired_cohens_dz": 0.1224
+        },
+        "paired_permutation_10k": {
+          "metric": "drug_n_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.490385,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.083528,
+          "percentage_point_diff": 8.3528,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 104,
+            "a_wins": 3
+          },
+          "paired_cohens_dz": 0.1224,
+          "extreme_count": 2496,
+          "raw_p_value": 0.249675
+        },
+        "holm_adjusted_p_value": 0.49935,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_C1_KBv3_K1",
+        "metric": "drug_n_f1",
+        "system_a": "C1_KBv3_3fold_K1",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "BioLinkBase AntiMem+K3 vs legacy BioLinkLarge Strict KB v3 K1",
+        "f1_a": 0.472,
+        "f1_b": 0.573913,
+        "observed_diff_b_minus_a": 0.101913,
+        "percentage_point_diff": 10.1913,
+        "win_tie_loss": {
+          "b_wins": 5,
+          "ties": 103,
+          "a_wins": 4
+        },
+        "paired_cohens_dz": 0.0484,
+        "bootstrap_unstratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.472,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.101913,
+          "percentage_point_diff": 10.1913,
+          "ci_95_low": -0.008331,
+          "ci_95_high": 0.220111,
+          "bootstrap_win_proportion": 0.9543,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 103,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0484
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.472,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.101913,
+          "percentage_point_diff": 10.1913,
+          "ci_95_low": -0.008021,
+          "ci_95_high": 0.21914,
+          "bootstrap_win_proportion": 0.9564,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 103,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0484
+        },
+        "paired_permutation_10k": {
+          "metric": "drug_n_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.472,
+          "f1_b": 0.573913,
+          "observed_diff_b_minus_a": 0.101913,
+          "percentage_point_diff": 10.1913,
+          "win_tie_loss": {
+            "b_wins": 5,
+            "ties": 103,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0484,
+          "extreme_count": 810,
+          "raw_p_value": 0.081092
+        },
+        "holm_adjusted_p_value": 0.291172,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "ENS3_AntiMem_Base3_K3_vs_C1_AntiMem_BioLinkBase_K3",
+        "metric": "drug_n_f1",
+        "system_a": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "system_b": "ENS3_AntiMem_Base3_3fold_K3",
+        "rationale": "3-backbone AntiMem ensemble (21 ckpts) vs single-backbone BioLinkBase (15 ckpts)",
+        "f1_a": 0.573913,
+        "f1_b": 0.587719,
+        "observed_diff_b_minus_a": 0.013806,
+        "percentage_point_diff": 1.3806,
+        "win_tie_loss": {
+          "b_wins": 3,
+          "ties": 109,
+          "a_wins": 0
+        },
+        "paired_cohens_dz": 0.1568,
+        "bootstrap_unstratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.573913,
+          "f1_b": 0.587719,
+          "observed_diff_b_minus_a": 0.013806,
+          "percentage_point_diff": 1.3806,
+          "ci_95_low": -0.00256,
+          "ci_95_high": 0.03646,
+          "bootstrap_win_proportion": 0.9316,
+          "win_tie_loss": {
+            "b_wins": 3,
+            "ties": 109,
+            "a_wins": 0
+          },
+          "paired_cohens_dz": 0.1568
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "drug_n_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.573913,
+          "f1_b": 0.587719,
+          "observed_diff_b_minus_a": 0.013806,
+          "percentage_point_diff": 1.3806,
+          "ci_95_low": -0.002253,
+          "ci_95_high": 0.036557,
+          "bootstrap_win_proportion": 0.9386,
+          "win_tie_loss": {
+            "b_wins": 3,
+            "ties": 109,
+            "a_wins": 0
+          },
+          "paired_cohens_dz": 0.1568
+        },
+        "paired_permutation_10k": {
+          "metric": "drug_n_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.573913,
+          "f1_b": 0.587719,
+          "observed_diff_b_minus_a": 0.013806,
+          "percentage_point_diff": 1.3806,
+          "win_tie_loss": {
+            "b_wins": 3,
+            "ties": 109,
+            "a_wins": 0
+          },
+          "paired_cohens_dz": 0.1568,
+          "extreme_count": 2519,
+          "raw_p_value": 0.251975
+        },
+        "holm_adjusted_p_value": 0.49935,
+        "holm_reject_null_alpha_0_05": false
+      }
+    ],
+    "medline_f1_comparisons": [
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_ENS3_R1",
+        "metric": "medline_f1",
+        "system_a": "ENS3_CV_R1_9ckpt",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol A ENS3 confirmatory baseline",
+        "f1_a": 0.717815,
+        "f1_b": 0.758344,
+        "observed_diff_b_minus_a": 0.040529,
+        "percentage_point_diff": 4.0529,
+        "win_tie_loss": {
+          "b_wins": 15,
+          "ties": 86,
+          "a_wins": 11
+        },
+        "paired_cohens_dz": -0.0771,
+        "bootstrap_unstratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.717815,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.040529,
+          "percentage_point_diff": 4.0529,
+          "ci_95_low": -0.027793,
+          "ci_95_high": 0.11479,
+          "bootstrap_win_proportion": 0.8643,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.0771
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.717815,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.040529,
+          "percentage_point_diff": 4.0529,
+          "ci_95_low": -0.028498,
+          "ci_95_high": 0.114088,
+          "bootstrap_win_proportion": 0.8583,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.0771
+        },
+        "paired_permutation_10k": {
+          "metric": "medline_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.717815,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.040529,
+          "percentage_point_diff": 4.0529,
+          "win_tie_loss": {
+            "b_wins": 15,
+            "ties": 86,
+            "a_wins": 11
+          },
+          "paired_cohens_dz": -0.0771,
+          "extreme_count": 3346,
+          "raw_p_value": 0.334667
+        },
+        "holm_adjusted_p_value": 1.0,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_BioLinkBERT_R3_PB",
+        "metric": "medline_f1",
+        "system_a": "BioLinkBERT_R3_PB_3fold",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "Canonical Strict KB v3 AntiMem BioLinkBase vs Protocol B Stage-1 BioLinkBERT leader",
+        "f1_a": 0.74677,
+        "f1_b": 0.758344,
+        "observed_diff_b_minus_a": 0.011574,
+        "percentage_point_diff": 1.1574,
+        "win_tie_loss": {
+          "b_wins": 6,
+          "ties": 93,
+          "a_wins": 13
+        },
+        "paired_cohens_dz": -0.1462,
+        "bootstrap_unstratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.74677,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.011574,
+          "percentage_point_diff": 1.1574,
+          "ci_95_low": -0.04156,
+          "ci_95_high": 0.07702,
+          "bootstrap_win_proportion": 0.624,
+          "win_tie_loss": {
+            "b_wins": 6,
+            "ties": 93,
+            "a_wins": 13
+          },
+          "paired_cohens_dz": -0.1462
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.74677,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.011574,
+          "percentage_point_diff": 1.1574,
+          "ci_95_low": -0.041449,
+          "ci_95_high": 0.076586,
+          "bootstrap_win_proportion": 0.6077,
+          "win_tie_loss": {
+            "b_wins": 6,
+            "ties": 93,
+            "a_wins": 13
+          },
+          "paired_cohens_dz": -0.1462
+        },
+        "paired_permutation_10k": {
+          "metric": "medline_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.74677,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.011574,
+          "percentage_point_diff": 1.1574,
+          "win_tie_loss": {
+            "b_wins": 6,
+            "ties": 93,
+            "a_wins": 13
+          },
+          "paired_cohens_dz": -0.1462,
+          "extreme_count": 8072,
+          "raw_p_value": 0.807219
+        },
+        "holm_adjusted_p_value": 1.0,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "C1_v3_AntiMem_BioLinkBase_vs_C1_KBv3_K1",
+        "metric": "medline_f1",
+        "system_a": "C1_KBv3_3fold_K1",
+        "system_b": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "rationale": "BioLinkBase AntiMem+K3 vs legacy BioLinkLarge Strict KB v3 K1",
+        "f1_a": 0.716267,
+        "f1_b": 0.758344,
+        "observed_diff_b_minus_a": 0.042077,
+        "percentage_point_diff": 4.2077,
+        "win_tie_loss": {
+          "b_wins": 11,
+          "ties": 91,
+          "a_wins": 10
+        },
+        "paired_cohens_dz": -0.0838,
+        "bootstrap_unstratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.716267,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.042077,
+          "percentage_point_diff": 4.2077,
+          "ci_95_low": -0.008079,
+          "ci_95_high": 0.110379,
+          "bootstrap_win_proportion": 0.9292,
+          "win_tie_loss": {
+            "b_wins": 11,
+            "ties": 91,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.0838
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.716267,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.042077,
+          "percentage_point_diff": 4.2077,
+          "ci_95_low": -0.009354,
+          "ci_95_high": 0.111202,
+          "bootstrap_win_proportion": 0.9201,
+          "win_tie_loss": {
+            "b_wins": 11,
+            "ties": 91,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.0838
+        },
+        "paired_permutation_10k": {
+          "metric": "medline_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.716267,
+          "f1_b": 0.758344,
+          "observed_diff_b_minus_a": 0.042077,
+          "percentage_point_diff": 4.2077,
+          "win_tie_loss": {
+            "b_wins": 11,
+            "ties": 91,
+            "a_wins": 10
+          },
+          "paired_cohens_dz": -0.0838,
+          "extreme_count": 2508,
+          "raw_p_value": 0.250875
+        },
+        "holm_adjusted_p_value": 1.0,
+        "holm_reject_null_alpha_0_05": false
+      },
+      {
+        "pair_id": "ENS3_AntiMem_Base3_K3_vs_C1_AntiMem_BioLinkBase_K3",
+        "metric": "medline_f1",
+        "system_a": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "system_b": "ENS3_AntiMem_Base3_3fold_K3",
+        "rationale": "3-backbone AntiMem ensemble (21 ckpts) vs single-backbone BioLinkBase (15 ckpts)",
+        "f1_a": 0.758344,
+        "f1_b": 0.755735,
+        "observed_diff_b_minus_a": -0.002609,
+        "percentage_point_diff": -0.2609,
+        "win_tie_loss": {
+          "b_wins": 4,
+          "ties": 104,
+          "a_wins": 4
+        },
+        "paired_cohens_dz": 0.0427,
+        "bootstrap_unstratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": false,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.758344,
+          "f1_b": 0.755735,
+          "observed_diff_b_minus_a": -0.002609,
+          "percentage_point_diff": -0.2609,
+          "ci_95_low": -0.026093,
+          "ci_95_high": 0.016226,
+          "bootstrap_win_proportion": 0.4273,
+          "win_tie_loss": {
+            "b_wins": 4,
+            "ties": 104,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0427
+        },
+        "bootstrap_domain_stratified_10k": {
+          "metric": "medline_f1",
+          "unit_of_resampling": "document_id",
+          "stratified_by_domain": true,
+          "n_documents": 112,
+          "n_resamples": 10000,
+          "seed": 42,
+          "f1_a": 0.758344,
+          "f1_b": 0.755735,
+          "observed_diff_b_minus_a": -0.002609,
+          "percentage_point_diff": -0.2609,
+          "ci_95_low": -0.026546,
+          "ci_95_high": 0.016356,
+          "bootstrap_win_proportion": 0.4321,
+          "win_tie_loss": {
+            "b_wins": 4,
+            "ties": 104,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0427
+        },
+        "paired_permutation_10k": {
+          "metric": "medline_f1",
+          "statistical_test": "document_level_two_sided_paired_approximate_randomization",
+          "null_hypothesis": "H0: F1(B) == F1(A) under document-level system exchangeability",
+          "alternative_hypothesis": "H1: F1(B) != F1(A)",
+          "unit_of_resampling": "document_id",
+          "n_documents": 112,
+          "n_permutations": 10000,
+          "seed": 42,
+          "f1_a": 0.758344,
+          "f1_b": 0.755735,
+          "observed_diff_b_minus_a": -0.002609,
+          "percentage_point_diff": -0.2609,
+          "win_tie_loss": {
+            "b_wins": 4,
+            "ties": 104,
+            "a_wins": 4
+          },
+          "paired_cohens_dz": 0.0427,
+          "extreme_count": 8688,
+          "raw_p_value": 0.868813
         },
         "holm_adjusted_p_value": 1.0,
         "holm_reject_null_alpha_0_05": false

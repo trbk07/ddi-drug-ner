@@ -34,8 +34,8 @@ class EntitySpanRecord:
     source: str | None = None
 
     def key(self) -> SpanKey:
-        """Return canonical hashable matching key."""
-        normalized_spans = tuple((int(s), int(e)) for s, e in self.spans)
+        """Return canonical hashable matching key with sorted segment offsets."""
+        normalized_spans = tuple(sorted((int(s), int(e)) for s, e in self.spans))
         return (self.sentence_id, normalized_spans, self.type)
 
 
@@ -91,13 +91,26 @@ def _score_key_counters(
         etype: _safe_prf(tp_by_type[etype], fp_by_type[etype], fn_by_type[etype])
         for etype in VALID_ENTITY_TYPES
     }
-    macro_precision = sum(per_class[t]["precision"] for t in VALID_ENTITY_TYPES) / len(
-        VALID_ENTITY_TYPES
-    )
-    macro_recall = sum(per_class[t]["recall"] for t in VALID_ENTITY_TYPES) / len(
-        VALID_ENTITY_TYPES
-    )
+    raw_precisions = [
+        (tp_by_type[t] / (tp_by_type[t] + fp_by_type[t]))
+        if (tp_by_type[t] + fp_by_type[t]) > 0
+        else 0.0
+        for t in VALID_ENTITY_TYPES
+    ]
+    raw_recalls = [
+        (tp_by_type[t] / (tp_by_type[t] + fn_by_type[t]))
+        if (tp_by_type[t] + fn_by_type[t]) > 0
+        else 0.0
+        for t in VALID_ENTITY_TYPES
+    ]
+    macro_precision = sum(raw_precisions) / len(VALID_ENTITY_TYPES)
+    macro_recall = sum(raw_recalls) / len(VALID_ENTITY_TYPES)
     macro_f1 = sum(per_class[t]["f1"] for t in VALID_ENTITY_TYPES) / len(VALID_ENTITY_TYPES)
+    mavg_f1 = (
+        (2.0 * macro_precision * macro_recall / (macro_precision + macro_recall))
+        if (macro_precision + macro_recall) > 0
+        else 0.0
+    )
     supported_classes = sum(1 for t in VALID_ENTITY_TYPES if per_class[t]["gold_count"] > 0)
 
     duplicate_pred_count = sum(max(0, c - 1) for c in pred_counter.values())
@@ -111,6 +124,12 @@ def _score_key_counters(
             "num_classes": len(VALID_ENTITY_TYPES),
             "supported_classes": supported_classes,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages.",
+        },
+        "mavg": {
+            "precision": round(macro_precision, 6),
+            "recall": round(macro_recall, 6),
+            "f1": round(mavg_f1, 6),
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG).",
         },
         "per_class": per_class,
         "duplicate_predictions_count": duplicate_pred_count,

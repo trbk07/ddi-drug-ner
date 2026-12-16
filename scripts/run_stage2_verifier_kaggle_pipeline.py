@@ -1000,6 +1000,7 @@ def _train_and_calibrate_variant_fold(
         logit_bias=cal_report.get("logit_bias"),
         global_threshold=float(cal_report["global_threshold"]),
         domain_thresholds=cal_report["domain_thresholds"],
+        single_vote_margin=float(cal_report.get("single_vote_margin", 0.0)),
     )
     _save_entity_preds(cal_preds, ov_sents, cal_ov_preds_path)
     write_cache_manifest(cache_manifest_path, expected_manifest)

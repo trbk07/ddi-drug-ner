@@ -340,6 +340,7 @@ def write_grouped_cv_splits(
     for s in sentences:
         sents_by_doc[s.document_id].append(s)
 
+    repo_root = Path(__file__).resolve().parents[2].resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     split_metadata: dict[str, dict[str, Any]] = {}
     for fold_info in manifest["folds"]:
@@ -355,8 +356,12 @@ def write_grouped_cv_splits(
             subset = [s for did in fold_info[split_key] for s in sents_by_doc[did]]
             out_path = fold_dir / fname
             write_canonical_jsonl(subset, out_path)
+            try:
+                rel_path = out_path.resolve().relative_to(repo_root).as_posix()
+            except ValueError:
+                rel_path = out_path.as_posix()
             fold_files[split_name] = {
-                "path": out_path.as_posix(),
+                "path": rel_path,
                 "sha256": _file_sha256(out_path),
                 "document_count": len(fold_info[split_key]),
                 "sentence_count": len(subset),

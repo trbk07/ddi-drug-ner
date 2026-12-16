@@ -1,0 +1,43 @@
+# Compact Knowledge Distillation: Stage-2 AntiMem Teacher -> Single BioLinkBERT-base Student
+experiment:
+  run_name: "compact_biolinkbert_kd_bioes_crf"
+  model_id: "KD_BioLinkBERT_Compact"
+  variant: "single_checkpoint_distilled_student"
+
+model:
+  checkpoint: "michiyasunaga/BioLinkBERT-base"
+  revision_sha: "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe"
+  casing: "uncased"
+  max_length: 512
+  supervision_policy: "first_subword"
+  tag_scheme: "bioes"
+  dropout: 0.1
+  use_crf: true
+
+distillation:
+  teacher_system_id: "C1_AntiMem_BioLinkBase_3fold_K3"
+  teacher_logits_path: "outputs/stage2_antimem_4backbone_collected/teacher_logits_oof.pt"
+  temperature: 2.0
+  kd_alpha: 0.5
+
+data:
+  train_jsonl: "data/processed/protocol_b_cv_3fold/fold_0/inner_train.jsonl"
+  val_jsonl: "data/processed/protocol_b_cv_3fold/fold_0/inner_val.jsonl"
+
+training:
+  seed: 42
+  confirmed_seeds: [42, 123, 2026]
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  eval_batch_size: 16
+  learning_rate: 2.0e-5
+  crf_learning_rate: 1.0e-3
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  epochs: 12
+  early_stopping_patience: 3
+  rdrop_alpha: 0.5
+  domain_balance_target_medline: 0.45
+  eval_decoding: "crf"
+  selection_metric: "balanced_domain_f1"

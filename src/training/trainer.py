@@ -47,6 +47,7 @@ from src.training.dispatch import (
     seed_everything,
 )
 from src.training.evaluator_loop import evaluate_model_on_sentences
+from src.utils.test_governance import assert_test_split_unlocked
 
 __all__ = [
     "SUPPORTED_EVAL_DECODINGS",
@@ -366,8 +367,16 @@ def run_training(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_fp16 = bool(train_cfg.get("fp16", False)) and device.type == "cuda"
 
-    train_sents = read_canonical_jsonl(repo_root / data_cfg["train_jsonl"])
-    val_sents = read_canonical_jsonl(repo_root / data_cfg["val_jsonl"])
+    train_data_path = repo_root / data_cfg["train_jsonl"]
+    val_data_path = repo_root / data_cfg["val_jsonl"]
+    assert_test_split_unlocked(
+        split="train", allow_test=False, freeze_manifest=None, data_path=train_data_path
+    )
+    assert_test_split_unlocked(
+        split="validation", allow_test=False, freeze_manifest=None, data_path=val_data_path
+    )
+    train_sents = read_canonical_jsonl(train_data_path)
+    val_sents = read_canonical_jsonl(val_data_path)
     if max_train_samples is not None:
         train_sents = train_sents[:max_train_samples]
     if max_val_samples is not None:
@@ -459,12 +468,22 @@ def run_training(
     val_loader = DataLoader(DrugNERDataset(val_examples), batch_size=int(train_cfg["eval_batch_size"]), shuffle=False, num_workers=num_workers, collate_fn=collate_fn)
 
     model = load_token_classifier(model_cfg["checkpoint"], revision=model_cfg.get("revision_sha"), dropout=model_cfg.get("dropout"), tag_scheme=tag_scheme).to(device)
-    if dispatch.get("gradient_checkpointing", False) and hasattr(model, "gradient_checkpointing_enable"):
-        try:
-            # Non-reentrant checkpointing is required when two-pass R-Drop executes twice per batch.
-            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-        except TypeError:
-            model.gradient_checkpointing_enable()
+    if dispatch.get("gradient_checkpointing", False):
+        if hasattr(model, "activation_checkpointing_enable"):
+            try:
+                # Non-reentrant checkpointing is required when two-pass R-Drop executes twice per batch.
+                model.activation_checkpointing_enable(
+                    activation_checkpointing_kwargs={"use_reentrant": False}
+                )
+            except TypeError:
+                model.activation_checkpointing_enable()
+        elif hasattr(model, "gradient_checkpointing_enable"):
+            try:
+                model.gradient_checkpointing_enable(
+                    gradient_checkpointing_kwargs={"use_reentrant": False}
+                )
+            except TypeError:
+                model.gradient_checkpointing_enable()
     crf = None
     if dispatch["use_crf"]:
         from src.models.crf_token_classifier import build_crf_module
@@ -526,6 +545,10 @@ def run_training(
         "warmup_ratio": float(train_cfg.get("warmup_ratio", 0.1)),
         "micro_batch_size": int(train_cfg["micro_batch_size"]),
         "grad_accum_steps": grad_accum,
+        "early_stopping_patience": patience,
+        "max_grad_norm": float(train_cfg.get("max_grad_norm", 1.0)),
+        "train_jsonl": str(data_cfg["train_jsonl"]),
+        "val_jsonl": str(data_cfg["val_jsonl"]),
         "fp16": bool(train_cfg.get("fp16", False)),
     }
     if resume:
@@ -615,13 +638,6 @@ def run_training(
         epoch_secs = round(time.perf_counter() - epoch_start, 2)
         peak_vram_mb = round(torch.cuda.max_memory_allocated(device) / (1024**2), 1) if device.type == "cuda" else 0.0
 
-        with log_csv_path.open("a", newline="", encoding="utf-8") as handle:
-            csv.writer(handle).writerow([
-                epoch, round(avg_train_loss, 6), val_metrics["micro"]["precision"], val_metrics["micro"]["recall"],
-                val_f1, val_macro, val_db, val_ml, epoch_secs, peak_vram_mb, global_step,
-            ])
-        print(f"[Epoch {epoch}/{epochs}] loss={avg_train_loss:.4f} | val_micro_F1={val_f1:.4f} (DB={val_db:.4f}, ML={val_ml:.4f}) | macro_F1={val_macro:.4f} | sel={selection_score:.4f} | {epoch_secs:.1f}s | VRAM={peak_vram_mb:.0f}MB")
-
         if selection_score > best_val_f1:
             best_val_f1, best_epoch, best_val_metrics, patience_counter = selection_score, epoch, val_metrics, 0
             save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner, tag_scheme=tag_scheme)
@@ -646,6 +662,12 @@ def run_training(
             best_val_metrics=best_val_metrics,
             config_signature=config_signature,
         )
+        with log_csv_path.open("a", newline="", encoding="utf-8") as handle:
+            csv.writer(handle).writerow([
+                epoch, round(avg_train_loss, 6), val_metrics["micro"]["precision"], val_metrics["micro"]["recall"],
+                val_f1, val_macro, val_db, val_ml, epoch_secs, peak_vram_mb, global_step,
+            ])
+        print(f"[Epoch {epoch}/{epochs}] loss={avg_train_loss:.4f} | val_micro_F1={val_f1:.4f} (DB={val_db:.4f}, ML={val_ml:.4f}) | macro_F1={val_macro:.4f} | sel={selection_score:.4f} | {epoch_secs:.1f}s | VRAM={peak_vram_mb:.0f}MB")
         if epoch >= effective_min_epochs and patience_counter >= patience:
             print(f"Early stopping triggered at epoch {epoch} (patience={patience}, min_epochs={effective_min_epochs}).")
             break

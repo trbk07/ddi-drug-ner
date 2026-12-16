@@ -43,7 +43,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--objective",
         type=str,
         default="uniform",
-        choices=("uniform", "prior_shift_stress", "empty_guarded_prior_shift"),
+        choices=("uniform", "prior_shift_stress", "empty_guarded_prior_shift", "bounded_empty_guarded"),
     )
     parser.add_argument("--tune-logit-adjustments", action="store_true")
     parser.add_argument("--max-empty-fp-per-100", type=float, default=None)

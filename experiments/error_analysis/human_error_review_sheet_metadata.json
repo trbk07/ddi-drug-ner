@@ -1,0 +1,25 @@
+{
+  "status": "TEMPLATE_READY_REQUIRES_HUMAN_ANNOTATORS",
+  "source_scope": "3-fold OOF validation (714 docs, zero Official Test access, model identity blinded in CSV)",
+  "total_error_instances_pool": 1366,
+  "sampled_rows": 150,
+  "seed": 42,
+  "bucket_counts_sampled": {
+    "fp_spurious": 37,
+    "type_error": 39,
+    "boundary_error": 37,
+    "fn_missing": 37
+  },
+  "domain_counts_sampled": {
+    "MedLine": 80,
+    "DrugBank": 70
+  },
+  "verdict_codebook": {
+    "A": "(A) Model Missed Context",
+    "B": "(B) Surface Memorization / KB Skew",
+    "C": "(C) Boundary / Tokenization Mismatch",
+    "D": "(D) Gold Annotation Ambiguity / Inconsistency",
+    "E": "(E) Genuine Novel Biomedical Term"
+  },
+  "csv_path": "experiments/error_analysis/human_error_review_sheet_template.csv"
+}
