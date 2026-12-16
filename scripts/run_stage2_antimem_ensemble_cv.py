@@ -634,6 +634,8 @@ def main(argv: list[str] | None = None) -> int:
                 "C1_AntiMem_BioBERTCased",
             ),
         ),
+        ("ENS2_AntiMem_PubMed_BioBERTCased", ("C1_AntiMem_PubMedBERT", "C1_AntiMem_BioBERTCased")),
+        ("ENS3_AntiMem_Base3", ("C1_AntiMem_PubMedBERT", "C1_AntiMem_BioLinkBase", "C1_AntiMem_BioBERTCased")),
     ]
     for ens_name, members in ens_specs:
         if all(m in fold_artifacts for m in members):

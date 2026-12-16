@@ -38,9 +38,9 @@ training:
   warmup_ratio: 0.1
   label_smoothing: 0.05
   class_weights: [1.0, 1.0, 1.0, 1.0, 1.35]
-  epochs: 4
+  epochs: 3
   min_epochs: 1
-  early_stopping_patience: 2
+  early_stopping_patience: 1
   contrastive_weight: 0.1
   contrastive_temperature: 0.1
   rdrop_alpha: 0.3

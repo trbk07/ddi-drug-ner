@@ -238,3 +238,10 @@ def test_antimem_variants_v3_includes_four_orthogonal_backbones() -> None:
         cfg = antimem_cv.load_yaml_config(REPO_ROOT / rel)
         assert int(cfg["model"]["kb_feature_dim"]) == 16, name
         assert bool(cfg["model"].get("freeze_pretrained_word_embeddings")) is True, name
+        if name != "C1_AntiMem_BioLinkLarge":
+            assert int(cfg["training"]["epochs"]) == 3, name
+            assert int(cfg["training"]["early_stopping_patience"]) == 1, name
+
+    cv_src = (REPO_ROOT / "scripts" / "run_stage2_antimem_ensemble_cv.py").read_text(encoding="utf-8")
+    assert '"ENS2_AntiMem_PubMed_BioBERTCased"' in cv_src
+    assert '"ENS3_AntiMem_Base3"' in cv_src
