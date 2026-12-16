@@ -73,10 +73,18 @@ def build_cache_manifest(
     return manifest
 
 
-def write_cache_manifest(manifest_path: Path, manifest: Mapping[str, Any]) -> None:
+def write_cache_manifest(
+    manifest_path: Path,
+    manifest: Mapping[str, Any],
+    *,
+    output_files: Mapping[str, Path] | None = None,
+) -> None:
     """Persist cache manifest atomically via a sibling temp file, fsync, and ``os.replace``."""
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(dict(manifest), indent=2) + "\n"
+    record = dict(manifest)
+    if output_files is not None:
+        record["output_sha256"] = {name: sha256_file(path) for name, path in output_files.items()}
+    payload = json.dumps(record, indent=2) + "\n"
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -102,6 +110,7 @@ def verify_cache_manifest(
     expected_manifest: Mapping[str, Any],
     *,
     allow_legacy_missing: bool = False,
+    output_files: Mapping[str, Path] | None = None,
 ) -> tuple[bool, list[str]]:
     """Verify an existing cache manifest against expected provenance hashes.
 
@@ -116,11 +125,22 @@ def verify_cache_manifest(
 
     try:
         actual = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
+    except (OSError, ValueError) as exc:
         return False, [f"corrupt_cache_manifest: {exc}"]
+    if not isinstance(actual, dict):
+        return False, ["corrupt_cache_manifest: expected an object"]
 
     reasons: list[str] = []
     for key in ("stage_name", "config_sha256", "source_sha256", "input_sha256", "extra"):
         if actual.get(key) != expected_manifest.get(key):
             reasons.append(f"mismatch_{key}")
+    if output_files is not None and not reasons:
+        hashes = actual.get("output_sha256")
+        if hashes is None and allow_legacy_missing:
+            return True, ["legacy_output_hashes_missing_allowed"]
+        if not isinstance(hashes, dict):
+            return False, ["missing_or_invalid_output_hashes"]
+        for name, path in output_files.items():
+            if not path.is_file() or sha256_file(path) != hashes.get(name):
+                reasons.append(f"mismatch_output:{name}")
     return len(reasons) == 0, reasons

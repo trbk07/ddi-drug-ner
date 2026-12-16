@@ -748,6 +748,27 @@ def test_stage_a_member_and_stage_b_shard_manifest_invalidation(
     )
     assert len(decode_calls) == 6
 
+    fold_cache = out_root / "stage1_candidates/fold_0"
+    (fold_cache / "inner_val_candidates.jsonl").write_text("truncated\n", encoding="utf-8")
+    (fold_cache / f"inner_val_{fam_name}.jsonl").write_text("truncated\n", encoding="utf-8")
+    decode_calls.clear()
+    stage2_pipe.stage_a_decode_stage1_candidates(
+        splits_dir=splits, roster=roster, ckpt_roots=[tmp_path / "ckpts"], out_root=out_root, device="cpu",
+    )
+    assert len(decode_calls) == 2
+    assert (fold_cache / "inner_val_candidates.jsonl").read_text(encoding="utf-8") != "truncated\n"
+
+    monkeypatch.setattr(stage2_pipe, "_decode_stage1_with_marginals_on_sentences", lambda **kwargs: ([], []))
+    kwargs = dict(
+        splits_dir=splits, roster=roster, ckpt_roots=[tmp_path / "ckpts"],
+        out_root=out_root, device="cpu", include_marginal_proposals=True,
+    )
+    stage2_pipe.stage_a_decode_stage1_candidates(kb=PharmacologicalKB(approved_generics=["heparin"]), **kwargs)
+    manifest_file = fold_cache / "cache_manifest.json"
+    heparin_digest = json.loads(manifest_file.read_text())["config_sha256"]
+    stage2_pipe.stage_a_decode_stage1_candidates(kb=PharmacologicalKB(approved_generics=["aspirin"]), **kwargs)
+    assert json.loads(manifest_file.read_text())["config_sha256"] != heparin_digest
+
     # Stage B shard cache manifest must fail verification if legacy/missing manifest or seed mismatch
     shard_man_path = tmp_path / "cache_manifest_BioLinkBERT_Miner_shard0.json"
     m_shard = build_cache_manifest(

@@ -92,6 +92,7 @@ from src.training.evaluator_loop import (  # noqa: E402
 from src.training.trainer import run_training  # noqa: E402
 from src.utils.cache_provenance import (  # noqa: E402
     build_cache_manifest,
+    sha256_json,
     verify_cache_manifest,
     write_cache_manifest,
 )
@@ -355,6 +356,7 @@ def stage_a_decode_stage1_candidates(
         REPO_ROOT / "src" / "models" / "token_classifier.py",
     ]
     stage_a_summary: dict[int, dict[str, Any]] = {}
+    kb_digest = sha256_json(kb.to_payload()) if include_marginal_proposals and kb is not None else None
 
     for fold in (0, 1, 2):
         fold_dir = out_root / "stage1_candidates" / f"fold_{fold}"
@@ -362,6 +364,7 @@ def stage_a_decode_stage1_candidates(
         iv_cands_path = fold_dir / "inner_val_candidates.jsonl"
         ov_cands_path = fold_dir / "outer_val_candidates.jsonl"
         oracle_path = fold_dir / "candidate_oracle.json"
+        union_outputs = {"inner": iv_cands_path, "outer": ov_cands_path, "oracle": oracle_path}
         cache_manifest_path = fold_dir / "cache_manifest.json"
 
         iv_sents = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "inner_val.jsonl")
@@ -375,6 +378,7 @@ def stage_a_decode_stage1_candidates(
             "stage_a_stage1_candidates",
             source_paths=[
                 REPO_ROOT / "src" / "models" / "span_candidate_union.py",
+                REPO_ROOT / "src" / "data" / "pharmacological_kb.py",
                 *decoder_sources,
             ],
             config_payload={
@@ -384,7 +388,7 @@ def stage_a_decode_stage1_candidates(
                 "member_configs": member_configs,
                 "include_marginal_proposals": bool(include_marginal_proposals),
                 "marginal_threshold": float(marginal_threshold),
-                "kb_proposer_enabled": bool(include_marginal_proposals and kb is not None),
+                "kb_proposer_sha256": kb_digest,
             },
             input_files={
                 "inner_val": splits_dir / f"fold_{fold}" / "inner_val.jsonl",
@@ -393,7 +397,8 @@ def stage_a_decode_stage1_candidates(
         )
         if iv_cands_path.is_file() and ov_cands_path.is_file() and oracle_path.is_file():
             cache_ok, reasons = verify_cache_manifest(
-                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache,
+                output_files=union_outputs,
             )
             if cache_ok:
                 stage_a_summary[fold] = json.loads(oracle_path.read_text(encoding="utf-8"))
@@ -415,6 +420,9 @@ def stage_a_decode_stage1_candidates(
             iv_marg_cache = fold_dir / f"inner_val_{fam}_marginals.jsonl"
             ov_marg_cache = fold_dir / f"outer_val_{fam}_marginals.jsonl"
             member_manifest_path = fold_dir / f"cache_manifest_{fam}.json"
+            member_outputs = {"inner": iv_pred_cache, "outer": ov_pred_cache}
+            if include_marginal_proposals:
+                member_outputs.update({"inner_marginals": iv_marg_cache, "outer_marginals": ov_marg_cache})
             expected_member_manifest = build_cache_manifest(
                 f"stage_a_member_{fam}_fold{fold}",
                 source_paths=decoder_sources,
@@ -442,6 +450,7 @@ def stage_a_decode_stage1_candidates(
                     member_manifest_path,
                     expected_member_manifest,
                     allow_legacy_missing=allow_legacy_cache,
+                    output_files=member_outputs,
                 )
                 if m_ok:
                     iv_src = {s.sentence_id: s.source for s in iv_sents}
@@ -512,7 +521,7 @@ def stage_a_decode_stage1_candidates(
                 )
             _save_entity_preds(iv_recs, iv_sents, iv_pred_cache)
             _save_entity_preds(ov_recs, ov_sents, ov_pred_cache)
-            write_cache_manifest(member_manifest_path, expected_member_manifest)
+            write_cache_manifest(member_manifest_path, expected_member_manifest, output_files=member_outputs)
             iv_member_preds[fam] = iv_recs
             ov_member_preds[fam] = ov_recs
 
@@ -539,7 +548,7 @@ def stage_a_decode_stage1_candidates(
             "outer_val": compute_candidate_oracle(ov_sents, ov_cands),
         }
         oracle_path.write_text(json.dumps(oracle_info, indent=2) + "\n", encoding="utf-8")
-        write_cache_manifest(cache_manifest_path, expected_manifest)
+        write_cache_manifest(cache_manifest_path, expected_manifest, output_files=union_outputs)
         stage_a_summary[fold] = oracle_info
 
     return stage_a_summary
@@ -570,6 +579,7 @@ def stage_b_crossfit_hard_negative_mining(
         "cuda" if torch.cuda.is_available() else "cpu"
     )
     mining_summaries: dict[int, dict[str, Any]] = {}
+    kb_digest = sha256_json(kb.to_payload()) if enable_empty_bio_distractors and kb is not None else None
     miner_configs = {name: load_yaml_config(_resolve(path)) for name, path in MINER_CONFIGS.items()}
     mining_sources = [
         REPO_ROOT / "scripts" / "run_stage2_verifier_kaggle_pipeline.py",
@@ -589,27 +599,31 @@ def stage_b_crossfit_hard_negative_mining(
         fold_dir.mkdir(parents=True, exist_ok=True)
         out_jsonl = fold_dir / "labeled_hard_negatives.jsonl"
         prov_path = fold_dir / "mining_provenance.json"
+        mining_outputs = {"negatives": out_jsonl, "provenance": prov_path}
         cache_manifest_path = fold_dir / "cache_manifest.json"
         inner_train_path = splits_dir / f"fold_{fold}" / "inner_train.jsonl"
         expected_manifest = build_cache_manifest(
             "stage_b_crossfit_mining",
             source_paths=[
                 REPO_ROOT / "src" / "models" / "span_candidate_union.py",
+                REPO_ROOT / "src" / "data" / "pharmacological_kb.py",
                 *mining_sources,
             ],
             config_payload={
                 "fold": fold,
                 "miners": miner_configs,
                 "enable_empty_bio_distractors": bool(enable_empty_bio_distractors),
+                "kb_distractor_sha256": kb_digest,
             },
             input_files={"inner_train": inner_train_path},
             extra_metadata={"seed": int(seed), "smoke": bool(smoke)},
         )
         if out_jsonl.is_file() and prov_path.is_file():
-            existing_prov = json.loads(prov_path.read_text(encoding="utf-8"))
             cache_ok, reasons = verify_cache_manifest(
-                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache
+                cache_manifest_path, expected_manifest, allow_legacy_missing=allow_legacy_cache,
+                output_files=mining_outputs,
             )
+            existing_prov = json.loads(prov_path.read_text(encoding="utf-8")) if cache_ok else {}
             if existing_prov.get("target_shard_used_for_checkpoint_selection") is False and cache_ok:
                 mining_summaries[fold] = existing_prov
                 print(
@@ -726,6 +740,7 @@ def stage_b_crossfit_hard_negative_mining(
                         shard_manifest_path,
                         expected_shard_manifest,
                         allow_legacy_missing=False,
+                        output_files={"predictions": cached_shard_pred},
                     )
                     if s_ok:
                         miner_all_preds.extend(
@@ -762,7 +777,9 @@ def stage_b_crossfit_hard_negative_mining(
                     device=infer_device,
                 )
                 _save_entity_preds(target_preds, shards[target_idx], cached_shard_pred)
-                write_cache_manifest(shard_manifest_path, expected_shard_manifest)
+                write_cache_manifest(
+                    shard_manifest_path, expected_shard_manifest, output_files={"predictions": cached_shard_pred}
+                )
                 miner_all_preds.extend(target_preds)
                 # Remove temporary miner checkpoints immediately to conserve Kaggle disk
                 shutil.rmtree(run_dir, ignore_errors=True)
@@ -798,7 +815,7 @@ def stage_b_crossfit_hard_negative_mining(
             "labeling_summary": label_stats,
         }
         prov_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
-        write_cache_manifest(cache_manifest_path, expected_manifest)
+        write_cache_manifest(cache_manifest_path, expected_manifest, output_files=mining_outputs)
         mining_summaries[fold] = prov
 
     return mining_summaries
