@@ -305,17 +305,7 @@ def build_domain_balanced_sampler(
     n_medline = sum(1 for ex in examples if ex.get("source") == "MedLine")
     n_other = len(examples) - n_medline
 
-    if dom_ratio > 0.0:
-        if n_medline == 0 or n_other == 0:
-            return None, {
-                "applied": False,
-                "reason": "single_domain_subset",
-                "n_total": len(examples),
-                "n_medline": n_medline,
-                "n_other": n_other,
-                "target_medline_ratio": dom_ratio,
-                "empty_sentence_weight": empty_mult,
-            }
+    if dom_ratio > 0.0 and n_medline > 0 and n_other > 0:
         med_raw = [
             (empty_mult if emp else 1.0)
             for ex, emp in zip(examples, is_empty)
@@ -336,6 +326,16 @@ def build_domain_balanced_sampler(
             )
             for ex, emp in zip(examples, is_empty)
         ]
+    elif dom_ratio > 0.0 and empty_mult == 1.0:
+        return None, {
+            "applied": False,
+            "reason": "single_domain_subset",
+            "n_total": len(examples),
+            "n_medline": n_medline,
+            "n_other": n_other,
+            "target_medline_ratio": dom_ratio,
+            "empty_sentence_weight": empty_mult,
+        }
     else:
         raw = [empty_mult if emp else 1.0 for emp in is_empty]
         total_raw = float(sum(raw))

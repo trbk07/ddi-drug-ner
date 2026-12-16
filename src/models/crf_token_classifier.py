@@ -288,10 +288,22 @@ def save_crf_checkpoint(
     crf: Any,
     tokenizer: Any,
     extra_meta: dict[str, Any] | None = None,
+    tag_scheme: str | None = None,
 ) -> None:
     """Save Transformer encoder, linear emission head, CRF weights, and tokenizer."""
     import json
     import torch
+
+    resolved_scheme = (
+        str(tag_scheme)
+        if tag_scheme is not None
+        else (
+            str(getattr(crf, "tag_scheme"))
+            if getattr(crf, "tag_scheme", None) in ("bio", "bioes")
+            else ("bioes" if int(getattr(crf, "num_tags", len(BIO_LABELS))) == 17 else "bio")
+        )
+    )
+    resolved_labels = list(get_tag_labels(resolved_scheme))
 
     output_dir.mkdir(parents=True, exist_ok=True)
     encoder.save_pretrained(output_dir / "encoder")
@@ -300,12 +312,21 @@ def save_crf_checkpoint(
         {
             "classifier_state_dict": classifier.state_dict(),
             "crf_state_dict": crf.state_dict(),
+            "tag_scheme": resolved_scheme,
             "meta": extra_meta or {},
         },
         output_dir / "crf_head.pt",
     )
     (output_dir / "label_mapping.json").write_text(
-        json.dumps({"bio_labels": list(BIO_LABELS)}, indent=2) + "\n",
+        json.dumps(
+            {
+                "tag_scheme": resolved_scheme,
+                "labels": resolved_labels,
+                "bio_labels": resolved_labels,
+            },
+            indent=2,
+        )
+        + "\n",
         encoding="utf-8",
     )
 

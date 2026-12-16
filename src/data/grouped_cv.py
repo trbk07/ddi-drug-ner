@@ -520,12 +520,15 @@ def aggregate_oof_cv_results(
         _validate_fold_preds("control", control_fold_predictions)
 
     gold_records, sentence_sources = gold_records_from_sentences(gold_sentences)
+    sentence_lengths = {s.sentence_id: len(s.text) for s in gold_sentences}
     pooled_preds: list[EntitySpanRecord] = [rec for fp in fold_predictions for rec in fp]
     pooled_metrics = evaluate_strict_spans(
         gold_entities=gold_records,
         pred_entities=pooled_preds,
         sentence_sources=sentence_sources,
         strict_sentence_ids=True,
+        validate_records=True,
+        sentence_lengths=sentence_lengths,
     )
 
     sents_by_doc: dict[str, list[CanonicalSentence]] = defaultdict(list)
@@ -536,7 +539,15 @@ def aggregate_oof_cv_results(
     for f_idx, (doc_list, fp) in enumerate(zip(fold_outer_doc_ids, fold_predictions)):
         f_sents = [s for did in doc_list for s in sents_by_doc[did]]
         f_gold, f_src = gold_records_from_sentences(f_sents)
-        fm = evaluate_strict_spans(f_gold, fp, sentence_sources=f_src, strict_sentence_ids=True)
+        f_lengths = {s.sentence_id: len(s.text) for s in f_sents}
+        fm = evaluate_strict_spans(
+            f_gold,
+            fp,
+            sentence_sources=f_src,
+            strict_sentence_ids=True,
+            validate_records=True,
+            sentence_lengths=f_lengths,
+        )
         per_fold_metrics.append(
             {
                 "fold": f_idx,
@@ -571,6 +582,8 @@ def aggregate_oof_cv_results(
             pred_entities=pooled_ctrl,
             sentence_sources=sentence_sources,
             strict_sentence_ids=True,
+            validate_records=True,
+            sentence_lengths=sentence_lengths,
         )
         result["control_pooled_oof_metrics"] = ctrl_metrics
         result["pooled_oof_delta_micro_f1"] = round(
@@ -590,7 +603,15 @@ def aggregate_oof_cv_results(
         ):
             f_sents = [s for did in doc_list for s in sents_by_doc[did]]
             f_gold, f_src = gold_records_from_sentences(f_sents)
-            cm = evaluate_strict_spans(f_gold, c_fp, sentence_sources=f_src, strict_sentence_ids=True)
+            f_lengths = {s.sentence_id: len(s.text) for s in f_sents}
+            cm = evaluate_strict_spans(
+                f_gold,
+                c_fp,
+                sentence_sources=f_src,
+                strict_sentence_ids=True,
+                validate_records=True,
+                sentence_lengths=f_lengths,
+            )
             paired_deltas.append(
                 {
                     "fold": f_idx,

@@ -1,0 +1,721 @@
+{"sentence_id": "DDI-DrugBank.d574.s0", "spans": [[171, 180]], "type": "drug", "text": "phenytoin"}
+{"sentence_id": "DDI-DrugBank.d574.s0", "spans": [[185, 197]], "type": "drug", "text": "methotrexate"}
+{"sentence_id": "DDI-DrugBank.d574.s0", "spans": [[158, 169]], "type": "drug", "text": "cyclosporin"}
+{"sentence_id": "DDI-DrugBank.d574.s0", "spans": [[142, 155]], "type": "group", "text": "anticoagulant"}
+{"sentence_id": "DDI-DrugBank.d583.s0", "spans": [[85, 97]], "type": "drug", "text": "remifentanil"}
+{"sentence_id": "DDI-DrugBank.d583.s0", "spans": [[49, 64]], "type": "drug", "text": "succinylcholine"}
+{"sentence_id": "DDI-DrugBank.d583.s1", "spans": [[95, 103]], "type": "drug", "text": "propofol"}
+{"sentence_id": "DDI-DrugBank.d583.s1", "spans": [[83, 93]], "type": "drug", "text": "isoflurane"}
+{"sentence_id": "DDI-DrugBank.d583.s1", "spans": [[108, 117]], "type": "drug", "text": "temazepam"}
+{"sentence_id": "DDI-DrugBank.d583.s1", "spans": [[0, 12]], "type": "drug", "text": "Remifentanil"}
+{"sentence_id": "DDI-DrugBank.d583.s1", "spans": [[71, 81]], "type": "drug", "text": "thiopental"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[102, 111]], "type": "drug", "text": "midazolam"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[83, 96]], "type": "drug", "text": "physostigmine"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[70, 81]], "type": "drug", "text": "neostigmine"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[34, 44]], "type": "drug", "text": "mivacurium"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[22, 32]], "type": "drug", "text": "atracurium"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[46, 53]], "type": "drug", "text": "esmolol"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[138, 150]], "type": "drug", "text": "remifentanil"}
+{"sentence_id": "DDI-DrugBank.d583.s2", "spans": [[55, 68]], "type": "drug", "text": "echothiophate"}
+{"sentence_id": "DDI-DrugBank.d586.s0", "spans": [[31, 37]], "type": "brand", "text": "Elidel"}
+{"sentence_id": "DDI-DrugBank.d586.s1", "spans": [[36, 48]], "type": "drug", "text": "pimecrolimus"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[60, 72]], "type": "drug", "text": "ketoconazole"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[46, 58]], "type": "drug", "text": "itraconazole"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[74, 85]], "type": "drug", "text": "fluconazole"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[116, 126]], "type": "drug", "text": "cimetidine"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[32, 44]], "type": "drug", "text": "erythromycin"}
+{"sentence_id": "DDI-DrugBank.d586.s3", "spans": [[87, 111]], "type": "group", "text": "calcium channel blockers"}
+{"sentence_id": "DDI-DrugBank.d589.s0", "spans": [[63, 68]], "type": "brand", "text": "Geref"}
+{"sentence_id": "DDI-DrugBank.d589.s0", "spans": [[124, 129]], "type": "brand", "text": "Geref"}
+{"sentence_id": "DDI-DrugBank.d592.s0", "spans": [[17, 42]], "type": "drug", "text": "Sodium Tetradecyl Sulfate"}
+{"sentence_id": "DDI-DrugBank.d592.s0", "spans": [[111, 131]], "type": "group", "text": "antiovulatory agents"}
+{"sentence_id": "DDI-DrugBank.d592.s1", "spans": [[119, 129]], "type": "brand", "text": "Sotradecol"}
+{"sentence_id": "DDI-DrugBank.d592.s1", "spans": [[64, 83]], "type": "group", "text": "antiovulatory drugs"}
+{"sentence_id": "DDI-DrugBank.d592.s2", "spans": [[0, 7]], "type": "drug", "text": "Heparin"}
+{"sentence_id": "DDI-DrugBank.d592.s2", "spans": [[54, 79]], "type": "drug", "text": "Sodium Tetradecyl Sulfate"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[122, 129]], "type": "drug", "text": "digoxin"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[172, 183]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[36, 44]], "type": "brand", "text": "VIRAZOLE"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[131, 146]], "type": "group", "text": "bronchodilators"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[154, 170]], "type": "group", "text": "antiviral agents"}
+{"sentence_id": "DDI-DrugBank.d593.s0", "spans": [[188, 204]], "type": "group", "text": "anti-metabolites"}
+{"sentence_id": "DDI-DrugBank.d593.s1", "spans": [[16, 24]], "type": "brand", "text": "VIRAZOLE"}
+{"sentence_id": "DDI-DrugBank.d594.s0", "spans": [[37, 48]], "type": "drug", "text": "fludarabine"}
+{"sentence_id": "DDI-DrugBank.d594.s0", "spans": [[18, 35]], "type": "drug", "text": "cylcopholsphamide"}
+{"sentence_id": "DDI-DrugBank.d594.s0", "spans": [[53, 63]], "type": "drug", "text": "vidarabine"}
+{"sentence_id": "DDI-DrugBank.d612.s0", "spans": [[58, 70]], "type": "drug", "text": "pioglitazone"}
+{"sentence_id": "DDI-DrugBank.d614.s0", "spans": [[49, 58]], "type": "brand", "text": "PHOTOFRIN"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[188, 200]], "type": "drug", "text": "griseofulvin"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[100, 112]], "type": "group", "text": "sulfonamides"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[164, 182]], "type": "group", "text": "thiazide diuretics"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[114, 128]], "type": "group", "text": "phenothiazines"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[85, 98]], "type": "group", "text": "tetracyclines"}
+{"sentence_id": "DDI-DrugBank.d614.s1", "spans": [[130, 162]], "type": "group", "text": "sulfonylurea hypoglycemia agents"}
+{"sentence_id": "DDI-DrugBank.d614.s2", "spans": [[0, 9]], "type": "drug", "text": "PHOTOFRIN"}
+{"sentence_id": "DDI-DrugBank.d614.s6", "spans": [[106, 113]], "type": "drug", "text": "ethanol"}
+{"sentence_id": "DDI-DrugBank.d614.s6", "spans": [[127, 135]], "type": "drug", "text": "mannitol"}
+{"sentence_id": "DDI-DrugBank.d614.s6", "spans": [[94, 104]], "type": "drug", "text": "b-carotene"}
+{"sentence_id": "DDI-DrugBank.d614.s6", "spans": [[115, 122]], "type": "drug", "text": "formate"}
+{"sentence_id": "DDI-DrugBank.d614.s6", "spans": [[74, 92]], "type": "drug", "text": "dimethyl sufloxide"}
+{"sentence_id": "DDI-DrugBank.d614.s7", "spans": [[52, 63]], "type": "drug", "text": "allopurinol"}
+{"sentence_id": "DDI-DrugBank.d614.s7", "spans": [[65, 89]], "type": "group", "text": "calcium channel blockers"}
+{"sentence_id": "DDI-DrugBank.d614.s7", "spans": [[99, 133]], "type": "group", "text": "prostaglandin synthesis inhibitors"}
+{"sentence_id": "DDI-DrugBank.d614.s7", "spans": [[155, 164]], "type": "drug", "text": "PHOTOFRIN"}
+{"sentence_id": "DDI-DrugBank.d614.s8", "spans": [[78, 103]], "type": "group", "text": "thromboxane A2 inhibitors"}
+{"sentence_id": "DDI-DrugBank.d614.s9", "spans": [[0, 23]], "type": "group", "text": "Glucocorticoid hormones"}
+{"sentence_id": "DDI-DrugBank.d617.s0", "spans": [[99, 107]], "type": "brand", "text": "PRIMACOR"}
+{"sentence_id": "DDI-DrugBank.d617.s0", "spans": [[156, 176]], "type": "group", "text": "digitalis glycosides"}
+{"sentence_id": "DDI-DrugBank.d617.s1", "spans": [[11, 20]], "type": "drug", "text": "quinidine"}
+{"sentence_id": "DDI-DrugBank.d617.s1", "spans": [[0, 9]], "type": "drug", "text": "lidocaine"}
+{"sentence_id": "DDI-DrugBank.d617.s2", "spans": [[13, 21]], "type": "drug", "text": "prazosin"}
+{"sentence_id": "DDI-DrugBank.d617.s2", "spans": [[0, 11]], "type": "drug", "text": "hydralazine"}
+{"sentence_id": "DDI-DrugBank.d617.s3", "spans": [[22, 35]], "type": "drug", "text": "nitroglycerin"}
+{"sentence_id": "DDI-DrugBank.d617.s3", "spans": [[0, 20]], "type": "drug", "text": "isosorbide dinitrate"}
+{"sentence_id": "DDI-DrugBank.d617.s4", "spans": [[16, 26]], "type": "drug", "text": "furosemide"}
+{"sentence_id": "DDI-DrugBank.d617.s4", "spans": [[49, 63]], "type": "drug", "text": "spironolactone"}
+{"sentence_id": "DDI-DrugBank.d617.s4", "spans": [[28, 47]], "type": "drug", "text": "hydrochlorothiazide"}
+{"sentence_id": "DDI-DrugBank.d617.s4", "spans": [[0, 14]], "type": "drug", "text": "chlorthalidone"}
+{"sentence_id": "DDI-DrugBank.d617.s5", "spans": [[0, 9]], "type": "drug", "text": "captopril"}
+{"sentence_id": "DDI-DrugBank.d617.s6", "spans": [[19, 27]], "type": "drug", "text": "diazepam"}
+{"sentence_id": "DDI-DrugBank.d617.s6", "spans": [[9, 17]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d617.s6", "spans": [[29, 36]], "type": "drug", "text": "insulin"}
+{"sentence_id": "DDI-DrugBank.d617.s6", "spans": [[0, 7]], "type": "drug", "text": "heparin"}
+{"sentence_id": "DDI-DrugBank.d617.s7", "spans": [[4, 13]], "type": "drug", "text": "potassium"}
+{"sentence_id": "DDI-DrugBank.d617.s8", "spans": [[123, 133]], "type": "drug", "text": "furosemide"}
+{"sentence_id": "DDI-DrugBank.d617.s8", "spans": [[189, 197]], "type": "brand", "text": "PRIMACOR"}
+{"sentence_id": "DDI-DrugBank.d617.s9", "spans": [[11, 21]], "type": "drug", "text": "furosemide"}
+{"sentence_id": "DDI-DrugBank.d617.s9", "spans": [[81, 89]], "type": "brand", "text": "PRIMACOR"}
+{"sentence_id": "DDI-DrugBank.d620.s0", "spans": [[0, 12]], "type": "drug", "text": "Pyrazinamide"}
+{"sentence_id": "DDI-DrugBank.d620.s0", "spans": [[64, 72]], "type": "brand", "text": "KETOSTIX"}
+{"sentence_id": "DDI-DrugBank.d621.s0", "spans": [[27, 41]], "type": "group", "text": "anticoagulants"}
+{"sentence_id": "DDI-DrugBank.d621.s1", "spans": [[71, 81]], "type": "drug", "text": "sucralfate"}
+{"sentence_id": "DDI-DrugBank.d621.s1", "spans": [[38, 52]], "type": "drug", "text": "cholestyramine"}
+{"sentence_id": "DDI-DrugBank.d621.s1", "spans": [[26, 36]], "type": "drug", "text": "colestipol"}
+{"sentence_id": "DDI-DrugBank.d621.s1", "spans": [[54, 65]], "type": "drug", "text": "mineral oil"}
+{"sentence_id": "DDI-DrugBank.d626.s0", "spans": [[54, 64]], "type": "drug", "text": "primaquine"}
+{"sentence_id": "DDI-DrugBank.d626.s0", "spans": [[0, 7]], "type": "drug", "text": "Alcohol"}
+{"sentence_id": "DDI-DrugBank.d644.s0", "spans": [[142, 156]], "type": "drug", "text": "cholestyramine"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[105, 118]], "type": "drug", "text": "carbamazepine"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[84, 93]], "type": "drug", "text": "phenytoin"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[120, 128]], "type": "brand", "text": "Tegretol"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[204, 213]], "type": "drug", "text": "temezepam"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[95, 103]], "type": "brand", "text": "Dilantin"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[168, 183]], "type": "group", "text": "benzodiazepines"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[130, 139]], "type": "group", "text": "Estrogens"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[185, 194]], "type": "drug", "text": "lorezepam"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[71, 83]], "type": "group", "text": "barbiturates"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[62, 70]], "type": "drug", "text": "Rifampin"}
+{"sentence_id": "DDI-DrugBank.d644.s2", "spans": [[195, 203]], "type": "drug", "text": "oxezepam"}
+{"sentence_id": "DDI-DrugBank.d644.s4", "spans": [[106, 114]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d644.s4", "spans": [[94, 105]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-DrugBank.d646.s0", "spans": [[256, 265]], "type": "drug", "text": "midazolam"}
+{"sentence_id": "DDI-DrugBank.d646.s0", "spans": [[193, 202]], "type": "drug", "text": "rifaximin"}
+{"sentence_id": "DDI-DrugBank.d646.s0", "spans": [[79, 88]], "type": "drug", "text": "rifaximin"}
+{"sentence_id": "DDI-DrugBank.d646.s1", "spans": [[71, 80]], "type": "drug", "text": "rifaximin"}
+{"sentence_id": "DDI-DrugBank.d646.s1", "spans": [[147, 164]], "type": "drug", "text": "ethinyl estradiol"}
+{"sentence_id": "DDI-DrugBank.d646.s1", "spans": [[169, 181]], "type": "drug", "text": "norgestimate"}
+{"sentence_id": "DDI-DrugBank.d646.s1", "spans": [[122, 135]], "type": "group", "text": "contraceptive"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[85, 92]], "type": "brand", "text": "MARINOL"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[17, 27]], "type": "drug", "text": "Dronabinol"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[94, 104]], "type": "drug", "text": "Dronabinol"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[218, 227]], "type": "group", "text": "sedatives"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[232, 249]], "type": "group", "text": "opioid analgesics"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[195, 216]], "type": "group", "text": "anti-infective agents"}
+{"sentence_id": "DDI-DrugBank.d657.s0", "spans": [[177, 193]], "type": "group", "text": "cytotoxic agents"}
+{"sentence_id": "DDI-DrugBank.d657.s1", "spans": [[81, 88]], "type": "brand", "text": "MARINOL"}
+{"sentence_id": "DDI-DrugBank.d657.s1", "spans": [[99, 111]], "type": "group", "text": "cannabinoids"}
+{"sentence_id": "DDI-DrugBank.d657.s2", "spans": [[0, 10]], "type": "drug", "text": "Dronabinol"}
+{"sentence_id": "DDI-DrugBank.d657.s3", "spans": [[152, 162]], "type": "drug", "text": "dronabinol"}
+{"sentence_id": "DDI-DrugBank.d660.s1", "spans": [[59, 66]], "type": "brand", "text": "Synagis"}
+{"sentence_id": "DDI-DrugBank.d660.s1", "spans": [[156, 171]], "type": "group", "text": "corticosteroids"}
+{"sentence_id": "DDI-DrugBank.d660.s1", "spans": [[137, 152]], "type": "group", "text": "bronchodilators"}
+{"sentence_id": "DDI-DrugBank.d660.s1", "spans": [[98, 116]], "type": "group", "text": "childhood vaccines"}
+{"sentence_id": "DDI-DrugBank.d660.s1", "spans": [[118, 135]], "type": "group", "text": "influenza vaccine"}
+{"sentence_id": "DDI-DrugBank.d662.s0", "spans": [[179, 191]], "type": "drug", "text": "mitoxantrone"}
+{"sentence_id": "DDI-DrugBank.d662.s0", "spans": [[0, 12]], "type": "drug", "text": "Mitoxantrone"}
+{"sentence_id": "DDI-DrugBank.d662.s1", "spans": [[116, 126]], "type": "brand", "text": "NOVANTRONE"}
+{"sentence_id": "DDI-DrugBank.d662.s3", "spans": [[39, 49]], "type": "drug", "text": "NOVANTRONE"}
+{"sentence_id": "DDI-DrugBank.d662.s3", "spans": [[58, 73]], "type": "group", "text": "corticosteroids"}
+{"sentence_id": "DDI-DrugBank.d663.s0", "spans": [[54, 62]], "type": "brand", "text": "LUCENTIS"}
+{"sentence_id": "DDI-DrugBank.d663.s1", "spans": [[0, 8]], "type": "brand", "text": "LUCENTIS"}
+{"sentence_id": "DDI-DrugBank.d663.s1", "spans": [[64, 75]], "type": "drug", "text": "verteporfin"}
+{"sentence_id": "DDI-DrugBank.d663.s3", "spans": [[45, 53]], "type": "brand", "text": "LUCENTIS"}
+{"sentence_id": "DDI-DrugBank.d663.s3", "spans": [[96, 107]], "type": "drug", "text": "verteporfin"}
+{"sentence_id": "DDI-DrugBank.d664.s0", "spans": [[60, 68]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d664.s0", "spans": [[70, 78]], "type": "drug", "text": "Coumadin"}
+{"sentence_id": "DDI-DrugBank.d664.s1", "spans": [[67, 75]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d664.s1", "spans": [[11, 19]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d667.s0", "spans": [[43, 51]], "type": "drug", "text": "oxytocin"}
+{"sentence_id": "DDI-DrugBank.d667.s0", "spans": [[125, 140]], "type": "group", "text": "vasoconstrictor"}
+{"sentence_id": "DDI-DrugBank.d667.s1", "spans": [[35, 43]], "type": "drug", "text": "oxytocin"}
+{"sentence_id": "DDI-DrugBank.d667.s1", "spans": [[0, 12]], "type": "drug", "text": "Cyclopropane"}
+{"sentence_id": "DDI-DrugBank.d667.s2", "spans": [[91, 99]], "type": "drug", "text": "oxytocin"}
+{"sentence_id": "DDI-DrugBank.d667.s2", "spans": [[128, 140]], "type": "drug", "text": "cyclopropane"}
+{"sentence_id": "DDI-DrugBank.d672.s0", "spans": [[0, 7]], "type": "drug", "text": "Digoxin"}
+{"sentence_id": "DDI-DrugBank.d672.s0", "spans": [[9, 21]], "type": "drug", "text": "Sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s0", "spans": [[63, 70]], "type": "drug", "text": "digoxin"}
+{"sentence_id": "DDI-DrugBank.d672.s1", "spans": [[17, 29]], "type": "drug", "text": "Sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s1", "spans": [[55, 67]], "type": "drug", "text": "theophylline"}
+{"sentence_id": "DDI-DrugBank.d672.s1", "spans": [[0, 15]], "type": "group", "text": "Methylxanthines"}
+{"sentence_id": "DDI-DrugBank.d672.s2", "spans": [[35, 47]], "type": "drug", "text": "theophylline"}
+{"sentence_id": "DDI-DrugBank.d672.s2", "spans": [[96, 104]], "type": "drug", "text": "caffeine"}
+{"sentence_id": "DDI-DrugBank.d672.s2", "spans": [[72, 87]], "type": "group", "text": "methylxanthines"}
+{"sentence_id": "DDI-DrugBank.d672.s3", "spans": [[70, 78]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d672.s3", "spans": [[10, 22]], "type": "drug", "text": "Sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s3", "spans": [[0, 8]], "type": "drug", "text": "Warfarin"}
+{"sentence_id": "DDI-DrugBank.d672.s4", "spans": [[0, 10]], "type": "drug", "text": "Cimetidine"}
+{"sentence_id": "DDI-DrugBank.d672.s4", "spans": [[12, 22]], "type": "drug", "text": "Cimetidine"}
+{"sentence_id": "DDI-DrugBank.d672.s4", "spans": [[63, 75]], "type": "drug", "text": "sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s5", "spans": [[28, 40]], "type": "drug", "text": "sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s5", "spans": [[129, 141]], "type": "drug", "text": "sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s5", "spans": [[65, 83]], "type": "drug", "text": "aluminum-magnesium"}
+{"sentence_id": "DDI-DrugBank.d672.s6", "spans": [[31, 41]], "type": "group", "text": "quinolones"}
+{"sentence_id": "DDI-DrugBank.d672.s6", "spans": [[5, 9]], "type": "drug", "text": "iron"}
+{"sentence_id": "DDI-DrugBank.d672.s6", "spans": [[0, 4]], "type": "drug", "text": "Zinc"}
+{"sentence_id": "DDI-DrugBank.d672.s7", "spans": [[42, 54]], "type": "drug", "text": "sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s8", "spans": [[62, 74]], "type": "drug", "text": "sparfloxacin"}
+{"sentence_id": "DDI-DrugBank.d672.s8", "spans": [[12, 22]], "type": "drug", "text": "Probenecid"}
+{"sentence_id": "DDI-DrugBank.d672.s8", "spans": [[0, 10]], "type": "drug", "text": "Probenecid"}
+{"sentence_id": "DDI-DrugBank.d673.s0", "spans": [[113, 120]], "type": "drug", "text": "digoxin"}
+{"sentence_id": "DDI-DrugBank.d673.s0", "spans": [[124, 132]], "type": "drug", "text": "warfarin"}
+{"sentence_id": "DDI-DrugBank.d673.s0", "spans": [[67, 87]], "type": "drug", "text": "olmesartan medoxomil"}
+{"sentence_id": "DDI-DrugBank.d673.s1", "spans": [[23, 33]], "type": "drug", "text": "olmesartan"}
+{"sentence_id": "DDI-DrugBank.d673.s1", "spans": [[92, 100]], "type": "group", "text": "antacids"}
+{"sentence_id": "DDI-DrugBank.d673.s1", "spans": [[102, 109]], "type": "drug", "text": "Al(OH)3"}
+{"sentence_id": "DDI-DrugBank.d673.s2", "spans": [[0, 20]], "type": "drug", "text": "Olmesartan medoxomil"}
+{"sentence_id": "DDI-DrugBank.d674.s0", "spans": [[32, 44]], "type": "drug", "text": "phentolamine"}
+{"sentence_id": "DDI-DrugBank.d681.s0", "spans": [[30, 37]], "type": "drug", "text": "digoxin"}
+{"sentence_id": "DDI-DrugBank.d681.s0", "spans": [[89, 101]], "type": "drug", "text": "theophylline"}
+{"sentence_id": "DDI-DrugBank.d681.s0", "spans": [[18, 28]], "type": "drug", "text": "cimetidine"}
+{"sentence_id": "DDI-DrugBank.d681.s0", "spans": [[74, 83]], "type": "drug", "text": "sevelamer"}
+{"sentence_id": "DDI-DrugBank.d684.s0", "spans": [[45, 53]], "type": "brand", "text": "PROTOPIC"}
+{"sentence_id": "DDI-DrugBank.d684.s1", "spans": [[59, 67]], "type": "brand", "text": "PROTOPIC"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[60, 72]], "type": "drug", "text": "ketoconazole"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[46, 58]], "type": "drug", "text": "itraconazole"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[74, 85]], "type": "drug", "text": "fluconazole"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[116, 126]], "type": "drug", "text": "cimetidine"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[32, 44]], "type": "drug", "text": "erythromycin"}
+{"sentence_id": "DDI-DrugBank.d684.s3", "spans": [[87, 111]], "type": "group", "text": "calcium channel blockers"}
+{"sentence_id": "DDI-DrugBank.d685.s2", "spans": [[56, 62]], "type": "brand", "text": "BEXXAR"}
+{"sentence_id": "DDI-DrugBank.d685.s4", "spans": [[171, 199]], "type": "group", "text": "murine monoclonal antibodies"}
+{"sentence_id": "DDI-DrugBank.d691.s0", "spans": [[29, 36]], "type": "drug", "text": "Valstar"}
+{"sentence_id": "DDI-DrugBank.d692.s0", "spans": [[59, 66]], "type": "brand", "text": "VIGAMOX"}
+{"sentence_id": "DDI-DrugBank.d692.s1", "spans": [[120, 132]], "type": "drug", "text": "moxifloxacin"}
+{"sentence_id": "DDI-DrugBank.d692.s1", "spans": [[31, 43]], "type": "drug", "text": "moxifloxacin"}
+{"sentence_id": "DDI-DrugBank.d701.s0", "spans": [[20, 31]], "type": "drug", "text": "Pirenzepine"}
+{"sentence_id": "DDI-DrugBank.d701.s0", "spans": [[102, 113]], "type": "drug", "text": "Pirenzepine"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[66, 78]], "type": "drug", "text": "Ketoconazole"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[182, 188]], "type": "brand", "text": "Elavil"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[242, 249]], "type": "brand", "text": "Aventyl"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[222, 230]], "type": "brand", "text": "Sinequan"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[264, 282]], "type": "drug", "text": "Potassium chloride"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[190, 197]], "type": "brand", "text": "Asendin"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[232, 240]], "type": "brand", "text": "Tofranil"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[199, 208]], "type": "brand", "text": "Anafranil"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[149, 174]], "type": "group", "text": "Tricyclic antidepressants"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[130, 146]], "type": "group", "text": "anticholinergics"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[251, 260]], "type": "brand", "text": "Surmontil"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[210, 220]], "type": "brand", "text": "Pertofrane"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[2, 10]], "type": "group", "text": "Antacids"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[290, 298]], "type": "brand", "text": "Kay Ciel"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[52, 63]], "type": "drug", "text": "attapulgite"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[42, 48]], "type": "drug", "text": "kaolin"}
+{"sentence_id": "DDI-DrugBank.d701.s1", "spans": [[81, 121]], "type": "group", "text": "Central nervous system (CNS) depressants"}
+{"sentence_id": "DDI-DrugBank.d705.s0", "spans": [[0, 11]], "type": "drug", "text": "Telbivudine"}
+{"sentence_id": "DDI-DrugBank.d705.s0", "spans": [[94, 105]], "type": "drug", "text": "telbivudine"}
+{"sentence_id": "DDI-DrugBank.d705.s1", "spans": [[17, 28]], "type": "drug", "text": "telbivudine"}
+{"sentence_id": "DDI-DrugBank.d705.s1", "spans": [[96, 107]], "type": "drug", "text": "telbivudine"}
+{"sentence_id": "DDI-DrugBank.d705.s1", "spans": [[180, 191]], "type": "drug", "text": "telbivudine"}
+{"sentence_id": "DDI-DrugBank.d707.s0", "spans": [[94, 100]], "type": "brand", "text": "Aredia"}
+{"sentence_id": "DDI-DrugBank.d707.s0", "spans": [[32, 45]], "type": "group", "text": "loop diuretic"}
+{"sentence_id": "DDI-DrugBank.d707.s1", "spans": [[26, 32]], "type": "brand", "text": "Aredia"}
+{"sentence_id": "DDI-DrugBank.d708.s0", "spans": [[65, 73]], "type": "brand", "text": "Vectibix"}
+{"sentence_id": "DDI-DrugBank.d714.s0", "spans": [[20, 35]], "type": "group", "text": "CNS depressants"}
+{"sentence_id": "DDI-DrugBank.d714.s0", "spans": [[39, 64]], "type": "group", "text": "trycyclic antidepressants"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[123, 133]], "type": "drug", "text": "Colestipol"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[72, 86]], "type": "drug", "text": "Cholestyramine"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[88, 95]], "type": "drug", "text": "Choline"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[231, 244]], "type": "group", "text": "tetracyclines"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[158, 167]], "type": "group", "text": "Laxatives"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[41, 49]], "type": "group", "text": "Antacids"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[169, 189]], "type": "drug", "text": "Magnesium salicylate"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[51, 58]], "type": "drug", "text": "Calcium"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[135, 139]], "type": "drug", "text": "Iron"}
+{"sentence_id": "DDI-DrugBank.d718.s0", "spans": [[100, 121]], "type": "group", "text": "magnesium salicylates"}
+{"sentence_id": "DDI-DrugBank.d718.s1", "spans": [[41, 54]], "type": "group", "text": "tetracyclines"}
+{"sentence_id": "DDI-DrugBank.d718.s1", "spans": [[5, 19]], "type": "group", "text": "contraceptives"}
+{"sentence_id": "DDI-DrugBank.d718.s1", "spans": [[31, 39]], "type": "group", "text": "estrogen"}
+{"sentence_id": "DDI-DrugBank.d719.s0", "spans": [[18, 32]], "type": "group", "text": "MAO inhibitors"}
+{"sentence_id": "DDI-DrugBank.d724.s0", "spans": [[60, 68]], "type": "brand", "text": "Infergen"}
+{"sentence_id": "DDI-DrugBank.d724.s1", "spans": [[0, 8]], "type": "brand", "text": "Infergen"}
+{"sentence_id": "DDI-DrugBank.d729.s0", "spans": [[36, 43]], "type": "drug", "text": "OXISTAT"}
+{"sentence_id": "DDI-DrugBank.d730.s0", "spans": [[31, 40]], "type": "drug", "text": "temazepam"}
+{"sentence_id": "DDI-DrugBank.d730.s0", "spans": [[94, 104]], "type": "drug", "text": "cimetidine"}
+{"sentence_id": "DDI-DrugBank.d731.s0", "spans": [[96, 103]], "type": "brand", "text": "RITUXAN"}
+{"sentence_id": "DDI-DrugBank.d731.s1", "spans": [[68, 77]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-DrugBank.d733.s0", "spans": [[0, 11]], "type": "drug", "text": "Misoprostol"}
+{"sentence_id": "DDI-DrugBank.d733.s0", "spans": [[75, 82]], "type": "brand", "text": "aspirin"}
+{"sentence_id": "DDI-DrugBank.d733.s1", "spans": [[0, 11]], "type": "drug", "text": "Misoprostol"}
+{"sentence_id": "DDI-DrugBank.d733.s1", "spans": [[141, 148]], "type": "brand", "text": "aspirin"}
+{"sentence_id": "DDI-DrugBank.d733.s2", "spans": [[82, 91]], "type": "drug", "text": "ibuprofen"}
+{"sentence_id": "DDI-DrugBank.d733.s2", "spans": [[0, 11]], "type": "drug", "text": "Misoprostol"}
+{"sentence_id": "DDI-DrugBank.d733.s2", "spans": [[68, 78]], "type": "drug", "text": "diclofenac"}
+{"sentence_id": "DDI-DrugBank.d740.s0", "spans": [[57, 79]], "type": "group", "text": "anticholinergic agents"}
+{"sentence_id": "DDI-DrugBank.d745.s0", "spans": [[55, 59]], "type": "brand", "text": "SAMe"}
+{"sentence_id": "DDI-DrugBank.d749.s0", "spans": [[54, 61]], "type": "brand", "text": "Macugen"}
+{"sentence_id": "DDI-DrugBank.d749.s1", "spans": [[0, 10]], "type": "drug", "text": "Pegaptanib"}
+{"sentence_id": "DDI-DrugBank.d749.s2", "spans": [[62, 69]], "type": "brand", "text": "Macugen"}
+{"sentence_id": "DDI-DrugBank.d749.s2", "spans": [[170, 180]], "type": "drug", "text": "pegaptanib"}
+{"sentence_id": "DDI-DrugBank.d754.s0", "spans": [[66, 75]], "type": "drug", "text": "ERTACZOTM"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[236, 248]], "type": "drug", "text": "griseofulvin"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[266, 280]], "type": "drug", "text": "nalidixic acid"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[334, 346]], "type": "group", "text": "sulfonamides"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[348, 361]], "type": "group", "text": "tetracyclines"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[363, 372]], "type": "group", "text": "thiazides"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[416, 430]], "type": "drug", "text": "methylene blue"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[250, 264]], "type": "group", "text": "phenothiazines"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[191, 200]], "type": "drug", "text": "anthralin"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[464, 477]], "type": "drug", "text": "methyl orange"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[432, 446]], "type": "drug", "text": "toluidine blue"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[282, 309]], "type": "group", "text": "halogenated salicylanilides"}
+{"sentence_id": "DDI-DrugBank.d760.s0", "spans": [[448, 459]], "type": "drug", "text": "rose bengal"}
+{"sentence_id": "DDI-DrugBank.d764.s0", "spans": [[49, 71]], "type": "drug", "text": "methyl aminolevulinate"}
+{"sentence_id": "DDI-DrugBank.d764.s0", "spans": [[116, 127]], "type": "group", "text": "anesthetics"}
+{"sentence_id": "DDI-DrugBank.d764.s1", "spans": [[154, 176]], "type": "drug", "text": "methyl aminolevulinate"}
+{"sentence_id": "DDI-DrugBank.d767.s1", "spans": [[20, 39]], "type": "drug", "text": "vincristine sulfate"}
+{"sentence_id": "DDI-DrugBank.d767.s2", "spans": [[54, 63]], "type": "drug", "text": "phenytoin"}
+{"sentence_id": "DDI-DrugBank.d768.s0", "spans": [[0, 12]], "type": "drug", "text": "Palonosetron"}
+{"sentence_id": "DDI-DrugBank.d768.s1", "spans": [[32, 44]], "type": "drug", "text": "palonosetron"}
+{"sentence_id": "DDI-DrugBank.d768.s2", "spans": [[75, 87]], "type": "drug", "text": "palonosetron"}
+{"sentence_id": "DDI-DrugBank.d768.s3", "spans": [[100, 114]], "type": "drug", "text": "metoclopramide"}
+{"sentence_id": "DDI-DrugBank.d768.s3", "spans": [[55, 67]], "type": "drug", "text": "palonosetron"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[81, 96]], "type": "group", "text": "corticosteroids"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[31, 36]], "type": "brand", "text": "ALOXI"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[98, 108]], "type": "group", "text": "analgesics"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[110, 121]], "type": "group", "text": "antiemetics"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[137, 151]], "type": "group", "text": "antispasmodics"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[156, 178]], "type": "group", "text": "anticholinergic agents"}
+{"sentence_id": "DDI-DrugBank.d768.s4", "spans": [[122, 135]], "type": "group", "text": "antinauseants"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[107, 123]], "type": "drug", "text": "cyclophosphamide"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[137, 148]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[125, 135]], "type": "drug", "text": "cytarabine"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[0, 12]], "type": "drug", "text": "Palonosetron"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[96, 105]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[153, 164]], "type": "drug", "text": "mitomycin C"}
+{"sentence_id": "DDI-DrugBank.d768.s5", "spans": [[64, 87]], "type": "group", "text": "chemotherapeutic agents"}
+{"sentence_id": "DDI-DrugBank.d772.s0", "spans": [[136, 149]], "type": "group", "text": "contraceptive"}
+{"sentence_id": "DDI-DrugBank.d772.s0", "spans": [[33, 42]], "type": "drug", "text": "TERAZOL 3"}
+{"sentence_id": "DDI-DrugBank.d772.s1", "spans": [[217, 230]], "type": "group", "text": "contraceptive"}
+{"sentence_id": "DDI-DrugBank.d772.s1", "spans": [[114, 125]], "type": "drug", "text": "terconazole"}
+{"sentence_id": "DDI-DrugBank.d772.s1", "spans": [[0, 9]], "type": "drug", "text": "TERAZOL 3"}
+{"sentence_id": "DDI-DrugBank.d778.s0", "spans": [[47, 57]], "type": "brand", "text": "BILTRICIDE"}
+{"sentence_id": "DDI-MedLine.d142.s0", "spans": [[64, 73]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s0", "spans": [[12, 23]], "type": "drug", "text": "glycyrrhiza"}
+{"sentence_id": "DDI-MedLine.d142.s1", "spans": [[102, 111]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s1", "spans": [[29, 48]], "type": "drug_n", "text": "glycyrrhiza extract"}
+{"sentence_id": "DDI-MedLine.d142.s2", "spans": [[103, 112]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s2", "spans": [[49, 58]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s2", "spans": [[63, 82]], "type": "drug_n", "text": "glycyrrhiza extract"}
+{"sentence_id": "DDI-MedLine.d142.s3", "spans": [[27, 36]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s5", "spans": [[58, 67]], "type": "drug", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s5", "spans": [[0, 19]], "type": "drug_n", "text": "Glycyrrhiza extract"}
+{"sentence_id": "DDI-MedLine.d142.s6", "spans": [[52, 61]], "type": "drug_n", "text": "daphnetin"}
+{"sentence_id": "DDI-MedLine.d142.s6", "spans": [[0, 11]], "type": "drug", "text": "Glycyrrhiza"}
+{"sentence_id": "DDI-MedLine.d145.s0", "spans": [[46, 57]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-MedLine.d145.s2", "spans": [[147, 158]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-MedLine.d145.s2", "spans": [[224, 235]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-MedLine.d145.s2", "spans": [[99, 116]], "type": "drug_n", "text": "tyrphostin AG1024"}
+{"sentence_id": "DDI-MedLine.d145.s3", "spans": [[64, 75]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-MedLine.d145.s4", "spans": [[44, 55]], "type": "drug", "text": "doxorubicin"}
+{"sentence_id": "DDI-MedLine.d146.s0", "spans": [[40, 51]], "type": "drug", "text": "oseltamivir"}
+{"sentence_id": "DDI-MedLine.d146.s2", "spans": [[84, 93]], "type": "group", "text": "antiviral"}
+{"sentence_id": "DDI-MedLine.d146.s3", "spans": [[39, 50]], "type": "drug", "text": "oseltamivir"}
+{"sentence_id": "DDI-MedLine.d146.s3", "spans": [[246, 256]], "type": "drug", "text": "tacrolimus"}
+{"sentence_id": "DDI-MedLine.d146.s4", "spans": [[0, 11]], "type": "drug", "text": "Oseltamivir"}
+{"sentence_id": "DDI-MedLine.d148.s0", "spans": [[69, 83]], "type": "drug_n", "text": "oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d148.s0", "spans": [[100, 114]], "type": "drug_n", "text": "Oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d148.s2", "spans": [[46, 60]], "type": "drug_n", "text": "oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d148.s3", "spans": [[14, 28]], "type": "drug_n", "text": "oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d148.s4", "spans": [[178, 192]], "type": "drug_n", "text": "oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d148.s5", "spans": [[161, 175]], "type": "drug_n", "text": "oligophrenin-1"}
+{"sentence_id": "DDI-MedLine.d149.s0", "spans": [[101, 112]], "type": "drug_n", "text": "Abeta(1-40)"}
+{"sentence_id": "DDI-MedLine.d149.s0", "spans": [[23, 30]], "type": "drug_n", "text": "ginseng"}
+{"sentence_id": "DDI-MedLine.d149.s1", "spans": [[65, 76]], "type": "drug_n", "text": "Abeta(1-40)"}
+{"sentence_id": "DDI-MedLine.d149.s1", "spans": [[134, 148]], "type": "drug_n", "text": "ginko extracts"}
+{"sentence_id": "DDI-MedLine.d149.s1", "spans": [[122, 129]], "type": "drug_n", "text": "ginseng"}
+{"sentence_id": "DDI-MedLine.d149.s2", "spans": [[32, 43]], "type": "drug_n", "text": "Abeta(1-40)"}
+{"sentence_id": "DDI-MedLine.d149.s3", "spans": [[169, 171]], "type": "drug_n", "text": "AP"}
+{"sentence_id": "DDI-MedLine.d149.s4", "spans": [[46, 50]], "type": "drug_n", "text": "EGGB"}
+{"sentence_id": "DDI-MedLine.d149.s4", "spans": [[39, 44]], "type": "drug_n", "text": "ginko"}
+{"sentence_id": "DDI-MedLine.d149.s4", "spans": [[27, 34]], "type": "drug_n", "text": "ginseng"}
+{"sentence_id": "DDI-MedLine.d149.s5", "spans": [[96, 106]], "type": "drug_n", "text": "Abeta(-40)"}
+{"sentence_id": "DDI-MedLine.d149.s6", "spans": [[0, 4]], "type": "drug_n", "text": "EGGB"}
+{"sentence_id": "DDI-MedLine.d149.s7", "spans": [[11, 15]], "type": "drug_n", "text": "EGGB"}
+{"sentence_id": "DDI-MedLine.d149.s8", "spans": [[0, 11]], "type": "drug_n", "text": "Abeta(1-40)"}
+{"sentence_id": "DDI-MedLine.d149.s9", "spans": [[0, 4]], "type": "drug_n", "text": "EGGB"}
+{"sentence_id": "DDI-MedLine.d151.s3", "spans": [[0, 38]], "type": "group", "text": "Angiotensin converting enzyme blockers"}
+{"sentence_id": "DDI-MedLine.d151.s4", "spans": [[82, 96]], "type": "group", "text": "anticoagulants"}
+{"sentence_id": "DDI-MedLine.d151.s4", "spans": [[64, 77]], "type": "group", "text": "antiagregants"}
+{"sentence_id": "DDI-MedLine.d151.s5", "spans": [[61, 68]], "type": "drug", "text": "digoxin"}
+{"sentence_id": "DDI-MedLine.d151.s5", "spans": [[47, 56]], "type": "group", "text": "diuretics"}
+{"sentence_id": "DDI-MedLine.d151.s5", "spans": [[21, 45]], "type": "group", "text": "calcium channel blockers"}
+{"sentence_id": "DDI-MedLine.d153.s0", "spans": [[17, 42]], "type": "drug", "text": "propiverine hydrochloride"}
+{"sentence_id": "DDI-MedLine.d153.s1", "spans": [[169, 194]], "type": "drug", "text": "propiverine hydrochloride"}
+{"sentence_id": "DDI-MedLine.d153.s1", "spans": [[234, 261]], "type": "drug", "text": "cetirizine di-hydrochloride"}
+{"sentence_id": "DDI-MedLine.d153.s2", "spans": [[40, 53]], "type": "drug", "text": "ethyl acetate"}
+{"sentence_id": "DDI-MedLine.d153.s2", "spans": [[156, 172]], "type": "drug", "text": "ammonium acetate"}
+{"sentence_id": "DDI-MedLine.d153.s4", "spans": [[10, 21]], "type": "drug", "text": "propiverine"}
+{"sentence_id": "DDI-MedLine.d153.s6", "spans": [[143, 168]], "type": "drug", "text": "propiverine hydrochloride"}
+{"sentence_id": "DDI-MedLine.d153.s8", "spans": [[146, 171]], "type": "drug", "text": "propiverine hydrochloride"}
+{"sentence_id": "DDI-MedLine.d156.s0", "spans": [[59, 69]], "type": "drug", "text": "moxidectin"}
+{"sentence_id": "DDI-MedLine.d156.s4", "spans": [[88, 98]], "type": "drug", "text": "ivermectin"}
+{"sentence_id": "DDI-MedLine.d156.s5", "spans": [[113, 123]], "type": "drug", "text": "moxidectin"}
+{"sentence_id": "DDI-MedLine.d156.s7", "spans": [[21, 31]], "type": "drug", "text": "moxidectin"}
+{"sentence_id": "DDI-MedLine.d156.s7", "spans": [[107, 117]], "type": "drug", "text": "moxidectin"}
+{"sentence_id": "DDI-MedLine.d156.s9", "spans": [[65, 75]], "type": "drug", "text": "moxidectin"}
+{"sentence_id": "DDI-MedLine.d157.s1", "spans": [[51, 55]], "type": "brand", "text": "kava"}
+{"sentence_id": "DDI-MedLine.d157.s2", "spans": [[0, 4]], "type": "brand", "text": "Kava"}
+{"sentence_id": "DDI-MedLine.d157.s3", "spans": [[74, 78]], "type": "drug_n", "text": "kava"}
+{"sentence_id": "DDI-MedLine.d157.s5", "spans": [[153, 157]], "type": "brand", "text": "kava"}
+{"sentence_id": "DDI-MedLine.d157.s6", "spans": [[174, 185]], "type": "brand", "text": "comestibles"}
+{"sentence_id": "DDI-MedLine.d158.s0", "spans": [[10, 28]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s1", "spans": [[66, 84]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s10", "spans": [[26, 44]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s3", "spans": [[159, 177]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s3", "spans": [[102, 120]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s3", "spans": [[179, 249]], "type": "drug_n", "text": "N-[N-(3, 5-Difluorophenacetyl)-L-alanyl]-S-phenylglycine t-butyl ester"}
+{"sentence_id": "DDI-MedLine.d158.s3", "spans": [[251, 255]], "type": "drug_n", "text": "DAPT"}
+{"sentence_id": "DDI-MedLine.d158.s3", "spans": [[285, 291]], "type": "drug_n", "text": "IGF)-1"}
+{"sentence_id": "DDI-MedLine.d158.s6", "spans": [[110, 128]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s7", "spans": [[0, 18]], "type": "drug_n", "text": "Chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d158.s9", "spans": [[121, 139]], "type": "drug_n", "text": "chondroitinase ABC"}
+{"sentence_id": "DDI-MedLine.d165.s0", "spans": [[0, 7]], "type": "drug_n", "text": "CPP-ACP"}
+{"sentence_id": "DDI-MedLine.d165.s2", "spans": [[55, 62]], "type": "drug_n", "text": "CPP-ACP"}
+{"sentence_id": "DDI-MedLine.d165.s2", "spans": [[4, 25]], "type": "drug_n", "text": "Casein phosphopeptide"}
+{"sentence_id": "DDI-MedLine.d165.s2", "spans": [[26, 53]], "type": "drug_n", "text": "amorphous calcium phosphate"}
+{"sentence_id": "DDI-MedLine.d165.s3", "spans": [[59, 66]], "type": "drug", "text": "calcium"}
+{"sentence_id": "DDI-MedLine.d165.s4", "spans": [[54, 61]], "type": "drug_n", "text": "CCP-ACP"}
+{"sentence_id": "DDI-MedLine.d165.s5", "spans": [[39, 60]], "type": "drug_n", "text": "Casein phosphopeptide"}
+{"sentence_id": "DDI-MedLine.d165.s5", "spans": [[61, 88]], "type": "drug_n", "text": "amorphous calcium phosphate"}
+{"sentence_id": "DDI-MedLine.d168.s3", "spans": [[14, 27]], "type": "drug", "text": "noradrenaline"}
+{"sentence_id": "DDI-MedLine.d171.s0", "spans": [[58, 78]], "type": "group", "text": "Antiretroviral drugs"}
+{"sentence_id": "DDI-MedLine.d171.s3", "spans": [[19, 35]], "type": "group", "text": "antiretrovirally"}
+{"sentence_id": "DDI-MedLine.d171.s4", "spans": [[71, 92]], "type": "group", "text": "antiretroviral agents"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[177, 195]], "type": "group", "text": "protease inhibitor"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[97, 101]], "type": "group", "text": "NRTI"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[197, 199]], "type": "group", "text": "PI"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[167, 172]], "type": "group", "text": "NNRTI"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[119, 165]], "type": "group", "text": "non-nucleoside reverse transcriptase inhibitor"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[38, 95]], "type": "group", "text": "nucleoside or nucleotide reverse transcriptase inhibitors"}
+{"sentence_id": "DDI-MedLine.d171.s5", "spans": [[207, 226]], "type": "group", "text": "integrase inhibitor"}
+{"sentence_id": "DDI-MedLine.d171.s6", "spans": [[44, 58]], "type": "group", "text": "antiretroviral"}
+{"sentence_id": "DDI-MedLine.d171.s6", "spans": [[18, 32]], "type": "group", "text": "antiretroviral"}
+{"sentence_id": "DDI-MedLine.d173.s4", "spans": [[4, 26]], "type": "group", "text": "antituberculosis drugs"}
+{"sentence_id": "DDI-MedLine.d174.s0", "spans": [[54, 74]], "type": "drug", "text": "acetylsalicylic acid"}
+{"sentence_id": "DDI-MedLine.d174.s0", "spans": [[1, 26]], "type": "group", "text": "Cyclooxygenase inhibitors"}
+{"sentence_id": "DDI-MedLine.d174.s0", "spans": [[98, 134]], "type": "group", "text": "nonsteroidal anti-inflammatory drugs"}
+{"sentence_id": "DDI-MedLine.d174.s1", "spans": [[38, 44]], "type": "group", "text": "NSAIDs"}
+{"sentence_id": "DDI-MedLine.d174.s1", "spans": [[0, 36]], "type": "group", "text": "Nonsteroidal anti-inflammatory drugs"}
+{"sentence_id": "DDI-MedLine.d174.s2", "spans": [[228, 235]], "type": "brand", "text": "aspirin"}
+{"sentence_id": "DDI-MedLine.d174.s2", "spans": [[124, 129]], "type": "group", "text": "NSAID"}
+{"sentence_id": "DDI-MedLine.d174.s2", "spans": [[61, 66]], "type": "group", "text": "NSAID"}
+{"sentence_id": "DDI-MedLine.d174.s3", "spans": [[97, 117]], "type": "drug", "text": "acetylsalicylic acid"}
+{"sentence_id": "DDI-MedLine.d174.s3", "spans": [[67, 92]], "type": "group", "text": "cyclooxygenase inhibitors"}
+{"sentence_id": "DDI-MedLine.d174.s3", "spans": [[159, 163]], "type": "group", "text": "NSAI"}
+{"sentence_id": "DDI-MedLine.d175.s0", "spans": [[35, 45]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s1", "spans": [[0, 10]], "type": "drug", "text": "Colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s10", "spans": [[24, 34]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s11", "spans": [[0, 10]], "type": "drug", "text": "Colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s13", "spans": [[0, 10]], "type": "drug", "text": "Colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s14", "spans": [[24, 34]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s3", "spans": [[99, 109]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s3", "spans": [[311, 321]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s3", "spans": [[44, 54]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s3", "spans": [[164, 174]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s5", "spans": [[53, 63]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s6", "spans": [[45, 55]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s7", "spans": [[124, 134]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s7", "spans": [[212, 222]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s7", "spans": [[68, 78]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d175.s8", "spans": [[86, 96]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d178.s0", "spans": [[1, 11]], "type": "drug", "text": "Ticagrelor"}
+{"sentence_id": "DDI-MedLine.d178.s0", "spans": [[21, 39]], "type": "group", "text": "antiplatelet agent"}
+{"sentence_id": "DDI-MedLine.d178.s1", "spans": [[0, 10]], "type": "drug", "text": "Ticagrelor"}
+{"sentence_id": "DDI-MedLine.d178.s2", "spans": [[125, 136]], "type": "drug", "text": "clopidogrel"}
+{"sentence_id": "DDI-MedLine.d178.s2", "spans": [[23, 41]], "type": "group", "text": "antiplatelet agent"}
+{"sentence_id": "DDI-MedLine.d182.s0", "spans": [[42, 46]], "type": "drug", "text": "zinc"}
+{"sentence_id": "DDI-MedLine.d182.s0", "spans": [[25, 37]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s11", "spans": [[0, 12]], "type": "drug_n", "text": "o-Cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s13", "spans": [[0, 14]], "type": "drug", "text": "Zinc gluconate"}
+{"sentence_id": "DDI-MedLine.d182.s17", "spans": [[56, 70]], "type": "drug", "text": "zinc gluconate"}
+{"sentence_id": "DDI-MedLine.d182.s17", "spans": [[43, 55]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s18", "spans": [[0, 4]], "type": "drug", "text": "Zinc"}
+{"sentence_id": "DDI-MedLine.d182.s18", "spans": [[64, 76]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s2", "spans": [[70, 74]], "type": "drug", "text": "zinc"}
+{"sentence_id": "DDI-MedLine.d182.s2", "spans": [[57, 69]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s20", "spans": [[13, 26]], "type": "drug", "text": "zinc chloride"}
+{"sentence_id": "DDI-MedLine.d182.s20", "spans": [[0, 12]], "type": "drug_n", "text": "o-Cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s21", "spans": [[4, 8]], "type": "drug", "text": "zinc"}
+{"sentence_id": "DDI-MedLine.d182.s21", "spans": [[9, 21]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s23", "spans": [[36, 40]], "type": "drug", "text": "zinc"}
+{"sentence_id": "DDI-MedLine.d182.s23", "spans": [[19, 31]], "type": "drug_n", "text": "o-cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d182.s3", "spans": [[17, 31]], "type": "drug", "text": "zinc gluconate"}
+{"sentence_id": "DDI-MedLine.d182.s3", "spans": [[0, 12]], "type": "drug_n", "text": "o-Cymen-5-ol"}
+{"sentence_id": "DDI-MedLine.d183.s0", "spans": [[38, 42]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d183.s0", "spans": [[44, 89]], "type": "drug_n", "text": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine"}
+{"sentence_id": "DDI-MedLine.d183.s5", "spans": [[105, 109]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d183.s5", "spans": [[58, 103]], "type": "drug_n", "text": "1-methyl-4-phenyl-1,2,3,6- tetrahydropyridine"}
+{"sentence_id": "DDI-MedLine.d183.s6", "spans": [[56, 60]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d183.s6", "spans": [[222, 226]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d183.s7", "spans": [[54, 58]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d183.s8", "spans": [[109, 113]], "type": "drug_n", "text": "MPTP"}
+{"sentence_id": "DDI-MedLine.d186.s10", "spans": [[40, 62]], "type": "group", "text": "noradrenergic agonists"}
+{"sentence_id": "DDI-MedLine.d187.s0", "spans": [[16, 27]], "type": "group", "text": "cannabinoid"}
+{"sentence_id": "DDI-MedLine.d187.s1", "spans": [[0, 8]], "type": "drug", "text": "Cannabis"}
+{"sentence_id": "DDI-MedLine.d187.s2", "spans": [[7, 15]], "type": "drug", "text": "cannabis"}
+{"sentence_id": "DDI-MedLine.d187.s3", "spans": [[36, 44]], "type": "drug", "text": "cannabis"}
+{"sentence_id": "DDI-MedLine.d187.s3", "spans": [[150, 158]], "type": "drug", "text": "cannabis"}
+{"sentence_id": "DDI-MedLine.d187.s5", "spans": [[141, 144]], "type": "drug", "text": "THC"}
+{"sentence_id": "DDI-MedLine.d187.s5", "spans": [[76, 93]], "type": "group", "text": "phytocannabinoids"}
+{"sentence_id": "DDI-MedLine.d187.s6", "spans": [[58, 61]], "type": "drug", "text": "THC"}
+{"sentence_id": "DDI-MedLine.d187.s7", "spans": [[87, 90]], "type": "drug", "text": "THC"}
+{"sentence_id": "DDI-MedLine.d187.s7", "spans": [[33, 45]], "type": "group", "text": "cannabinoids"}
+{"sentence_id": "DDI-MedLine.d187.s8", "spans": [[14, 22]], "type": "group", "text": "cannabis"}
+{"sentence_id": "DDI-MedLine.d187.s9", "spans": [[30, 42]], "type": "group", "text": "cannabinoids"}
+{"sentence_id": "DDI-MedLine.d191.s0", "spans": [[108, 117]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s1", "spans": [[100, 106]], "type": "drug_n", "text": "MWCHCP"}
+{"sentence_id": "DDI-MedLine.d191.s1", "spans": [[111, 120]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s2", "spans": [[127, 133]], "type": "drug_n", "text": "MWCHCP"}
+{"sentence_id": "DDI-MedLine.d191.s2", "spans": [[72, 81]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s4", "spans": [[75, 81]], "type": "drug_n", "text": "MWCHCP"}
+{"sentence_id": "DDI-MedLine.d191.s6", "spans": [[29, 35]], "type": "drug_n", "text": "MWCHCP"}
+{"sentence_id": "DDI-MedLine.d191.s6", "spans": [[15, 24]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s6", "spans": [[131, 140]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s7", "spans": [[169, 178]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d191.s7", "spans": [[34, 40]], "type": "drug_n", "text": "MWCHCP"}
+{"sentence_id": "DDI-MedLine.d191.s7", "spans": [[90, 99]], "type": "drug", "text": "cisplatin"}
+{"sentence_id": "DDI-MedLine.d192.s0", "spans": [[47, 53]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s1", "spans": [[130, 136]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s3", "spans": [[260, 266]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s4", "spans": [[138, 144]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s4", "spans": [[20, 26]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s5", "spans": [[144, 150]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s5", "spans": [[33, 39]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s6", "spans": [[184, 190]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s7", "spans": [[182, 190]], "type": "drug", "text": "morphine"}
+{"sentence_id": "DDI-MedLine.d192.s7", "spans": [[90, 96]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s8", "spans": [[138, 144]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s8", "spans": [[188, 194]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d192.s8", "spans": [[46, 52]], "type": "group", "text": "opiate"}
+{"sentence_id": "DDI-MedLine.d196.s0", "spans": [[75, 86]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s0", "spans": [[37, 52]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s1", "spans": [[0, 11]], "type": "drug", "text": "Fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s10", "spans": [[115, 126]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s10", "spans": [[99, 114]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s2", "spans": [[0, 11]], "type": "drug", "text": "Fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s2", "spans": [[70, 85]], "type": "drug_n", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s20", "spans": [[73, 84]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s20", "spans": [[35, 50]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s26", "spans": [[235, 246]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s26", "spans": [[99, 114]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s26", "spans": [[294, 309]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s27", "spans": [[0, 15]], "type": "drug", "text": "Fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s3", "spans": [[85, 96]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s3", "spans": [[33, 48]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s4", "spans": [[98, 109]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s4", "spans": [[248, 263]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s4", "spans": [[70, 85]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d196.s5", "spans": [[132, 143]], "type": "drug", "text": "fenofibrate"}
+{"sentence_id": "DDI-MedLine.d196.s5", "spans": [[91, 106]], "type": "drug", "text": "fenofibric acid"}
+{"sentence_id": "DDI-MedLine.d197.s0", "spans": [[1, 10]], "type": "group", "text": "Vitamin D"}
+{"sentence_id": "DDI-MedLine.d197.s1", "spans": [[31, 40]], "type": "group", "text": "vitamin D"}
+{"sentence_id": "DDI-MedLine.d197.s5", "spans": [[121, 128]], "type": "drug_n", "text": "25(OH)D"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[97, 107]], "type": "drug", "text": "rifampicin"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[170, 179]], "type": "drug", "text": "ritonavir"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[184, 194]], "type": "drug", "text": "saquinavir"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[69, 88]], "type": "group", "text": "antiepileptic drugs"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[113, 161]], "type": "group", "text": "human immunodeficiency virus protease inhibitors"}
+{"sentence_id": "DDI-MedLine.d197.s6", "spans": [[90, 95]], "type": "drug", "text": "taxol"}
+{"sentence_id": "DDI-MedLine.d197.s7", "spans": [[134, 149]], "type": "group", "text": "bisphosphonates"}
+{"sentence_id": "DDI-MedLine.d197.s7", "spans": [[151, 158]], "type": "group", "text": "statins"}
+{"sentence_id": "DDI-MedLine.d197.s7", "spans": [[163, 179]], "type": "group", "text": "cytostatic drugs"}
+{"sentence_id": "DDI-MedLine.d197.s7", "spans": [[56, 65]], "type": "group", "text": "vitamin D"}
+{"sentence_id": "DDI-MedLine.d198.s0", "spans": [[21, 28]], "type": "drug", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s1", "spans": [[84, 91]], "type": "drug_n", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s2", "spans": [[58, 62]], "type": "drug_n", "text": "GLIC"}
+{"sentence_id": "DDI-MedLine.d198.s2", "spans": [[263, 270]], "type": "drug", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s3", "spans": [[211, 218]], "type": "drug", "text": "ethanol"}
+{"sentence_id": "DDI-MedLine.d198.s3", "spans": [[118, 125]], "type": "drug", "text": "ethanol"}
+{"sentence_id": "DDI-MedLine.d198.s3", "spans": [[105, 113]], "type": "drug", "text": "methanol"}
+{"sentence_id": "DDI-MedLine.d198.s4", "spans": [[80, 87]], "type": "drug", "text": "glycine"}
+{"sentence_id": "DDI-MedLine.d198.s4", "spans": [[115, 128]], "type": "drug", "text": "acetylcholine"}
+{"sentence_id": "DDI-MedLine.d198.s4", "spans": [[223, 230]], "type": "group", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s6", "spans": [[104, 111]], "type": "drug", "text": "ethanol"}
+{"sentence_id": "DDI-MedLine.d198.s7", "spans": [[159, 166]], "type": "group", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s7", "spans": [[42, 49]], "type": "drug_n", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d198.s8", "spans": [[148, 155]], "type": "group", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d202.s3", "spans": [[19, 36]], "type": "group", "text": "immunosuppressant"}
+{"sentence_id": "DDI-MedLine.d202.s8", "spans": [[114, 136]], "type": "group", "text": "immunosuppressive drug"}
+{"sentence_id": "DDI-MedLine.d203.s0", "spans": [[54, 69]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d203.s1", "spans": [[129, 144]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d203.s11", "spans": [[23, 37]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d203.s12", "spans": [[101, 114]], "type": "group", "text": "antipsychotic"}
+{"sentence_id": "DDI-MedLine.d203.s13", "spans": [[87, 97]], "type": "group", "text": "anxiolytic"}
+{"sentence_id": "DDI-MedLine.d203.s13", "spans": [[101, 109]], "type": "group", "text": "hypnotic"}
+{"sentence_id": "DDI-MedLine.d203.s13", "spans": [[186, 200]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d203.s14", "spans": [[35, 50]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d203.s16", "spans": [[68, 82]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d203.s5", "spans": [[68, 83]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d203.s6", "spans": [[0, 39]], "type": "group", "text": "Selective serotonin reuptake inhibitors"}
+{"sentence_id": "DDI-MedLine.d203.s6", "spans": [[74, 88]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d203.s7", "spans": [[63, 77]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d203.s8", "spans": [[42, 57]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d203.s9", "spans": [[94, 109]], "type": "group", "text": "antidepressants"}
+{"sentence_id": "DDI-MedLine.d205.s3", "spans": [[28, 42]], "type": "group", "text": "antiretroviral"}
+{"sentence_id": "DDI-MedLine.d205.s4", "spans": [[63, 70]], "type": "group", "text": "anti-TB"}
+{"sentence_id": "DDI-MedLine.d206.s0", "spans": [[95, 105]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s0", "spans": [[80, 90]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s0", "spans": [[46, 54]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s1", "spans": [[0, 8]], "type": "drug_n", "text": "Curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s2", "spans": [[107, 117]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s2", "spans": [[92, 102]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s2", "spans": [[58, 66]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[245, 255]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[358, 368]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[214, 224]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[300, 310]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[334, 342]], "type": "drug", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[276, 284]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[184, 192]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s3", "spans": [[155, 163]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s5", "spans": [[134, 142]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s6", "spans": [[130, 140]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s6", "spans": [[73, 83]], "type": "drug", "text": "imipramine"}
+{"sentence_id": "DDI-MedLine.d206.s6", "spans": [[58, 68]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s6", "spans": [[115, 125]], "type": "drug", "text": "fluoxetine"}
+{"sentence_id": "DDI-MedLine.d206.s6", "spans": [[14, 22]], "type": "drug_n", "text": "curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s7", "spans": [[0, 8]], "type": "drug_n", "text": "Curcumin"}
+{"sentence_id": "DDI-MedLine.d206.s8", "spans": [[25, 39]], "type": "group", "text": "antidepressant"}
+{"sentence_id": "DDI-MedLine.d206.s8", "spans": [[0, 8]], "type": "drug", "text": "Curcumin"}
+{"sentence_id": "DDI-MedLine.d207.s1", "spans": [[181, 189]], "type": "drug", "text": "methanol"}
+{"sentence_id": "DDI-MedLine.d207.s1", "spans": [[248, 259]], "type": "drug", "text": "isopropanol"}
+{"sentence_id": "DDI-MedLine.d207.s1", "spans": [[191, 206]], "type": "drug", "text": "ethylene glycol"}
+{"sentence_id": "DDI-MedLine.d207.s1", "spans": [[227, 243]], "type": "drug", "text": "propylene glycol"}
+{"sentence_id": "DDI-MedLine.d207.s1", "spans": [[208, 225]], "type": "drug", "text": "diethylene glycol"}
+{"sentence_id": "DDI-MedLine.d207.s2", "spans": [[233, 240]], "type": "drug", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d207.s2", "spans": [[193, 200]], "type": "drug", "text": "alcohol"}
+{"sentence_id": "DDI-MedLine.d212.s0", "spans": [[15, 25]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s0", "spans": [[64, 71]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s1", "spans": [[25, 35]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s1", "spans": [[14, 21]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s10", "spans": [[146, 156]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s10", "spans": [[31, 38]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s2", "spans": [[14, 21]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s3", "spans": [[50, 60]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s3", "spans": [[14, 21]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[108, 115]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[85, 92]], "type": "drug", "text": "ethanol"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[4, 14]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[67, 74]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[76, 83]], "type": "drug", "text": "Tween80"}
+{"sentence_id": "DDI-MedLine.d212.s4", "spans": [[46, 65]], "type": "drug", "text": "isopropyl myristate"}
+{"sentence_id": "DDI-MedLine.d212.s6", "spans": [[147, 157]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s6", "spans": [[18, 28]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s7", "spans": [[80, 90]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s7", "spans": [[30, 37]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s7", "spans": [[41, 51]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s8", "spans": [[29, 39]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s8", "spans": [[170, 177]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d212.s8", "spans": [[100, 110]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s8", "spans": [[266, 276]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s9", "spans": [[58, 68]], "type": "drug", "text": "colchicine"}
+{"sentence_id": "DDI-MedLine.d212.s9", "spans": [[99, 106]], "type": "drug_n", "text": "eugenol"}
+{"sentence_id": "DDI-MedLine.d215.s0", "spans": [[92, 103]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-MedLine.d215.s12", "spans": [[77, 88]], "type": "drug", "text": "Ceftriaxone"}
+{"sentence_id": "DDI-MedLine.d215.s12", "spans": [[28, 38]], "type": "drug", "text": "Gentamicin"}
+{"sentence_id": "DDI-MedLine.d215.s12", "spans": [[52, 63]], "type": "drug", "text": "Cephalothin"}
+{"sentence_id": "DDI-MedLine.d215.s12", "spans": [[102, 110]], "type": "drug", "text": "Nystatin"}
+{"sentence_id": "DDI-MedLine.d215.s12", "spans": [[9, 19]], "type": "group", "text": "antibiotic"}
+{"sentence_id": "DDI-MedLine.d215.s13", "spans": [[142, 153]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-MedLine.d215.s14", "spans": [[93, 104]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-MedLine.d215.s5", "spans": [[197, 208]], "type": "group", "text": "antibiotics"}
+{"sentence_id": "DDI-MedLine.d219.s4", "spans": [[67, 87]], "type": "group", "text": "antiretroviral drugs"}
+{"sentence_id": "DDI-MedLine.d219.s4", "spans": [[46, 62]], "type": "group", "text": "antituberculosis"}
+{"sentence_id": "DDI-MedLine.d219.s6", "spans": [[38, 52]], "type": "group", "text": "antiretroviral"}
+{"sentence_id": "DDI-MedLine.d220.s0", "spans": [[75, 83]], "type": "drug_n", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s0", "spans": [[62, 70]], "type": "drug_n", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s1", "spans": [[65, 73]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s1", "spans": [[52, 60]], "type": "drug_n", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s2", "spans": [[13, 21]], "type": "drug_n", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s2", "spans": [[0, 8]], "type": "drug_n", "text": "Luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s3", "spans": [[40, 48]], "type": "drug_n", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s3", "spans": [[27, 35]], "type": "drug_n", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s4", "spans": [[70, 78]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s4", "spans": [[57, 65]], "type": "drug", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s5", "spans": [[44, 52]], "type": "drug", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s5", "spans": [[53, 61]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[51, 59]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[80, 88]], "type": "drug", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[93, 101]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[196, 204]], "type": "drug", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[209, 217]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s6", "spans": [[38, 46]], "type": "drug_n", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d220.s7", "spans": [[154, 162]], "type": "drug", "text": "apigenin"}
+{"sentence_id": "DDI-MedLine.d220.s7", "spans": [[141, 149]], "type": "drug", "text": "luteolin"}
+{"sentence_id": "DDI-MedLine.d221.s1", "spans": [[43, 56]], "type": "drug", "text": "phenobarbital"}
+{"sentence_id": "DDI-MedLine.d221.s1", "spans": [[75, 89]], "type": "drug", "text": "chlorpromazine"}
+{"sentence_id": "DDI-MedLine.d221.s1", "spans": [[58, 70]], "type": "drug", "text": "promethazine"}
+{"sentence_id": "DDI-MedLine.d221.s1", "spans": [[33, 41]], "type": "drug", "text": "etizolam"}
+{"sentence_id": "DDI-MedLine.d221.s2", "spans": [[80, 93]], "type": "drug", "text": "phenobarbital"}
+{"sentence_id": "DDI-MedLine.d221.s2", "spans": [[112, 126]], "type": "drug", "text": "chlorpromazine"}
+{"sentence_id": "DDI-MedLine.d221.s2", "spans": [[95, 107]], "type": "drug", "text": "promethazine"}
+{"sentence_id": "DDI-MedLine.d221.s2", "spans": [[70, 78]], "type": "drug", "text": "etizolam"}
+{"sentence_id": "DDI-MedLine.d221.s3", "spans": [[75, 93]], "type": "group", "text": "psychotropic drugs"}
+{"sentence_id": "DDI-MedLine.d222.s0", "spans": [[38, 45]], "type": "brand", "text": "Chantix"}
+{"sentence_id": "DDI-MedLine.d222.s0", "spans": [[47, 58]], "type": "drug", "text": "varenicline"}
+{"sentence_id": "DDI-MedLine.d222.s0", "spans": [[13, 21]], "type": "drug", "text": "nicotine"}
+{"sentence_id": "DDI-MedLine.d222.s1", "spans": [[36, 43]], "type": "brand", "text": "Chantix"}
+{"sentence_id": "DDI-MedLine.d222.s1", "spans": [[0, 11]], "type": "drug", "text": "Varenicline"}
+{"sentence_id": "DDI-MedLine.d222.s2", "spans": [[92, 102]], "type": "drug", "text": "varencline"}
+{"sentence_id": "DDI-MedLine.d222.s2", "spans": [[155, 167]], "type": "drug", "text": "bupropion SR"}
+{"sentence_id": "DDI-MedLine.d222.s2", "spans": [[169, 174]], "type": "brand", "text": "Zyban"}
+{"sentence_id": "DDI-MedLine.d222.s3", "spans": [[0, 11]], "type": "drug", "text": "Varenicline"}
+{"sentence_id": "DDI-MedLine.d222.s3", "spans": [[72, 80]], "type": "drug", "text": "nicotine"}
+{"sentence_id": "DDI-MedLine.d222.s3", "spans": [[20, 28]], "type": "drug", "text": "nicotine"}
+{"sentence_id": "DDI-MedLine.d222.s4", "spans": [[101, 112]], "type": "drug", "text": "varenicline"}
+{"sentence_id": "DDI-MedLine.d222.s6", "spans": [[145, 156]], "type": "drug", "text": "varenicline"}
+{"sentence_id": "DDI-MedLine.d224.s0", "spans": [[66, 84]], "type": "drug", "text": "carbamide peroxide"}
+{"sentence_id": "DDI-MedLine.d224.s1", "spans": [[53, 72]], "type": "drug", "text": "manganese gluconate"}
+{"sentence_id": "DDI-MedLine.d224.s1", "spans": [[171, 189]], "type": "drug", "text": "carbamide peroxide"}
+{"sentence_id": "DDI-MedLine.d224.s10", "spans": [[13, 32]], "type": "drug", "text": "manganese gluconate"}
+{"sentence_id": "DDI-MedLine.d224.s3", "spans": [[51, 69]], "type": "drug", "text": "carbamide peroxide"}
+{"sentence_id": "DDI-MedLine.d224.s4", "spans": [[74, 93]], "type": "drug", "text": "manganese gluconate"}
+{"sentence_id": "DDI-MedLine.d224.s4", "spans": [[25, 43]], "type": "drug", "text": "carbamide peroxide"}
+{"sentence_id": "DDI-MedLine.d229.s0", "spans": [[51, 61]], "type": "drug", "text": "Bortezomib"}
+{"sentence_id": "DDI-MedLine.d229.s0", "spans": [[66, 71]], "type": "drug_n", "text": "TRAIL"}
+{"sentence_id": "DDI-MedLine.d229.s1", "spans": [[25, 35]], "type": "drug", "text": "Bortezomib"}
+{"sentence_id": "DDI-MedLine.d229.s1", "spans": [[4, 24]], "type": "group", "text": "proteasome inhibitor"}
+{"sentence_id": "DDI-MedLine.d229.s1", "spans": [[80, 85]], "type": "drug_n", "text": "TRAIL"}
+{"sentence_id": "DDI-MedLine.d229.s3", "spans": [[83, 93]], "type": "drug", "text": "Bortezomib"}
+{"sentence_id": "DDI-MedLine.d229.s3", "spans": [[73, 78]], "type": "drug", "text": "TRAIL"}
+{"sentence_id": "DDI-MedLine.d230.s0", "spans": [[47, 57]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s0", "spans": [[11, 19]], "type": "drug_n", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d230.s1", "spans": [[0, 10]], "type": "drug", "text": "Amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s1", "spans": [[15, 46]], "type": "group", "text": "iodinated benzofuran derivative"}
+{"sentence_id": "DDI-MedLine.d230.s2", "spans": [[212, 222]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s2", "spans": [[57, 65]], "type": "drug_n", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d230.s4", "spans": [[19, 29]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s4", "spans": [[116, 124]], "type": "drug_n", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d230.s5", "spans": [[107, 117]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s7", "spans": [[81, 91]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s7", "spans": [[275, 285]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s7", "spans": [[164, 172]], "type": "drug", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d230.s7", "spans": [[249, 257]], "type": "drug", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d230.s8", "spans": [[22, 32]], "type": "drug", "text": "amiodarone"}
+{"sentence_id": "DDI-MedLine.d230.s8", "spans": [[97, 105]], "type": "drug", "text": "neferine"}
+{"sentence_id": "DDI-MedLine.d232.s4", "spans": [[165, 172]], "type": "brand", "text": "aspirin"}
+{"sentence_id": "DDI-MedLine.d232.s4", "spans": [[141, 161]], "type": "group", "text": "vitamin K antagonist"}
+{"sentence_id": "DDI-MedLine.d232.s6", "spans": [[97, 118]], "type": "group", "text": "vitamin K antagonists"}
+{"sentence_id": "DDI-MedLine.d232.s7", "spans": [[33, 47]], "type": "group", "text": "anticoagulants"}
+{"sentence_id": "DDI-MedLine.d232.s8", "spans": [[15, 29]], "type": "group", "text": "anticoagulants"}
+{"sentence_id": "DDI-MedLine.d232.s8", "spans": [[85, 106]], "type": "group", "text": "vitamin K antagonists"}

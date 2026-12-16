@@ -3,10 +3,10 @@
 This log tracks the research protocol, evidence-based decisions, daily execution outcomes, GPU budget ledger, and links to project deliverables.
 
 ## Deliverable Links
-- Paper Review Report (Markdown): `reports/paper_review_report.md`
-- Paper Review Report (Google Docs): https://docs.google.com/document/d/1Mvjv5VK8sXOMF2en4Jj8hdWyCheORbb6XOZpvybQTW8/edit
-- Final Project Report (Markdown): `reports/final_project_report.md`
-- Final Project Report (Google Docs): https://docs.google.com/document/d/1wdCVIMR01YrOxLE_nkr3OgM5M5XJn0yUSMj8DrySp5g/edit
+- Paper Review Report (Markdown summary): `reports/paper_review_report.md`
+- Paper Review Report (Canonical Vietnamese Google Docs): https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit
+- Final Project Report (Markdown summary): `reports/final_project_report.md`
+- Final Project Report (Canonical Vietnamese Google Docs): https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit
 - Corpus Provenance Manifest: `data/corpus_provenance.json`
 
 ---
@@ -961,7 +961,7 @@ This log tracks the research protocol, evidence-based decisions, daily execution
 
 ---
 
-## Additional Exploratory Experiment — Task 9.2 Training Data Expansion
+## 2026-12-14 — Additional Exploratory Experiment — Task 9.2 Training Data Expansion
 
 - **Experiment Classification:** `POST_FREEZE_EXPLORATORY` (strictly post-freeze; does not modify frozen V1 checkpoints, frozen Official Test leaderboard, `README.md`, or submitted reports).
 - **Pre-Registration Timestamp:** `2026-12-14 09:26 UTC+7` (logged prior to launching any Protocol B GPU training).
@@ -1135,7 +1135,7 @@ Note: `bootstrap_win_proportion` denotes the fraction of bootstrap replicates wi
 
 ---
 
-## Pre-Registered Experimental Design — Precision Calibration, Domain Balancing, and BIOES-CRF Upgrade
+## 2026-12-14 — Pre-Registered Experimental Design — Precision Calibration, Domain Balancing, and BIOES-CRF Upgrade
 
 - **Status:** `COMPLETED & VERIFIED (15 Colab T4 GPU Runs, 5.2501 GPU-h; commit e3d3276)`
 - **Code & Artifact Provenance:** Training/evaluation pipeline `c7d94df` → `e3d3276`, notebook `notebooks/07_round3_bioes_rdrop_dombal_colab.ipynb`, archived bundle `outputs/round3_bioes_rdrop_dombal/round3_results_bundle.tar.gz` (`735,739` bytes), extracted diagnostics & lock manifest in `experiments/round3_bioes_rdrop_dombal/` (`round3_cv_comparison.json`, `round3_cv_table.csv`, `round3_freeze_manifest.json`, `round3_official_test_comparison.json`, `round3_official_test_table.csv`, `refit_summaries.json`), and comparative figure `reports/figures/round3_bioes_rdrop_dombal_results.png`. Note: fold-0 stepwise ablation (`configs/pubmedbert_fulltext_bio_crf.yaml`, `bioes_crf.yaml`, `bioes_crf_rdrop.yaml`) remained guarded (`RUN_COMPONENT_ABLATION_FOLD0 = False`) and was not run on GPU.
@@ -1185,6 +1185,8 @@ All 12 CV runs trained on Colab Tesla T4 (`experiments/round3_bioes_rdrop_dombal
 | `BioBERT_R3_PB` | B (`+Task 9.2`) | 0.9177 (0.9177 / 0.9176) | 0.8198 | 0.0172 | 0.9460 | **0.9301** | 0.8801 | 0.5229 | 0.9329 | 0.8085 | 0.7267 |
 | **`ENS3_R3_PB_OOF` (`>=2/3`)** | **B (`+Task 9.2`)** | **0.9274** (**0.9326** / 0.9223) | **0.8447** | 0.0118 | **0.9524** | 0.9297 | **0.8929** | 0.6037 | **0.9404** | **0.8328** | 3.1405 |
 
+*(2026-12-16 Addendum — Historical Table Correction: In line 1186 above, earlier manual formatting mis-transcribed three per-class `ENS3_R3_PB_OOF` cells; verified values in `experiments/round3_bioes_rdrop_dombal/round3_cv_comparison.json` are `drug = 0.9533`, `brand = 0.9239`, and `group = 0.8979`. Original line left intact per history-preservation policy.)*
+
 ### 6. Official Test Task 9.1 & 90/10 Full-Train Refit Results (`112` Docs, `665` Sentences, `686` Entities)
 All `15` checkpoints (`12` CV folds + `3` 90/10 refits) were locked in `experiments/round3_bioes_rdrop_dombal/round3_freeze_manifest.json` before evaluating Official Test (`experiments/round3_bioes_rdrop_dombal/round3_official_test_comparison.json`).
 
@@ -1224,7 +1226,7 @@ All `15` checkpoints (`12` CV folds + `3` 90/10 refits) were locked in `experime
 
 ---
 
-## Stabilized Convergence, Domain/Empty Sampling, LLRD Scaling (`BioLinkBERT-large`), and Domain-Class-Aware Fusion
+## 2026-12-15 — Stabilized Convergence, Domain/Empty Sampling, LLRD Scaling (`BioLinkBERT-large`), and Domain-Class-Aware Fusion
 
 ### 1. Motivation & Diagnostic Rationale
 Error decomposition on the Round 3 `BIOES + Hard-Constrained CRF + R-Drop` archive (`experiments/stabilized_scaling/{dev_error_budget.json, baseline_stress_views.csv}`) identified four coupled Stage-1 bottlenecks prior to introducing Stage-2 span verification:
@@ -1428,12 +1430,12 @@ Executed cleanly once (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-15
 - **3-Fold Pooled OOF Confirmation under Strict Cross-Fit + Schema v3 (`16-D`, `n = 714` docs / `14,765` gold):**
   - `S4_Contrastive_HardNeg` (`kb=0`): `Raw 0.9179` (`Macro 0.8420`, `drug_n 0.6426`), `K1 0.9183` (`Macro 0.8440`, `drug_n 0.6492`, `fold_sd = 0.0118`, `1.8295` GPU-h).
   - **`C1_Contrastive_PharmKB` (`16-D` KB v3):** **`Raw 0.9305` Micro-F1 / `0.8714` Macro-F1** (highest Stage-2 OOF Macro-F1 recorded, `brand 0.9583`, `drug 0.9547`, **`drug_n 0.6810` (`72.42%` recall)**, `empty_fp/100 = 6.14`, `fold_sd = 0.0160`, `2.1411` GPU-h); `K1 0.9299` (`Macro 0.8693`, `drug_n 0.6729`, `empty_fp/100 = 6.85`).
-  - **Paired Statistical Comparison (`B = 10,000` doc bootstrap + Holm):** `C1_Calibrated` vs. `S4_Calibrated` **`+1.16` pts (`0.9183 -> 0.9299`, `95% CI [+0.0064, +0.0174]`, `100.0%` bootstrap win, `p_holm = 0.0004`)**, confirming that Schema v3 KB gains persist after removing target-shard leakage and NDC-to-FDA conflation. `C1_K1` vs. `Stage1_ENS4 (0.9300)` shows `-0.02` pts (`CI [-0.0054, +0.0054]`, `p_holm = 0.9519`).
+  - **Paired Statistical Comparison (`B = 10,000` doc bootstrap + Holm):** `C1_Calibrated_K1` (`0.9299`) vs. `S4_Calibrated_K1` (`0.9183`) achieves **`+1.16` pts (`+0.011579`, `95% CI [+0.0064, +0.0174]`, `100.0%` bootstrap win, `p_holm = 0.0004`)**, confirming that Schema v3 KB gains persist after removing target-shard leakage and NDC-to-FDA conflation. `C1_K1` vs. `Stage1_ENS4 (0.9300)` shows `-0.02` pts (`CI [-0.0054, +0.0054]`, `p_holm = 0.9519`).
 - **Controlled `2x2` Fold-0 Anti-Memorization Factorial Ablation (`BioLinkBERT-base + KB v3 + freeze_word_emb + kb_dropout=0.15`):**
   - *Within-fold epoch diagnosis (`train_log.csv`):* On identical data without surface masking (`AM0` / `AM2`), `val_seen_f1` climbed `0.9678 -> 0.9731` over epochs 1–3 while `val_drug_n_f1` collapsed `0.5672 -> 0.4038` and `val_medline_f1` fell `0.7923 -> 0.7575`, directly confirming within-fold surface memorization.
   - *Fold-0 `outer_val` results (`am0_am3_fold0_summary.csv`):*
-    - `am0_baseline_Raw`: `0.9134` Micro / `0.8563` Macro / `0.6798` `drug_n` / `0.8414` MEDLINE / `0.8265` `outer_unseen_f1` (`6.53` empty/100); `am0_K3`: `0.9151` (`2.65` empty/100, `0.8345` unseen).
-    - **`am1_mask_only_Raw` (`entity_mask_prob=0.25`):** **`0.9175` Micro / `0.8643` Macro / `0.6936` `drug_n` / `0.8557` MEDLINE (`+4.95` pts over unmasked `C1_Raw = 0.8063` on Fold 0)** / `0.8319` unseen (`type_error 171 -> 151`, `missed_fn 182 -> 152`).
+    - `am0_baseline_Raw`: `0.9134` Micro / `0.8563` Macro / `0.6798` `drug_n` / **`0.8414` MEDLINE (`+3.52` pts over unmasked `C1_Raw = 0.8063` from embedding freeze + `kb_dropout=0.15` + regularization)** / `0.8265` `outer_unseen_f1` (`6.53` empty/100); `am0_K3`: `0.9151` (`2.65` empty/100, `0.8345` unseen).
+    - **`am1_mask_only_Raw` (`entity_mask_prob=0.25`):** **`0.9175` Micro / `0.8643` Macro / `0.6936` `drug_n` / `0.8557` MEDLINE (`+1.43` pts incremental from `[MASK]` over `am0`, `+4.95` pts total over unmasked `C1_Raw = 0.8063` on Fold 0)** / `0.8319` unseen (`type_error 171 -> 151`, `missed_fn 182 -> 152`).
     - `am2_unseen_sel_only_Raw`: `0.9119` (`K3`: `0.9130`, `2.65` empty/100).
     - **`am3_mask_and_unseen_sel_Raw`:** `0.9170` Micro / `0.8617` Macro / `0.6844` `drug_n` / `0.8536` MEDLINE; **`am3_K3`**: `0.9141` Micro / `0.8526` Macro / `0.6608` `drug_n` / **`0.8487` MEDLINE** / **peak `outer_unseen_f1 = 0.8347`** / **`3.67` empty/100 (`spurious_fp 208 -> 124`, `type_error 151 -> 136`, `drug_n->drug 29 -> 20`)**.
 - **Next GPU Step (Already Launched):** `truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv` (`KernelWorkerStatus.RUNNING`, monitored via `task-3965`) training all 4 orthogonal Anti-Memorization KB v3 backbones (`BioLinkBERT-Large 340M`, `PubMedBERT-Fulltext`, `BioLinkBERT-Base`, `BioBERT-v1.1 Cased`) across all 3 folds on Run #1's verified strict cross-fit & high-recall outputs.
@@ -1453,3 +1455,27 @@ Executed cleanly once (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-15
   - Updated `experiments/diagnostics/master_leaderboard.{csv,json}` with verified Strict Cross-Fit + KB v3 3-fold OOF and Fold-0 `AM0–AM3` rows, marked historical KB v2 artifacts cleanly, and unified `C2_QLoRA_Qwen25_7B_Fold0` under `ABORTED / REJECTED_COMPUTE_INFEASIBLE`.
 - **Kaggle Run #2 Budget Pivot (`f66f07a`):** Because 4-backbone Run #2 v2 (including 340M `BioLinkBERT-large`) projected `~6.0–7.5h` against the remaining `>3h` Kaggle GPU quota, stopped v2 early and launched budget-safe **Run #2 v3** (`ENS3_AntiMem_Base3`: `PubMedBERT`, `BioLinkBERT-base`, `BioBERT-cased` with `epochs: 3, early_stopping_patience: 1`, `~1.9–2.2h` projected) leaving quota for Official Test inference (`KernelWorkerStatus.RUNNING`).
 - **Governance & Defense Artifacts:** Created `docs/FINAL_MODEL_DECISION.md` and `docs/DEFENSE_QA.md`, and synchronized `docs/RESEARCH_PROTOCOLS.md`, `docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md`, `docs/REPRODUCTION_GUIDE.md`, and concise `README.md`.
+
+---
+
+## 2026-12-16T14:55+07:00 — GPU Run #2 v3 Completion (3-Fold Anti-Mem + KB v3 OOF) & Single-Batch Strict Official Test Revalidation (`ddi-ner-stage2-strict-kbv3-official-test`)
+
+- **Run #2 v3 Completion (`truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv`, `COMPLETE` at `12,130.9 s` ≈ `3.37 h` wall, `2.7899 GPU-h` across 3×3 T4 folds):**
+  - Compact outputs archived at `experiments/span_verification_antimem_v3/{antimem_stage2_cv_table.csv, antimem_stage2_cv_comparison.json}`.
+  - **Best 3-Fold OOF Model (`714` docs / `14,765` entities):** **`C1_AntiMem_BioLinkBase_K3_OOF`** (`3` Stage-2 ckpts / `15` e2e, `0.8984` GPU-h) achieves **`0.935574` Micro-F1** (`0.9398` P / `0.9314` R), **`0.878884` Macro-F1**, **`0.702479` `drug_n`**, **`0.946001` DrugBank**, **`0.860872` MEDLINE (`+2.52` pts over `Legacy_C1_PharmKB_Raw_OOF = 0.835683`)**, **`3.8136` Empty FP/100 (`54` vs. `87`)**, and lowest Stage-2 fold SD (**`0.012026`** vs. `0.015990`). Raw `C1_AntiMem_BioLinkBase_Raw_OOF` records **`0.933504` Micro / `0.879270` Macro / `0.712106` `drug_n` / `0.863563` MEDLINE (`+2.79` pts)**.
+  - **Negative Findings (Honest Multi-Backbone Contrast):**
+    1. `C1_AntiMem_PubMedBERT` underperformed baseline (`0.9248–0.9257` Micro, `0.8044–0.8136` MEDLINE); `C1_AntiMem_BioBERTCased` was intermediate (`0.9284–0.9317` Micro, `0.8346–0.8379` MEDLINE).
+    2. Blending all 3 backbones (`ENS3_AntiMem_Base3`, `9` Stage-2 ckpts / `21` e2e, `2.7899 GPU-h`) reached `0.934029` (`K1`) / `0.933592` (`K3`) Micro-F1 and **`0.880763` (`K1`) Macro-F1**, **failing to exceed single `C1_AntiMem_BioLinkBase_K3_OOF` (`0.935574`) on Micro-F1 or MEDLINE** (`0.8513–0.8561` vs. `0.8609–0.8636`), showing negative MEDLINE blending interference at 3× compute.
+    3. Under 30-test simultaneous Holm correction (`antimem_stage2_cv_comparison.json`), `C1_AntiMem_BioLinkBase_K3_OOF` vs. `Legacy_C1` (`Δ = +0.51` pts, `95% CI [+0.17, +0.87]`, `99.92%` bootstrap win, `raw_p = 0.0031`) yields `p_holm = 0.093` (non-significant across the 30-comparison family).
+- **Single-Batch CPU Official Test Revalidation (`truongbaokien/ddi-ner-stage2-strict-kbv3-official-test` v3, `COMPLETE`, zero GPU quota used):**
+  - Owner-approved (`2026-12-16T13:31:45+07:00`) post-freeze exploratory revalidation over `15` verified Strict Cross-Fit KB v3 Stage-2 checkpoints (`3` × `S4`, `3` × `C1_KBv3`, `9` × `C1_AntiMem_*`) + `ENS3_AntiMem_Base3` blend via `scripts/run_stage2_strict_kbv3_official_test.py` (`experiments/span_verification_antimem_v3/official_test/`).
+  - **Step-by-Step Controlled Causal Progression (`n = 112` Test docs, `686` gold):**
+    - `ENS3_CV_R1_9ckpt` (Protocol A Confirmatory): `0.8029` Micro / `0.7563` Macro / `0.4149` `drug_n` / `0.7178` ML / `8.80` Empty/100 (`65.27%` unseen recall).
+    - `S4_Strict_3fold_Raw` (`kb=0`, Strict Cross-Fit): `0.7863` Micro / `0.7519` Macro / `0.4495` `drug_n` / `0.7047` ML / `10.56` Empty/100.
+    - `C1_KBv3_3fold_Raw` (`+ 16-D KB v3`, Strict): **`0.8081` Micro (`+2.18` pts over `S4`)** / `0.7871` Macro / **`0.9195` DrugBank** / `0.7212` ML / `67.52%` unseen recall.
+    - `C1_AntiMem_BioLinkBase_3fold_Raw` (`+ emb freeze + [MASK]=0.25`): **`0.8216` Micro (`+1.35` pts over `C1_KBv3_Raw`)** / `0.8056` Macro / `0.5574` `drug_n` / `0.7506` ML / **`71.38%` unseen recall** / `drug_n->drug` cut `42 -> 28`.
+    - **`C1_AntiMem_BioLinkBase_3fold_K3`** (`+ bounded K3`): **`0.8286` Micro (`+2.57` pts vs. Protocol A `ENS3`)** / `0.8114` Macro / `0.5739` `drug_n` / **`0.7583` ML (`+4.05` pts)** / `6.74` Empty/100 / **`27` `drug_n->drug` (vs `46` in Protocol A)**.
+    - `ENS3_AntiMem_Base3_3fold_K3` (`21` e2e ckpts): `0.8276` Micro / **`0.8162` Macro** / **`0.5877` `drug_n`** / `0.7557` ML / **`5.57` Empty/100** (`0.9558` `brand`).
+  - **Honest Statistical Disclosure:** All pairwise Official Test deltas on `n = 112` docs retain `holm_bonferroni_adjusted_p = 1.00` (for `C1_AntiMem_BioLinkBase_3fold_K3` vs. `ENS3_CV_R1_9ckpt`: `+2.57` pts, `95% CI [-1.30, +7.00]`, win `89.29%`, `raw_p = 0.2665`), and the run is strictly classified **`EXPLORATORY_POST_FREEZE_REVALIDATED`**.
+  - Verified **`199 passed` (`174` test functions)** offline CPU tests including `tests/test_stage2_strict_official_test.py` and `67` audited `master_leaderboard.csv` rows.
+

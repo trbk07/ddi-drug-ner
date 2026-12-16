@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -229,20 +230,40 @@ def build_impact_and_decision_matrix() -> dict[str, Any]:
     }
 
 
-def main() -> int:
-    diag = REPO_ROOT / "experiments/diagnostics"
-    diag.mkdir(parents=True, exist_ok=True)
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=REPO_ROOT / "experiments/diagnostics",
+        help="Destination directory for generated audit JSON files.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Compute audits in memory and print summary without writing JSON artifacts.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    diag = args.output_dir if args.output_dir.is_absolute() else REPO_ROOT / args.output_dir
     data_audit = build_data_and_split_audit()
     impact_audit = build_impact_and_decision_matrix()
-    (diag / "data_and_split_integrity_audit.json").write_text(
-        json.dumps(data_audit, indent=2) + "\n", encoding="utf-8"
-    )
-    (diag / "historical_impact_and_decision_matrix.json").write_text(
-        json.dumps(impact_audit, indent=2) + "\n", encoding="utf-8"
-    )
+    if not args.dry_run:
+        diag.mkdir(parents=True, exist_ok=True)
+        (diag / "data_and_split_integrity_audit.json").write_text(
+            json.dumps(data_audit, indent=2) + "\n", encoding="utf-8"
+        )
+        (diag / "historical_impact_and_decision_matrix.json").write_text(
+            json.dumps(impact_audit, indent=2) + "\n", encoding="utf-8"
+        )
     print(
         json.dumps(
             {
+                "dry_run": bool(args.dry_run),
+                "output_dir": str(diag),
                 "train_exact": data_audit["official_train_verification"]["matches_semeval_table1_exact"],
                 "prot_a_disjoint": data_audit["protocol_a_cv_3fold"]["all_folds_passed"],
                 "prot_b_disjoint": data_audit["protocol_b_cv_3fold"]["all_folds_passed"],

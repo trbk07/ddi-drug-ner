@@ -31,6 +31,7 @@ from src.data.ner_dataset import (
 )
 from src.data.tokenizer_utils import load_fast_tokenizer
 from src.data.xml_parser import read_canonical_jsonl
+from src.evaluation.strict_span_evaluator import compute_balanced_domain_f1
 from src.models.token_classifier import load_token_classifier
 from src.training.checkpointing import (
     load_resumable_checkpoint,
@@ -606,7 +607,11 @@ def run_training(
         val_macro = float(val_metrics["macro"]["f1"])
         val_db = float(val_metrics["per_domain"]["DrugBank"]["micro"]["f1"])
         val_ml = float(val_metrics["per_domain"]["MedLine"]["micro"]["f1"])
-        selection_score = 0.5 * (val_db + val_ml) if selection_metric == "balanced_domain_f1" else val_f1
+        selection_score = (
+            compute_balanced_domain_f1(val_metrics)
+            if selection_metric == "balanced_domain_f1"
+            else val_f1
+        )
         epoch_secs = round(time.perf_counter() - epoch_start, 2)
         peak_vram_mb = round(torch.cuda.max_memory_allocated(device) / (1024**2), 1) if device.type == "cuda" else 0.0
 

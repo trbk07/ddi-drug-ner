@@ -1,12 +1,13 @@
 {
   "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
   "git_branch": "main",
-  "parent_commit_sha": "41f9bd45036624b88c41c7a572c50f3afb3b44c9",
+  "parent_commit_sha": "3054c10283135e5420aa14eac4e08c4fe57cbda9",
   "official_test_lock_present": false,
   "gpu_run_registry": [
     "C2_QLoRA_Qwen25_7B_Fold0: ABORTED / REJECTED_COMPUTE_INFEASIBLE (26.72s/step, ~47.25h/epoch on T4)",
     "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3): COMPLETE (Strict cross-fit S4/C1 KB v3 3-fold OOF 0.930495 + Fold-0 AM0-AM3 pilot)",
-    "GPU Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv): RUNNING (3 base backbones 110M AntiMem + KB v3, epochs=3, patience=1)"
+    "GPU Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv): COMPLETE (3 base backbones 110M AntiMem + KB v3 OOF; C1_AntiMem_BioLinkBase_K3_OOF = 0.935574, 2.7899 GPUh total)",
+    "CPU Official Test Revalidation (truongbaokien/ddi-ner-stage2-strict-kbv3-official-test): COMPLETE (15 Strict KB v3 ckpts; C1_AntiMem_BioLinkBase_3fold_K3 = 0.828550, ENS3_AntiMem_Base3_3fold_K3 = 0.827637, p_holm = 1.00 exploratory)"
   ],
   "indexed_artifacts": [
     {
@@ -116,18 +117,18 @@
     },
     {
       "path": "docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md",
-      "size_bytes": 6492,
-      "sha256": "7c3e0434f5803073ba081deb78bc0b62e2d40c7ee361805a231e864d9914bbb7"
+      "size_bytes": 6526,
+      "sha256": "b28cf76a7e8531a2d43cffa280473b7a287b46e03447f58bb544e49df3e5e46f"
     },
     {
       "path": "docs/FINAL_MODEL_DECISION.md",
-      "size_bytes": 7332,
-      "sha256": "3076dbce2c253166edda45ceedf47329274d12519079294f8fa159cd9f86cd0b"
+      "size_bytes": 7620,
+      "sha256": "0db2e8492a96c8b1250a9950e3c7a61affc71988961c2deac55e6e61f111549b"
     },
     {
       "path": "docs/DEFENSE_QA.md",
-      "size_bytes": 13994,
-      "sha256": "becd6506c1fd3ee1d660c15b18c0aea68cfc2afc2f5a121687c3c9b53aab5252"
+      "size_bytes": 14470,
+      "sha256": "4a7269cf8db10438b1b01d46a7fd91bf297ad5bf0e3151e02b3c9f77856aed46"
     },
     {
       "path": "docs/MODEL_AND_DATASET_CARD.md",
@@ -141,8 +142,8 @@
     },
     {
       "path": "docs/RESEARCH_PROTOCOLS.md",
-      "size_bytes": 4806,
-      "sha256": "6a7985414f92294ce02dbe1f13f998638a8ccb7bfad54be4b0b895ce7efe5049"
+      "size_bytes": 4874,
+      "sha256": "f51012ff0daafa93d1e6c6e9683544065a9e89905feb08d85b7f3f01d7145d33"
     },
     {
       "path": "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
@@ -153,6 +154,26 @@
       "path": "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv",
       "size_bytes": 2125,
       "sha256": "d0c768c8add0ca173da871ffd02553aa4e4da80d96ebe7d1aec89e685dca2b79"
+    },
+    {
+      "path": "experiments/span_verification_antimem_v3/antimem_stage2_cv_table.csv",
+      "size_bytes": 4132,
+      "sha256": "c1d32e47873026474583b07fc0404e0a274e24a2ee54644ebdbe609c0830007b"
+    },
+    {
+      "path": "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+      "size_bytes": 13041,
+      "sha256": "80ee0620508ed0e4eeb3c25b9df8b2049596601c6129f0adb4aee5c223360ce9"
+    },
+    {
+      "path": "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv",
+      "size_bytes": 5142,
+      "sha256": "6e9a5a646df1c5b101a5ab0cbb64e4df3dd0e367d4d4b174fec8c6cc7ccedfb4"
+    },
+    {
+      "path": "experiments/span_verification_antimem_v3/official_test/evaluated_roster_manifest.json",
+      "size_bytes": 10801,
+      "sha256": "dcfd44a603195bdcfdc0f748614ae1b1bcd04788a63baee9ad156a7474a06dee"
     },
     {
       "path": "experiments/diagnostics/c01_truncation_audit.json",
@@ -206,8 +227,8 @@
     },
     {
       "path": "experiments/diagnostics/master_leaderboard.csv",
-      "size_bytes": 7630,
-      "sha256": "67699dadb026d0e6e1e868d69f1bb2c8d71cfa11757680b57480658d78fdf4f7"
+      "size_bytes": 7634,
+      "sha256": "f21f5bab2c4fafa30043f773a76dc42fa4003a517884673be1c7948021b7b761"
     },
     {
       "path": "experiments/diagnostics/qualitative_error_cases.json",

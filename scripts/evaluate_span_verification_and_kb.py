@@ -26,7 +26,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.compute_stress_views import read_predictions_jsonl  # noqa: E402
+from src.evaluation.stress_views import (  # noqa: E402
+    compute_bucket_recalls as _compute_bucket_recalls,
+    read_predictions_jsonl,
+)
 from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
 from scripts.run_stage2_verifier_kaggle_pipeline import _evaluate_predictions_full  # noqa: E402
 from scripts.train_staged_span_verifier import (  # noqa: E402
@@ -67,69 +70,6 @@ def _write_csv(rows: list[dict[str, Any]], path: Path) -> None:
         writer.writeheader()
         for row in rows:
             writer.writerow(row)
-
-
-def _compute_bucket_recalls(
-    sentences: Sequence[CanonicalSentence],
-    predictions: Sequence[EntitySpanRecord],
-    *,
-    train_sentences: Sequence[CanonicalSentence] | None = None,
-) -> dict[str, Any]:
-    """Compute exact strict recall on discontinuous, 2-word, and unseen lowercase mentions."""
-    pred_set = {(p.sentence_id, tuple(sorted(p.spans)), p.type) for p in predictions}
-    seen_lower: set[tuple[str, str]] = set()
-    if train_sentences is not None:
-        for s in train_sentences:
-            for e in s.entities:
-                seen_lower.add((e.text.lower().strip(), e.type))
-
-    disc_gold = disc_hit = 0
-    w2_gold = w2_hit = 0
-    unseen_gold = unseen_hit = 0
-    seen_gold = seen_hit = 0
-
-    for s in sentences:
-        for e in s.entities:
-            key = (s.sentence_id, tuple(sorted(e.spans)), e.type)
-            hit = 1 if key in pred_set else 0
-            if len(e.spans) > 1:
-                disc_gold += 1
-                disc_hit += hit
-            if len(e.text.split()) == 2:
-                w2_gold += 1
-                w2_hit += hit
-            if train_sentences is not None:
-                if (e.text.lower().strip(), e.type) in seen_lower:
-                    seen_gold += 1
-                    seen_hit += hit
-                else:
-                    unseen_gold += 1
-                    unseen_hit += hit
-
-    out: dict[str, Any] = {
-        "discontinuous": {
-            "hit": disc_hit,
-            "gold": disc_gold,
-            "recall": round(disc_hit / disc_gold, 6) if disc_gold else None,
-        },
-        "len_2_words": {
-            "hit": w2_hit,
-            "gold": w2_gold,
-            "recall": round(w2_hit / w2_gold, 6) if w2_gold else None,
-        },
-    }
-    if train_sentences is not None:
-        out["seen_same_label"] = {
-            "hit": seen_hit,
-            "gold": seen_gold,
-            "recall": round(seen_hit / seen_gold, 6) if seen_gold else None,
-        }
-        out["unseen_lower"] = {
-            "hit": unseen_hit,
-            "gold": unseen_gold,
-            "recall": round(unseen_hit / unseen_gold, 6) if unseen_gold else None,
-        }
-    return out
 
 
 def run_fresh_runtime_parity(

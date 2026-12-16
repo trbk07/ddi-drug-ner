@@ -92,7 +92,14 @@ def _load_tokenizer_and_base_vocab_size(
             kwargs["revision"] = revision_sha
         try:
             tokenizer = AutoTokenizer.from_pretrained(checkpoint, **kwargs)
-        except ValueError:
+        except ValueError as exc:
+            msg = str(exc).lower()
+            if (
+                "model_type" not in msg
+                and "unrecognized model" not in msg
+                and "couldn't instantiate the backend tokenizer" not in msg
+            ):
+                raise
             fallback_kwargs: dict[str, Any] = {
                 "do_lower_case": (inferred_casing == "uncased")
             }
@@ -584,13 +591,20 @@ class StagedSpanVerifier(nn.Module):
                     trainable = False
             elif "pooler" in name:
                 trainable = True
-            elif "embeddings.word_embeddings" in name and unfreeze_top_n_layers > 0:
+            elif "embeddings.word_embeddings" in name and (
+                unfreeze_top_n_layers > 0
+                or self.freeze_pretrained_word_embeddings
+                or self.orig_vocab_size is not None
+            ):
                 trainable = True
             param.requires_grad = trainable
 
     def _register_pretrained_embedding_freeze_hook(self) -> None:
         """Zero word-embedding gradients on pretrained rows while keeping ``[ENT]`` tokens trainable."""
-        if not self.freeze_pretrained_word_embeddings or self.orig_vocab_size is None:
+        if (
+            not (self.freeze_pretrained_word_embeddings or self.unfreeze_top_n_layers == 0)
+            or self.orig_vocab_size is None
+        ):
             return
         cut = int(self.orig_vocab_size)
         if cut <= 0:

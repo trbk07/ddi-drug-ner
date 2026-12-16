@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from transformers import AutoTokenizer, BertTokenizerFast
-
 
 def load_fast_tokenizer(
     checkpoint: str,
@@ -32,6 +30,8 @@ def load_fast_tokenizer(
         Fast tokenizer instance supporting ``return_offsets_mapping=True`` and
         ``word_ids()``.
     """
+    from transformers import AutoTokenizer, BertTokenizerFast
+
     if casing not in ("cased", "uncased"):
         raise ValueError(f"Invalid casing '{casing}'; expected 'cased' or 'uncased'.")
 
@@ -44,7 +44,14 @@ def load_fast_tokenizer(
 
     try:
         return AutoTokenizer.from_pretrained(checkpoint, **kwargs)
-    except ValueError:
+    except ValueError as exc:
+        msg = str(exc).lower()
+        if (
+            "model_type" not in msg
+            and "unrecognized model" not in msg
+            and "couldn't instantiate the backend tokenizer" not in msg
+        ):
+            raise
         fallback_kwargs: dict[str, Any] = {"do_lower_case": (casing == "uncased")}
         if revision:
             fallback_kwargs["revision"] = revision

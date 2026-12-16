@@ -1,0 +1,232 @@
+{
+  "owner_approved": true,
+  "owner_name": "Truong Bao Kien",
+  "approved_at": "2026-12-16T13:31:45+07:00",
+  "approval_note": "Explicit owner approval (Option 1) for single-batch Official Test Task 9.1 revalidation of Strict Cross-Fit + KB v3 and Anti-Memorization Stage-2 models.",
+  "evaluation_scope": "EXPLORATORY_POST_FREEZE_REVALIDATION",
+  "confirmatory_reference": "ENS3_CV_R1_9ckpt (Protocol A, Official Test Micro-F1 = 0.8029)",
+  "target_split": "official_test_task_9_1",
+  "evaluator": "custom_strict_span_f1",
+  "kaggle_checkpoint_sources": [
+    "truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3",
+    "truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv"
+  ],
+  "test_jsonl_sha256": "5d939217e377154d4532a644835f9104e4424f1c84cf9b0279500a58f21f2ca6",
+  "train_jsonl_sha256": "ff42d858d12ae038c187c27bf81b07f33f22836d1868278de12982261cdc459e",
+  "kb_snapshot_sha256": "fa7fd6e67aab5b75a31e5110dbc5c48136685e459b956b3fbb4365a300787c86",
+  "kb_schema_version": 3,
+  "kb_feature_dim": 16,
+  "stage1_prediction_hashes": {
+    "BioBERT_Cosine_m35_e10_3fold.jsonl": "73755ade29cc39ae229b62abbc59a4cde73f2bb2d6fd8620e19ddc0835115a39",
+    "BioLinkBERT_Cosine_m35_e15_3fold.jsonl": "3750f70b66347617d5fad55386a6954c184bc02ec6f768fe3f6d59dcfdf7991d",
+    "BioLinkBERT_Large_LLRD_m35_e15_3fold.jsonl": "146f119a34bbc2de893cd4733bbcfa6707588a7cb8cc69f3f170bfaec6a27c2f",
+    "BioLinkBERT_R3_PB_3fold.jsonl": "bdfe07a11ec06d4e0472261945c611d9ed2ff36022fea33ff9381d814a720abc",
+    "ENS3_CV_R1_9ckpt.jsonl": "09fa58dca2a66f75d21a710bc36691bd54d07909ff341cba224d17b90ddb943e",
+    "ENS4_DomainClassAware_Bagged_12ckpt.jsonl": "2bd55abb2db610097a3b85d2047bdc7ca56793861be8a6c0362c8b387f2db0fe",
+    "PubMedBERT_Full_Cosine_m35_e15_3fold.jsonl": "2d8144a66450de88e38c9a19cdc00c9349fe1a988ba0120581348f76c7c69f03"
+  },
+  "inference_settings": {
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "seed": 42,
+    "context_window": 2,
+    "max_length": 384,
+    "batch_size": 32,
+    "bootstrap_samples": 10000
+  },
+  "kb_snapshot_sha256_uncompressed": "19d54da0de5bc6ce26e2d382e2eae2ca2bdf91ee09af2169be5fe940140ebded",
+  "frozen_models": [
+    {
+      "run_id": "S4_Contrastive_HardNeg_fold0_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/S4_Contrastive_HardNeg_fold0_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_hard_negatives.yaml",
+      "config_sha256": "505323b5f082817476d1d6f98e97586e060a679eb2fa62612680433da86c247f",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "a43c0d826fd65036586c433d36f9f95bb1dc4adbf09a46372878c7e9a56e4a59",
+        "run_summary.json": "5ef47ba6934d864eac55db14fbb90433ed44a416a25392b187f7eb0252c0227c"
+      }
+    },
+    {
+      "run_id": "S4_Contrastive_HardNeg_fold1_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/S4_Contrastive_HardNeg_fold1_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_hard_negatives.yaml",
+      "config_sha256": "505323b5f082817476d1d6f98e97586e060a679eb2fa62612680433da86c247f",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "6d2a8c02b36f66a2311dc8b92f0264cbf69a1cc7c994729dc7a6ffeca13fae1e",
+        "run_summary.json": "874dd9026f6479cf1e7962e9ca54f704f2bee0497703891ed879b84686711d59"
+      }
+    },
+    {
+      "run_id": "S4_Contrastive_HardNeg_fold2_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/S4_Contrastive_HardNeg_fold2_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_hard_negatives.yaml",
+      "config_sha256": "505323b5f082817476d1d6f98e97586e060a679eb2fa62612680433da86c247f",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "d347e043fa1e37e73f3463f1f8ce7dfbff0500142c542fb6736bb37f1c41c0c3",
+        "run_summary.json": "57c8e993a81046f44e45a83cdb5c7838705817b70fc553f16be3fe32fca52dfc"
+      }
+    },
+    {
+      "run_id": "C1_Contrastive_PharmKB_fold0_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/C1_Contrastive_PharmKB_fold0_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+      "config_sha256": "97cac2621346128c148d1b79f167db2df25626c6f88c6e1bc81cadac1a01c2b2",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "21785b3b7d18fdbedad97ab06ba94ca29c129a94a3eb0b1ef5a53cce574a764c",
+        "run_summary.json": "8f32e4cdad302a9d8ad8300b21184e7adcf1b7721620b1bf457187da60d62dfa"
+      }
+    },
+    {
+      "run_id": "C1_Contrastive_PharmKB_fold1_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/C1_Contrastive_PharmKB_fold1_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+      "config_sha256": "97cac2621346128c148d1b79f167db2df25626c6f88c6e1bc81cadac1a01c2b2",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "0377733f48bfb476dccee030ec545492441a74699efea3d2e1bd3efd7fe4069d",
+        "run_summary.json": "c9a252fed19b0f40a4f58da7efcfbcd03a91dd775066cd45c06968db15b31ece"
+      }
+    },
+    {
+      "run_id": "C1_Contrastive_PharmKB_fold2_seed42",
+      "source_run": "run1",
+      "checkpoint": "stage2_strict_v3/checkpoints/C1_Contrastive_PharmKB_fold2_seed42/best_model",
+      "config": "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+      "config_sha256": "97cac2621346128c148d1b79f167db2df25626c6f88c6e1bc81cadac1a01c2b2",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "724dfb23b4f20cb42a715e92fe2f0f6b58a4e678aab9134d85c7c88508583ad2",
+        "run_summary.json": "7e8a67636139e778cb91c70774dbfb81ea1ad533e975f38e6086ae0c70d1a18f"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioLinkBase_fold0_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold0_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml",
+      "config_sha256": "0dec1d9c8313a45f97a2ffab3490c9517d3dab94bfc72eeee09fa0deb32fe588",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "fc646843530959329bb7a0e370c07d698b5d61057ad130a2e4e5e89655addd57",
+        "calibrator_k3.json": "1136ed14de43d99f01fad3beb044081946aa6a3b645036b63ae220527792c527",
+        "run_summary.json": "3b79b5c12ff59b10dd1bad0f39c13b24002617b2148082e6b2ad739cfafcc7e7"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioLinkBase_fold1_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold1_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml",
+      "config_sha256": "0dec1d9c8313a45f97a2ffab3490c9517d3dab94bfc72eeee09fa0deb32fe588",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "afdd13e9c4690e79759795c9eec8c33d2df5d4f21845b9be55c7ed3ee240f941",
+        "calibrator_k3.json": "0cd7628de5ac6c06b23ac7af54605dacb97a9b6000fed3448c927b46a7b00c2b",
+        "run_summary.json": "843030661e58752b3d87740c2fce7420b072e33d14c0e22f146d23e043446f96"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioLinkBase_fold2_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold2_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml",
+      "config_sha256": "0dec1d9c8313a45f97a2ffab3490c9517d3dab94bfc72eeee09fa0deb32fe588",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "fb5762ea72ec7b07e520131564a9f049a9a066519ab1de2bbad7a3bd33d646e0",
+        "calibrator_k3.json": "beb3df065354635a9cae8de4543880d52e67e8f9a205b9760accc3d9a3c5378c",
+        "run_summary.json": "540d8abfdab1fad8c5fe8d413912ac31b6bd3c5e38497c6386f36e0bb8809e2f"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_PubMedBERT_fold0_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold0_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml",
+      "config_sha256": "8448291690773f2ecd6b9e179631a9decf0d042e225fe9de623887d967de46d6",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "2524451e5caae75f2781c5659e07e3dcef4204eb62eb98f7ead66091e2688423",
+        "calibrator_k3.json": "311ebb1e3daddfa93a559a15b1743870b6ec03c8c9e4d50c5aa30b745b78f39a",
+        "run_summary.json": "70b3f4b4800247f7f559e7517a434af0ec60dab7473ee95c2f08a6d660555e6c"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_PubMedBERT_fold1_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold1_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml",
+      "config_sha256": "8448291690773f2ecd6b9e179631a9decf0d042e225fe9de623887d967de46d6",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "5facd84f5e3909d2ef62529d96a13210fb14046fe777e9499c1ea263718f315b",
+        "calibrator_k3.json": "9943d51d5f42f9c1ea42df14686ecc0cabf926034f6d9883d7c87977f8f5e7b1",
+        "run_summary.json": "76b631862f0a742262327047ba96ea108df22e81eafa7ba55e19e2858890d74e"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_PubMedBERT_fold2_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_PubMedBERT_fold2_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_pubmedbert_kb_v3.yaml",
+      "config_sha256": "8448291690773f2ecd6b9e179631a9decf0d042e225fe9de623887d967de46d6",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "5880699d356bc40d3c29f1408777df7ef4e1abfef0cca20ff9fadd700a5f3116",
+        "calibrator_k3.json": "8cf6a914728d03cbb509922c24ba95180b73bb6b0443ff02ab72d5aa7e92a8ea",
+        "run_summary.json": "990b8ad1d0667df7e1413eb8507e91ce031db8bfe155c03530c2ad3026de3cb2"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioBERTCased_fold0_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold0_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml",
+      "config_sha256": "278c047af686f1dc9773a8d2b0261ba5dc423c1c7e26651c54ac07495065d193",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "98a59244c27e377ebf6e6885bf04c626018b94f6b997aa8e3ebbcddf8483cfe6",
+        "calibrator_k3.json": "eff28b0ad3ca993c30837b3ba0ff478d541e552dd1d8b1661a5daa1bce4591b4",
+        "run_summary.json": "e576b99c1f9aade44560c231d13e52f0699be2e11a5d54e352c41760c3d78e9f"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioBERTCased_fold1_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold1_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml",
+      "config_sha256": "278c047af686f1dc9773a8d2b0261ba5dc423c1c7e26651c54ac07495065d193",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "352b4e9aca764ba62aca20390d13851c2ad07101b2daed77bee575b469ffc214",
+        "calibrator_k3.json": "155fa3a4fe143ae3c0dbd259d1c23430c0ad93a121a016abc31819eb4d2320b1",
+        "run_summary.json": "d8bc36c41638004eece514422281fdba0236662a7c2a2d15eb6a51b3f8237539"
+      }
+    },
+    {
+      "run_id": "C1_AntiMem_BioBERTCased_fold2_seed42",
+      "source_run": "run2",
+      "checkpoint": "stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioBERTCased_fold2_seed42/best_model",
+      "config": "configs/staged_verifier_antimem_biobert_cased_kb_v3.yaml",
+      "config_sha256": "278c047af686f1dc9773a8d2b0261ba5dc423c1c7e26651c54ac07495065d193",
+      "decoding": "verifier_5class_prob_avg",
+      "checkpoint_artifact_hashes": {
+        "calibrator.json": "7b1925f9e5c855c7fa8b4a973d75c35e6f657cf673005ef3e1b3c7ea424ad839",
+        "calibrator_k3.json": "9587999e256ed3bfe7943318fedaf7eb736dc42496de13eccad567dc6b8a4ef8",
+        "run_summary.json": "3cf189e3cc6777985965edcd755dd3d0cdac89b265ad6c0895e65821ed1bf29b"
+      }
+    }
+  ]
+}

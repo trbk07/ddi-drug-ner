@@ -23,19 +23,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
-from src.data.ner_dataset import (  # noqa: E402
-    DrugNERDataset,
-    collate_ner_batch,
-    prepare_encoded_examples,
-)
-from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
-from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
-from src.models.token_classifier import load_token_classifier  # noqa: E402
-from src.training.trainer import (  # noqa: E402
-    evaluate_model_on_sentences,
-    write_predictions_jsonl,
-)
 
 
 def _file_sha256(path: Path) -> str:
@@ -380,6 +368,19 @@ def main() -> int:
 
     import torch
     from torch.utils.data import DataLoader
+
+    from src.data.ner_dataset import (
+        DrugNERDataset,
+        collate_ner_batch,
+        prepare_encoded_examples,
+    )
+    from src.data.tokenizer_utils import load_fast_tokenizer
+    from src.models.crf_token_classifier import load_crf_state_if_present
+    from src.models.token_classifier import load_token_classifier
+    from src.training.trainer import (
+        evaluate_model_on_sentences,
+        write_predictions_jsonl,
+    )
 
     sentences = read_canonical_jsonl(data_path)
 

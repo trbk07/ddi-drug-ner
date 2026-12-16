@@ -1,0 +1,114 @@
+{
+  "device": "cpu",
+  "kb_schema_version": 3,
+  "kb_feature_dim": 16,
+  "n_test_sentences": 665,
+  "n_base_candidates": 771,
+  "per_checkpoint_timing": {
+    "S4_Contrastive_HardNeg_fold0_seed42": {
+      "infer_seconds": 238.5989,
+      "ms_per_sentence": 358.795,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 0,
+      "wall_seconds": 238.6406
+    },
+    "S4_Contrastive_HardNeg_fold1_seed42": {
+      "infer_seconds": 229.5537,
+      "ms_per_sentence": 345.194,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 0,
+      "wall_seconds": 229.5981
+    },
+    "S4_Contrastive_HardNeg_fold2_seed42": {
+      "infer_seconds": 239.7692,
+      "ms_per_sentence": 360.555,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 0,
+      "wall_seconds": 239.8182
+    },
+    "C1_Contrastive_PharmKB_fold0_seed42": {
+      "infer_seconds": 243.4285,
+      "ms_per_sentence": 366.058,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 243.4738
+    },
+    "C1_Contrastive_PharmKB_fold1_seed42": {
+      "infer_seconds": 244.1952,
+      "ms_per_sentence": 367.211,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 244.2387
+    },
+    "C1_Contrastive_PharmKB_fold2_seed42": {
+      "infer_seconds": 232.4797,
+      "ms_per_sentence": 349.594,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 232.5223
+    },
+    "C1_AntiMem_BioLinkBase_fold0_seed42": {
+      "infer_seconds": 227.7986,
+      "ms_per_sentence": 342.554,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 227.8452
+    },
+    "C1_AntiMem_BioLinkBase_fold1_seed42": {
+      "infer_seconds": 239.3824,
+      "ms_per_sentence": 359.974,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 239.4536
+    },
+    "C1_AntiMem_BioLinkBase_fold2_seed42": {
+      "infer_seconds": 386.8863,
+      "ms_per_sentence": 581.784,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 386.9416
+    },
+    "C1_AntiMem_PubMedBERT_fold0_seed42": {
+      "infer_seconds": 219.3729,
+      "ms_per_sentence": 329.884,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 219.4454
+    },
+    "C1_AntiMem_PubMedBERT_fold1_seed42": {
+      "infer_seconds": 232.1751,
+      "ms_per_sentence": 349.135,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 232.2276
+    },
+    "C1_AntiMem_PubMedBERT_fold2_seed42": {
+      "infer_seconds": 200.1916,
+      "ms_per_sentence": 301.04,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 200.2379
+    },
+    "C1_AntiMem_BioBERTCased_fold0_seed42": {
+      "infer_seconds": 266.8409,
+      "ms_per_sentence": 401.265,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 266.9025
+    },
+    "C1_AntiMem_BioBERTCased_fold1_seed42": {
+      "infer_seconds": 255.9458,
+      "ms_per_sentence": 384.881,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 256.0077
+    },
+    "C1_AntiMem_BioBERTCased_fold2_seed42": {
+      "infer_seconds": 257.1022,
+      "ms_per_sentence": 386.62,
+      "peak_vram_mb": 0.0,
+      "kb_feature_dim": 16,
+      "wall_seconds": 257.161
+    }
+  }
+}

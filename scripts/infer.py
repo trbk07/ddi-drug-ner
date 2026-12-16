@@ -41,6 +41,7 @@ from src.data.entity_representation import (  # noqa: E402
     BIO_LABELS,
     IGNORE_INDEX,
     decode_bio_to_spans,
+    get_tag_labels,
 )
 from src.data.ner_dataset import prepare_encoded_examples  # noqa: E402
 from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
@@ -127,6 +128,38 @@ def resolve_inference_context_window(checkpoint: Path, explicit_window: int | No
     return 0
 
 
+def resolve_inference_tag_scheme(
+    checkpoint: Path,
+    model: Any | None = None,
+    crf: Any | None = None,
+) -> str:
+    """Resolve ``'bio'`` (9 tags) vs. ``'bioes'`` (17 tags) from checkpoint artifacts."""
+    if crf is not None:
+        crf_scheme = getattr(crf, "tag_scheme", None)
+        if crf_scheme in ("bio", "bioes"):
+            return str(crf_scheme)
+        if int(getattr(crf, "num_tags", 0)) == 17:
+            return "bioes"
+    mapping_path = checkpoint / "label_mapping.json"
+    if mapping_path.is_file():
+        try:
+            mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            mapping = {}
+        if mapping.get("tag_scheme") in ("bio", "bioes"):
+            return str(mapping["tag_scheme"])
+        labels_list = mapping.get("labels", mapping.get("bio_labels", []))
+        if isinstance(labels_list, list) and len(labels_list) == 17:
+            return "bioes"
+    cfg = _load_sibling_run_config(checkpoint)
+    cfg_scheme = cfg.get("data", {}).get("tag_scheme") if cfg else None
+    if cfg_scheme in ("bio", "bioes"):
+        return str(cfg_scheme)
+    if model is not None and int(getattr(getattr(model, "config", None), "num_labels", 0)) == 17:
+        return "bioes"
+    return "bio"
+
+
 def resolve_inference_casing(checkpoint: Path, explicit_casing: str = "auto") -> str:
     """Resolve tokenizer casing from explicit flag, sibling run config, or tokenizer_config.json."""
     if explicit_casing in ("cased", "uncased"):
@@ -197,8 +230,20 @@ def decode_logits_for_sentence(
     *,
     last_hidden_row: Any | None = None,
     span_refiner: Any | None = None,
+    tag_scheme: str | None = None,
 ) -> list[dict[str, Any]]:
     """Decode token logits into canonical character spans for a single sentence."""
+    if tag_scheme is None:
+        if crf is not None and getattr(crf, "tag_scheme", None) in ("bio", "bioes"):
+            resolved_scheme = str(crf.tag_scheme)
+        elif logits_row and len(logits_row[0]) == 17:
+            resolved_scheme = "bioes"
+        else:
+            resolved_scheme = "bio"
+    else:
+        resolved_scheme = str(tag_scheme)
+    tag_labels = get_tag_labels(resolved_scheme)
+
     seq_len = len(offsets)
     active_idx: list[int] = []
     seen_words: set[int] = set()
@@ -232,10 +277,12 @@ def decode_logits_for_sentence(
                 crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
             active_tags = [int(t) for t in crf_paths[0]]
     elif decoding == "viterbi":
-        active_tags = viterbi_decode_constrained_bio(active_scores, BIO_LABELS)
+        active_tags = viterbi_decode_constrained_bio(
+            active_scores, tag_labels, tag_scheme=resolved_scheme
+        )
     else:
         active_tags = [
-            int(max(range(len(BIO_LABELS)), key=lambda k: sc[k])) for sc in active_scores
+            int(max(range(len(tag_labels)), key=lambda k: sc[k])) for sc in active_scores
         ]
 
     full_labels = [IGNORE_INDEX] * seq_len
@@ -248,6 +295,8 @@ def decode_logits_for_sentence(
         label_ids=full_labels,
         offsets=offsets,
         word_ids=word_ids,
+        tag_scheme=resolved_scheme,
+        labels=tag_labels,
     )
     return [
         {
@@ -286,6 +335,7 @@ def run_single_checkpoint_inference(
     model = load_token_classifier(checkpoint=str(checkpoint)).to(device).eval()
     crf = load_crf_state_if_present(checkpoint, device=device)
     span_refiner = load_span_refiner_if_present(checkpoint, device=device)
+    resolved_tag_scheme = resolve_inference_tag_scheme(checkpoint, model=model, crf=crf)
 
     decoding = requested_decoding
     if decoding == "auto":
@@ -326,6 +376,7 @@ def run_single_checkpoint_inference(
                 crf=crf,
                 last_hidden_row=last_h,
                 span_refiner=span_refiner,
+                tag_scheme=resolved_tag_scheme,
             )
             results.append(
                 {
@@ -334,6 +385,7 @@ def run_single_checkpoint_inference(
                     "text": ex["text"],
                     "cross_sentence_window": resolved_window,
                     "casing": resolved_casing,
+                    "tag_scheme": resolved_tag_scheme,
                     "decoding": decoding,
                     "entities": entities,
                 }
@@ -341,6 +393,7 @@ def run_single_checkpoint_inference(
     meta = {
         "checkpoint": str(checkpoint),
         "casing": resolved_casing,
+        "tag_scheme": resolved_tag_scheme,
         "cross_sentence_window": resolved_window,
         "decoding": decoding,
     }

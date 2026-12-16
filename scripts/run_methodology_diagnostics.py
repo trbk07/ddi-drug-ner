@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -13,14 +14,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.compute_stress_views import (  # noqa: E402
+from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
+from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
+from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
+from src.evaluation.stress_views import (  # noqa: E402
+    compute_bucket_recalls as _compute_bucket_recalls,
     compute_stress_views_report,
     read_predictions_jsonl,
 )
-from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
-from scripts.evaluate_span_verification_and_kb import _compute_bucket_recalls  # noqa: E402
-from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
-from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
 from src.evaluation.strict_span_evaluator import (  # noqa: E402
     EntitySpanRecord,
     evaluate_strict_spans,
@@ -281,6 +282,18 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
         for r in _read_csv(paired_csv):
             if r["baseline"] == "ENS3_CV_R1_9ckpt":
                 delta_lookup[r["system"]] = r
+    r3_test_json = REPO_ROOT / "experiments/round3_bioes_rdrop_dombal/round3_official_test_comparison.json"
+    if r3_test_json.is_file():
+        r3_payload = json.loads(r3_test_json.read_text(encoding="utf-8"))
+        for sys_name, pinfo in (r3_payload.get("paired_vs_protocol_a_ens3_9ckpt") or {}).items():
+            if sys_name not in delta_lookup and isinstance(pinfo, dict):
+                boot = pinfo.get("micro_f1_bootstrap") or {}
+                perm = pinfo.get("micro_f1_permutation") or {}
+                if "observed_diff_b_minus_a" in boot:
+                    delta_lookup[sys_name] = {
+                        "delta_f1_pts": f"{float(boot['observed_diff_b_minus_a']) * 100.0:.2f}",
+                        "holm_bonferroni_adjusted_p": str(perm.get("holm_adjusted_p", "")),
+                    }
 
     cv_sources = [
         REPO_ROOT / "experiments/span_verification_kb/stage2_verifier_cv_table.csv",
@@ -411,6 +424,72 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
                         if is_s2
                         else ("VERIFIED_CONFIRMATORY_FROZEN" if tier == "CONFIRMATORY_PRE_FREEZE_TEST" else "VERIFIED_EXPLORATORY")
                     ),
+                }
+            )
+
+    antimem_cv_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/antimem_stage2_cv_table.csv"
+    if antimem_cv_csv.is_file():
+        for r in _read_csv(antimem_cv_csv):
+            sys_name = r["system"]
+            if sys_name in ("Stage1_ENS4_DomainClassAware_OOF", "Legacy_C1_PharmKB_Raw_OOF"):
+                continue
+            s2_ckpts = int(r["n_checkpoints"])
+            rows.append(
+                {
+                    "evidence_tier": "CV_STRICT_CROSSFIT_KB_V3_ANTIMEM",
+                    "protocol": "Protocol_C_v3_AntiMem",
+                    "system": sys_name,
+                    "evaluation_split": r["scope"],
+                    "stage_checkpoints": s2_ckpts,
+                    "end_to_end_checkpoints": 12 + s2_ckpts,
+                    "micro_f1": float(r["micro_f1"]),
+                    "macro_f1": float(r["macro_f1"]),
+                    "drug_n_f1": float(r["drug_n_f1"]),
+                    "drugbank_f1": float(r["drugbank_f1"]),
+                    "medline_f1": float(r["medline_f1"]),
+                    "fp_per_100_empty": float(r["fp_per_100_empty"]),
+                    "unseen_lower_recall": None,
+                    "delta_vs_ens3_pts": None,
+                    "holm_adjusted_p_vs_ens3": None,
+                    "gpu_hours": r.get("gpu_hours") or None,
+                    "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_ANTIMEM_OOF",
+                }
+            )
+
+    reval_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv"
+    reval_deltas_csv = REPO_ROOT / "experiments/span_verification_antimem_v3/official_test/paired_deltas_summary.csv"
+    reval_deltas: dict[str, dict[str, str]] = {}
+    if reval_deltas_csv.is_file():
+        for r in _read_csv(reval_deltas_csv):
+            if r.get("baseline") == "ENS3_CV_R1_9ckpt":
+                reval_deltas[r["system"]] = r
+    if reval_csv.is_file():
+        skip_baselines = {"ENS3_CV_R1_9ckpt", "BioLinkBERT_R3_PB_3fold", "ENS4_DomainClassAware_Bagged_12ckpt"}
+        for r in _read_csv(reval_csv):
+            sys_name = r["system"]
+            if sys_name in skip_baselines:
+                continue
+            s2_ckpts = int(r["n_checkpoints"])
+            drow = reval_deltas.get(sys_name, {})
+            rows.append(
+                {
+                    "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
+                    "protocol": r["protocol"],
+                    "system": sys_name,
+                    "evaluation_split": r["scope"],
+                    "stage_checkpoints": s2_ckpts,
+                    "end_to_end_checkpoints": 12 + s2_ckpts,
+                    "micro_f1": float(r["micro_f1"]),
+                    "macro_f1": float(r["macro_f1"]),
+                    "drug_n_f1": float(r["drug_n_f1"]),
+                    "drugbank_f1": float(r["drugbank_f1"]),
+                    "medline_f1": float(r["medline_f1"]),
+                    "fp_per_100_empty": float(r["fp_per_100_empty"]),
+                    "unseen_lower_recall": float(r["unseen_lower_recall"]),
+                    "delta_vs_ens3_pts": float(drow["delta_f1_pts"]) if "delta_f1_pts" in drow else None,
+                    "holm_adjusted_p_vs_ens3": float(drow["holm_bonferroni_adjusted_p"]) if "holm_bonferroni_adjusted_p" in drow else None,
+                    "gpu_hours": r.get("gpu_hours") or None,
+                    "verification_status": "VERIFIED_EXPLORATORY_POST_FREEZE_REVALIDATED_KB_V3",
                 }
             )
 
@@ -739,6 +818,10 @@ def build_release_manifest() -> dict[str, Any]:
         "docs/RESEARCH_PROTOCOLS.md",
         "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
         "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv",
+        "experiments/span_verification_antimem_v3/antimem_stage2_cv_table.csv",
+        "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+        "experiments/span_verification_antimem_v3/official_test/official_test_comparison.csv",
+        "experiments/span_verification_antimem_v3/official_test/evaluated_roster_manifest.json",
         "experiments/diagnostics/c01_truncation_audit.json",
         "experiments/diagnostics/c2_qlora_compute_audit.json",
         "experiments/diagnostics/data_and_split_integrity_audit.json",
@@ -765,33 +848,61 @@ def build_release_manifest() -> dict[str, Any]:
         "gpu_run_registry": [
             "C2_QLoRA_Qwen25_7B_Fold0: ABORTED / REJECTED_COMPUTE_INFEASIBLE (26.72s/step, ~47.25h/epoch on T4)",
             "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3): COMPLETE (Strict cross-fit S4/C1 KB v3 3-fold OOF 0.930495 + Fold-0 AM0-AM3 pilot)",
-            "GPU Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv): RUNNING (3 base backbones 110M AntiMem + KB v3, epochs=3, patience=1)",
+            "GPU Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv): COMPLETE (3 base backbones 110M AntiMem + KB v3 OOF; C1_AntiMem_BioLinkBase_K3_OOF = 0.935574, 2.7899 GPUh total)",
+            "CPU Official Test Revalidation (truongbaokien/ddi-ner-stage2-strict-kbv3-official-test): COMPLETE (15 Strict KB v3 ckpts; C1_AntiMem_BioLinkBase_3fold_K3 = 0.828550, ENS3_AntiMem_Base3_3fold_K3 = 0.827637, p_holm = 1.00 exploratory)",
         ],
         "indexed_artifacts": artifacts,
     }
 
 
-def main() -> int:
-    diag = REPO_ROOT / "experiments/diagnostics"
-    diag.mkdir(parents=True, exist_ok=True)
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=REPO_ROOT / "experiments/diagnostics",
+        help="Destination directory for generated diagnostic JSON/CSV artifacts.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Run all diagnostics and rescoring in memory without writing files.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    diag = args.output_dir if args.output_dir.is_absolute() else REPO_ROOT / args.output_dir
 
     m_audit = audit_metric_consistency()
-    (diag / "metric_recomputation_audit.json").write_text(json.dumps(m_audit, indent=2) + "\n", encoding="utf-8")
-
     err_decomp = decompose_stage2_oof_errors()
-    (diag / "stage2_error_decomposition.json").write_text(json.dumps(err_decomp, indent=2) + "\n", encoding="utf-8")
-
     lb = build_master_leaderboard()
-    _write_csv(lb, diag / "master_leaderboard.csv")
-    (diag / "master_leaderboard.json").write_text(json.dumps({"rows": lb}, indent=2) + "\n", encoding="utf-8")
-
     err_cases = extract_validation_error_cases()
-    (diag / "qualitative_error_cases.json").write_text(json.dumps(err_cases, indent=2) + "\n", encoding="utf-8")
-
     rel_man = build_release_manifest()
-    (diag / "release_manifest.json").write_text(json.dumps(rel_man, indent=2) + "\n", encoding="utf-8")
 
-    print("Generated metric audit, Stage-2 error decomposition, master leaderboard, validation errors, and release manifest.")
+    if not args.dry_run:
+        diag.mkdir(parents=True, exist_ok=True)
+        (diag / "metric_recomputation_audit.json").write_text(json.dumps(m_audit, indent=2) + "\n", encoding="utf-8")
+        (diag / "stage2_error_decomposition.json").write_text(json.dumps(err_decomp, indent=2) + "\n", encoding="utf-8")
+        _write_csv(lb, diag / "master_leaderboard.csv")
+        (diag / "master_leaderboard.json").write_text(json.dumps({"rows": lb}, indent=2) + "\n", encoding="utf-8")
+        (diag / "qualitative_error_cases.json").write_text(json.dumps(err_cases, indent=2) + "\n", encoding="utf-8")
+        (diag / "release_manifest.json").write_text(json.dumps(rel_man, indent=2) + "\n", encoding="utf-8")
+        print("Generated metric audit, Stage-2 error decomposition, master leaderboard, validation errors, and release manifest.")
+    else:
+        print(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "output_dir": str(diag),
+                    "leaderboard_rows": len(lb),
+                    "metric_rows_verified": m_audit["rows_verified"],
+                    "indexed_artifacts": len(rel_man["indexed_artifacts"]),
+                },
+                indent=2,
+            )
+        )
     return 0
 
 

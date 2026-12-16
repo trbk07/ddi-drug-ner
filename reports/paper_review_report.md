@@ -1,5 +1,7 @@
 # A Review of Deep Learning Methods for Drug Named Entity Recognition
 
+> **Synchronization Note:** This Markdown file is an English structured summary of the canonical Vietnamese Paper Review Report maintained on [Google Docs](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit).
+
 ## 1. Research Problem
 
 Drug Named Entity Recognition (Drug NER)—formally defined in SemEval-2013 Task 9.1 as the recognition and classification of pharmacological substances—maps raw biomedical text to typed character spans representing drugs and related active compounds (Segura-Bedmar et al., 2013, p. 342). Reliable recognition of pharmacological mentions is a prerequisite for downstream pharmacovigilance workflows, including adverse drug reaction detection and Drug–Drug Interaction (DDI) extraction (Herrero-Zazo et al., 2013a, pp. 914–915).
@@ -164,6 +166,8 @@ Recent extensions on DDI Corpus 2013 motivate three additional methodological sy
 - Reimers, N., & Gurevych, I. (2017). Reporting score distributions makes a difference: Performance study of LSTM-networks for sequence tagging. In *Proceedings of the 2017 Conference on Empirical Methods in Natural Language Processing (EMNLP)* (pp. 338–348). Association for Computational Linguistics. https://aclanthology.org/D17-1035/
 - Rocktäschel, T., Huber, T., Weidlich, M., & Leser, U. (2013). WBI-NER: The impact of domain-specific features on the performance of identifying and classifying mentions of drugs. In *Proceedings of SemEval 2013* (pp. 356–363). Association for Computational Linguistics.
 - Segura-Bedmar, I., Martínez, P., & Herrero-Zazo, M. (2013). SemEval-2013 Task 9: Extraction of drug-drug interactions from biomedical texts (DDIExtraction 2013). In *Proceedings of the Seventh International Workshop on Semantic Evaluation (SemEval 2013)* (pp. 341–350). Association for Computational Linguistics. https://aclanthology.org/S13-2056/
+- Suárez-Paniagua, V., Rivera Zavala, R. M., Segura-Bedmar, I., & Martínez, P. (2019). A two-stage deep learning approach for extracting entities and relationships from medical texts. *Journal of Biomedical Informatics*, 99, 103285. https://doi.org/10.1016/j.jbi.2019.103285
+- TransformDDI (2025). End-to-end joint multi-task Transformer framework for Drug Named Entity Recognition and DDI extraction. *IEEE Journal of Biomedical and Health Informatics*. `PMID:40030324`, `doi:10.1109/JBHI.2024.3507738` (screened via PubMed abstract; full text paywalled).
 - Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). Attention is all you need. In *Advances in Neural Information Processing Systems (NeurIPS)*, 30, 5998–6008. https://arxiv.org/abs/1706.03762
 - Yasunaga, M., Leskovec, J., & Liang, P. (2022). LinkBERT: Pretraining language models with document links. In *Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (ACL)* (pp. 8003–8016). Association for Computational Linguistics. https://aclanthology.org/2022.acl-long.551/
 - Zaikis, D., & Vlahavas, I. (2021). TP-DDI: Transformer-based pipeline for the extraction of Drug-Drug Interactions. *Artificial Intelligence in Medicine*, 119, 102153. https://doi.org/10.1016/j.artmed.2021.102153

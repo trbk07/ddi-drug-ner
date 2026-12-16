@@ -16,7 +16,7 @@ from typing import Any, Mapping
 import torch
 import torch.nn.functional as F
 
-from scripts.compute_stress_views import compute_stress_views_report
+from src.evaluation.stress_views import compute_stress_views_report
 from src.data.hard_negative_mining import VERIFIER_ID_TO_LABEL, VERIFIER_LABELS
 from src.data.xml_parser import CanonicalSentence
 from src.evaluation.class_aware_ensemble import (

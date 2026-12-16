@@ -34,7 +34,7 @@ Drug NER (SemEval-2013 Task 9.1) là bước nhận diện thực thể nền t�
 - Chia theo `document_id` bảo đảm **`0` trùng lặp tài liệu** và đã kiểm toán **`0/9` trùng lặp exact-duplicate document groups** giữa các fold (`data_and_split_integrity_audit.json`).
 
 ### 8. Vì sao có sự sụt giảm lớn giữa CV (`~0.92–0.93`) và Official Test (`~0.80–0.81`) — Domain Shift?
-- Train có **20.3%** thực thể thuộc MEDLINE, còn Official Test có tới **55.7%** thực thể thuộc MEDLINE và **51.3% câu rỗng** (không chứa thực thể nào, so với tỷ lệ thấp hơn ở DrugBank và `15.8%` ở Task 9.2).
+- Official Train chỉ có **`12.43%`** thực thể thuộc MEDLINE (và `20.3%` tổng số câu không chứa thực thể nào), trong khi Official Test có tới **`55.69%`** thực thể thuộc MEDLINE và **`51.3%` câu rỗng** (gần gấp 2.5× tỷ lệ câu rỗng ở Train và gấp >3× mức `15.8%` của Task 9.2).
 - Phân rã đối xứng trên `ENS3_CV_R1` (`domain_shift_and_generalization_audit.json`) cho thấy **`60.5%` (`-7.22` pts)** chênh lệch CV→Test đến từ việc tỷ trọng MEDLINE phình to `4.48×`, và **`39.5%` (`-4.72` pts)** đến từ sụt giảm trong từng miền (chủ yếu unseen mentions và `drug_n`).
 
 ### 9. Vì sao thiết kế kiến trúc Stage-2 Span Verifier?
@@ -47,7 +47,7 @@ Drug NER (SemEval-2013 Task 9.1) là bước nhận diện thực thể nền t�
 
 ### 11. Pharmacological Knowledge Base (KB v3) mang lại giá trị gì?
 - Cung cấp tín hiệu dược học mở ngoài văn bản: phân biệt thuốc đã FDA phê duyệt (`Drugs@FDA`) vs danh mục tiếp thị (`openFDA NDC`), nhóm dược lý (`MeSH/ATC`), và hợp chất/độc tố chưa phê duyệt (`ChEBI RO:0000087`).
-- Trên **Strict Cross-Fit + KB v3 (`16-D`, 714 docs OOF)**, `C1_Raw` vượt đối chứng không-KB `S4_K1` **`+0.011579` Micro-F1** (`CI95 [0.0064, 0.0174]`, thắng 100% bootstrap, `p_holm = 0.0004`), đẩy **Macro-F1 lên `0.8714`**, **`drug_n` F1 lên `0.6810`** (Recall `72.42%`) và **`brand` lên `0.9583`**.
+- Trên **Strict Cross-Fit + KB v3 (`16-D`, 714 docs OOF)**, **`C1_Raw` đạt `0.9305` Micro-F1 / `0.8714` Macro-F1 / `0.6810` `drug_n` (Recall `72.42%`) / `0.9583` `brand`**, còn **`C1_Calibrated_K1` (`0.9299`)** vượt đối chứng không-KB **`S4_Calibrated_K1` (`0.9183`)** **`+0.011579` Micro-F1** (`CI95 [0.0064, 0.0174]`, thắng 100% bootstrap, **`p_holm = 0.0004`**).
 
 ### 12. Vì sao KB có nguy cơ học shortcut (`lexical shortcut`) và ta kiểm soát ra sao?
 - Baseline logistic chỉ dùng KB v3 đạt `0.8172` F1 trên Fold-0 `inner_val` (`kb_v3_semantic_audit.json`), nghĩa là verifier dễ ỷ lại KB thay vì đọc ngữ cảnh — nguy hiểm nếu tên thực thể chưa có trong KB (`missing/unknown`) hoặc gặp **temporal mismatch 2013 vs 2026** (thuốc phê duyệt sau 2013).
@@ -55,18 +55,17 @@ Drug NER (SemEval-2013 Task 9.1) là bước nhận diện thực thể nền t�
 
 ### 13. Anti-Memorization có bằng chứng thực nghiệm gì?
 - Trên pilot kiểm soát Fold 0 (`AM0–AM3`, cùng KB v3 và strict cross-fit): khi tắt masking (`am0`/`am2`), `val_drug_n_f1` rơi từ `0.5672 → 0.4038` qua các epoch trong khi `val_seen_f1` tăng `0.9678 → 0.9731`.
-- Bật `entity_mask_prob = 0.25` + freeze pretrained word embeddings (`am1_mask_only_Raw`) kéo **MEDLINE F1 tăng `+4.95` pts** (`0.8063 → 0.8557`) và `drug_n` tăng lên `0.6936`; ghép `K3` (`am3_K3`) đạt đỉnh **`outer_unseen_f1 = 0.8347`** và giảm FP câu rỗng gần một nửa (`6.94 → 3.67 / 100`).
+- Trên Fold 0 cùng KB v3 + strict cross-fit: trước hết, **cố định pretrained word embeddings + `kb_dropout = 0.15` + regularization (`am0_baseline_Raw`)** đã kéo **MEDLINE F1 tăng `+3.52` pts** (`0.8063 → 0.8414`); bật thêm **`entity_mask_prob = 0.25` (`am1_mask_only_Raw`)** đóng góp **`+1.43` pts gia tăng** (`0.8414 → 0.8557`, tổng cộng `+4.95` pts so với `C1_Raw` Fold-0 không mask) và đưa `drug_n` lên `0.6936`; ghép `K3` (`am3_K3`) đạt đỉnh **`outer_unseen_f1 = 0.8347`** và giảm FP câu rỗng gần một nửa (`6.94 → 3.67 / 100`).
 - **Lưu ý kiểm toán V4:** Đã phát hiện và sửa lỗi AdamW `weight_decay` vẫn co nhẹ pretrained word embeddings dù gradient hook = 0; giới hạn lý thuyết co lịch sử chỉ `< 0.081%`, và bản sửa `build_verifier_optimizer_param_groups` đảm bảo `0.0` sai khác bit-for-bit.
 
 ### 14. Vì sao Validation/OOF (`0.93`) cao nhưng Official Test (`0.80–0.81`) thấp hơn?
-- Ba cơ chế cộng hưởng: (i) **Tỷ trọng MEDLINE tăng 4.48×** trên Test (`55.7%` vs `20.3%` trong Train), (ii) **51.3% câu rỗng** làm tăng `spurious_fp` đặc biệt với model train kèm Task 9.2 (chỉ `15.8%` câu rỗng), và (iii) **Unseen mentions + `drug_n` shift**. Ngoài ra, bất kỳ vòng post-freeze nào cũng chịu rủi ro tối ưu quá mức theo cấu trúc phát triển.
+- Ba cơ chế cộng hưởng: (i) **Tỷ trọng thực thể MEDLINE tăng 4.48×** trên Test (`55.69%` vs `12.43%` trong Official Train), (ii) **51.3% câu rỗng** làm tăng `spurious_fp` đặc biệt với model train kèm Task 9.2 (chỉ `15.8%` câu rỗng), và (iii) **Unseen mentions + `drug_n` shift**. Ngoài ra, bất kỳ vòng post-freeze nào cũng chịu rủi ro tối ưu quá mức theo cấu trúc phát triển.
 
 ### 15. Vì sao không thể gọi các kết quả sau khi mở Test là "blind test" mới?
 - Ngay khi kết quả Official Test lần đầu (`2026-12-14`, `0.8029`) được quan sát để phát hiện bottleneck (`drug_n`, `empty sentences`, `MEDLINE`), các quyết định thiết kế sau đó (Protocol B/B2/C) đều chịu thông tin hậu nghiệm từ tập Test đó. Freeze lại danh sách mới chỉ khóa toàn vẹn artifact (`freeze_manifest`), **không khôi phục tính độc lập mù (blind independence)** của tập Test cũ.
 
 ### 16. Vì sao chọn các model hiện tại trong Decision Record?
-- Không chọn theo điểm Test cao nhất thuần túy (`0.8112` của KB v2 bị gắn cờ `HISTORICAL_REQUIRES_KB_V3_REVALIDATION` và `p_holm = 1.00`).
-- Tách bạch rõ: **`ENS3_CV_R1_9ckpt` (`0.8029`)** là chuẩn Confirmatory Protocol A; **`BioLinkBERT_R3_PB_3fold` (`0.8086`, `7.71 s`)** / **`Refit90` (`0.8077`, `2.68 s`)** là chuẩn đơn giai đoạn gọn nhẹ; **`C1_Contrastive_PharmKB_Raw_OOF` (`0.9305` OOF, `0.8714` Macro)** là Stage-2 sạch đã kiểm chứng trên KB v3; và **`ENS3_AntiMem_Base3`** đang chạy nốt trên Kaggle để kiểm chứng mở rộng 3 backbone trong giới hạn ngân sách `>3 h`.
+- Không chọn blind test thuần túy theo điểm cao nhất; tách bạch rõ: **`ENS3_CV_R1_9ckpt` (`0.8029`)** là chuẩn Confirmatory Protocol A; **`BioLinkBERT_R3_PB_3fold` (`0.8086`, `7.71 s`)** / **`Refit90` (`0.8077`, `2.68 s`)** là chuẩn đơn giai đoạn gọn nhẹ; **`C1_AntiMem_BioLinkBase_3fold_K3`** (`0.9356` OOF, **`0.8286`** Official Test hậu đóng băng, `15` ckpts e2e) là hệ thống Stage-2 tái kiểm chứng sạch mạnh nhất; còn tổ hợp 9-ckpt `ENS3_AntiMem_Base3_K3` (`0.9336` OOF, `0.8276` Test, `21` ckpts) chứng minh kết quả âm tính về hiệu quả chi phí do `PubMedBERT` kéo giảm miền MEDLINE (`0.8044` OOF).
 
 ### 17. Vì sao dừng `C2 QLoRA Qwen2.5-7B`?
 - Đo thực tế trên Kaggle Tesla T4 (`c2_qlora_compute_audit.json`): `26.72 s/micro-step`, mỗi epoch (`6,367` steps) cần **`~47.25 giờ`** (`~94.5 h` cho 2 epoch) trong khi giới hạn phiên Kaggle là `12 giờ` (chạm timeout ở ~25% Epoch 1 với **0 checkpoint lưu được**). Dừng `C2` (`ABORTED / REJECTED_COMPUTE_INFEASIBLE`) là quyết định kỹ thuật có trách nhiệm về ngân sách để dồn GPU cho ensemble 110M hiệu quả hơn.
@@ -78,7 +77,7 @@ Theo phân rã không đếm trùng (`experiments/diagnostics/stage2_error_decom
 
 ### 19. Kết quả có ý nghĩa thống kê không?
 - **Trên CV OOF (`n = 714` docs, `10,000` bootstrap / permutation + Holm–Bonferroni):** Nhiều nâng cấp **có ý nghĩa thống kê mạnh**: `C1_KBv3_K1` vs `S4_KBv3_K1` đạt `+0.011579`, `CI95 [0.0064, 0.0174]`, **`p_holm = 0.0004`**; Protocol B `ENS3_CV_R1` vs Protocol A `+0.42` pts (`CI95 [+0.02, +0.82]`).
-- **Trên Official Test (`n = 112` docs, `686` entities):** Các khác biệt lớn về điểm ước lượng (kể cả `+0.83` pts giữa `C1_K2 0.8112` và `ENS3_CV_R1 0.8029`) đều cho **`p_holm = 1.00`** và `CI95 [-3.31, +5.58]` cắt qua `0`. **Kết luận đúng:** chưa đủ lực thống kê trên 112 tài liệu để kết luận vượt trội, **tuyệt đối không** diễn giải là hai mô hình tương đương.
+- **Trên Official Test (`n = 112` docs, `686` entities):** Các khác biệt lớn về điểm ước lượng — kể cả `+0.83` pts giữa `C1_K2 0.8112` hay `+2.57` pts giữa `C1_AntiMem_BioLinkBase_3fold_K3` (`0.8286`) với `ENS3_CV_R1` (`0.8029`, `CI95 [-1.30, +7.00]`, tỷ lệ thắng bootstrap `89.29%`, `raw_p = 0.2665`) — sau hiệu chỉnh Holm–Bonferroni vẫn cho **`p_holm = 1.00`**. **Kết luận đúng:** chưa đủ lực thống kê trên 112 tài liệu để kết luận vượt trội, **tuyệt đối không** diễn giải là hai mô hình tương đương.
 
 ### 20. Người khác có thể tái lập dự án ở mức nào?
 - **Mức 1 (Tái tính metric từ raw `.jsonl` predictions — xác minh `100%` cục bộ):** `scripts/run_methodology_diagnostics.py` khớp `0.000000` delta trên `8/8` Stage-2 CV OOF và `16/16` Official Test `.jsonl`, đồng thời kiểm số học `41/41` dòng CSV (`max_diff = 7e-7`).
