@@ -1,4 +1,10 @@
 # DDI Drug NER — Nhận dạng Thực thể Thuốc trên DDI Corpus 2013 (SemEval-2013 Task 9.1)
+
+> **Tài liệu báo cáo chính thức:**
+> - **Final Project Report (Google Docs):** [Xem báo cáo tổng kết (35 trang)](https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit?tab=t.0) · [Phụ lục & Bằng chứng bổ sung](https://docs.google.com/document/d/1-X5G-J9tB8Qg_WVEElsglj8TbuF4U4VJ6zSZFuVxHWY/edit)
+> - **Paper Review Report (Google Docs):** [Xem báo cáo tổng quan tài liệu (31 trang)](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit)
+> - **Research Log:** [research_log.md](research_log.md)
+
 ## 1. Tổng quan dự án
 
 ### 1.1. Đặt vấn đề
