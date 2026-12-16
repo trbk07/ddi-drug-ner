@@ -329,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
             pred_entities=ens_recs,
             sentence_sources=sentence_sources,
             strict_sentence_ids=True,
+            validate_records=True,
+            sentence_lengths={s.sentence_id: len(s.text) for s in gold_sentences},
         )
         with (preds_dir / f"{name}.jsonl").open("w", encoding="utf-8") as handle:
             for rec in ens_recs:

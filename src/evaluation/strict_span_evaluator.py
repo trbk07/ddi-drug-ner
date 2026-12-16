@@ -124,6 +124,7 @@ def evaluate_strict_spans(
     *,
     strict_sentence_ids: bool = False,
     validate_records: bool = False,
+    sentence_lengths: Mapping[str, int] | None = None,
 ) -> dict[str, Any]:
     """Evaluate predicted entities against canonical gold entities under strict matching.
 
@@ -135,8 +136,11 @@ def evaluate_strict_spans(
         strict_sentence_ids: When True and ``sentence_sources`` is supplied, raise
             ``ValueError`` if any prediction references an unknown ``sentence_id``.
         validate_records: When True, raise ``ValueError`` on invalid spans (empty,
-            negative, or ``start >= end``) or unknown entity types outside
+            negative, ``start >= end``, or out-of-range offsets when
+            ``sentence_lengths`` is supplied) or unknown entity types outside
             ``VALID_ENTITY_TYPES``.
+        sentence_lengths: Optional mapping ``sentence_id -> len(text)`` for
+            upper-bound character offset validation.
 
     Returns:
         Structured dictionary with ``evaluator_name``, overall micro/macro/per-class
@@ -154,7 +158,15 @@ def evaluate_strict_spans(
                 raise ValueError(
                     f"Invalid predicted entity type '{rec.type}' for sentence '{rec.sentence_id}'."
                 )
-        if not rec.spans or any(int(s) < 0 or int(s) >= int(e) for s, e in rec.spans):
+        max_len = (
+            int(sentence_lengths[rec.sentence_id])
+            if sentence_lengths is not None and rec.sentence_id in sentence_lengths
+            else None
+        )
+        if not rec.spans or any(
+            int(s) < 0 or int(s) >= int(e) or (max_len is not None and int(e) > max_len)
+            for s, e in rec.spans
+        ):
             invalid_span_count += 1
             if validate_records:
                 raise ValueError(

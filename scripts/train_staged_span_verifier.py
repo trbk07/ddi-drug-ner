@@ -289,6 +289,46 @@ def _score_validation_epoch(
     return score, db_f1, ml_f1, dn_f1
 
 
+def build_verifier_optimizer_param_groups(
+    verifier: Any,
+    *,
+    encoder_lr: float,
+    head_lr: float,
+    weight_decay: float,
+) -> list[dict[str, Any]]:
+    """Build AdamW parameter groups keeping frozen/no-decay params at ``weight_decay=0.0``.
+
+    Decoupled AdamW weight decay shrinks parameters even when their gradient rows are zeroed
+    by hooks. Assigning ``word_embeddings`` (plus biases and ``LayerNorm`` weights) to a
+    zero-decay group preserves pretrained rows bit-for-bit when frozen while allowing new
+    ``[ENT]`` / ``[/ENT]`` rows to update solely from their unmasked gradients.
+    """
+    no_decay_tokens = ("bias", "LayerNorm.weight", "embeddings.word_embeddings")
+    enc_decay: list[Any] = []
+    enc_nodecay: list[Any] = []
+    head_decay: list[Any] = []
+    head_nodecay: list[Any] = []
+    for name, param in verifier.named_parameters():
+        if not param.requires_grad:
+            continue
+        is_no_decay = any(tok in name for tok in no_decay_tokens)
+        if name.startswith("encoder."):
+            (enc_nodecay if is_no_decay else enc_decay).append(param)
+        else:
+            (head_nodecay if is_no_decay else head_decay).append(param)
+
+    groups: list[dict[str, Any]] = []
+    if enc_decay:
+        groups.append({"params": enc_decay, "lr": float(encoder_lr), "weight_decay": float(weight_decay)})
+    if enc_nodecay:
+        groups.append({"params": enc_nodecay, "lr": float(encoder_lr), "weight_decay": 0.0})
+    if head_decay:
+        groups.append({"params": head_decay, "lr": float(head_lr), "weight_decay": float(weight_decay)})
+    if head_nodecay:
+        groups.append({"params": head_nodecay, "lr": float(head_lr), "weight_decay": 0.0})
+    return groups
+
+
 def _train_one_verifier_epoch(
     verifier: Any,
     train_loader: DataLoader,
@@ -461,7 +501,12 @@ def _evaluate_outer_val_verifier(
         outer_preds, outer_val_sentences, output_dir / "outer_val_predictions.jsonl"
     )
     o_gold, o_sources = gold_records_from_sentences(outer_val_sentences)
-    return float(evaluate_strict_spans(o_gold, outer_preds, o_sources)["micro"]["f1"])
+    o_lengths = {s.sentence_id: len(s.text) for s in outer_val_sentences}
+    return float(
+        evaluate_strict_spans(
+            o_gold, outer_preds, o_sources, validate_records=True, sentence_lengths=o_lengths
+        )["micro"]["f1"]
+    )
 
 
 def _prepare_verifier_inputs(
@@ -638,14 +683,13 @@ def train_verifier(
     raw_cw = t_cfg.get("class_weights")
     class_weights = torch.tensor([float(v) for v in raw_cw], dtype=torch.float32) if raw_cw else None
 
-    enc_params = [p for p in verifier.encoder.parameters() if p.requires_grad]
-    head_params = [p for n, p in verifier.named_parameters() if not n.startswith("encoder.") and p.requires_grad]
     optimizer = torch.optim.AdamW(
-        [
-            {"params": enc_params, "lr": float(t_cfg.get("encoder_lr", 2.0e-5))},
-            {"params": head_params, "lr": float(t_cfg.get("head_lr", 5.0e-4))},
-        ],
-        weight_decay=float(t_cfg.get("weight_decay", 0.01)),
+        build_verifier_optimizer_param_groups(
+            verifier,
+            encoder_lr=float(t_cfg.get("encoder_lr", 2.0e-5)),
+            head_lr=float(t_cfg.get("head_lr", 5.0e-4)),
+            weight_decay=float(t_cfg.get("weight_decay", 0.01)),
+        )
     )
     total_optim_steps = max(1, (len(train_loader) * epochs + grad_accum - 1) // grad_accum)
     scheduler = get_cosine_schedule_with_warmup(
@@ -716,7 +760,10 @@ def train_verifier(
         val_preds, _ = decode_verifier_predictions(
             val_candidates, val_logits, temperature=1.0, global_threshold=0.50
         )
-        val_eval = evaluate_strict_spans(val_gold, val_preds, val_sources)
+        val_lengths = {s.sentence_id: len(s.text) for s in val_sentences}
+        val_eval = evaluate_strict_spans(
+            val_gold, val_preds, val_sources, validate_records=True, sentence_lengths=val_lengths
+        )
         seen_f1 = _compute_seen_validation_f1(
             val_sentences, val_gold, val_preds, seen_surfaces, val_sources
         )

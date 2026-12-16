@@ -226,8 +226,79 @@ def test_evaluator_invalid_spans_types_and_unknown_sentences() -> None:
         evaluate_strict_spans(gold, bad_type, {"S1": "DrugBank"}, validate_records=True)
     with pytest.raises(ValueError, match="Invalid predicted character span"):
         evaluate_strict_spans(gold, bad_span, {"S1": "DrugBank"}, validate_records=True)
+    with pytest.raises(ValueError, match="Invalid predicted character span"):
+        evaluate_strict_spans(
+            gold,
+            [EntitySpanRecord("S1", ((0, 99),), "drug", "DrugBank")],
+            {"S1": "DrugBank"},
+            validate_records=True,
+            sentence_lengths={"S1": 20},
+        )
     with pytest.raises(ValueError, match="unknown sentence_id"):
         evaluate_strict_spans(gold, unknown_sent, {"S1": "DrugBank"}, validate_records=True)
+
+
+def test_stage2_inference_gold_label_invariance(tmp_path: Path) -> None:
+    """Stripping gold entities from input sentences must yield identical Stage-2 logits and predictions."""
+    vocab = {
+        "[PAD]": 0, "[UNK]": 1, "[CLS]": 2, "[SEP]": 3, "[MASK]": 4,
+        ENT_START_TOKEN: 5, ENT_END_TOKEN: 6, "aspirin": 7, "helps": 8,
+    }
+    tok_backend = Tokenizer(WordPiece(vocab=vocab, unk_token="[UNK]"))
+    tok_backend.pre_tokenizer = Whitespace()
+    tok = PreTrainedTokenizerFast(
+        tokenizer_object=tok_backend,
+        unk_token="[UNK]",
+        pad_token="[PAD]",
+        cls_token="[CLS]",
+        sep_token="[SEP]",
+        mask_token="[MASK]",
+        additional_special_tokens=[ENT_START_TOKEN, ENT_END_TOKEN],
+    )
+    s_id = tok.convert_tokens_to_ids(ENT_START_TOKEN)
+    e_id = tok.convert_tokens_to_ids(ENT_END_TOKEN)
+    torch.manual_seed(3)
+    enc_model = BertModel(BertConfig(vocab_size=len(vocab), hidden_size=16, num_hidden_layers=1, num_attention_heads=2, intermediate_size=32, max_position_embeddings=64))
+    verifier = StagedSpanVerifier(enc_model, stage1_feature_dim=7, kb_feature_dim=0, proj_dim=16, unfreeze_top_n_layers=1)
+    verifier.eval()
+
+    sent_gold = CanonicalSentence(
+        document_id="D0", sentence_id="D0.s0", source="DrugBank", source_file="D0.xml",
+        text="aspirin helps", entities=(CanonicalEntity("e0", "drug", "aspirin", ((0, 7),), "0-6"),),
+    )
+    sent_blind = CanonicalSentence(
+        document_id="D0", sentence_id="D0.s0", source="DrugBank", source_file="D0.xml",
+        text="aspirin helps", entities=(),
+    )
+    cand = SpanCandidate(
+        sentence_id="D0.s0",
+        document_id="D0",
+        source="DrugBank",
+        spans=((0, 7),),
+        text="aspirin",
+        stage1_votes=4,
+        stage1_type_counts={"drug": 4},
+        total_models=4,
+    )
+
+    def _run(sent_obj: CanonicalSentence) -> tuple[torch.Tensor, list[EntitySpanRecord]]:
+        item = encode_abstract_context_centered([sent_obj], 0, cand.spans, tok, s_id, e_id, window=0, max_length=32)
+        item["stage1_features"] = cand.stage1_feature_vector()
+        item["word_width"] = 1
+        batch = collate_verifier_batch([item], pad_token_id=tok.pad_token_id)
+        with torch.no_grad():
+            logits, _ = verifier(
+                input_ids=batch["input_ids"], attention_mask=batch["attention_mask"], ent_mask=batch["ent_mask"],
+                start_idx=batch["start_idx"], end_idx=batch["end_idx"], word_width=batch["word_width"],
+                stage1_features=batch["stage1_features"],
+            )
+        preds, _ = decode_verifier_predictions([cand], logits, temperature=1.0, global_threshold=0.0)
+        return logits, preds
+
+    logits_gold, preds_gold = _run(sent_gold)
+    logits_blind, preds_blind = _run(sent_blind)
+    assert torch.allclose(logits_gold, logits_blind)
+    assert preds_gold == preds_blind
 
 
 def test_stage2_end_to_end_synthetic_integration_kb_v3(tmp_path: Path) -> None:

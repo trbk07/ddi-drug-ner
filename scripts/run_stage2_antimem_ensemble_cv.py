@@ -337,9 +337,16 @@ def _evaluate_oof_preds(
     for fold in (0, 1, 2):
         ov_sents = fold_sents[fold]
         ov_src = {s.sentence_id: s.source for s in ov_sents}
+        ov_lengths = {s.sentence_id: len(s.text) for s in ov_sents}
         ov_gold, _ = gold_records_from_sentences(ov_sents)
         preds = fold_preds[fold]
-        fold_f1s.append(float(evaluate_strict_spans(ov_gold, preds, ov_src)["micro"]["f1"]))
+        fold_f1s.append(
+            float(
+                evaluate_strict_spans(
+                    ov_gold, preds, ov_src, validate_records=True, sentence_lengths=ov_lengths
+                )["micro"]["f1"]
+            )
+        )
         pooled.extend(preds)
     row = _evaluate_predictions_full(
         system=system,

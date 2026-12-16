@@ -54,9 +54,11 @@ $env:HF_HUB_OFFLINE="1"
 .\.venv\Scripts\python.exe scripts/run_fresh_runtime_reproduction_audit.py
 ```
 
-## 3. Queued GPU Retraining & Dry-Run Commands (After Active `C2` Kernel Completes)
+## 3. Clean-Room Reproduction Levels & GPU Workflow
 
-> All commands below were validated with `--dry-run` / `--dry-run-smoke` on CPU. **Do not** update Kaggle dataset `truongbaokien/ddi-ner-stage2-verifier-inputs` or run competing Kaggle GPU jobs until `truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0` transitions out of `KernelWorkerStatus.RUNNING`.
+- **Level 1 (Raw Prediction Metric Recomputation — 100% locally verified):** `python scripts/run_methodology_diagnostics.py` recomputes Strict P/R/F1 directly from persisted raw `.jsonl` predictions (`0.000000` max delta across `8/8` Stage-2 CV OOF files and `16/16` Official Test prediction files) and validates CSV arithmetic across `41` table rows (`max_diff = 7e-7`).
+- **Level 2 (Checkpoint Restoration & Gold-Label-Free Inference Parity — verified):** `python scripts/run_fresh_runtime_reproduction_audit.py` and `python scripts/verify_fresh_runtime_parity.py` confirm `0.0` F1 parity delta and SHA-256 integrity across restored checkpoints; unit tests confirm `evaluate_strict_spans(..., validate_records=True)` and gold-label invariance.
+- **Level 3 (Full Training on Kaggle / Colab GPU):** Strict cross-fit + KB v3 (`Run #1`, `COMPLETE`, `outputs/stage2_strict_v3_collected/`) finished `0.930495` OOF Micro-F1 (`0.871374` Macro, `0.680970` `drug_n`). **`C2` QLoRA 7B is permanently retired (`ABORTED / REJECTED_COMPUTE_INFEASIBLE`)**. Budget-safe 3-backbone 110M Anti-Memorization + KB v3 CV (`Run #2 v3`, `--variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased`) is currently `RUNNING` on Kaggle; do **not** update dataset `truongbaokien/ddi-ner-stage2-strict-kbv3-inputs` while `Run #2 v3` is active.
 
 ### Dry-Run Preflight (CPU-safe, verify exact KB 16-D alignment & inputs)
 ```powershell
@@ -67,65 +69,31 @@ $env:HF_HUB_OFFLINE="1"
   --output-dir outputs/stage2_strict_crossfit_v3 `
   --dry-run-smoke
 
-foreach ($name in @("am0_baseline","am1_mask_only","am2_unseen_sel_only","am3_mask_and_unseen_sel")) {
-  .\.venv\Scripts\python.exe scripts/train_staged_span_verifier.py `
-    --config "configs/ablation_antimem_${name}.yaml" `
-    --train-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/inner_train.jsonl `
-    --val-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/inner_val.jsonl `
-    --train-candidates-jsonl outputs/stage2_strict_crossfit_v3/mined/fold_0/labeled_hard_negatives.jsonl `
-    --val-candidates-jsonl outputs/stage2_strict_crossfit_v3/stage1_candidates/fold_0/inner_val_candidates.jsonl `
-    --outer-val-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/outer_val.jsonl `
-    --outer-val-candidates-jsonl outputs/stage2_strict_crossfit_v3/stage1_candidates/fold_0/outer_val_candidates.jsonl `
-    --kb-snapshot-json data/external_kb/pharmacological_kb_v3_snapshot.json.gz `
-    --output-dir "outputs/ablation_antimem_fold0_v3/${name}" `
-    --dry-run
-}
-
 .\.venv\Scripts\python.exe scripts/run_stage2_antimem_ensemble_cv.py `
   --splits-dir data/processed/protocol_b_cv_3fold `
   --candidates-root outputs/stage2_strict_crossfit_v3 `
   --kb-snapshot-json data/external_kb/pharmacological_kb_v3_snapshot.json.gz `
+  --variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased `
   --output-dir outputs/stage2_antimem_v3 `
   --dry-run
 ```
 
-### Full GPU Execution Queue (Run Sequentially on Kaggle / Colab GPU After `C2` Finishes)
+### Completed / Active Kaggle GPU Commands (Reference)
 ```bash
-# Step A: Collect finished C2 outputs (read-only; never overwrite)
-kaggle kernels output truongbaokien/ddi-ner-c2-qlora-abstract-reranker-fold0 -p outputs/c2_fold0_collected
-
-# Step B: Regenerate strict target-shard isolated cross-fit hard negatives & retrain Stage-2 CV (S4 + C1_KBv3)
+# Completed GPU Run #1 (Stage-A marginal proposals + Strict Cross-Fit Stage-B + S4/C1 KB v3 CV + AM0-AM3):
 python scripts/run_stage2_verifier_kaggle_pipeline.py \
   --splits-dir data/processed/protocol_b_cv_3fold \
   --stage1-ckpt-roots /kaggle/input/ddi-ner-stabilized-scaling-ckpts outputs/stabilized_scaling_kaggle \
   --kb-snapshot-json data/external_kb/pharmacological_kb_v3_snapshot.json.gz \
   --c1-config configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml \
-  --output-dir outputs/stage2_strict_crossfit_v3
+  --include-marginal-proposals --marginal-threshold 0.20 --enable-empty-bio-distractors \
+  --output-dir outputs/stage2_strict_v3
 
-# Step C: Controlled 2x2 anti-memorization Fold-0 ablation (fixed BioLinkBERT-base + KB v3 16-D + strict cross-fit pool)
-for pair in \
-  "am0_baseline configs/ablation_antimem_am0_baseline.yaml" \
-  "am1_mask_only configs/ablation_antimem_am1_mask_only.yaml" \
-  "am2_unseen_sel_only configs/ablation_antimem_am2_unseen_sel_only.yaml" \
-  "am3_mask_and_unseen_sel configs/ablation_antimem_am3_mask_and_unseen_sel.yaml"; do
-  set -- $pair
-  name="$1"; cfg="$2"
-  python scripts/train_staged_span_verifier.py \
-    --config "$cfg" \
-    --train-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/inner_train.jsonl \
-    --val-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/inner_val.jsonl \
-    --train-candidates-jsonl outputs/stage2_strict_crossfit_v3/mined/fold_0/labeled_hard_negatives.jsonl \
-    --val-candidates-jsonl outputs/stage2_strict_crossfit_v3/stage1_candidates/fold_0/inner_val_candidates.jsonl \
-    --outer-val-sentences-jsonl data/processed/protocol_b_cv_3fold/fold_0/outer_val.jsonl \
-    --outer-val-candidates-jsonl outputs/stage2_strict_crossfit_v3/stage1_candidates/fold_0/outer_val_candidates.jsonl \
-    --kb-snapshot-json data/external_kb/pharmacological_kb_v3_snapshot.json.gz \
-    --output-dir "outputs/ablation_antimem_fold0_v3/${name}"
-done
-
-# Step D: Multi-backbone Anti-Memorization + KB v3 16-D 3-Fold CV
+# Active GPU Run #2 v3 (3-Backbone 110M Anti-Memorization + KB v3 16-D 3-Fold CV):
 python scripts/run_stage2_antimem_ensemble_cv.py \
   --splits-dir data/processed/protocol_b_cv_3fold \
-  --candidates-root outputs/stage2_strict_crossfit_v3 \
+  --candidates-root /path/to/stage2_strict_v3 \
   --kb-snapshot-json data/external_kb/pharmacological_kb_v3_snapshot.json.gz \
-  --output-dir outputs/stage2_antimem_v3
+  --variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased \
+  --output-dir outputs/stage2_antimem_4backbone_v3
 ```

@@ -121,6 +121,15 @@ def test_crf_empty_single_variable_batch_and_padding_masks() -> None:
     empty_loss = crf(emissions.detach(), tags[:, :3], empty_mask)
     assert torch.isfinite(empty_loss) and float(empty_loss.item()) == 0.0
 
+    # Zero-length sequence tensor (B, 0, C) is safe in both forward() and decode()
+    zero_len_em = torch.zeros((2, 0, len(BIO_LABELS)), dtype=torch.float32, requires_grad=True)
+    zero_len_tags = torch.zeros((2, 0), dtype=torch.long)
+    zero_len_mask = torch.zeros((2, 0), dtype=torch.bool)
+    zero_len_loss = crf(zero_len_em, zero_len_tags, zero_len_mask)
+    assert torch.isfinite(zero_len_loss) and float(zero_len_loss.item()) == 0.0
+    zero_len_loss.backward()
+    assert crf.decode(zero_len_em.detach(), zero_len_mask) == [[], []]
+
     paths = crf.decode(emissions.detach(), mask)
     assert len(paths[0]) == 3 and count_invalid_bio_transitions(paths[0]) == 0
     assert len(paths[1]) == 1 and count_invalid_bio_transitions(paths[1]) == 0

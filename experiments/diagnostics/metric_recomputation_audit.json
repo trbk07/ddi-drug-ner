@@ -1,7 +1,7 @@
 {
   "audit_type": "independent_raw_prediction_recomputation_and_csv_arithmetic_audit",
   "official_test_used_only_for_read_only_frozen_parity": true,
-  "rows_verified": 28,
+  "rows_verified": 41,
   "max_abs_prf_rounding_diff": 7e-07,
   "all_rows_within_tolerance_5e_6": true,
   "sample_checks": [
@@ -222,6 +222,7 @@
       }
     ]
   },
+  "strict_v3_local_raw_status": "COMPACT_SUMMARY_AND_CALIBRATORS_DOWNLOADED_CHECKPOINT_RAW_JSONL_ON_KAGGLE_OUTPUT",
   "official_test_raw_prediction_recomputation": {
     "status": "VERIFIED_READ_ONLY_POST_FREEZE_RAW_PREDICTIONS",
     "read_only_post_freeze_recomputation": true,

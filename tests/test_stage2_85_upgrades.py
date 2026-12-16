@@ -245,3 +245,47 @@ def test_antimem_variants_v3_includes_four_orthogonal_backbones() -> None:
     cv_src = (REPO_ROOT / "scripts" / "run_stage2_antimem_ensemble_cv.py").read_text(encoding="utf-8")
     assert '"ENS2_AntiMem_PubMed_BioBERTCased"' in cv_src
     assert '"ENS3_AntiMem_Base3"' in cv_src
+
+
+def test_adamw_optimizer_step_preserves_frozen_pretrained_word_embeddings() -> None:
+    """AdamW weight_decay must leave pretrained rows bit-for-bit identical while updating [ENT] rows."""
+    from scripts.train_staged_span_verifier import build_verifier_optimizer_param_groups
+
+    torch.manual_seed(11)
+    base_vocab = 44
+    encoder = _make_tiny_bert(vocab_size=base_vocab + 2)
+    verifier = StagedSpanVerifier(
+        encoder,
+        stage1_feature_dim=7,
+        kb_feature_dim=16,
+        proj_dim=16,
+        unfreeze_top_n_layers=2,
+        freeze_pretrained_word_embeddings=True,
+        orig_vocab_size=base_vocab,
+    )
+    verifier.train()
+    before = verifier.encoder.embeddings.word_embeddings.weight.detach().clone()
+
+    param_groups = build_verifier_optimizer_param_groups(
+        verifier, encoder_lr=1.0e-3, head_lr=1.0e-3, weight_decay=0.05
+    )
+    optimizer = torch.optim.AdamW(param_groups)
+    optimizer.zero_grad(set_to_none=True)
+
+    input_ids = torch.tensor([[1, base_vocab, 5, base_vocab + 1, 2]])
+    logits, _ = verifier(
+        input_ids=input_ids,
+        attention_mask=torch.ones_like(input_ids),
+        ent_mask=torch.tensor([[0.0, 0.0, 1.0, 0.0, 0.0]]),
+        start_idx=torch.tensor([2]),
+        end_idx=torch.tensor([2]),
+        word_width=torch.tensor([1]),
+        stage1_features=torch.zeros((1, 7), dtype=torch.float32),
+        kb_features=torch.zeros((1, 16), dtype=torch.float32),
+    )
+    logits.sum().backward()
+    optimizer.step()
+
+    after = verifier.encoder.embeddings.word_embeddings.weight.detach()
+    assert torch.equal(before[:base_vocab], after[:base_vocab])
+    assert float((before[base_vocab:] - after[base_vocab:]).abs().max().item()) > 0.0

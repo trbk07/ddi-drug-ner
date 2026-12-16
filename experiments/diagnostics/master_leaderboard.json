@@ -36,7 +36,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "1.8143",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
     },
     {
       "evidence_tier": "CV_3FOLD_OOF_714",
@@ -55,7 +55,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "1.8143",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
     },
     {
       "evidence_tier": "CV_3FOLD_OOF_714",
@@ -74,7 +74,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "2.1032",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
     },
     {
       "evidence_tier": "CV_3FOLD_OOF_714",
@@ -93,7 +93,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "2.1032",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
     },
     {
       "evidence_tier": "CV_3FOLD_OOF_714",
@@ -112,7 +112,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "1.8143",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
     },
     {
       "evidence_tier": "CV_3FOLD_OOF_714",
@@ -131,7 +131,235 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": "2.1032",
-      "verification_status": "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
+    },
+    {
+      "evidence_tier": "CV_3FOLD_OOF_714",
+      "protocol": "Protocol_B2_StrictCrossFit",
+      "system": "S4_Contrastive_HardNeg_Raw_OOF_KBv3",
+      "evaluation_split": "CV_3Fold_OOF_714",
+      "stage_checkpoints": 3,
+      "end_to_end_checkpoints": 15,
+      "micro_f1": 0.917921,
+      "macro_f1": 0.842041,
+      "drug_n_f1": 0.642623,
+      "drugbank_f1": 0.930283,
+      "medline_f1": 0.830994,
+      "fp_per_100_empty": 6.5678,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "1.8295",
+      "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_OOF"
+    },
+    {
+      "evidence_tier": "CV_3FOLD_OOF_714",
+      "protocol": "Protocol_B2_StrictCrossFit",
+      "system": "S4_Contrastive_HardNeg_Calibrated_K1_OOF_KBv3",
+      "evaluation_split": "CV_3Fold_OOF_714",
+      "stage_checkpoints": 3,
+      "end_to_end_checkpoints": 15,
+      "micro_f1": 0.918302,
+      "macro_f1": 0.84401,
+      "drug_n_f1": 0.649215,
+      "drugbank_f1": 0.930666,
+      "medline_f1": 0.831854,
+      "fp_per_100_empty": 6.5678,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "1.8295",
+      "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_OOF"
+    },
+    {
+      "evidence_tier": "CV_3FOLD_OOF_714",
+      "protocol": "Protocol_C_v3_Development",
+      "system": "C1_Contrastive_PharmKB_Raw_OOF_KBv3",
+      "evaluation_split": "CV_3Fold_OOF_714",
+      "stage_checkpoints": 3,
+      "end_to_end_checkpoints": 15,
+      "micro_f1": 0.930495,
+      "macro_f1": 0.871374,
+      "drug_n_f1": 0.68097,
+      "drugbank_f1": 0.943992,
+      "medline_f1": 0.835683,
+      "fp_per_100_empty": 6.1441,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "2.1411",
+      "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_OOF"
+    },
+    {
+      "evidence_tier": "CV_3FOLD_OOF_714",
+      "protocol": "Protocol_C_v3_Development",
+      "system": "C1_Contrastive_PharmKB_Calibrated_K1_OOF_KBv3",
+      "evaluation_split": "CV_3Fold_OOF_714",
+      "stage_checkpoints": 3,
+      "end_to_end_checkpoints": 15,
+      "micro_f1": 0.929881,
+      "macro_f1": 0.869255,
+      "drug_n_f1": 0.67288,
+      "drugbank_f1": 0.943569,
+      "medline_f1": 0.833918,
+      "fp_per_100_empty": 6.8503,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "2.1411",
+      "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_OOF"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am0_baseline_Raw",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.913439,
+      "macro_f1": 0.856348,
+      "drug_n_f1": 0.679775,
+      "drugbank_f1": 0.923428,
+      "medline_f1": 0.841413,
+      "fp_per_100_empty": 6.5306,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3158",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am0_baseline_K3",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.915099,
+      "macro_f1": 0.851753,
+      "drug_n_f1": 0.656535,
+      "drugbank_f1": 0.925528,
+      "medline_f1": 0.83816,
+      "fp_per_100_empty": 2.6531,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3158",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am1_mask_only_Raw",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.917481,
+      "macro_f1": 0.864283,
+      "drug_n_f1": 0.693642,
+      "drugbank_f1": 0.926082,
+      "medline_f1": 0.855746,
+      "fp_per_100_empty": 6.9388,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3164",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am1_mask_only_K3",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.913568,
+      "macro_f1": 0.838768,
+      "drug_n_f1": 0.606452,
+      "drugbank_f1": 0.9234,
+      "medline_f1": 0.838938,
+      "fp_per_100_empty": 2.0408,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3164",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am2_unseen_sel_only_Raw",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.911915,
+      "macro_f1": 0.852197,
+      "drug_n_f1": 0.661247,
+      "drugbank_f1": 0.923077,
+      "medline_f1": 0.831553,
+      "fp_per_100_empty": 6.5306,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3162",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am2_unseen_sel_only_K3",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.912973,
+      "macro_f1": 0.850701,
+      "drug_n_f1": 0.653521,
+      "drugbank_f1": 0.925049,
+      "medline_f1": 0.824129,
+      "fp_per_100_empty": 2.6531,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3162",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am3_mask_and_unseen_sel_Raw",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.916999,
+      "macro_f1": 0.861689,
+      "drug_n_f1": 0.684366,
+      "drugbank_f1": 0.925804,
+      "medline_f1": 0.853639,
+      "fp_per_100_empty": 6.9388,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3157",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
+    },
+    {
+      "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+      "protocol": "Protocol_C_v3_AntiMem_Pilot",
+      "system": "am3_mask_and_unseen_sel_K3",
+      "evaluation_split": "Fold0_OuterVal",
+      "stage_checkpoints": 1,
+      "end_to_end_checkpoints": 5,
+      "micro_f1": 0.914098,
+      "macro_f1": 0.852572,
+      "drug_n_f1": 0.660819,
+      "drugbank_f1": 0.923113,
+      "medline_f1": 0.84869,
+      "fp_per_100_empty": 3.6735,
+      "unseen_lower_recall": null,
+      "delta_vs_ens3_pts": null,
+      "holm_adjusted_p_vs_ens3": null,
+      "gpu_hours": "0.3157",
+      "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT"
     },
     {
       "evidence_tier": "CONFIRMATORY_PRE_FREEZE_TEST",
@@ -207,7 +435,7 @@
       "delta_vs_ens3_pts": 1.02,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -226,7 +454,7 @@
       "delta_vs_ens3_pts": -1.77,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -245,7 +473,7 @@
       "delta_vs_ens3_pts": -3.63,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -264,7 +492,7 @@
       "delta_vs_ens3_pts": -2.05,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -283,7 +511,7 @@
       "delta_vs_ens3_pts": -1.36,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -302,7 +530,7 @@
       "delta_vs_ens3_pts": -1.15,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -321,7 +549,7 @@
       "delta_vs_ens3_pts": 2.32,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -340,7 +568,7 @@
       "delta_vs_ens3_pts": -2.12,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -359,7 +587,7 @@
       "delta_vs_ens3_pts": -1.02,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -378,7 +606,7 @@
       "delta_vs_ens3_pts": -0.12,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -397,7 +625,7 @@
       "delta_vs_ens3_pts": 0.3,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -416,7 +644,7 @@
       "delta_vs_ens3_pts": 0.83,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_TEST",
@@ -435,7 +663,7 @@
       "delta_vs_ens3_pts": -0.26,
       "holm_adjusted_p_vs_ens3": 1.0,
       "gpu_hours": null,
-      "verification_status": "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+      "verification_status": "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
     },
     {
       "evidence_tier": "POST_FREEZE_EXPLORATORY_NEGATIVE",
@@ -454,7 +682,7 @@
       "delta_vs_ens3_pts": null,
       "holm_adjusted_p_vs_ens3": null,
       "gpu_hours": 7.4213,
-      "verification_status": "REJECTED_COMPUTE_INFEASIBLE_CANCELLED_BY_OWNER"
+      "verification_status": "ABORTED / REJECTED_COMPUTE_INFEASIBLE"
     }
   ]
 }

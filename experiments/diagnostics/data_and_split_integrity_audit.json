@@ -4,7 +4,7 @@
     "sentences": 6976,
     "entities": 14765,
     "matches_semeval_table1_exact": true,
-    "corpus_zip_sha256": null
+    "corpus_zip_sha256": "87fc63e32ebce20d9841c372e0c594ec72d60882ab5621550ca73c3eaf80ab60"
   },
   "protocol_a_cv_3fold": {
     "splits_root": "data/processed/cv_3fold",

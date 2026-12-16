@@ -9,11 +9,11 @@
         "Protocol B2 Stage-1 (ENS4_DomainClassAware)"
       ],
       "affected_experiments": [
-        "S3_CE_HardNeg",
-        "S4_Contrastive_HardNeg",
-        "C1_Contrastive_PharmKB"
+        "Historical S3_CE_HardNeg",
+        "Historical S4_Contrastive_HardNeg",
+        "Historical C1_Contrastive_PharmKB (KB v2)"
       ],
-      "empirical_status": "Code fixed (`split_source_shard_for_miner`); historical Stage-2 outputs marked REQUIRES_REVALIDATION pending post-C2 GPU rerun."
+      "empirical_status": "Code fixed (`split_source_shard_for_miner`); 3-fold OOF revalidated in `experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv` (`C1_Contrastive_PharmKB_Raw_OOF = 0.930495`, `p_holm = 0.0004` vs `S4_K1`); historical KB v2 Official Test artifacts remain flagged for KB v3 revalidation."
     },
     {
       "finding_id": "kb_v2_ndc_fda_merge_and_chebi_role",
@@ -23,9 +23,21 @@
         "S2/S3/S4 (kb_feature_dim=0)"
       ],
       "affected_experiments": [
-        "C1_Contrastive_PharmKB (KB v2 12-D)"
+        "Historical C1_Contrastive_PharmKB (KB v2 12-D)"
       ],
-      "empirical_status": "KB v3 16-D built (`pharmacological_kb_v3_snapshot.json.gz`); dedicated 16-D YAML configs added; historical C1 preserved with 12-D freeze SHA-256 and queued for KB v3 retraining."
+      "empirical_status": "KB v3 16-D built (`pharmacological_kb_v3_snapshot.json.gz`), 3-fold Strict+KBv3 OOF completed (`0.930495` Micro / `0.871374` Macro / `0.680970` drug_n), and Fold-0 AM0-AM3 anti-memorization pilot completed (`am1 MEDLINE = 0.855746`)."
+    },
+    {
+      "finding_id": "adamw_decoupled_weight_decay_on_frozen_embeddings",
+      "severity": "P1_resolved_bounded_historical_shrinkage",
+      "unaffected_experiments": [
+        "All Stage-1 token classifiers",
+        "Historical Stage-2 runs (freeze_pretrained_word_embeddings=false)"
+      ],
+      "affected_experiments": [
+        "Run #1 C1/AM0-AM3 & Run #2 v3 AntiMem (`freeze_pretrained_word_embeddings=true` with shared encoder decay)"
+      ],
+      "empirical_status": "Fixed via `build_verifier_optimizer_param_groups` (`weight_decay=0.0` on `embeddings.word_embeddings`, biases, LayerNorm). Upper-bound isotropic shrinkage across ~1,500 steps at lr=1.8e-5, wd=0.03 is `(1 - 1.8e-5 * 0.03)^1500 \u2248 0.99919` (<0.081% norm scaling; direction preserved)."
     },
     {
       "finding_id": "entity_truncation_and_cls_fallback",
@@ -124,12 +136,26 @@
       "official_test_micro_f1": 0.808633,
       "status": "VERIFIED_EXPLORATORY_LEADER_IN_CORPUS"
     },
-    "exploratory_stage2_kb_leader": {
+    "exploratory_stage2_kb_v2_historical": {
       "system_id": "C1_PharmKB_3fold_K2",
       "protocol": "Protocol_C (12-D KB v2 + K2 calibration; 15 end-to-end checkpoints)",
       "official_test_micro_f1": 0.811168,
       "holm_adjusted_p_vs_ens3": 1.0,
-      "status": "REQUIRES_POST_C2_REVALIDATION_STRICT_MINER_AND_KB_V3"
+      "status": "HISTORICAL_KB_V2_TEST_SUPERSEDED_FOR_RANKING_REQUIRES_KB_V3_REVALIDATION"
+    },
+    "verified_strict_kb_v3_development": {
+      "system_id": "C1_Contrastive_PharmKB_Raw_OOF",
+      "protocol": "Protocol_C_v3 (Strict cross-fit + 16-D KB v3; 15 end-to-end checkpoints)",
+      "cv_oof_micro_f1": 0.930495,
+      "cv_oof_macro_f1": 0.871374,
+      "cv_oof_drug_n_f1": 0.68097,
+      "holm_adjusted_p_vs_s4_k1": 0.0004,
+      "status": "VERIFIED_DEVELOPMENT_OOF"
+    },
+    "retired_c2_qlora": {
+      "system_id": "C2_QLoRA_Qwen25_7B_Fold0",
+      "status": "ABORTED / REJECTED_COMPUTE_INFEASIBLE",
+      "audit_path": "experiments/diagnostics/c2_qlora_compute_audit.json"
     }
   }
 }

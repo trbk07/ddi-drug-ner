@@ -229,11 +229,14 @@ def evaluate_model_on_sentences(
         )
         for p in all_predictions
     ]
+    sentence_lengths = {s.sentence_id: len(s.text) for s in gold_sentences}
     metrics = evaluate_strict_spans(
         gold_entities=gold_records,
         pred_entities=pred_records,
         sentence_sources=sentence_sources,
         strict_sentence_ids=True,
+        validate_records=True,
+        sentence_lengths=sentence_lengths,
     )
     return metrics, all_predictions
 

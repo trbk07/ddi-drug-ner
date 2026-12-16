@@ -167,7 +167,14 @@ def build_crf_module(
         def _effective_transitions(
             self, *, use_neg_inf: bool = False
         ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-            """Return FP32 (start, end, trans) with hard BIO/BIOES constraints applied."""
+            """Return FP32 ``(start, end, trans)`` with BIO/BIOES masks applied.
+
+            During training (``use_neg_inf=False``), disallowed transitions receive the
+            finite ``CONSTRAINT_PENALTY`` (``-10000.0``) so the FP32 partition function
+            remains differentiable without NaNs; during Viterbi ``decode()``
+            (``use_neg_inf=True``), disallowed transitions receive ``-inf`` so they are
+            strictly unreachable regardless of emission magnitudes.
+            """
             start_t = self.start_transitions.float()
             end_t = self.end_transitions.float()
             trans = self.transitions.float()
@@ -224,6 +231,8 @@ def build_crf_module(
             mask: torch.Tensor,
         ) -> torch.Tensor:
             """Return mean negative log-likelihood over non-empty sequences in the batch."""
+            if emissions.size(1) == 0:
+                return emissions.sum() * 0.0
             valid_seq = mask[:, 0]
             if not valid_seq.any():
                 return emissions.sum() * 0.0

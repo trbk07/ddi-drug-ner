@@ -833,7 +833,10 @@ def _evaluate_predictions_full(
 ) -> dict[str, Any]:
     gold, sources = gold_records_from_sentences(sentences)
     sent_texts = {s.sentence_id: s.text for s in sentences}
-    metrics = evaluate_strict_spans(gold, predictions, sources)
+    sent_lengths = {s.sentence_id: len(s.text) for s in sentences}
+    metrics = evaluate_strict_spans(
+        gold, predictions, sources, validate_records=True, sentence_lengths=sent_lengths
+    )
     stress = compute_stress_views_report(sentences, predictions)
     pred_recs = [
         PredictionRecord(
@@ -1341,8 +1344,25 @@ def main(argv: list[str] | None = None) -> int:
                 )
             ov_sents_f = read_canonical_jsonl(splits_dir / f"fold_{fold}" / "outer_val.jsonl")
             ov_gold_f, ov_src_f = gold_records_from_sentences(ov_sents_f)
-            f1_r = float(evaluate_strict_spans(ov_gold_f, res["raw_outer_preds"], ov_src_f)["micro"]["f1"])
-            f1_c = float(evaluate_strict_spans(ov_gold_f, res["cal_outer_preds"], ov_src_f)["micro"]["f1"])
+            ov_lengths_f = {s.sentence_id: len(s.text) for s in ov_sents_f}
+            f1_r = float(
+                evaluate_strict_spans(
+                    ov_gold_f,
+                    res["raw_outer_preds"],
+                    ov_src_f,
+                    validate_records=True,
+                    sentence_lengths=ov_lengths_f,
+                )["micro"]["f1"]
+            )
+            f1_c = float(
+                evaluate_strict_spans(
+                    ov_gold_f,
+                    res["cal_outer_preds"],
+                    ov_src_f,
+                    validate_records=True,
+                    sentence_lengths=ov_lengths_f,
+                )["micro"]["f1"]
+            )
             fold_f1_raw.append(f1_r)
             fold_f1_cal.append(f1_c)
             raw_oof.extend(res["raw_outer_preds"])

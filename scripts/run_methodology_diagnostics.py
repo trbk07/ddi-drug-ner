@@ -84,6 +84,7 @@ def _recompute_cv_raw_predictions() -> dict[str, Any]:
     ]
     checks: list[dict[str, Any]] = []
     max_abs_diff = 0.0
+    sent_lengths = {s.sentence_id: len(s.text) for s in all_ov_sents}
     for prefix, mode, fname in specs:
         sys_name = f"{prefix}_{mode}_OOF"
         pred_paths = [ckpts_root / f"{prefix}_fold{f}_seed42" / fname for f in (0, 1, 2)]
@@ -94,7 +95,9 @@ def _recompute_cv_raw_predictions() -> dict[str, Any]:
             for p in pred_paths
             for r in read_predictions_jsonl(p)
         ]
-        ev = evaluate_strict_spans(ov_gold, preds, ov_src)
+        ev = evaluate_strict_spans(
+            ov_gold, preds, ov_src, validate_records=True, sentence_lengths=sent_lengths
+        )
         stress = compute_stress_views_report(all_ov_sents, preds)
         rep = reported_rows[sys_name]
         recomputed = {
@@ -156,6 +159,7 @@ def _recompute_official_test_raw_predictions() -> dict[str, Any]:
 
     checks: list[dict[str, Any]] = []
     max_abs_diff = 0.0
+    test_lengths = {s.sentence_id: len(s.text) for s in test_sents}
     for row in _read_csv(off_csv):
         sys_name = row["system"]
         cand_file = s2_preds_dir / f"{sys_name}.jsonl"
@@ -167,7 +171,9 @@ def _recompute_official_test_raw_predictions() -> dict[str, Any]:
             EntitySpanRecord(r.sentence_id, r.spans, r.type, src_by_sid.get(r.sentence_id))
             for r in read_predictions_jsonl(cand_file)
         ]
-        ev = evaluate_strict_spans(test_gold, preds, test_src)
+        ev = evaluate_strict_spans(
+            test_gold, preds, test_src, validate_records=True, sentence_lengths=test_lengths
+        )
         stress = compute_stress_views_report(test_sents, preds)
         buckets = _compute_bucket_recalls(test_sents, preds, train_sentences=train_sents)
         recomputed = {
@@ -218,6 +224,8 @@ def audit_metric_consistency() -> dict[str, Any]:
         "official_test": REPO_ROOT / "experiments/span_verification_kb/official_test/official_test_comparison.csv",
         "cv_k1": REPO_ROOT / "experiments/span_verification_kb/stage2_verifier_cv_table.csv",
         "cv_k3": REPO_ROOT / "experiments/span_verification_kb/k3_calibration_oof_table.csv",
+        "cv_strict_kb_v3": REPO_ROOT / "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
+        "cv_am0_am3_fold0": REPO_ROOT / "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv",
     }
     checks: list[dict[str, Any]] = []
     max_abs_err = 0.0
@@ -259,6 +267,7 @@ def audit_metric_consistency() -> dict[str, Any]:
         "all_rows_within_tolerance_5e_6": max_abs_err <= 5e-6,
         "sample_checks": checks[:10],
         "cv_oof_raw_prediction_recomputation": cv_raw,
+        "strict_v3_local_raw_status": "COMPACT_SUMMARY_AND_CALIBRATORS_DOWNLOADED_CHECKPOINT_RAW_JSONL_ON_KAGGLE_OUTPUT",
         "official_test_raw_prediction_recomputation": test_raw,
     }
 
@@ -306,10 +315,63 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
                     "holm_adjusted_p_vs_ens3": None,
                     "gpu_hours": r.get("gpu_hours") or None,
                     "verification_status": (
-                        "VERIFIED_OOF_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+                        "HISTORICAL_KB_V2_OOF_SUPERSEDED_FOR_RANKING"
                         if is_s2
                         else "VERIFIED_STAGE1_OOF"
                     ),
+                }
+            )
+
+    strict_v3_csv = REPO_ROOT / "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv"
+    if strict_v3_csv.is_file():
+        for r in _read_csv(strict_v3_csv):
+            sys_name = r["system"]
+            if sys_name.startswith("Stage1_"):
+                continue
+            rows.append(
+                {
+                    "evidence_tier": "CV_3FOLD_OOF_714",
+                    "protocol": "Protocol_C_v3_Development" if "C1" in sys_name else "Protocol_B2_StrictCrossFit",
+                    "system": f"{sys_name}_KBv3",
+                    "evaluation_split": r["scope"],
+                    "stage_checkpoints": int(r["n_checkpoints"]),
+                    "end_to_end_checkpoints": 15,
+                    "micro_f1": float(r["micro_f1"]),
+                    "macro_f1": float(r["macro_f1"]),
+                    "drug_n_f1": float(r["drug_n_f1"]),
+                    "drugbank_f1": float(r["drugbank_f1"]),
+                    "medline_f1": float(r["medline_f1"]),
+                    "fp_per_100_empty": float(r["fp_per_100_empty"]),
+                    "unseen_lower_recall": None,
+                    "delta_vs_ens3_pts": None,
+                    "holm_adjusted_p_vs_ens3": None,
+                    "gpu_hours": r.get("gpu_hours") or None,
+                    "verification_status": "VERIFIED_STRICT_CROSSFIT_KB_V3_OOF",
+                }
+            )
+
+    am_csv = REPO_ROOT / "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv"
+    if am_csv.is_file():
+        for r in _read_csv(am_csv):
+            rows.append(
+                {
+                    "evidence_tier": "CV_FOLD0_CONTROLLED_PILOT",
+                    "protocol": "Protocol_C_v3_AntiMem_Pilot",
+                    "system": r["system"],
+                    "evaluation_split": r["scope"],
+                    "stage_checkpoints": int(r["n_checkpoints"]),
+                    "end_to_end_checkpoints": 5,
+                    "micro_f1": float(r["micro_f1"]),
+                    "macro_f1": float(r["macro_f1"]),
+                    "drug_n_f1": float(r["drug_n_f1"]),
+                    "drugbank_f1": float(r["drugbank_f1"]),
+                    "medline_f1": float(r["medline_f1"]),
+                    "fp_per_100_empty": float(r["fp_per_100_empty"]),
+                    "unseen_lower_recall": None,
+                    "delta_vs_ens3_pts": None,
+                    "holm_adjusted_p_vs_ens3": None,
+                    "gpu_hours": r.get("gpu_hours") or None,
+                    "verification_status": "VERIFIED_FOLD0_CONTROLLED_PILOT",
                 }
             )
 
@@ -345,7 +407,7 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
                     "holm_adjusted_p_vs_ens3": float(drow["holm_bonferroni_adjusted_p"]) if "holm_bonferroni_adjusted_p" in drow else None,
                     "gpu_hours": r.get("gpu_hours") or None,
                     "verification_status": (
-                        "VERIFIED_TEST_METRICS_REQUIRES_POST_C2_REVALIDATION_FOR_MINER_ISOLATION_AND_KB_V3"
+                        "HISTORICAL_EXPLORATORY_TEST_KB_V2_REQUIRES_KB_V3_REVALIDATION"
                         if is_s2
                         else ("VERIFIED_CONFIRMATORY_FROZEN" if tier == "CONFIRMATORY_PRE_FREEZE_TEST" else "VERIFIED_EXPLORATORY")
                     ),
@@ -370,7 +432,7 @@ def build_master_leaderboard() -> list[dict[str, Any]]:
             "delta_vs_ens3_pts": None,
             "holm_adjusted_p_vs_ens3": None,
             "gpu_hours": 7.4213,
-            "verification_status": "REJECTED_COMPUTE_INFEASIBLE_CANCELLED_BY_OWNER",
+            "verification_status": "ABORTED / REJECTED_COMPUTE_INFEASIBLE",
         }
     )
     return rows
@@ -525,9 +587,126 @@ def extract_validation_error_cases() -> dict[str, Any]:
     }
 
 
+def decompose_stage2_oof_errors() -> dict[str, Any]:
+    """Build non-overlapping FN/FP Stage-2 pipeline error decomposition over 714 OOF docs."""
+    splits_dir = REPO_ROOT / "data/processed/protocol_b_cv_3fold"
+    ckpts_root = REPO_ROOT / "outputs/stage2_verifier_kaggle/stage2_outputs/checkpoints"
+    cands_path = REPO_ROOT / "experiments/span_verification_kb/candidates.jsonl"
+    if not (splits_dir.is_dir() and ckpts_root.is_dir() and cands_path.is_file()):
+        return {"status": "SKIPPED_LOCAL_STAGE2_ARTIFACTS_MISSING"}
+
+    ov_sents = [s for f in (0, 1, 2) for s in read_canonical_jsonl(splits_dir / f"fold_{f}/outer_val.jsonl")]
+    sent_map = {s.sentence_id: s for s in ov_sents}
+    cands_by_sent: dict[str, list[tuple[tuple[int, int], ...]]] = {}
+    for c in read_candidates_jsonl(cands_path):
+        cands_by_sent.setdefault(c.sentence_id, []).append(tuple(sorted(c.spans)))
+
+    def _decompose(raw_fname: str, cal_fname: str | None, prefix: str) -> dict[str, Any]:
+        raw_preds = [
+            EntitySpanRecord(r.sentence_id, r.spans, r.type, sent_map[r.sentence_id].source)
+            for f in (0, 1, 2)
+            for r in read_predictions_jsonl(ckpts_root / f"{prefix}_fold{f}_seed42" / raw_fname)
+        ]
+        cal_preds = (
+            [
+                EntitySpanRecord(r.sentence_id, r.spans, r.type, sent_map[r.sentence_id].source)
+                for f in (0, 1, 2)
+                for r in read_predictions_jsonl(ckpts_root / f"{prefix}_fold{f}_seed42" / cal_fname)
+            ]
+            if cal_fname is not None
+            else raw_preds
+        )
+        raw_by_span = {(r.sentence_id, tuple(sorted(r.spans))): r.type for r in raw_preds}
+        cal_by_span = {(r.sentence_id, tuple(sorted(r.spans))): r.type for r in cal_preds}
+
+        fn_counts = {
+            "total_gold": 0,
+            "tp_exact": 0,
+            "fn_total": 0,
+            "fn_no_candidate_at_all": 0,
+            "fn_wrong_boundary_partial_only": 0,
+            "fn_verifier_raw_rejected_to_none": 0,
+            "fn_calibration_rejected": 0,
+            "fn_correct_boundary_wrong_type": 0,
+        }
+        for s in ov_sents:
+            sc = set(cands_by_sent.get(s.sentence_id, []))
+            for e in s.entities:
+                fn_counts["total_gold"] += 1
+                gsp = tuple(sorted(e.spans))
+                cal_t = cal_by_span.get((s.sentence_id, gsp))
+                if cal_t == e.type:
+                    fn_counts["tp_exact"] += 1
+                    continue
+                fn_counts["fn_total"] += 1
+                if gsp not in sc:
+                    has_partial = any(
+                        not (ca >= gb or cb <= ga) for csp in sc for ca, cb in csp for ga, gb in gsp
+                    )
+                    if has_partial:
+                        fn_counts["fn_wrong_boundary_partial_only"] += 1
+                    else:
+                        fn_counts["fn_no_candidate_at_all"] += 1
+                elif cal_t is not None:
+                    fn_counts["fn_correct_boundary_wrong_type"] += 1
+                elif (s.sentence_id, gsp) in raw_by_span:
+                    fn_counts["fn_calibration_rejected"] += 1
+                else:
+                    fn_counts["fn_verifier_raw_rejected_to_none"] += 1
+
+        fp_counts = {
+            "fp_total": 0,
+            "fp_wrong_type_on_exact_gold_span": 0,
+            "fp_wrong_boundary_partial_gold_overlap": 0,
+            "fp_spurious_empty_sentence": 0,
+            "fp_spurious_nonempty_sentence": 0,
+        }
+        gold_by_sent = {
+            s.sentence_id: {tuple(sorted(e.spans)): e.type for e in s.entities}
+            for s in ov_sents
+        }
+        for r in cal_preds:
+            rsp = tuple(sorted(r.spans))
+            gmap = gold_by_sent.get(r.sentence_id, {})
+            if rsp in gmap and gmap[rsp] == r.type:
+                continue
+            fp_counts["fp_total"] += 1
+            if rsp in gmap:
+                fp_counts["fp_wrong_type_on_exact_gold_span"] += 1
+            elif any(not (ra >= gb or rb <= ga) for gsp in gmap for ra, rb in rsp for ga, gb in gsp):
+                fp_counts["fp_wrong_boundary_partial_gold_overlap"] += 1
+            elif not gmap:
+                fp_counts["fp_spurious_empty_sentence"] += 1
+            else:
+                fp_counts["fp_spurious_nonempty_sentence"] += 1
+
+        return {"fn_decomposition": fn_counts, "fp_decomposition": fp_counts}
+
+    systems = {}
+    for label, prefix, raw_f, cal_f in (
+        ("S4_Raw_KBv2_OOF", "S4_Contrastive_HardNeg", "outer_val_predictions.jsonl", None),
+        ("C1_Raw_KBv2_OOF", "C1_Contrastive_PharmKB", "outer_val_predictions.jsonl", None),
+        ("C1_K1_KBv2_OOF", "C1_Contrastive_PharmKB", "outer_val_predictions.jsonl", "outer_val_calibrated_predictions.jsonl"),
+        ("C1_K3_KBv2_OOF", "C1_Contrastive_PharmKB", "outer_val_predictions.jsonl", "outer_val_k3_predictions.jsonl"),
+    ):
+        if all((ckpts_root / f"{prefix}_fold{f}_seed42" / (cal_f or raw_f)).is_file() for f in (0, 1, 2)):
+            systems[label] = _decompose(raw_f, cal_f, prefix)
+
+    strict_v3_ref = {}
+    v3_csv = REPO_ROOT / "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv"
+    if v3_csv.is_file():
+        strict_v3_ref = {r["system"]: r for r in _read_csv(v3_csv)}
+
+    return {
+        "scope": "714_doc_grouped_OOF_nonoverlapping_decomposition",
+        "historical_kb_v2_systems": systems,
+        "strict_crossfit_kb_v3_summary": strict_v3_ref,
+    }
+
+
 def build_release_manifest() -> dict[str, Any]:
     """Generate SHA-256 indexed release manifest for code, configs, KB snapshots, and audits."""
-    head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True).strip()
+    parent_head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True).strip()
     branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=REPO_ROOT, text=True).strip()
 
     key_paths = [
@@ -553,9 +732,13 @@ def build_release_manifest() -> dict[str, Any]:
         "docs/BENCHMARK_COMPARABILITY.md",
         "docs/CITATION_AUDIT_MATRIX.md",
         "docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md",
+        "docs/FINAL_MODEL_DECISION.md",
+        "docs/DEFENSE_QA.md",
         "docs/MODEL_AND_DATASET_CARD.md",
         "docs/REPRODUCTION_GUIDE.md",
         "docs/RESEARCH_PROTOCOLS.md",
+        "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
+        "experiments/span_verification_kb_v3/am0_am3_fold0_summary.csv",
         "experiments/diagnostics/c01_truncation_audit.json",
         "experiments/diagnostics/c2_qlora_compute_audit.json",
         "experiments/diagnostics/data_and_split_integrity_audit.json",
@@ -563,6 +746,7 @@ def build_release_manifest() -> dict[str, Any]:
         "experiments/diagnostics/kb_v3_build_audit.json",
         "experiments/diagnostics/kb_v3_semantic_audit.json",
         "experiments/diagnostics/metric_recomputation_audit.json",
+        "experiments/diagnostics/stage2_error_decomposition.json",
         "experiments/diagnostics/end_to_end_inference_benchmark.json",
         "experiments/diagnostics/fresh_runtime_reproduction_audit.json",
         "experiments/diagnostics/master_leaderboard.csv",
@@ -576,11 +760,12 @@ def build_release_manifest() -> dict[str, Any]:
     return {
         "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
         "git_branch": branch,
-        "base_commit_sha": head_sha,
+        "parent_commit_sha": parent_head_sha,
         "official_test_lock_present": (REPO_ROOT / "data/processed/test_task_9_1_canonical.jsonl").exists(),
-        "queued_gpu_tasks": [
-            "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3): high-recall Stage-A (marginal tau=0.20 + KB chemical proposer), strict 85/15 Stage-B mining with empty-sentence biological distractors, S4 + C1_KBv3 3-fold CV, and controlled Fold-0 AM0-AM3 ablation",
-            "GPU Run #2 (truongbaokien/ddi-ner-stage2-antimem-4backbone-kbv3): 4-backbone Anti-Memorization Stage-2 Ensemble (BioLinkBERT-Large 340M, PubMedBERT, BioLinkBERT-Base, BioBERT-v1.1 Cased) + KB v3 (16-D) 3-fold CV",
+        "gpu_run_registry": [
+            "C2_QLoRA_Qwen25_7B_Fold0: ABORTED / REJECTED_COMPUTE_INFEASIBLE (26.72s/step, ~47.25h/epoch on T4)",
+            "GPU Run #1 (truongbaokien/ddi-ner-stage2-strict-crossfit-kbv3-and-am0-am3): COMPLETE (Strict cross-fit S4/C1 KB v3 3-fold OOF 0.930495 + Fold-0 AM0-AM3 pilot)",
+            "GPU Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv): RUNNING (3 base backbones 110M AntiMem + KB v3, epochs=3, patience=1)",
         ],
         "indexed_artifacts": artifacts,
     }
@@ -593,6 +778,9 @@ def main() -> int:
     m_audit = audit_metric_consistency()
     (diag / "metric_recomputation_audit.json").write_text(json.dumps(m_audit, indent=2) + "\n", encoding="utf-8")
 
+    err_decomp = decompose_stage2_oof_errors()
+    (diag / "stage2_error_decomposition.json").write_text(json.dumps(err_decomp, indent=2) + "\n", encoding="utf-8")
+
     lb = build_master_leaderboard()
     _write_csv(lb, diag / "master_leaderboard.csv")
     (diag / "master_leaderboard.json").write_text(json.dumps({"rows": lb}, indent=2) + "\n", encoding="utf-8")
@@ -603,7 +791,7 @@ def main() -> int:
     rel_man = build_release_manifest()
     (diag / "release_manifest.json").write_text(json.dumps(rel_man, indent=2) + "\n", encoding="utf-8")
 
-    print("Generated metric audit, master leaderboard, qualitative validation errors, and release manifest.")
+    print("Generated metric audit, Stage-2 error decomposition, master leaderboard, validation errors, and release manifest.")
     return 0
 
 
