@@ -131,12 +131,11 @@ ddi-drug-ner/
 
 ---
 
-## Official Reports & Documentation
+## Official Reports & Research Log
 
-- **Final Project Report (Google Docs):** [Final Project Report — Drug NER](https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit)
-- **Paper Review Report (Google Docs):** [Paper Review — Drug NER trên DDI Corpus 2013](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit)
-- **Decision Record & Governance:** [`docs/FINAL_MODEL_DECISION.md`](docs/FINAL_MODEL_DECISION.md) · [`docs/RESEARCH_PROTOCOLS.md`](docs/RESEARCH_PROTOCOLS.md) · [`research_log.md`](research_log.md)
-- **Defense & Literature Matrix:** [`docs/DEFENSE_QA.md`](docs/DEFENSE_QA.md) · [`docs/CITATION_AUDIT_MATRIX.md`](docs/CITATION_AUDIT_MATRIX.md) · [`docs/BENCHMARK_COMPARABILITY.md`](docs/BENCHMARK_COMPARABILITY.md)
+- **Final Project Report (Google Docs):** [Final Project Report — Drug NER on DDI Corpus 2013](https://docs.google.com/document/d/1p_cd6hrA024jbXvd6_V_Lk99jyFlacLuNAq5xjFhHqM/edit)
+- **Paper Review Report (Google Docs):** [Paper Review Report — Drug NER on DDI Corpus 2013](https://docs.google.com/document/d/1q2qM4zX84VYSGZRj_1ukkC6pXZCK6O9iFVmBQjC7nGo/edit)
+- **Research Log:** [`research_log.md`](research_log.md)
 
 ---
 
