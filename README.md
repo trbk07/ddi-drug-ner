@@ -9,7 +9,7 @@
 
 ### 1.1. Đặt vấn đề
 
-Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (generic drug names) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
+Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (tên thuốc generic) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
 
 ### 1.2. Mục tiêu và phạm vi nghiên cứu
 
@@ -92,9 +92,9 @@ Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể c
 
 ## 5. Research Methodology
 
-1. **Grouped cross-validation and historical cross-fit scope:** Outer validation groups normalized duplicate documents together. Current shard and miner splitting also groups duplicate-text clusters in `src/data/hard_negative_mining.py`. The pools used to train the archived Stage-2 checkpoints predate that fix: duplicate clusters crossed internal shards in all three folds, while outer validation remained separate. See [historical training conditions](docs/quality_audit/HISTORICAL_IMPACT_MATRIX.md). Checkpoint replay establishes inference consistency under those historical conditions.
+1. **Kiểm định chéo theo nhóm và phạm vi Cross-Fit:** Các cụm tài liệu trùng nội dung được gom vào cùng fold khi chia `outer_val`. Mã nguồn hiện tại cũng áp dụng cách gom cụm này khi chia shard và tập chọn checkpoint cho miner trong `src/data/hard_negative_mining.py`. Pool dùng để huấn luyện các checkpoint Stage-2 đã lưu được tạo trước bản sửa, nên cả ba fold còn cụm trùng giữa các shard nội bộ, trong khi `outer_val` vẫn tách biệt. Điều kiện huấn luyện lịch sử được trình bày trong [ma trận ảnh hưởng](docs/quality_audit/HISTORICAL_IMPACT_MATRIX.md). Phép tái lập checkpoint xác nhận tính nhất quán của suy luận với các trọng số đã lưu.
 2. **Test-Lock Governance (`src/utils/test_governance.py`):** Các script huấn luyện và đánh giá (`src/training/trainer.py`, `scripts/evaluate.py`, `scripts/evaluate_frozen_roster.py`, `scripts/run_stage2_strict_kbv3_official_test.py`, `scripts/run_statistical_validation.py`, `scripts/run_scorer_parity_audit.py`, `scripts/compare_task92_expansion_official_test.py`, `scripts/run_generalization_and_rare_class_audits.py`) đều từ chối truy cập dữ liệu Test trừ khi có `--allow-test` và `--freeze-manifest` hợp lệ có chữ ký duyệt (`owner_approved: true`), đồng thời ghi nhật ký vào `official_test_access_log.json`.
-3. **Evaluation chronology:** Protocol A (`ENS3_CV_R1_9ckpt`) is the initial reference. Subsequent development reused the Official Test, so the selected system's 0.828550 score remains exploratory. Selection used grouped OOF strict micro-F1. The recorded checkpoint replay confirms output consistency on the same test set.
+3. **Trình tự đánh giá và phạm vi kết luận:** `Protocol A` (`ENS3_CV_R1_9ckpt`) là mốc tham chiếu ban đầu. Các vòng phát triển sau đó sử dụng lại Official Test, nên điểm `0.828550` của hệ thống được chọn được báo cáo ở mức đánh giá thăm dò. Cấu hình được chọn theo Strict Micro-F1 trên Grouped OOF. Phép tái lập checkpoint xác nhận dự đoán khớp kết quả đã lưu trên cùng tập kiểm thử.
 
 ---
 
@@ -206,6 +206,12 @@ python scripts/run_experiments.py --suite calibration-robustness
 python scripts/run_experiments.py --suite efficiency
 ```
 
+### 9.4. Tái lập suy luận từ checkpoint đã lưu
+
+Ba checkpoint Stage-2 của `C1_AntiMem_BioLinkBase_3fold_K3` đã được nạp lại trên CPU sau khi đối chiếu SHA-256 của trọng số, cấu hình verifier và bộ hiệu chuẩn K3. Suy luận trên `771` ứng viên dựng từ dự đoán Stage-1 đã lưu tái tạo đúng kết quả trên toàn bộ `665` câu và `673` thực thể dự đoán, với `563 TP`, `110 FP`, `123 FN` và **Strict Micro-F1 = `0.828550`**.
+
+Hướng dẫn tải trọng số, lệnh thực thi, bằng chứng kiểm chứng và giới hạn của phép tái lập được trình bày tại [docs/CHECKPOINT_REPLAY.md](docs/CHECKPOINT_REPLAY.md).
+
 ---
 
 ## 10. Reviewer Quick Navigation
@@ -223,6 +229,7 @@ python scripts/run_experiments.py --suite efficiency
 | **Statistical Validation (10k)** | [experiments/diagnostics/statistical_validation_10k.json](experiments/diagnostics/statistical_validation_10k.json) | Bootstrap 10k, Permutation test, Holm-Bonferroni, Win/Tie/Loss & Cohen's $d_z$ |
 | **Error Decomposition & Human Audit** | [experiments/diagnostics/stage2_error_decomposition.json](experiments/diagnostics/stage2_error_decomposition.json) | Phân rã lỗi FN/FP OOF & Test; biểu mẫu chấm người [human_error_review_sheet_template.csv](experiments/error_analysis/human_error_review_sheet_template.csv) (`n=150`) |
 | **Reproduction & Tier Configs** | [docs/REPRODUCTION_GUIDE.md](docs/REPRODUCTION_GUIDE.md) | Quy trình tái lập sạch, [configs/inference_tiers.yaml](configs/inference_tiers.yaml), notebook GPU kế tiếp [11_compact_kd_and_multiseed_confirmation.ipynb](notebooks/11_compact_kd_and_multiseed_confirmation.ipynb) |
+| **Tái lập checkpoint trên CPU** | [docs/CHECKPOINT_REPLAY.md](docs/CHECKPOINT_REPLAY.md) | Lệnh tải trọng số và chạy lại Stage-2, checksum và kết quả đối chiếu dự đoán |
 | **Test Suite & CI** | [tests/test_quality_audit_fixes.py](tests/test_quality_audit_fixes.py) | Kiểm thử tự động ([test_continuation_pipelines.py](tests/test_continuation_pipelines.py)) & [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | **Remaining Limitations & GPU Protocols** | [docs/quality_audit/REMAINING_LIMITATIONS.md](docs/quality_audit/REMAINING_LIMITATIONS.md) | Toàn bộ giới hạn khoa học, thiết kế Human Audit & lệnh GPU cho giai đoạn kế tiếp |
 
@@ -234,7 +241,7 @@ python scripts/run_experiments.py --suite efficiency
 2. **Độ bất định thống kê & Khoảng cách tổng quát hóa miền:** Trên 112 tài liệu Test, mức cải thiện của `C1_AntiMem_BioLinkBase_3fold_K3` so với `ENS3_CV_R1_9ckpt` chưa có ý nghĩa thống kê (`p_holm = 0.9683`). Khoảng cách `OOF -> Test` còn `10.70` điểm phần trăm (`93.56% -> 82.86%`) và khoảng cách `DrugBank -> MEDLINE` trên Test là `15.64` điểm phần trăm (`91.48% -> 75.83%`).
 3. **Thực thể hiếm (`drug_n`), thực thể gián đoạn & Giới hạn Stage-1:** `drug_n` chỉ đạt `57.39%` trên Test (`0/6` recall trên DrugBank Test); các thực thể gián đoạn (`0/2` recall trên Test) bị loại khỏi biểu diễn BIO Stage-1 ngay từ khâu dựng ứng viên (`186` thiếu ứng viên hoàn toàn + `199` lệch biên một phần trên 714 docs OOF — giới hạn trần lý thuyết của Stage-2).
 4. **Độ lệch thời gian của Knowledge Base (Temporal Mismatch 2013 vs. 2026) & Thiếu ChEMBL:** Các nguồn FDA Drugs@FDA và openFDA NDC hiện đại có thuốc mới phê duyệt sau năm 2013 dẫn đến nguy cơ phân loại sai các chất từng là `drug_n` năm 2013; ChEMBL API timeout tại thời điểm thu thập nên chỉ được xử lý bằng zero-masking.
-5. **Tài nguyên tính toán & Kiểm chứng ngoại vi:** Vì đã sử dụng hết hạn mức Kaggle GPU hiện có, các thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, chưng cất mô hình gọn `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, đánh giá ngoài trên `BC5CDR-Chemical`) đang ở trạng thái **`BLOCKED_BY_COMPUTE`** — tuy nhiên toàn bộ mã nguồn, cấu hình, bộ kiểm tra trùng lặp, kiểm thử CPU và notebook thực thi (`src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `scripts/audit_external_corpus_overlap.py`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`) đã được cài đặt và kiểm chứng đầy đủ `--dry-run`. The three selected Stage-2 checkpoints have been downloaded and replayed on CPU: all 665 sentence predictions and 673 entities match the archive. See the [checkpoint replay evidence](docs/CHECKPOINT_REPLAY.md). Full 15-checkpoint inference from raw text and end-to-end T4 latency remain unverified. Ngoài ra, bộ đánh giá SemEval Java năm 2013 gốc đã ngừng lưu trữ trực tuyến nên độ tương thích chỉ được chứng minh qua bộ standoff sạch tự kiểm chứng (`scorer_compatibility_audit.json`, `max_abs_diff = 0.0`).
+5. **Tài nguyên tính toán & Kiểm chứng ngoại vi:** Vì đã sử dụng hết hạn mức Kaggle GPU hiện có, các thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, chưng cất mô hình gọn `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, đánh giá ngoài trên `BC5CDR-Chemical`) đang ở trạng thái **`BLOCKED_BY_COMPUTE`** — tuy nhiên toàn bộ mã nguồn, cấu hình, bộ kiểm tra trùng lặp, kiểm thử CPU và notebook thực thi (`src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `scripts/audit_external_corpus_overlap.py`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`) đã được cài đặt và kiểm chứng đầy đủ `--dry-run`. Ba checkpoint Stage-2 được chọn đã được tải về và chạy lại trên CPU, cho kết quả khớp ở toàn bộ `665` câu và `673` thực thể dự đoán (xem §9.4). Suy luận toàn bộ `15` checkpoint từ văn bản thô và độ trễ đầu-cuối trên T4 chưa được kiểm chứng. Ngoài ra, bộ đánh giá SemEval Java năm 2013 gốc đã ngừng lưu trữ trực tuyến nên độ tương thích chỉ được chứng minh qua bộ standoff sạch tự kiểm chứng (`scorer_compatibility_audit.json`, `max_abs_diff = 0.0`).
 
 ---
 
@@ -252,7 +259,3 @@ python scripts/run_experiments.py --suite efficiency
 - Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. *ICML 2017*, 1321–1330.
 - External KBs: openFDA Drugs@FDA & NDC APIs; MeSH (NLM); HGNC; ChEBI (EMBL-EBI).
 - Giấy phép mã nguồn: Xem tệp `LICENSE` nếu áp dụng hoặc sử dụng cho mục đích nghiên cứu học thuật trên bộ DDI Corpus 2013 theo điều khoản gốc của tác giả ngữ liệu.
-
-## Checkpoint replay evidence
-
-The completed CPU replay restores all three selected Stage-2 checkpoints with verified hashes and regenerates K3 predictions on 771 fixed Stage-1 candidates. Strict micro-F1 is 0.828550 (563 TP, 110 FP, 123 FN), with exact entity equality across all 665 sentences. [Commands, scope and evidence](docs/CHECKPOINT_REPLAY.md).
