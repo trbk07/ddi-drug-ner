@@ -44,23 +44,23 @@ jobs:
           HF_HUB_OFFLINE: "1"
         run: |
           pytest -q \
-            --cov=src/data/bio_decoder \
-            --cov=src/data/entity_representation \
-            --cov=src/data/xml_parser \
-            --cov=src/data/dataset_validator \
-            --cov=src/data/leakage_gate \
-            --cov=src/evaluation/strict_span_evaluator \
-            --cov=src/evaluation/semeval_reference_scorer \
-            --cov=src/evaluation/span_ensemble \
-            --cov=src/evaluation/span_calibration \
-            --cov=src/models/crf_token_classifier \
-            --cov=src/models/span_candidate_union \
-            --cov=src/models/two_stage_inference \
-            --cov=src/training/config_schema \
-            --cov=src/training/checkpointing \
-            --cov=src/training/dispatch \
-            --cov=src/training/losses \
-            --cov=src/utils/test_governance \
+            --cov=src.data.bio_decoder \
+            --cov=src.data.entity_representation \
+            --cov=src.data.xml_parser \
+            --cov=src.data.dataset_validator \
+            --cov=src.data.leakage_gate \
+            --cov=src.evaluation.strict_span_evaluator \
+            --cov=src.evaluation.semeval_reference_scorer \
+            --cov=src.evaluation.span_ensemble \
+            --cov=src.evaluation.span_calibration \
+            --cov=src.models.crf_token_classifier \
+            --cov=src.models.span_candidate_union \
+            --cov=src.models.two_stage_inference \
+            --cov=src.training.config_schema \
+            --cov=src.training.checkpointing \
+            --cov=src.training.dispatch \
+            --cov=src.training.losses \
+            --cov=src.utils.test_governance \
             --cov-report=term-missing \
             --cov-fail-under=75
 

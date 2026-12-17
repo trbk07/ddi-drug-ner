@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,18 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.utils.cache_provenance import sha256_file  # noqa: E402
+
+TEXT_MANIFEST_EXTENSIONS: frozenset[str] = frozenset(
+    {".py", ".md", ".txt", ".yaml", ".yml", ".json", ".csv"}
+)
+
+
+def _canonical_manifest_sha256(path: Path) -> str:
+    """Hash text artifacts with normalized LF newlines so digests match across Windows and Linux."""
+    if path.suffix.lower() in TEXT_MANIFEST_EXTENSIONS:
+        normalized = path.read_bytes().replace(b"\r\n", b"\n")
+        return hashlib.sha256(normalized).hexdigest()
+    return sha256_file(path)
 
 
 def _read_csv_map(path: Path, key: str = "system") -> dict[str, dict[str, str]]:
@@ -129,8 +142,9 @@ def verify_consistency(
                     continue
                 mismatched_hashes.append(f"MISSING:{entry['path']}")
             else:
-                actual = sha256_file(p)
-                if actual != entry["sha256"]:
+                actual_canon = _canonical_manifest_sha256(p)
+                actual_raw = sha256_file(p)
+                if entry["sha256"] not in (actual_canon, actual_raw):
                     mismatched_hashes.append(entry["path"])
         if mismatched_hashes:
             errors.append(

@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.evaluate import assert_test_split_unlocked  # noqa: E402
+from scripts.verify_documentation_consistency import _canonical_manifest_sha256  # noqa: E402
 from src.data.pharmacological_kb import PharmacologicalKB  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
 from src.evaluation.stress_views import (  # noqa: E402
@@ -1031,7 +1032,9 @@ def build_release_manifest() -> dict[str, Any]:
     for rel in key_paths:
         p = REPO_ROOT / rel
         if p.is_file():
-            artifacts.append({"path": rel, "size_bytes": p.stat().st_size, "sha256": sha256_file(p)})
+            artifacts.append(
+                {"path": rel, "size_bytes": p.stat().st_size, "sha256": _canonical_manifest_sha256(p)}
+            )
     canonical_test_exists = (REPO_ROOT / "data/processed/test_task_9_1_canonical.jsonl").exists()
     return {
         "project": "DDI Drug NER (SemEval-2013 Task 9.1)",
