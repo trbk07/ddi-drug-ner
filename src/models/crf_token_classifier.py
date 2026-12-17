@@ -132,12 +132,16 @@ class LinearChainCRF(_CRF_BASE):  # type: ignore[misc]
         if torch is None or nn is None:
             raise ImportError("PyTorch is required to instantiate LinearChainCRF.")
         super().__init__()
-        self.num_tags = n_tags
+        self.num_tags = int(n_tags)
         self.tag_scheme = scheme
         scheme_labels = get_tag_labels(scheme)
-        self.use_bio_constraints = bool(
-            use_bio_constraints and n_tags == len(scheme_labels)
-        )
+        if bool(use_bio_constraints) and self.num_tags != len(scheme_labels):
+            raise ValueError(
+                f"LinearChainCRF constraint mismatch: use_bio_constraints=True with "
+                f"tag_scheme='{scheme}' requires n_tags={len(scheme_labels)}, got n_tags={self.num_tags}. "
+                "Refusing to silently disable BIO/BIOES transition constraints."
+            )
+        self.use_bio_constraints = bool(use_bio_constraints)
         self.start_transitions = nn.Parameter(torch.empty(n_tags))
         self.end_transitions = nn.Parameter(torch.empty(n_tags))
         self.transitions = nn.Parameter(torch.empty(n_tags, n_tags))
@@ -168,10 +172,50 @@ class LinearChainCRF(_CRF_BASE):  # type: ignore[misc]
 
     @staticmethod
     def _validate_contiguous_mask(mask: Any) -> None:
+        if mask.ndim != 2:
+            raise ValueError(f"LinearChainCRF mask must be 2D (B, W), got shape {tuple(mask.shape)}.")
+        if mask.dtype != torch.bool:
+            raise ValueError(f"LinearChainCRF mask must have bool dtype, got {mask.dtype}.")
         if mask.size(1) > 1 and bool((mask[:, 1:] & ~mask[:, :-1]).any().item()):
             raise ValueError(
                 "LinearChainCRF requires left-aligned contiguous masks with no False->True gaps."
             )
+
+    def _validate_emissions_and_mask(
+        self, emissions: Any, mask: Any, tags: Any | None = None
+    ) -> None:
+        if emissions.ndim != 3:
+            raise ValueError(
+                f"LinearChainCRF emissions must be 3D (B, W, C), got shape {tuple(emissions.shape)}."
+            )
+        if int(emissions.size(2)) != self.num_tags:
+            raise ValueError(
+                f"LinearChainCRF emissions tag dim ({emissions.size(2)}) != num_tags ({self.num_tags})."
+            )
+        self._validate_contiguous_mask(mask)
+        if tuple(mask.shape) != (int(emissions.size(0)), int(emissions.size(1))):
+            raise ValueError(
+                f"LinearChainCRF mask shape {tuple(mask.shape)} != emissions[:2] "
+                f"{(int(emissions.size(0)), int(emissions.size(1)))}."
+            )
+        if emissions.size(1) > 0 and bool(mask.any().item()):
+            active_emit = emissions[mask]
+            if not bool(torch.isfinite(active_emit).all().item()):
+                raise ValueError(
+                    "LinearChainCRF received non-finite (NaN/Inf) emission scores on active tokens."
+                )
+        if tags is not None:
+            if tuple(tags.shape) != tuple(mask.shape):
+                raise ValueError(
+                    f"LinearChainCRF tags shape {tuple(tags.shape)} != mask shape {tuple(mask.shape)}."
+                )
+            if tags.size(1) > 0 and bool(mask.any().item()):
+                active_tags = tags[mask]
+                if bool(((active_tags < 0) | (active_tags >= self.num_tags)).any().item()):
+                    raise ValueError(
+                        f"LinearChainCRF received out-of-range active tag IDs "
+                        f"(valid range [0, {self.num_tags - 1}])."
+                    )
 
     def _effective_transitions(
         self, *, use_neg_inf: bool = False
@@ -239,10 +283,19 @@ class LinearChainCRF(_CRF_BASE):  # type: ignore[misc]
         tags: Any,
         mask: Any,
     ) -> Any:
-        """Return mean negative log-likelihood over non-empty sequences in the batch."""
+        """Return mean negative log-likelihood over non-empty sequences in the batch.
+
+        Mathematical contract:
+        - Partition function ``log Z(x)`` and gold path score ``s(x, y)`` are computed
+          strictly in FP32 with finite ``CONSTRAINT_PENALTY = -10000.0`` on disallowed
+          transitions so training gradients remain numerically stable and identical to
+          all historical checkpoints.
+        - Non-persistent boolean buffers ``_allowed_{start,end,trans}_mask`` preserve
+          exact ``state_dict`` key parity with legacy checkpoints.
+        """
+        self._validate_emissions_and_mask(emissions, mask, tags=tags)
         if emissions.size(1) == 0:
             return emissions.sum() * 0.0
-        self._validate_contiguous_mask(mask)
         valid_seq = mask[:, 0]
         if not valid_seq.any():
             return emissions.sum() * 0.0
@@ -251,13 +304,18 @@ class LinearChainCRF(_CRF_BASE):  # type: ignore[misc]
         return (log_z - gold).mean()
 
     def decode(self, emissions: Any, mask: Any) -> list[list[int]]:
-        """Exact Viterbi decoding returning a tag-ID list per batch item."""
+        """Exact Viterbi decoding returning a legal BIO/BIOES tag-ID list per batch item.
+
+        Mathematical contract:
+        - Disallowed START, step, and END transitions receive ``-inf`` so illegal tag
+          sequences are strictly unreachable regardless of emission magnitudes.
+        """
         with torch.no_grad():
+            self._validate_emissions_and_mask(emissions, mask)
             emissions = emissions.float()
             batch_size, seq_len, _ = emissions.shape
             if seq_len == 0:
                 return [[] for _ in range(batch_size)]
-            self._validate_contiguous_mask(mask)
             start_t, end_t, trans = self._effective_transitions(use_neg_inf=True)
 
             score = start_t.unsqueeze(0) + emissions[:, 0]
@@ -378,31 +436,77 @@ def load_crf_state_if_present(
 
     if state_file.is_file():
         state_dict = torch.load(state_file, map_location="cpu", weights_only=True)
+        head_tag_scheme = None
     elif head_file.is_file():
         payload = torch.load(head_file, map_location="cpu", weights_only=True)
         state_dict = payload["crf_state_dict"]
+        head_tag_scheme = payload.get("tag_scheme")
     else:
         return None
 
+    required_keys = {"start_transitions", "end_transitions", "transitions"}
+    actual_keys = set(state_dict.keys())
+    if actual_keys != required_keys:
+        raise ValueError(
+            f"CRF state_dict keys mismatch in '{ckpt}': "
+            f"missing={sorted(required_keys - actual_keys)}, unexpected={sorted(actual_keys - required_keys)}."
+        )
     inferred_tags = int(state_dict["transitions"].shape[0])
+    if (
+        tuple(state_dict["transitions"].shape) != (inferred_tags, inferred_tags)
+        or tuple(state_dict["start_transitions"].shape) != (inferred_tags,)
+        or tuple(state_dict["end_transitions"].shape) != (inferred_tags,)
+    ):
+        raise ValueError(
+            f"Malformed CRF parameter shapes in '{ckpt}': "
+            f"start={tuple(state_dict['start_transitions'].shape)}, "
+            f"end={tuple(state_dict['end_transitions'].shape)}, "
+            f"trans={tuple(state_dict['transitions'].shape)}."
+        )
+
     resolved_scheme = tag_scheme
     mapping_file = ckpt / "label_mapping.json"
-    if resolved_scheme is None and mapping_file.is_file():
+    if mapping_file.is_file():
         mapping = json.loads(mapping_file.read_text(encoding="utf-8"))
-        if "tag_scheme" in mapping:
-            resolved_scheme = str(mapping["tag_scheme"])
-        elif len(mapping.get("labels", mapping.get("bio_labels", []))) == 17:
-            resolved_scheme = "bioes"
+        map_scheme = mapping.get("tag_scheme")
+        raw_labels = mapping.get("labels", mapping.get("bio_labels"))
+        if map_scheme is None and isinstance(raw_labels, list) and raw_labels:
+            map_scheme = "bioes" if len(raw_labels) == 17 else "bio"
+        if map_scheme is not None:
+            if resolved_scheme is not None and resolved_scheme != str(map_scheme):
+                raise ValueError(
+                    f"Requested CRF tag_scheme '{resolved_scheme}' conflicts with "
+                    f"label_mapping.json tag_scheme '{map_scheme}' in '{ckpt}'."
+                )
+            resolved_scheme = str(map_scheme)
+        if isinstance(raw_labels, list) and raw_labels:
+            canonical = list(get_tag_labels(resolved_scheme or ("bioes" if len(raw_labels) == 17 else "bio")))
+            if [str(x) for x in raw_labels] != canonical:
+                raise ValueError(
+                    f"Saved label_mapping.json order in '{ckpt}' mismatches canonical CRF labels."
+                )
+
+    if head_tag_scheme is not None:
+        if resolved_scheme is not None and resolved_scheme != str(head_tag_scheme):
+            raise ValueError(
+                f"CRF tag_scheme '{resolved_scheme}' conflicts with crf_head.pt tag_scheme '{head_tag_scheme}'."
+            )
+        resolved_scheme = str(head_tag_scheme)
+
     if resolved_scheme is None:
         resolved_scheme = "bioes" if inferred_tags == 17 else "bio"
 
     resolved_num_tags = int(num_tags) if num_tags is not None else inferred_tags
+    if resolved_num_tags != inferred_tags:
+        raise ValueError(
+            f"Requested CRF num_tags={resolved_num_tags} != saved transitions dim={inferred_tags} in '{ckpt}'."
+        )
     crf = build_crf_module(
         num_tags=resolved_num_tags,
         constrain_bio=True,
         tag_scheme=resolved_scheme,
     )
-    crf.load_state_dict(state_dict)
+    crf.load_state_dict(state_dict, strict=True)
     if device is not None:
         crf = crf.to(device)
     crf.eval()

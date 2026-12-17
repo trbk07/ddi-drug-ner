@@ -108,13 +108,13 @@
     },
     {
       "path": "docs/BENCHMARK_COMPARABILITY.md",
-      "size_bytes": 3803,
-      "sha256": "a34bca7fd84abb6cffa389b502037e6b1a788ca1ff0072c711529acd1dac7331"
+      "size_bytes": 6557,
+      "sha256": "db7defa55e594b84c5e7b6d6be5513bcfff6259c7b7d3e5b5d714c92c9437f97"
     },
     {
       "path": "docs/CITATION_AUDIT_MATRIX.md",
-      "size_bytes": 5916,
-      "sha256": "cdf60788131a0f4bbcf581be49d5c7f91d9ef1783e1bb3ba4395b6d897097c24"
+      "size_bytes": 11684,
+      "sha256": "f9fc1b6384abb76633dee83a7f86ac36669a7705496d57d69d4cb2a7a72bf162"
     },
     {
       "path": "docs/ARTIFACT_INDEX_AND_DECISION_RECORD.md",
@@ -123,28 +123,28 @@
     },
     {
       "path": "docs/FINAL_MODEL_DECISION.md",
-      "size_bytes": 8344,
-      "sha256": "46d730a3c7910210da30584db78b4fcf3b5e3905f427e91b300bee55745ca117"
+      "size_bytes": 10472,
+      "sha256": "e15dc7e56c449c97ba03d3d1892370acf851c1ce256a3e2186862b7581536b4e"
     },
     {
       "path": "docs/DEFENSE_QA.md",
-      "size_bytes": 14620,
-      "sha256": "04a035b9e22b121e00f6932d9fbef569f810dfb2719df609dee675a046c150dd"
+      "size_bytes": 47358,
+      "sha256": "50bdf2d267d2e820bc961ee00f6d73fb744e7cc8600cfc987528ac4a892cecf0"
     },
     {
       "path": "docs/MODEL_AND_DATASET_CARD.md",
-      "size_bytes": 3399,
-      "sha256": "0491c44ddb13055f355d978cce82b767a697df08cdc0b60053f90212933964eb"
+      "size_bytes": 4835,
+      "sha256": "3da110590602b9913b6388103d9c422015bc0468639bcee55448b011b5fa66c6"
     },
     {
       "path": "docs/REPRODUCTION_GUIDE.md",
-      "size_bytes": 9621,
-      "sha256": "4f90d188b529119fcc0f43db03755f3873e264d73872249d40387e8bfa04091b"
+      "size_bytes": 10753,
+      "sha256": "4065fdcf0b98e8657b4a15b052d8a8c257fc26e0183634fcf0d0aebc5b4fb809"
     },
     {
       "path": "docs/RESEARCH_PROTOCOLS.md",
-      "size_bytes": 5395,
-      "sha256": "acb628ac6799ef526c0e6b5408f1e769174a7d152ebd2488df4b50b9bfefdec1"
+      "size_bytes": 22627,
+      "sha256": "131e4e49ae423fd06aa872e9026960ce06759092c1bada660377c9ee10654f72"
     },
     {
       "path": "experiments/span_verification_kb_v3/stage2_verifier_cv_table.csv",
@@ -189,7 +189,7 @@
     {
       "path": "experiments/diagnostics/data_and_split_integrity_audit.json",
       "size_bytes": 7134,
-      "sha256": "ff280949240ea73926ec0f5f56d97f47ac20d7937075689755fdeb95c91f34d5"
+      "sha256": "667314d7c4ceaee0a43e2232325f3168c521aa3817f088404bb4b65bbc3a467b"
     },
     {
       "path": "experiments/diagnostics/historical_impact_and_decision_matrix.json",
@@ -263,18 +263,18 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 37936,
-      "sha256": "c6043633345a2d9f8bc68b662fe09c76686e4fcb61e3b935bbb1010173206a0a"
+      "size_bytes": 48010,
+      "sha256": "5c5cd1e93d977dd7253560994cec2a52f94472f399783d32c3eed5ad77140ee3"
     },
     {
       "path": "research_log.md",
-      "size_bytes": 330962,
-      "sha256": "0c41fa065adeb7668bb7e10d3d73dc35b76150043e427cc6142a5d6faf6f2ff7"
+      "size_bytes": 359609,
+      "sha256": "545bf3a81b2a3f29132b137db2aaa4101ba5b2d0542216be1ce2677eb4a4a2cc"
     },
     {
       "path": "docs/CHECKPOINT_REPLAY.md",
-      "size_bytes": 3347,
-      "sha256": "f2d363734665983ce34a36e4277c6ac2120e763811c11cbd807d743efe9ac843"
+      "size_bytes": 4366,
+      "sha256": "c507a7ff32c120d1cf2abcb1776d49d536cfa14d1abcb4048aafce18d3dac932"
     },
     {
       "path": "scripts/replay_stage2_checkpoints.py",

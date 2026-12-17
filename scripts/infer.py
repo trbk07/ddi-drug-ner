@@ -39,7 +39,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.data.bio_decoder import viterbi_decode_constrained_bio  # noqa: E402
+from src.data.bio_decoder import (  # noqa: E402
+    diagnose_tag_transitions,
+    viterbi_decode_constrained_bio,
+)
 from src.data.corpus_inventory import load_yaml_config  # noqa: E402
 from src.data.entity_representation import (  # noqa: E402
     IGNORE_INDEX,
@@ -51,8 +54,17 @@ from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import CanonicalSentence  # noqa: E402
 from src.evaluation.span_ensemble import span_level_majority_ensemble  # noqa: E402
 from src.evaluation.strict_span_evaluator import EntitySpanRecord  # noqa: E402
-from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
+from src.models.crf_token_classifier import (  # noqa: E402
+    load_crf_state_if_present,
+    pack_emissions_by_positions,
+)
 from src.models.token_classifier import load_token_classifier  # noqa: E402
+from src.models.two_stage_inference import (  # noqa: E402
+    aggregate_stage1_family_predictions,
+    run_stage2_verification,
+    validate_stage2_artifacts,
+)
+from src.training.evaluator_loop import structural_active_positions  # noqa: E402
 from src.utils.cache_provenance import sha256_file  # noqa: E402
 
 
@@ -108,6 +120,34 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help="Optional pharmacological KB snapshot (.json/.json.gz) when Stage-2 verification is enabled.",
+    )
+    parser.add_argument(
+        "--expected-kb-sha256",
+        type=str,
+        default=None,
+        help="Optional expected SHA-256 digest for --kb-snapshot-json.",
+    )
+    parser.add_argument(
+        "--stage2-context-window",
+        type=int,
+        default=2,
+        help="Same-document +/-W neighbor sentences for Stage-2 abstract-context encoding.",
+    )
+    parser.add_argument(
+        "--stage2-max-length",
+        type=int,
+        default=384,
+        help="Max token length for Stage-2 candidate verification.",
+    )
+    parser.add_argument(
+        "--no-single-vote-margin",
+        action="store_true",
+        help="Disable K3 single-vote margin when decoding calibrated Stage-2 probabilities.",
+    )
+    parser.add_argument(
+        "--strict-domain",
+        action="store_true",
+        help="Fail fast if a sentence carries an unknown domain absent from Stage-2 domain_thresholds.",
     )
     parser.add_argument("--text", type=str, nargs="*", help="One or more ordered sentences from a document.")
     parser.add_argument(
@@ -170,12 +210,30 @@ def _load_sibling_run_config(checkpoint: Path) -> dict[str, Any]:
     return {}
 
 
+def _load_checkpoint_local_metadata(checkpoint: Path) -> dict[str, Any]:
+    """Load optional checkpoint-local inference metadata so moved checkpoints stay self-contained."""
+    meta: dict[str, Any] = {}
+    for fname in ("inference_metadata.json", "label_mapping.json"):
+        fpath = checkpoint / fname
+        if fpath.is_file():
+            try:
+                loaded = json.loads(fpath.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    meta.update(loaded)
+            except (OSError, json.JSONDecodeError):
+                pass
+    return meta
+
+
 def resolve_inference_context_window(checkpoint: Path, explicit_window: int | None) -> int:
-    """Resolve cross_sentence_window from CLI override or sibling config.yaml/resolved_config.yaml."""
+    """Resolve cross_sentence_window from CLI override, checkpoint-local metadata, or sibling config."""
     if explicit_window is not None:
         if explicit_window < 0:
             raise ValueError(f"cross_sentence_window must be >= 0, got {explicit_window}")
         return int(explicit_window)
+    local_meta = _load_checkpoint_local_metadata(checkpoint)
+    if "cross_sentence_window" in local_meta and local_meta["cross_sentence_window"] is not None:
+        return int(local_meta["cross_sentence_window"])
     cfg = _load_sibling_run_config(checkpoint)
     if cfg:
         return int(cfg.get("data", {}).get("cross_sentence_window", 0))
@@ -183,13 +241,45 @@ def resolve_inference_context_window(checkpoint: Path, explicit_window: int | No
 
 
 def resolve_inference_supervision_policy(checkpoint: Path) -> str:
-    """Resolve subword supervision policy from sibling config, defaulting to first_subword."""
+    """Resolve subword supervision policy from checkpoint-local metadata or sibling config."""
+    local_meta = _load_checkpoint_local_metadata(checkpoint)
+    local_pol = local_meta.get("supervision_policy")
+    if local_pol in ("first_subword", "all_subwords"):
+        return str(local_pol)
     cfg = _load_sibling_run_config(checkpoint)
     if cfg:
         pol = cfg.get("model", {}).get("supervision_policy")
         if pol in ("first_subword", "all_subwords"):
             return str(pol)
     return "first_subword"
+
+
+def resolve_inference_max_length(
+    checkpoint: Path,
+    explicit_max_length: int | None,
+    *,
+    model: Any | None = None,
+) -> int:
+    """Resolve max_length from CLI override, checkpoint metadata, sibling config, and model limits."""
+    resolved: int | None = None
+    if explicit_max_length is not None:
+        resolved = int(explicit_max_length)
+    else:
+        local_meta = _load_checkpoint_local_metadata(checkpoint)
+        if local_meta.get("max_length") is not None:
+            resolved = int(local_meta["max_length"])
+        else:
+            cfg = _load_sibling_run_config(checkpoint)
+            if cfg and cfg.get("model", {}).get("max_length") is not None:
+                resolved = int(cfg["model"]["max_length"])
+            else:
+                resolved = 512
+    if resolved < 8:
+        raise ValueError(f"max_length must be >= 8, got {resolved}.")
+    max_pos = getattr(getattr(model, "config", None), "max_position_embeddings", None)
+    if isinstance(max_pos, int) and max_pos > 0 and resolved > max_pos:
+        resolved = max_pos
+    return int(resolved)
 
 
 def resolve_inference_tag_scheme(
@@ -230,11 +320,14 @@ def resolve_inference_tag_scheme(
 
 
 def resolve_inference_casing(checkpoint: Path, explicit_casing: str = "auto") -> str:
-    """Resolve tokenizer casing from explicit flag, sibling run config, or tokenizer_config.json."""
+    """Resolve tokenizer casing from explicit flag, checkpoint metadata, sibling config, or tokenizer_config."""
     if explicit_casing in ("cased", "uncased"):
         return explicit_casing
     if explicit_casing != "auto":
         raise ValueError(f"Invalid casing '{explicit_casing}'; expected 'auto', 'cased', or 'uncased'.")
+    local_meta = _load_checkpoint_local_metadata(checkpoint)
+    if local_meta.get("casing") in ("cased", "uncased"):
+        return str(local_meta["casing"])
     cfg = _load_sibling_run_config(checkpoint)
     cfg_casing = cfg.get("model", {}).get("casing") if cfg else None
     if cfg_casing in ("cased", "uncased"):
@@ -282,7 +375,12 @@ def build_inference_sentences(
     input_jsonl: Path | None,
     input_txt: Path | None = None,
 ) -> list[CanonicalSentence]:
-    """Convert CLI texts, JSONL, or plain-text lines into CanonicalSentence objects."""
+    """Convert CLI texts, JSONL, or plain-text lines into CanonicalSentence objects.
+
+    Preserves exact raw text (including leading/trailing spaces in plain-text lines,
+    stripping only line terminators ``\\r\\n``) so character offsets align verbatim with
+    the original input, and fails fast on duplicate ``sentence_id`` values.
+    """
     sentences: list[CanonicalSentence] = []
     if texts:
         for idx, t in enumerate(texts):
@@ -301,6 +399,8 @@ def build_inference_sentences(
             if not line.strip():
                 continue
             rec = json.loads(line)
+            if "text" not in rec or not isinstance(rec["text"], str):
+                raise ValueError(f"JSONL line {idx + 1} in {input_jsonl} missing string 'text' field.")
             sid = str(rec.get("sentence_id", f"input.doc0.s{idx}"))
             did = str(rec.get("document_id") or (sid.rsplit(".", 1)[0] if "." in sid else "input.doc0"))
             sentences.append(
@@ -309,14 +409,14 @@ def build_inference_sentences(
                     document_id=did,
                     source=str(rec.get("source", "Input")),
                     source_file=str(rec.get("source_file", input_jsonl.name)),
-                    text=str(rec["text"]),
+                    text=rec["text"],
                     entities=(),
                 )
             )
     if input_txt:
-        for idx, line in enumerate(input_txt.read_text(encoding="utf-8").splitlines()):
-            clean = line.strip()
-            if not clean:
+        for idx, raw_line in enumerate(input_txt.read_text(encoding="utf-8").splitlines()):
+            preserved = raw_line.rstrip("\r\n")
+            if not preserved.strip():
                 continue
             sentences.append(
                 CanonicalSentence(
@@ -324,11 +424,42 @@ def build_inference_sentences(
                     document_id="txt.doc0",
                     source="TextFile",
                     source_file=input_txt.name,
-                    text=clean,
+                    text=preserved,
                     entities=(),
                 )
             )
+
+    seen_sids: set[str] = set()
+    for sent in sentences:
+        if sent.sentence_id in seen_sids:
+            raise ValueError(
+                f"Duplicate sentence_id '{sent.sentence_id}' in inference input; "
+                "all sentence IDs must be unique."
+            )
+        seen_sids.add(sent.sentence_id)
     return sentences
+
+
+def validate_context_document_ordering(
+    sentences: list[CanonicalSentence],
+    cross_sentence_window: int,
+) -> None:
+    """Fail fast when cross-sentence context is enabled and documents are interleaved."""
+    if int(cross_sentence_window) <= 0:
+        return
+    closed_docs: set[str] = set()
+    prev_doc: str | None = None
+    for sent in sentences:
+        if sent.document_id != prev_doc:
+            if sent.document_id in closed_docs:
+                raise ValueError(
+                    f"Non-contiguous sentences for document_id '{sent.document_id}' with "
+                    f"cross_sentence_window={cross_sentence_window}; group sentences by document "
+                    "in reading order before running context-aware inference."
+                )
+            if prev_doc is not None:
+                closed_docs.add(prev_doc)
+            prev_doc = sent.document_id
 
 
 def _softmax_probs(scores: list[float]) -> list[float]:
@@ -340,88 +471,46 @@ def _softmax_probs(scores: list[float]) -> list[float]:
     return [v / z for v in exps]
 
 
-def decode_logits_for_sentence(
+def _assemble_decoded_entities(
+    *,
     sentence_id: str,
     text: str,
-    logits_row: list[list[float]],
+    active_idx: list[int],
+    active_tags: list[int],
+    active_scores: list[list[float]] | None,
     offsets: list[tuple[int, int]],
     word_ids: list[int | None],
-    decoding: str = "argmax",
-    crf: Any | None = None,
-    *,
-    last_hidden_row: Any | None = None,
-    span_refiner: Any | None = None,
-    tag_scheme: str | None = None,
-    include_confidence: bool = False,
-) -> list[dict[str, Any]]:
-    """Decode token logits into canonical character spans for a single sentence."""
-    if tag_scheme is None:
-        if crf is not None and getattr(crf, "tag_scheme", None) in ("bio", "bioes"):
-            resolved_scheme = str(crf.tag_scheme)
-        elif logits_row and len(logits_row[0]) == 17:
-            resolved_scheme = "bioes"
-        else:
-            resolved_scheme = "bio"
-    else:
-        resolved_scheme = str(tag_scheme)
-    tag_labels = get_tag_labels(resolved_scheme)
-
+    decoding: str,
+    resolved_scheme: str,
+    tag_labels: tuple[str, ...],
+    supervision_policy: str,
+    include_confidence: bool,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Decode active tag IDs into canonical entity dicts plus pre-repair transition diagnostics."""
+    diag = diagnose_tag_transitions(
+        active_tags, labels=tag_labels, tag_scheme=resolved_scheme
+    )
     seq_len = len(offsets)
-    active_idx: list[int] = []
-    seen_words: set[int] = set()
-    for pos in range(seq_len):
-        s, e = offsets[pos]
-        if s == 0 and e == 0:
-            continue
-        wid = word_ids[pos]
-        if wid is None or wid in seen_words:
-            continue
-        seen_words.add(wid)
-        active_idx.append(pos)
-
-    active_scores = [logits_row[pos] for pos in active_idx]
-    if decoding == "crf":
-        if crf is None:
-            raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
-        if not active_scores:
-            active_tags: list[int] = []
-        else:
-            import torch
-
-            device = next(crf.parameters()).device
-            emissions = torch.tensor([active_scores], dtype=torch.float32, device=device)
-            mask = torch.ones((1, len(active_scores)), dtype=torch.bool, device=device)
-            crf_paths = crf.decode(emissions, mask)
-            if span_refiner is not None and last_hidden_row is not None and active_idx:
-                from src.models.span_type_refiner import pack_hidden_by_positions
-
-                packed_hidden, _ = pack_hidden_by_positions(last_hidden_row.unsqueeze(0), [active_idx])
-                crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
-            active_tags = [int(t) for t in crf_paths[0]]
-    elif decoding == "viterbi":
-        active_tags = viterbi_decode_constrained_bio(
-            active_scores, tag_labels, tag_scheme=resolved_scheme
-        )
-    else:
-        active_tags = [
-            int(max(range(len(tag_labels)), key=lambda k: sc[k])) for sc in active_scores
-        ]
-
     full_labels = [IGNORE_INDEX] * seq_len
     pos_prob: dict[int, float] = {}
-    for pos, tag_id, sc in zip(active_idx, active_tags, active_scores):
-        full_labels[pos] = tag_id
-        if decoding != "crf":
-            pos_prob[pos] = float(_softmax_probs(sc)[tag_id])
+    if active_scores is not None and decoding != "crf":
+        for pos, tag_id, sc in zip(active_idx, active_tags, active_scores):
+            full_labels[pos] = int(tag_id)
+            pos_prob[pos] = float(_softmax_probs(sc)[int(tag_id)])
+    else:
+        for pos, tag_id in zip(active_idx, active_tags):
+            full_labels[pos] = int(tag_id)
 
+    decode_word_ids = word_ids if supervision_policy == "first_subword" else None
     spans = decode_bio_to_spans(
         sentence_id=sentence_id,
         text=text,
         label_ids=full_labels,
         offsets=offsets,
-        word_ids=word_ids,
+        word_ids=decode_word_ids,
         tag_scheme=resolved_scheme,
         labels=tag_labels,
+        supervision_policy=supervision_policy,
     )
     out_entities: list[dict[str, Any]] = []
     for sp in spans:
@@ -447,6 +536,97 @@ def decode_logits_for_sentence(
                 ent_dict["confidence"] = round(min(matched_probs), 6) if matched_probs else None
                 ent_dict["confidence_type"] = "softmax_token_min_prob"
         out_entities.append(ent_dict)
+    return out_entities, diag
+
+
+def decode_logits_for_sentence(
+    sentence_id: str,
+    text: str,
+    logits_row: list[list[float]],
+    offsets: list[tuple[int, int]],
+    word_ids: list[int | None],
+    decoding: str = "argmax",
+    crf: Any | None = None,
+    *,
+    last_hidden_row: Any | None = None,
+    span_refiner: Any | None = None,
+    tag_scheme: str | None = None,
+    supervision_policy: str = "first_subword",
+    include_confidence: bool = False,
+    return_diagnostics: bool = False,
+) -> list[dict[str, Any]] | tuple[list[dict[str, Any]], dict[str, int]]:
+    """Decode token logits into canonical character spans for a single sentence."""
+    if decoding not in ("argmax", "viterbi", "crf"):
+        raise ValueError(
+            f"Unsupported decoding '{decoding}'; expected 'argmax', 'viterbi', or 'crf'."
+        )
+    if tag_scheme is None:
+        if crf is not None and getattr(crf, "tag_scheme", None) in ("bio", "bioes"):
+            resolved_scheme = str(crf.tag_scheme)
+        elif logits_row and len(logits_row[0]) == 17:
+            resolved_scheme = "bioes"
+        else:
+            resolved_scheme = "bio"
+    else:
+        resolved_scheme = str(tag_scheme)
+    tag_labels = get_tag_labels(resolved_scheme)
+
+    active_idx = structural_active_positions(
+        offsets=offsets,
+        word_ids=word_ids,
+        supervision_policy=supervision_policy,
+    )
+    active_scores = [logits_row[pos] for pos in active_idx]
+    if decoding == "crf":
+        if crf is None:
+            raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
+        if not active_scores:
+            active_tags: list[int] = []
+        else:
+            import torch
+
+            device = next(crf.parameters()).device
+            emissions = torch.tensor([active_scores], dtype=torch.float32, device=device)
+            mask = torch.ones((1, len(active_scores)), dtype=torch.bool, device=device)
+            crf_paths = crf.decode(emissions, mask)
+            if span_refiner is not None and last_hidden_row is not None and active_idx:
+                from src.models.span_type_refiner import pack_hidden_by_positions
+
+                packed_hidden, _ = pack_hidden_by_positions(last_hidden_row.unsqueeze(0), [active_idx])
+                crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
+            active_tags = [int(t) for t in crf_paths[0]]
+    elif decoding == "viterbi":
+        active_tags = viterbi_decode_constrained_bio(
+            active_scores, tag_labels, tag_scheme=resolved_scheme
+        )
+    else:
+        for pos_sc in active_scores:
+            if len(pos_sc) != len(tag_labels):
+                raise ValueError(
+                    f"Logits width {len(pos_sc)} != expected {len(tag_labels)} for '{resolved_scheme}'."
+                )
+            if not all(math.isfinite(float(v)) for v in pos_sc):
+                raise ValueError(f"Non-finite emission score encountered for sentence '{sentence_id}'.")
+        active_tags = [
+            int(max(range(len(tag_labels)), key=lambda k: sc[k])) for sc in active_scores
+        ]
+
+    out_entities, diag = _assemble_decoded_entities(
+        sentence_id=sentence_id,
+        text=text,
+        active_idx=active_idx,
+        active_tags=active_tags,
+        active_scores=active_scores,
+        offsets=offsets,
+        word_ids=word_ids,
+        decoding=decoding,
+        resolved_scheme=resolved_scheme,
+        tag_labels=tag_labels,
+        supervision_policy=supervision_policy,
+        include_confidence=include_confidence,
+    )
+    if return_diagnostics:
+        return out_entities, diag
     return out_entities
 
 
@@ -454,20 +634,26 @@ def run_single_checkpoint_inference(
     checkpoint: Path,
     sentences: list[CanonicalSentence],
     casing: str,
-    max_length: int,
+    max_length: int | None,
     explicit_window: int | None,
     requested_decoding: str,
     device: Any,
     batch_size: int = 16,
     include_confidence: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Run batched inference for a single checkpoint and return predictions plus provenance."""
+    """Run batched inference for a single checkpoint and return predictions plus provenance.
+
+    Uses batched CRF decoding (single ``pack_emissions_by_positions`` + ``crf.decode``
+    per mini-batch, matching ``evaluator_loop.py``) to avoid per-sentence host-device
+    synchronization while preserving exact decoding parity.
+    """
     import torch
     from torch.utils.data import DataLoader
 
     from src.models.span_type_refiner import load_span_refiner_if_present
 
     resolved_window = resolve_inference_context_window(checkpoint, explicit_window)
+    validate_context_document_ordering(sentences, resolved_window)
     resolved_casing = resolve_inference_casing(checkpoint, casing)
     resolved_policy = resolve_inference_supervision_policy(checkpoint)
     if resolved_window > 0 and len(sentences) == 1:
@@ -482,6 +668,8 @@ def run_single_checkpoint_inference(
     crf = load_crf_state_if_present(checkpoint, device=device)
     span_refiner = load_span_refiner_if_present(checkpoint, device=device)
     resolved_tag_scheme = resolve_inference_tag_scheme(checkpoint, model=model, crf=crf)
+    resolved_max_length = resolve_inference_max_length(checkpoint, max_length, model=model)
+    tag_labels = get_tag_labels(resolved_tag_scheme)
 
     decoding = requested_decoding
     if decoding == "auto":
@@ -494,7 +682,7 @@ def run_single_checkpoint_inference(
     encoded_examples, _ = prepare_encoded_examples(
         sentences=sentences,
         tokenizer=tokenizer,
-        max_length=max_length,
+        max_length=resolved_max_length,
         supervision_policy=resolved_policy,
         cross_sentence_window=resolved_window,
         tag_scheme=resolved_tag_scheme,
@@ -511,60 +699,145 @@ def run_single_checkpoint_inference(
     prov = _collect_checkpoint_provenance(checkpoint)
     need_hidden = bool(span_refiner is not None and decoding == "crf")
     results: list[dict[str, Any]] = []
+    invalid_trans_total = 0
     ex_cursor = 0
     with torch.no_grad():
         for batch in dataloader:
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
+            bsz = int(input_ids.size(0))
+            batch_examples = encoded_examples[ex_cursor : ex_cursor + bsz]
+            ex_cursor += bsz
+            if int(input_ids.size(1)) == 0:
+                for ex in batch_examples:
+                    results.append(
+                        {
+                            "sentence_id": ex["sentence_id"],
+                            "document_id": ex["document_id"],
+                            "source": ex["source"],
+                            "text": ex["text"],
+                            "cross_sentence_window": resolved_window,
+                            "casing": resolved_casing,
+                            "tag_scheme": resolved_tag_scheme,
+                            "supervision_policy": resolved_policy,
+                            "max_length": resolved_max_length,
+                            "decoding": decoding,
+                            "invalid_transitions_before_repair": 0,
+                            "provenance": prov,
+                            "entities": [],
+                        }
+                    )
+                continue
             if need_hidden:
                 out = model(input_ids=input_ids, attention_mask=attention_mask, output_hidden_states=True)
-                batch_logits = out.logits.cpu()
+                batch_logits_dev = out.logits
                 batch_hidden = out.hidden_states[-1]
             else:
-                batch_logits = model(input_ids=input_ids, attention_mask=attention_mask).logits.cpu()
+                batch_logits_dev = model(input_ids=input_ids, attention_mask=attention_mask).logits
                 batch_hidden = None
 
-            bsz = int(batch_logits.size(0))
-            for i in range(bsz):
-                ex = encoded_examples[ex_cursor]
-                ex_cursor += 1
-                seq_len = len(ex["offset_mapping"])
-                logits_row = batch_logits[i, :seq_len].tolist()
-                last_h = batch_hidden[i, :seq_len] if batch_hidden is not None else None
-                entities = decode_logits_for_sentence(
-                    sentence_id=ex["sentence_id"],
-                    text=ex["text"],
-                    logits_row=logits_row,
-                    offsets=ex["offset_mapping"],
-                    word_ids=ex["word_ids"],
-                    decoding=decoding,
-                    crf=crf,
-                    last_hidden_row=last_h,
-                    span_refiner=span_refiner,
-                    tag_scheme=resolved_tag_scheme,
-                    include_confidence=include_confidence,
+            if decoding == "crf":
+                assert crf is not None
+                batch_active_pos = [
+                    structural_active_positions(
+                        offsets=ex["offset_mapping"],
+                        word_ids=ex["word_ids"],
+                        supervision_policy=resolved_policy,
+                    )
+                    for ex in batch_examples
+                ]
+                packed_emit, packed_mask = pack_emissions_by_positions(
+                    batch_logits_dev, batch_active_pos
                 )
-                results.append(
-                    {
-                        "sentence_id": ex["sentence_id"],
-                        "document_id": ex["document_id"],
-                        "text": ex["text"],
-                        "cross_sentence_window": resolved_window,
-                        "casing": resolved_casing,
-                        "tag_scheme": resolved_tag_scheme,
-                        "supervision_policy": resolved_policy,
-                        "decoding": decoding,
-                        "provenance": prov,
-                        "entities": entities,
-                    }
-                )
+                crf_paths = crf.decode(packed_emit, packed_mask)
+                if span_refiner is not None and batch_hidden is not None:
+                    from src.models.span_type_refiner import pack_hidden_by_positions
+
+                    packed_hidden, _ = pack_hidden_by_positions(batch_hidden, batch_active_pos)
+                    crf_paths = span_refiner.refine_crf_paths(crf_paths, packed_hidden)
+
+                for i, ex in enumerate(batch_examples):
+                    entities, diag = _assemble_decoded_entities(
+                        sentence_id=ex["sentence_id"],
+                        text=ex["text"],
+                        active_idx=batch_active_pos[i],
+                        active_tags=[int(t) for t in crf_paths[i]],
+                        active_scores=None,
+                        offsets=ex["offset_mapping"],
+                        word_ids=ex["word_ids"],
+                        decoding=decoding,
+                        resolved_scheme=resolved_tag_scheme,
+                        tag_labels=tag_labels,
+                        supervision_policy=resolved_policy,
+                        include_confidence=include_confidence,
+                    )
+                    invalid_trans_total += diag["total_invalid_transitions"]
+                    results.append(
+                        {
+                            "sentence_id": ex["sentence_id"],
+                            "document_id": ex["document_id"],
+                            "source": ex["source"],
+                            "text": ex["text"],
+                            "cross_sentence_window": resolved_window,
+                            "casing": resolved_casing,
+                            "tag_scheme": resolved_tag_scheme,
+                            "supervision_policy": resolved_policy,
+                            "max_length": resolved_max_length,
+                            "decoding": decoding,
+                            "invalid_transitions_before_repair": diag["total_invalid_transitions"],
+                            "provenance": prov,
+                            "entities": entities,
+                        }
+                    )
+            else:
+                batch_logits_cpu = batch_logits_dev.cpu()
+                for i, ex in enumerate(batch_examples):
+                    seq_len = len(ex["offset_mapping"])
+                    logits_row = batch_logits_cpu[i, :seq_len].tolist()
+                    entities, diag = decode_logits_for_sentence(
+                        sentence_id=ex["sentence_id"],
+                        text=ex["text"],
+                        logits_row=logits_row,
+                        offsets=ex["offset_mapping"],
+                        word_ids=ex["word_ids"],
+                        decoding=decoding,
+                        crf=None,
+                        tag_scheme=resolved_tag_scheme,
+                        supervision_policy=resolved_policy,
+                        include_confidence=include_confidence,
+                        return_diagnostics=True,
+                    )
+                    invalid_trans_total += diag["total_invalid_transitions"]
+                    results.append(
+                        {
+                            "sentence_id": ex["sentence_id"],
+                            "document_id": ex["document_id"],
+                            "source": ex["source"],
+                            "text": ex["text"],
+                            "cross_sentence_window": resolved_window,
+                            "casing": resolved_casing,
+                            "tag_scheme": resolved_tag_scheme,
+                            "supervision_policy": resolved_policy,
+                            "max_length": resolved_max_length,
+                            "decoding": decoding,
+                            "invalid_transitions_before_repair": diag["total_invalid_transitions"],
+                            "provenance": prov,
+                            "entities": entities,
+                        }
+                    )
     meta = {
         **prov,
         "casing": resolved_casing,
         "tag_scheme": resolved_tag_scheme,
         "supervision_policy": resolved_policy,
+        "max_length": resolved_max_length,
         "cross_sentence_window": resolved_window,
         "decoding": decoding,
+        "invalid_transitions_before_repair_total": invalid_trans_total,
+        "truncated_sentences": sum(1 for ex in encoded_examples if ex.get("target_truncated")),
+        "partial_word_truncated_sentences": sum(
+            1 for ex in encoded_examples if ex.get("partial_word_truncated")
+        ),
     }
     return results, meta
 
@@ -599,8 +872,8 @@ def ensemble_sentence_results(
 
     vote_counts: dict[tuple[str, tuple[tuple[int, int], ...], str], int] = defaultdict(int)
     for recs in model_preds:
-        for rec in recs:
-            vote_counts[rec.key()] += 1
+        for unique_key in {rec.key() for rec in recs}:
+            vote_counts[unique_key] += 1
 
     n_members = max(1, len(member_metas))
     member_labels = [m["checkpoint"] for m in member_metas]
@@ -610,13 +883,19 @@ def ensemble_sentence_results(
             by_sid.get(sent.sentence_id, []),
             key=lambda rec: (rec.spans[0][0], rec.spans[-1][1], rec.type),
         )
-        entities = [
-            (
+        entities = []
+        for rec in sent_recs:
+            conf_val = round(vote_counts[rec.key()] / float(n_members), 6)
+            if not (0.0 <= conf_val <= 1.0):
+                raise ValueError(
+                    f"Ensemble confidence out of [0, 1] for {rec.key()}: {conf_val}"
+                )
+            entities.append(
                 {
                     "spans": [[s, e] for s, e in rec.spans],
                     "type": rec.type,
                     "text": " ".join(sent.text[s:e] for s, e in rec.spans),
-                    "confidence": round(vote_counts[rec.key()] / float(n_members), 6),
+                    "confidence": conf_val,
                     "confidence_type": "ensemble_vote_fraction",
                 }
                 if include_confidence
@@ -626,8 +905,6 @@ def ensemble_sentence_results(
                     "text": " ".join(sent.text[s:e] for s, e in rec.spans),
                 }
             )
-            for rec in sent_recs
-        ]
         output.append(
             {
                 "sentence_id": sent.sentence_id,
@@ -642,28 +919,97 @@ def ensemble_sentence_results(
     return output
 
 
-def _resolve_tier_args(args: argparse.Namespace) -> None:
+def _results_to_span_records(
+    sent_outputs: list[dict[str, Any]],
+    sources_by_sid: dict[str, str],
+) -> list[EntitySpanRecord]:
+    records: list[EntitySpanRecord] = []
+    for item in sent_outputs:
+        sid = str(item["sentence_id"])
+        src = sources_by_sid.get(sid)
+        for ent in item["entities"]:
+            spans = tuple((int(s), int(e)) for s, e in ent["spans"])
+            records.append(
+                EntitySpanRecord(
+                    sentence_id=sid, spans=spans, type=str(ent["type"]), source=src
+                )
+            )
+    return records
+
+
+def _has_stage1_weights(ckpt_dir: Path) -> bool:
+    return (ckpt_dir / "model.safetensors").is_file() or (ckpt_dir / "pytorch_model.bin").is_file()
+
+
+def _resolve_tier_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Resolve named tier from configs/inference_tiers.yaml into CLI arguments and Stage-2 options."""
+    tier_runtime: dict[str, Any] = {
+        "stage1_families": None,
+        "stage1_min_votes_per_family": 2,
+        "expected_kb_dim": None,
+        "expected_stage1_dim": 7,
+        "expected_kb_sha256": args.expected_kb_sha256,
+        "use_single_vote_margin": not bool(args.no_single_vote_margin),
+    }
     if not args.tier:
-        return
+        return tier_runtime
+
     tiers_path = _resolve_repo_path(args.tiers_config)
     tiers_cfg = load_yaml_config(tiers_path).get("tiers", {})
     if args.tier not in tiers_cfg:
         raise SystemExit(f"Unknown tier '{args.tier}'. Available tiers: {sorted(tiers_cfg.keys())}")
     spec = tiers_cfg[args.tier]
     if spec.get("kind") == "two_stage_antimem_kbv3":
+        raw_families = spec.get("stage1_families")
+        if not isinstance(raw_families, dict) or not raw_families:
+            raise SystemExit(
+                f"Tier '{args.tier}' is missing required 'stage1_families' registry in {tiers_path}."
+            )
+        resolved_families: dict[str, list[Path]] = {}
+        missing_s1: list[str] = []
+        for fam_name, fam_paths in raw_families.items():
+            resolved_list = [_resolve_repo_path(Path(p)) for p in fam_paths]
+            resolved_families[str(fam_name)] = resolved_list
+            for p in resolved_list:
+                if not _has_stage1_weights(p):
+                    missing_s1.append(f"{fam_name}:{p}")
         s2_paths = [_resolve_repo_path(Path(p)) for p in spec.get("stage2_checkpoints", [])]
-        missing = [str(p) for p in s2_paths if not (p / "verifier_state.pt").is_file()]
-        if missing:
+        missing_s2 = [str(p) for p in s2_paths if not (p / "verifier_state.pt").is_file()]
+        if missing_s1 or missing_s2:
+            detail = (
+                f"Stage-1 missing ({len(missing_s1)}, e.g. {missing_s1[0]})"
+                if missing_s1
+                else f"Stage-2 missing ({len(missing_s2)}, e.g. {missing_s2[0]})"
+            )
             raise SystemExit(
                 f"Tier '{args.tier}' ({spec.get('canonical_system_id')}) requires downloading external Stage-1/Stage-2 weights "
-                f"(verifier_state.pt missing locally for: {missing[0]}). Use '--tier local_demo' for offline local CPU inference, "
+                f"({detail}). Refusing silent fallback to Stage-1. Use '--tier local_demo' for offline local CPU inference, "
                 f"or see {spec.get('external_artifact_bundle')}."
             )
+        tier_runtime["stage1_families"] = resolved_families
+        tier_runtime["stage1_min_votes_per_family"] = int(spec.get("stage1_min_votes_per_family", 2))
+        if args.stage2_checkpoints is None:
+            args.stage2_checkpoints = s2_paths
+        if args.calibrators is None and spec.get("calibrators"):
+            args.calibrators = [_resolve_repo_path(Path(p)) for p in spec["calibrators"]]
+        if args.kb_snapshot_json is None and spec.get("kb_snapshot_json"):
+            args.kb_snapshot_json = _resolve_repo_path(Path(spec["kb_snapshot_json"]))
+        if tier_runtime["expected_kb_sha256"] is None and spec.get("kb_snapshot_sha256"):
+            tier_runtime["expected_kb_sha256"] = str(spec["kb_snapshot_sha256"])
+        if spec.get("kb_feature_dim") is not None:
+            tier_runtime["expected_kb_dim"] = int(spec["kb_feature_dim"])
+        if spec.get("stage1_feature_dim") is not None:
+            tier_runtime["expected_stage1_dim"] = int(spec["stage1_feature_dim"])
+        if spec.get("stage2_context_window") is not None:
+            args.stage2_context_window = int(spec["stage2_context_window"])
+        if spec.get("stage2_max_length") is not None:
+            args.stage2_max_length = int(spec["stage2_max_length"])
+        if spec.get("use_single_vote_margin") is not None and not args.no_single_vote_margin:
+            tier_runtime["use_single_vote_margin"] = bool(spec["use_single_vote_margin"])
+        return tier_runtime
+
     ckpts = [_resolve_repo_path(Path(p)) for p in spec.get("checkpoints", [])]
-    missing_ckpts = [
-        str(p) for p in ckpts
-        if not ((p / "model.safetensors").is_file() or (p / "pytorch_model.bin").is_file())
-    ]
+    missing_ckpts = [str(p) for p in ckpts if not _has_stage1_weights(p)]
     if missing_ckpts:
         raise SystemExit(
             f"Tier '{args.tier}' weights are not present locally ({missing_ckpts[0]}). "
@@ -677,24 +1023,45 @@ def _resolve_tier_args(args: argparse.Namespace) -> None:
             args.min_votes = int(spec["min_votes"])
     if args.decoding == "auto" and spec.get("decoding"):
         args.decoding = str(spec["decoding"])
+    return tier_runtime
 
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
-    _resolve_tier_args(args)
+    tier_runtime = _resolve_tier_args(args)
+    stage1_families: dict[str, list[Path]] | None = tier_runtime["stage1_families"]
 
-    if (args.checkpoint is None) == (args.checkpoints is None):
-        raise SystemExit("Provide either --tier, --checkpoint, or --checkpoints.")
-    if args.checkpoints is not None and len(args.checkpoints) < 2:
-        raise SystemExit("--checkpoints requires at least 2 checkpoint directories.")
+    if stage1_families is None:
+        if (args.checkpoint is None) == (args.checkpoints is None):
+            raise SystemExit("Provide either --tier, --checkpoint, or --checkpoints.")
+        if args.checkpoints is not None and len(args.checkpoints) < 2:
+            raise SystemExit("--checkpoints requires at least 2 checkpoint directories.")
     if not args.text and not args.input_jsonl and not args.input_txt:
         raise SystemExit("Provide at least one of --text, --input-jsonl, or --input-txt.")
-    if args.stage2_checkpoints:
-        missing_s2 = [str(p) for p in args.stage2_checkpoints if not (_resolve_repo_path(p) / "verifier_state.pt").is_file()]
-        if missing_s2:
-            raise SystemExit(
-                f"Stage-2 verifier_state.pt not found locally for: {missing_s2}. Cannot run live Stage-2 inference without downloaded verifier weights."
+
+    stage2_enabled = bool(args.stage2_checkpoints)
+    if not stage2_enabled and (args.calibrators or args.kb_snapshot_json):
+        raise SystemExit(
+            "--calibrators and --kb-snapshot-json require --stage2-checkpoints (or --tier research)."
+        )
+
+    resolved_s2_ckpts = [_resolve_repo_path(p) for p in args.stage2_checkpoints] if stage2_enabled else None
+    resolved_cals = [_resolve_repo_path(p) for p in args.calibrators] if args.calibrators else None
+    resolved_kb = _resolve_repo_path(args.kb_snapshot_json) if args.kb_snapshot_json else None
+
+    if stage2_enabled:
+        assert resolved_s2_ckpts is not None
+        try:
+            validate_stage2_artifacts(
+                stage2_checkpoints=resolved_s2_ckpts,
+                calibrators=resolved_cals,
+                kb_snapshot_json=resolved_kb,
+                expected_stage1_dim=int(tier_runtime["expected_stage1_dim"]),
+                expected_kb_dim=tier_runtime["expected_kb_dim"],
+                expected_kb_sha256=tier_runtime["expected_kb_sha256"],
             )
+        except (FileNotFoundError, ValueError) as exc:
+            raise SystemExit(f"Stage-2 preflight validation failed: {exc}") from exc
 
     import torch
 
@@ -706,7 +1073,97 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit("--device cuda requested, but CUDA is unavailable.")
         device = torch.device(args.device)
 
-    if args.checkpoint is not None:
+    sources_by_sid = {s.sentence_id: s.source for s in sentences}
+
+    if stage2_enabled:
+        assert resolved_s2_ckpts is not None
+        stage1_member_preds: dict[str, list[EntitySpanRecord]] = {}
+        stage1_metas: dict[str, Any] = {}
+        if stage1_families is not None:
+            fam_raw: dict[str, list[list[EntitySpanRecord]]] = {}
+            fam_meta: dict[str, list[dict[str, Any]]] = {}
+            for fam_name, ckpt_paths in sorted(stage1_families.items()):
+                fam_raw[fam_name] = []
+                fam_meta[fam_name] = []
+                for ckpt in ckpt_paths:
+                    res, meta = run_single_checkpoint_inference(
+                        checkpoint=ckpt,
+                        sentences=sentences,
+                        casing=args.casing,
+                        max_length=args.max_length,
+                        explicit_window=args.cross_sentence_window,
+                        requested_decoding=args.decoding,
+                        device=device,
+                        batch_size=args.batch_size,
+                        include_confidence=False,
+                    )
+                    fam_raw[fam_name].append(_results_to_span_records(res, sources_by_sid))
+                    fam_meta[fam_name].append(meta)
+            stage1_member_preds = aggregate_stage1_family_predictions(
+                fam_raw,
+                min_votes_per_family=int(tier_runtime["stage1_min_votes_per_family"]),
+                resolve_overlaps=True,
+            )
+            stage1_metas = {
+                "mode": "family_bagged",
+                "min_votes_per_family": int(tier_runtime["stage1_min_votes_per_family"]),
+                "families": fam_meta,
+            }
+        elif args.checkpoint is not None:
+            ckpt = _resolve_repo_path(args.checkpoint)
+            res, meta = run_single_checkpoint_inference(
+                checkpoint=ckpt,
+                sentences=sentences,
+                casing=args.casing,
+                max_length=args.max_length,
+                explicit_window=args.cross_sentence_window,
+                requested_decoding=args.decoding,
+                device=device,
+                batch_size=args.batch_size,
+                include_confidence=False,
+            )
+            stage1_member_preds["stage1_member_0"] = _results_to_span_records(res, sources_by_sid)
+            stage1_metas = {"mode": "single_stage1", "members": [meta]}
+        else:
+            assert args.checkpoints is not None
+            m_list: list[dict[str, Any]] = []
+            for idx, ckpt_raw in enumerate(args.checkpoints):
+                ckpt = _resolve_repo_path(ckpt_raw)
+                res, meta = run_single_checkpoint_inference(
+                    checkpoint=ckpt,
+                    sentences=sentences,
+                    casing=args.casing,
+                    max_length=args.max_length,
+                    explicit_window=args.cross_sentence_window,
+                    requested_decoding=args.decoding,
+                    device=device,
+                    batch_size=args.batch_size,
+                    include_confidence=False,
+                )
+                stage1_member_preds[f"stage1_member_{idx}"] = _results_to_span_records(
+                    res, sources_by_sid
+                )
+                m_list.append(meta)
+            stage1_metas = {"mode": "multi_stage1_union", "members": m_list}
+
+        results, _ = run_stage2_verification(
+            sentences=sentences,
+            stage1_member_predictions=stage1_member_preds,
+            stage2_checkpoints=resolved_s2_ckpts,
+            calibrators=resolved_cals,
+            kb_snapshot_json=resolved_kb,
+            device=device,
+            context_window=int(args.stage2_context_window),
+            max_length=int(args.stage2_max_length),
+            batch_size=int(args.batch_size),
+            use_single_vote_margin=bool(tier_runtime["use_single_vote_margin"]),
+            strict_domain=bool(args.strict_domain),
+            expected_stage1_dim=int(tier_runtime["expected_stage1_dim"]),
+            expected_kb_dim=tier_runtime["expected_kb_dim"],
+            expected_kb_sha256=tier_runtime["expected_kb_sha256"],
+            stage1_provenance=stage1_metas,
+        )
+    elif args.checkpoint is not None:
         results, _ = run_single_checkpoint_inference(
             checkpoint=_resolve_repo_path(args.checkpoint),
             sentences=sentences,

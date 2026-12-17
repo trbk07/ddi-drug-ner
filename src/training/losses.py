@@ -149,23 +149,29 @@ def compute_rdrop_kl_loss(
 
     l1 = logits_1.float()
     l2 = logits_2.float()
-    p1 = F.softmax(l1, dim=-1)
-    log_p1 = F.log_softmax(l1, dim=-1)
-    p2 = F.softmax(l2, dim=-1)
-    log_p2 = F.log_softmax(l2, dim=-1)
+    active_mask = labels != ignore_index
+    if not active_mask.any():
+        return torch.zeros((), dtype=l1.dtype, device=l1.device, requires_grad=(l1.requires_grad or l2.requires_grad))
+
+    # Index strictly on active positions before softmax/log_softmax so NaN/Inf logits on
+    # masked/padded tokens can never propagate into the loss (avoids IEEE-754 NaN * 0.0 = NaN),
+    # while preserving exact numerical parity on all valid finite inputs.
+    l1_act = l1[active_mask]
+    l2_act = l2[active_mask]
+    p1 = F.softmax(l1_act, dim=-1)
+    log_p1 = F.log_softmax(l1_act, dim=-1)
+    p2 = F.softmax(l2_act, dim=-1)
+    log_p2 = F.log_softmax(l2_act, dim=-1)
 
     kl_12 = (p1 * (log_p1 - log_p2)).sum(dim=-1)
     kl_21 = (p2 * (log_p2 - log_p1)).sum(dim=-1)
-    token_kl = 0.5 * (kl_12 + kl_21)
+    active_kl = 0.5 * (kl_12 + kl_21)
 
-    active_mask = labels != ignore_index
-    if not active_mask.any():
-        return (l1.sum() + l2.sum()) * 0.0
-
-    masked_kl = token_kl * active_mask.float()
     if reduction == "token_mean":
-        return masked_kl.sum() / active_mask.sum().float().clamp(min=1.0)
+        return active_kl.mean()
 
+    masked_kl = torch.zeros(labels.shape, dtype=active_kl.dtype, device=active_kl.device)
+    masked_kl[active_mask] = active_kl
     seq_has_active = active_mask.any(dim=1)
     seq_sums = masked_kl[seq_has_active].sum(dim=1)
     return seq_sums.mean()

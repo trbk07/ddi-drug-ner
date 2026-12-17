@@ -110,6 +110,7 @@ def _decode_batch_predictions(
                     word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                     tag_scheme=resolved_scheme,
                     labels=scheme_labels,
+                    supervision_policy=supervision_policy,
                 )
             )
         return batch_spans
@@ -136,6 +137,7 @@ def _decode_batch_predictions(
                     word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                     tag_scheme=resolved_scheme,
                     labels=scheme_labels,
+                    supervision_policy=supervision_policy,
                 )
             )
         return batch_spans
@@ -159,6 +161,7 @@ def _decode_batch_predictions(
                 word_ids=batch["word_ids"][i] if decode_word_ids_enabled else None,
                 tag_scheme=resolved_scheme,
                 labels=scheme_labels,
+                supervision_policy=supervision_policy,
             )
         )
     return batch_spans
@@ -178,6 +181,10 @@ def evaluate_model_on_sentences(
     """Run inference, decode BIO/BIOES logits/CRF to canonical character spans."""
     import torch
 
+    if decoding not in ("argmax", "viterbi", "crf"):
+        raise ValueError(
+            f"Unsupported decoding mode '{decoding}'; expected one of ('argmax', 'viterbi', 'crf')."
+        )
     if decoding == "crf" and crf is None:
         raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
 
@@ -382,6 +389,10 @@ def collect_stage1_spans_with_marginals(
     """Run one Stage-1 pass collecting both 1-best decoded spans and marginal proposals."""
     import torch
 
+    if decoding not in ("argmax", "viterbi", "crf"):
+        raise ValueError(
+            f"Unsupported decoding mode '{decoding}'; expected one of ('argmax', 'viterbi', 'crf')."
+        )
     if decoding == "crf" and crf is None:
         raise ValueError("decoding='crf' requires a loaded LinearChainCRF module.")
 

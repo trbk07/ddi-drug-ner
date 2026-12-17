@@ -49,6 +49,10 @@ from src.models.span_candidate_union import (  # noqa: E402
     write_candidates_jsonl,
 )
 from src.models.staged_span_verifier import load_verifier_checkpoint  # noqa: E402
+from src.models.two_stage_inference import (  # noqa: E402
+    _average_domain_thresholds,
+    _calibrated_probs,
+)
 from src.training.checkpointing import write_predictions_jsonl  # noqa: E402
 from src.utils.cache_provenance import sha256_file  # noqa: E402
 
@@ -75,12 +79,7 @@ def _resolve(path: Path) -> Path:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 16), b""):
-            h.update(chunk)
-    return h.hexdigest()
+_sha256_file = sha256_file
 
 
 def _save_entity_preds(
@@ -135,38 +134,6 @@ def _load_calibrator(
 ) -> dict[str, Any] | None:
     path = _calibrator_path(ckpt_best_dir, calibrators_dir, run_dir_name, filename)
     return json.loads(path.read_text(encoding="utf-8")) if path is not None else None
-
-
-def _calibrated_probs(
-    logits: torch.Tensor,
-    *,
-    temperature: float = 1.0,
-    logit_bias: Sequence[float] | None = None,
-) -> torch.Tensor:
-    scaled = logits.detach().float() / float(temperature)
-    if logit_bias is not None:
-        bias_t = torch.tensor(list(logit_bias), dtype=torch.float32).view(1, -1)
-        scaled = scaled + bias_t
-    return F.softmax(scaled, dim=-1)
-
-
-def _average_domain_thresholds(
-    calibrators: Sequence[dict[str, Any]],
-) -> tuple[float, dict[str, float], float]:
-    global_thr = sum(float(c["global_threshold"]) for c in calibrators) / float(len(calibrators))
-    all_domains = sorted({dom for c in calibrators for dom in c.get("domain_thresholds", {})})
-    dom_thrs = {
-        dom: sum(
-            float(c.get("domain_thresholds", {}).get(dom, c["global_threshold"]))
-            for c in calibrators
-        )
-        / float(len(calibrators))
-        for dom in all_domains
-    }
-    avg_svm = sum(float(c.get("single_vote_margin", 0.0)) for c in calibrators) / float(
-        len(calibrators)
-    )
-    return global_thr, dom_thrs, avg_svm
 
 
 def _infer_verifier_on_candidates(

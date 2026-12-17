@@ -24,10 +24,16 @@ from src.data.annotation_audit import (  # noqa: E402
     audit_sentences,
     select_manual_inspection_samples,
 )
-from src.data.corpus_inventory import load_yaml_config  # noqa: E402
+from src.data.corpus_inventory import (  # noqa: E402
+    build_data_lineage_manifest,
+    load_yaml_config,
+    verify_corpus_integrity,
+)
 from src.data.dataset_split import create_document_stratified_split  # noqa: E402
+from src.data.dataset_validator import validate_canonical_sentences  # noqa: E402
 from src.data.xml_parser import (  # noqa: E402
     parse_corpus_split,
+    read_canonical_jsonl,
     write_canonical_jsonl,
 )
 
@@ -73,12 +79,33 @@ def main() -> int:
     extract_root = REPO_ROOT / data_cfg["dataset"]["extract_root"]
     train_spec = data_cfg["splits"]["train"]
 
+    # 0. Fail-fast provenance check before parsing raw XMLs
+    prov_path = REPO_ROOT / data_cfg["outputs"]["provenance_manifest"]
+    expected_prov = (
+        json.loads(prov_path.read_text(encoding="utf-8")) if prov_path.is_file() else None
+    )
+    archive_path = REPO_ROOT / data_cfg["dataset"]["archive_path"]
+    if archive_path.is_file():
+        verify_corpus_integrity(
+            config=data_cfg,
+            repo_root=REPO_ROOT,
+            expected_manifest=expected_prov,
+            check_split_filename_disjointness=True,
+        )
+
     # 1. Parse official Train XMLs ONLY (test XMLs remain strictly locked)
     all_train_sentences = parse_corpus_split(extract_root=extract_root, split_spec=train_spec)
+    val_report = validate_canonical_sentences(
+        all_train_sentences, context_label="official_train_xml"
+    )
 
-    # 2. Write canonical JSONL for full official Train (gitignored under data/processed/)
+    # 2. Write canonical JSONL for full official Train and verify exact round-trip
     processed_dir = REPO_ROOT / "data" / "processed"
-    write_canonical_jsonl(all_train_sentences, processed_dir / "official_train_canonical.jsonl")
+    official_train_jsonl = processed_dir / "official_train_canonical.jsonl"
+    write_canonical_jsonl(all_train_sentences, official_train_jsonl)
+    reloaded_train = read_canonical_jsonl(official_train_jsonl, validate=True)
+    if reloaded_train != all_train_sentences:
+        raise RuntimeError("XML -> canonical JSONL per-annotation round-trip mismatch!")
 
     # 3. Run annotation audit & minimal EDA
     audit_report = audit_sentences(all_train_sentences)
@@ -108,6 +135,41 @@ def main() -> int:
     val_subset = [s for s in all_train_sentences if s.document_id in val_doc_ids]
     write_canonical_jsonl(train_subset, processed_dir / "train_canonical.jsonl")
     write_canonical_jsonl(val_subset, processed_dir / "val_canonical.jsonl")
+
+    # 7. Write verifiable cryptographic data lineage manifest
+    lineage = build_data_lineage_manifest(
+        stage_records=[
+            {
+                "stage": "raw_archive",
+                "path": data_cfg["dataset"]["archive_path"],
+                "counts": {"train_xml_expected": 714},
+                "parent_stage": None,
+            },
+            {
+                "stage": "official_train_canonical_jsonl",
+                "path": "data/processed/official_train_canonical.jsonl",
+                "counts": val_report.to_dict(),
+                "parent_stage": "raw_archive",
+            },
+            {
+                "stage": "historical_train_val_split_manifest",
+                "path": "data/splits/train_val_split.json",
+                "counts": {
+                    "train_docs": split_manifest["support"]["train"]["documents_total"],
+                    "val_docs": split_manifest["support"]["validation"]["documents_total"],
+                    "train_entities": split_manifest["support"]["train"]["entities_total"],
+                    "val_entities": split_manifest["support"]["validation"]["entities_total"],
+                },
+                "parent_stage": "official_train_canonical_jsonl",
+            },
+        ],
+        configs={
+            "data_config": args.config if args.config.is_absolute() else REPO_ROOT / args.config,
+            "protocol_config": args.protocol if args.protocol.is_absolute() else REPO_ROOT / args.protocol,
+        },
+        repo_root=REPO_ROOT,
+    )
+    _write_json(lineage, REPO_ROOT / "data" / "data_lineage_manifest.json")
 
     # Print concise verified summary
     counts = audit_report["counts"]

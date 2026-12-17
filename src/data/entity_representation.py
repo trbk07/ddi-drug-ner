@@ -132,6 +132,7 @@ def encode_sentence_bio(
     word_ids: Sequence[int | None] | None = None,
     supervision_policy: str = "first_subword",
     tag_scheme: str = "bio",
+    dropped_entity_policy: str = "label_o",
 ) -> EncodedSentence:
     """Project canonical gold entities onto tokenizer offsets using deterministic flat BIO.
 
@@ -143,15 +144,32 @@ def encode_sentence_bio(
             When omitted, every non-special token is treated as its own word.
         supervision_policy: ``"first_subword"`` (mask continuation subwords with
             ``-100``) or ``"all_subwords"`` (supervise every non-special subword).
+        tag_scheme: ``"bio"`` (9 tags) or ``"bioes"`` (17 tags).
+        dropped_entity_policy: Handling of active tokens overlapping dropped
+            (unrepresentable) gold entities that are NOT occupied by a retained
+            entity:
+            - ``"label_o"`` (default, backward compatible & CRF-contiguous):
+              leave unoccupied tokens as ``O``.
+            - ``"mask_unoccupied"``: set unoccupied active tokens overlapping
+              dropped gold entities to ``IGNORE_INDEX`` (-100) to avoid
+              false-negative ``O`` supervision without ever cross-masking
+              retained entity tokens. (Intended for token-level CE; note that
+              interior ``-100`` masks break contiguous-mask linear-chain CRF.)
 
     Returns:
         :class:`EncodedSentence` containing ``label_ids``, retained entity IDs,
-        and explicit :class:`DroppedEntityRecord` diagnostics.
+        and explicit :class:`DroppedEntityRecord` diagnostics satisfying the
+        conservation invariant ``len(retained_entity_ids) + len(dropped_entities) == len(sentence.entities)``.
     """
     if supervision_policy not in ("first_subword", "all_subwords"):
         raise ValueError(
             f"Unsupported supervision_policy '{supervision_policy}'; "
             "expected 'first_subword' or 'all_subwords'."
+        )
+    if dropped_entity_policy not in ("label_o", "mask_unoccupied"):
+        raise ValueError(
+            f"Unsupported dropped_entity_policy '{dropped_entity_policy}'; "
+            "expected 'label_o' or 'mask_unoccupied'."
         )
     _, label_to_id, _ = get_label_maps(tag_scheme)
     if word_ids is not None and len(word_ids) != len(offsets):
@@ -191,6 +209,7 @@ def encode_sentence_bio(
         default=0,
     )
     dropped: list[DroppedEntityRecord] = []
+    dropped_entities_objs: list[CanonicalEntity] = []
     candidates: list[tuple[int, int, int, str, CanonicalEntity, int, int]] = []
 
     for entity in sentence.entities:
@@ -205,21 +224,28 @@ def encode_sentence_bio(
                     raw_char_offset=entity.raw_char_offset,
                 )
             )
+            dropped_entities_objs.append(entity)
             continue
 
         start, end = entity.spans[0]
         located = _locate_token_span(start, end, offsets)
         if located is None or end > max_covered_char_end:
+            reason = (
+                "normalization_loss"
+                if (located is None and end <= max_covered_char_end)
+                else "truncated"
+            )
             dropped.append(
                 DroppedEntityRecord(
                     sentence_id=sentence.sentence_id,
                     entity_id=entity.id,
                     entity_type=entity.type,
                     source=sentence.source,
-                    reason="truncated",
+                    reason=reason,
                     raw_char_offset=entity.raw_char_offset,
                 )
             )
+            dropped_entities_objs.append(entity)
             continue
 
         tok_start, tok_end = located
@@ -244,6 +270,7 @@ def encode_sentence_bio(
                     raw_char_offset=entity.raw_char_offset,
                 )
             )
+            dropped_entities_objs.append(entity)
             continue
 
         span_len = end - start
@@ -269,6 +296,7 @@ def encode_sentence_bio(
                     raw_char_offset=entity.raw_char_offset,
                 )
             )
+            dropped_entities_objs.append(entity)
             continue
 
         active_indices = [idx for idx in range(tok_start, tok_end + 1) if is_active[idx]]
@@ -296,6 +324,28 @@ def encode_sentence_bio(
 
         retained_ids.append(entity.id)
 
+    # Optional masking of unoccupied active tokens belonging to dropped entities
+    # (strictly never cross-masks any token occupied by a retained entity).
+    if dropped_entity_policy == "mask_unoccupied" and dropped_entities_objs:
+        for d_ent in dropped_entities_objs:
+            for seg_s, seg_e in d_ent.spans:
+                for tok_idx, (t_s, t_e) in enumerate(offsets):
+                    if (
+                        is_active[tok_idx]
+                        and not occupied[tok_idx]
+                        and not _is_special_offset((t_s, t_e))
+                        and t_e > seg_s
+                        and t_s < seg_e
+                    ):
+                        labels[tok_idx] = IGNORE_INDEX
+
+    # Exact conservation invariant: Gold entities = Retained + Explicitly unrepresentable
+    if len(retained_ids) + len(dropped) != len(sentence.entities):
+        raise AssertionError(
+            f"Entity conservation violated in '{sentence.sentence_id}': "
+            f"retained={len(retained_ids)} + dropped={len(dropped)} != gold={len(sentence.entities)}"
+        )
+
     return EncodedSentence(
         sentence_id=sentence.sentence_id,
         document_id=sentence.document_id,
@@ -314,19 +364,40 @@ def decode_bio_to_spans(
     word_ids: Sequence[int | None] | None = None,
     tag_scheme: str = "bio",
     labels: Sequence[str] | None = None,
+    supervision_policy: str = "first_subword",
 ) -> list[PredictedSpan]:
     """Decode BIO or BIOES label IDs back into character-level ``[start, end)`` spans.
 
-    For ``first_subword`` supervision, each active word's character span is
-    expanded across all contiguous continuation subwords sharing the same
-    ``word_id``. Orphan ``I-<type>`` / ``E-<type>`` tags deterministically
-    recover valid entity spans.
+    Under ``supervision_policy="first_subword"`` (default), each active word's
+    character span is expanded across all contiguous continuation subwords sharing
+    the same ``word_id``. Under ``supervision_policy="all_subwords"``, each subword
+    is decoded strictly to its own ``offset[1]`` boundary so partial-word entities
+    (e.g., stem inside a pluralized/inflected token) round-trip without leaking
+    into trailing subwords. Orphan ``I-<type>`` / ``E-<type>`` tags
+    deterministically recover valid entity spans.
     """
+    if supervision_policy not in ("first_subword", "all_subwords"):
+        raise ValueError(
+            f"Unsupported supervision_policy '{supervision_policy}'; "
+            "expected 'first_subword' or 'all_subwords'."
+        )
     if len(label_ids) != len(offsets):
         raise ValueError(
             f"Length mismatch between label_ids ({len(label_ids)}) and offsets ({len(offsets)}) "
             f"for sentence '{sentence_id}'"
         )
+    if word_ids is not None and len(word_ids) != len(offsets):
+        raise ValueError(
+            f"Length mismatch between word_ids ({len(word_ids)}) and offsets ({len(offsets)}) "
+            f"for sentence '{sentence_id}'"
+        )
+    text_len = len(text)
+    for pos, (t_s, t_e) in enumerate(offsets):
+        if t_s < 0 or t_e < t_s or t_e > text_len:
+            raise ValueError(
+                f"Malformed offset {(t_s, t_e)!r} at pos {pos} for text length {text_len} "
+                f"in sentence '{sentence_id}'."
+            )
 
     if labels is not None:
         id_to_label = {idx: lbl for idx, lbl in enumerate(labels)}
@@ -334,7 +405,7 @@ def decode_bio_to_spans(
         _, _, id_to_label = get_label_maps(tag_scheme)
 
     effective_word_ids: list[int | None]
-    if word_ids is None:
+    if word_ids is None or supervision_policy == "all_subwords":
         effective_word_ids = [
             None if _is_special_offset(off) else idx for idx, off in enumerate(offsets)
         ]
@@ -344,7 +415,8 @@ def decode_bio_to_spans(
             for off, wid in zip(offsets, word_ids)
         ]
 
-    # Precompute full character [start, end) span for each word_id group
+    # Precompute full character [start, end) span for each word_id group (only expands
+    # multi-subword words under first_subword; under all_subwords each token maps to its own off[1]).
     word_char_end: dict[int, int] = {}
     for wid, (t_start, t_end) in zip(effective_word_ids, offsets):
         if wid is None:
@@ -375,7 +447,13 @@ def decode_bio_to_spans(
         if lid == IGNORE_INDEX or wid is None:
             continue
 
-        tag = id_to_label[int(lid)]
+        lid_int = int(lid)
+        if lid_int not in id_to_label:
+            raise ValueError(
+                f"Invalid tag ID {lid_int} not in label vocabulary (size={len(id_to_label)}) "
+                f"for sentence '{sentence_id}'."
+            )
+        tag = id_to_label[lid_int]
         tok_start = off[0]
         tok_end = word_char_end[wid]
 
@@ -437,7 +515,7 @@ def summarize_dropped_entities(
     by_type = Counter(r.entity_type for r in dropped_records)
     by_source = Counter(r.source for r in dropped_records)
     by_reason_and_type: dict[str, dict[str, int]] = {}
-    for reason in ("discontinuous", "overlap", "alignment_mismatch", "truncated"):
+    for reason in ("discontinuous", "overlap", "alignment_mismatch", "truncated", "normalization_loss"):
         by_reason_and_type[reason] = {
             etype: sum(
                 1 for r in dropped_records if r.reason == reason and r.entity_type == etype

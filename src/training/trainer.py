@@ -34,11 +34,13 @@ from src.data.xml_parser import read_canonical_jsonl
 from src.evaluation.strict_span_evaluator import compute_balanced_domain_f1
 from src.models.token_classifier import load_token_classifier
 from src.training.checkpointing import (
+    atomic_write_text,
     load_resumable_checkpoint,
     save_best_model,
     save_resumable_checkpoint,
     write_predictions_jsonl,
 )
+from src.training.config_schema import validate_stage1_section_keys
 from src.training.dispatch import (
     SUPPORTED_EVAL_DECODINGS,
     SUPPORTED_LOSS_TYPES,
@@ -47,6 +49,7 @@ from src.training.dispatch import (
     seed_everything,
 )
 from src.training.evaluator_loop import evaluate_model_on_sentences
+from src.utils.cache_provenance import sha256_file
 from src.utils.test_governance import assert_test_split_unlocked
 
 __all__ = [
@@ -326,10 +329,19 @@ def run_training(
     max_train_samples: int | None = None,
     max_val_samples: int | None = None,
     epochs_override: int | None = None,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Execute end-to-end training, strict validation, checkpointing, and artifact logging."""
     import torch
     from torch.utils.data import DataLoader
+
+    validate_stage1_section_keys(config, require_full_sections=True)
+    if not resume and not overwrite:
+        if (output_dir / "run_summary.json").is_file() or (output_dir / "best_model").is_dir():
+            raise FileExistsError(
+                f"Output directory '{output_dir}' already contains completed run artifacts. "
+                "Pass resume=True to continue or overwrite=True to replace explicitly."
+            )
 
     train_cfg = dict(config["training"])
     model_cfg = dict(config["model"])
@@ -339,30 +351,23 @@ def run_training(
 
     seed = int(seed_override if seed_override is not None else train_cfg["seed"])
     train_cfg["seed"] = seed
+    deterministic = bool(train_cfg.get("deterministic", False))
+    configured_epochs = int(train_cfg["epochs"])
     if smoke:
         max_train_samples = max_train_samples or 64
         max_val_samples = max_val_samples or 32
         epochs = epochs_override or 2
+        schedule_epochs = epochs
     else:
-        epochs = int(epochs_override if epochs_override is not None else train_cfg["epochs"])
+        epochs = int(epochs_override if epochs_override is not None else configured_epochs)
+        # Preserve the planned LR-schedule horizon when epochs_override is used to stop early
+        # for a partial run that will later be resumed to configured_epochs.
+        schedule_epochs = max(configured_epochs, epochs)
     train_cfg["epochs"] = epochs
+    train_cfg["planned_schedule_epochs"] = schedule_epochs
 
-    seed_everything(seed)
+    seed_everything(seed, deterministic=deterministic)
     output_dir.mkdir(parents=True, exist_ok=True)
-    resolved_config = {
-        "experiment": exp_cfg,
-        "model": model_cfg,
-        "data": data_cfg,
-        "training": train_cfg,
-        "dispatch": dispatch,
-        "smoke": smoke,
-        "max_train_samples": max_train_samples,
-        "max_val_samples": max_val_samples,
-    }
-    (output_dir / "config.yaml").write_text(yaml.safe_dump(resolved_config, sort_keys=False), encoding="utf-8")
-    (output_dir / "environment.json").write_text(
-        json.dumps(collect_environment_metadata(repo_root), indent=2) + "\n", encoding="utf-8"
-    )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_fp16 = bool(train_cfg.get("fp16", False)) and device.type == "cuda"
@@ -374,6 +379,29 @@ def run_training(
     )
     assert_test_split_unlocked(
         split="validation", allow_test=False, freeze_manifest=None, data_path=val_data_path
+    )
+    train_jsonl_sha256 = sha256_file(train_data_path)
+    val_jsonl_sha256 = sha256_file(val_data_path)
+
+    resolved_config = {
+        "experiment": exp_cfg,
+        "model": model_cfg,
+        "data": {
+            **data_cfg,
+            "train_jsonl_sha256": train_jsonl_sha256,
+            "val_jsonl_sha256": val_jsonl_sha256,
+        },
+        "training": train_cfg,
+        "dispatch": dispatch,
+        "smoke": smoke,
+        "deterministic": deterministic,
+        "max_train_samples": max_train_samples,
+        "max_val_samples": max_val_samples,
+    }
+    atomic_write_text(output_dir / "config.yaml", yaml.safe_dump(resolved_config, sort_keys=False))
+    atomic_write_text(
+        output_dir / "environment.json",
+        json.dumps(collect_environment_metadata(repo_root), indent=2) + "\n",
     )
     train_sents = read_canonical_jsonl(train_data_path)
     val_sents = read_canonical_jsonl(val_data_path)
@@ -499,7 +527,7 @@ def run_training(
         span_refiner = SpanTypeRefiner(hidden_size=hidden_sz, dropout=span_drop).to(device)
 
     grad_accum = max(1, int(train_cfg.get("grad_accum_steps", 1)))
-    total_steps = max(1, math.ceil(len(train_loader) / grad_accum)) * epochs
+    total_steps = max(1, math.ceil(len(train_loader) / grad_accum)) * schedule_epochs
     optimizer, scheduler, all_params = _build_optimizer_and_scheduler(
         model, crf, train_cfg, dispatch, total_steps, span_refiner=span_refiner
     )
@@ -514,6 +542,8 @@ def run_training(
         "checkpoint": model_cfg["checkpoint"],
         "revision_sha": model_cfg.get("revision_sha"),
         "casing": model_cfg.get("casing", "cased"),
+        "tokenizer_class": type(tokenizer).__name__,
+        "tokenizer_vocab_size": int(len(tokenizer)),
         "max_length": max_len,
         "supervision_policy": policy,
         "dropout": model_cfg.get("dropout"),
@@ -535,11 +565,17 @@ def run_training(
         "domain_balance_target_medline": dom_bal_ratio,
         "empty_sentence_weight": empty_sent_weight,
         "selection_metric": dispatch["selection_metric"],
+        "planned_schedule_epochs": int(schedule_epochs),
+        "total_optimizer_steps": int(total_steps),
         "min_epochs": int(dispatch.get("min_epochs", 0)),
         "lr_scheduler": str(dispatch.get("lr_scheduler", "linear")),
         "layerwise_lr_decay": float(dispatch.get("layerwise_lr_decay", 1.0)),
         "gradient_checkpointing": bool(dispatch.get("gradient_checkpointing", False)),
         "seed": seed,
+        "deterministic": deterministic,
+        "smoke": bool(smoke),
+        "max_train_samples": max_train_samples,
+        "max_val_samples": max_val_samples,
         "learning_rate": float(train_cfg["learning_rate"]),
         "weight_decay": float(train_cfg.get("weight_decay", 0.01)),
         "warmup_ratio": float(train_cfg.get("warmup_ratio", 0.1)),
@@ -549,6 +585,8 @@ def run_training(
         "max_grad_norm": float(train_cfg.get("max_grad_norm", 1.0)),
         "train_jsonl": str(data_cfg["train_jsonl"]),
         "val_jsonl": str(data_cfg["val_jsonl"]),
+        "train_jsonl_sha256": train_jsonl_sha256,
+        "val_jsonl_sha256": val_jsonl_sha256,
         "fp16": bool(train_cfg.get("fp16", False)),
     }
     if resume:
@@ -640,8 +678,28 @@ def run_training(
 
         if selection_score > best_val_f1:
             best_val_f1, best_epoch, best_val_metrics, patience_counter = selection_score, epoch, val_metrics, 0
-            save_best_model(best_model_dir, model=model, tokenizer=tokenizer, crf=crf, span_refiner=span_refiner, tag_scheme=tag_scheme)
-            (output_dir / "val_metrics.json").write_text(json.dumps(val_metrics, indent=2) + "\n", encoding="utf-8")
+            save_best_model(
+                best_model_dir,
+                model=model,
+                tokenizer=tokenizer,
+                crf=crf,
+                span_refiner=span_refiner,
+                tag_scheme=tag_scheme,
+                inference_metadata={
+                    "checkpoint": model_cfg["checkpoint"],
+                    "revision_sha": model_cfg.get("revision_sha"),
+                    "casing": model_cfg.get("casing", "cased"),
+                    "max_length": max_len,
+                    "supervision_policy": policy,
+                    "cross_sentence_window": ctx_window,
+                    "tag_scheme": tag_scheme,
+                    "eval_decoding": dispatch["eval_decoding"],
+                },
+            )
+            atomic_write_text(
+                output_dir / "val_metrics.json",
+                json.dumps(val_metrics, indent=2) + "\n",
+            )
             write_predictions_jsonl(val_preds, output_dir / "val_predictions.jsonl")
         elif epoch >= effective_min_epochs:
             patience_counter += 1
@@ -684,7 +742,12 @@ def run_training(
         "domain_sampling_stats": domain_sampling_meta,
         "train_only_tag_counts": tag_counts,
         "seed": seed,
+        "deterministic": deterministic,
         "smoke": smoke,
+        "train_jsonl_sha256": train_jsonl_sha256,
+        "val_jsonl_sha256": val_jsonl_sha256,
+        "planned_schedule_epochs": schedule_epochs,
+        "total_optimizer_steps_planned": total_steps,
         "status": "completed",
         "best_epoch": best_epoch,
         "global_steps": global_step,
@@ -702,5 +765,5 @@ def run_training(
         "device": str(device),
         "output_dir": output_dir.as_posix(),
     }
-    (output_dir / "run_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    atomic_write_text(output_dir / "run_summary.json", json.dumps(summary, indent=2) + "\n")
     return summary

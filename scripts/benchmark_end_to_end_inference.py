@@ -36,11 +36,17 @@ from src.data.tokenizer_utils import load_fast_tokenizer  # noqa: E402
 from src.data.xml_parser import read_canonical_jsonl  # noqa: E402
 from src.evaluation.span_calibration import decode_verifier_predictions  # noqa: E402
 from src.evaluation.strict_span_evaluator import EntitySpanRecord  # noqa: E402
-from src.models.crf_token_classifier import load_crf_state_if_present  # noqa: E402
+from src.models.crf_token_classifier import (  # noqa: E402
+    load_crf_state_if_present,
+    pack_emissions_by_positions,
+)
 from src.models.span_candidate_union import build_candidate_union, read_candidates_jsonl  # noqa: E402
 from src.models.staged_span_verifier import collate_verifier_batch, load_verifier_checkpoint  # noqa: E402
 from src.models.token_classifier import load_token_classifier  # noqa: E402
-from src.training.evaluator_loop import evaluate_model_on_sentences  # noqa: E402
+from src.training.evaluator_loop import (  # noqa: E402
+    evaluate_model_on_sentences,
+    structural_active_positions,
+)
 
 
 def _dir_size_mb(path: Path) -> float:
@@ -165,17 +171,81 @@ def benchmark_stage1_and_stage2_cpu(
             shuffle=False,
             collate_fn=partial(collate_ner_batch, pad_token_id=tok.pad_token_id or 0, return_tensors="pt"),
         )
-        t2 = time.perf_counter()
-        evaluate_model_on_sentences(model, dl, ov_sents, device, decoding="crf", crf=crf)
-        fwd_s = time.perf_counter() - t2
+        # Warmup 1 mini-batch so cold vs warm timings are strictly separated
+        with torch.no_grad():
+            first_batch = next(iter(dl))
+            _ = model(
+                input_ids=first_batch["input_ids"].to(device),
+                attention_mask=first_batch["attention_mask"].to(device),
+            )
+
+        # Stage-separated warm pass: encoder forward vs batched CRF decode vs span assembly
+        enc_fwd_s = 0.0
+        crf_batched_s = 0.0
+        span_dec_s = 0.0
+        sup_pol = cfg["model"].get("supervision_policy", "first_subword")
+        from src.data.entity_representation import IGNORE_INDEX, decode_bio_to_spans, get_tag_labels
+
+        bio_labels = get_tag_labels("bio")
+        with torch.no_grad():
+            for batch in dl:
+                tf0 = time.perf_counter()
+                logits = model(
+                    input_ids=batch["input_ids"].to(device),
+                    attention_mask=batch["attention_mask"].to(device),
+                ).logits
+                enc_fwd_s += time.perf_counter() - tf0
+
+                tc0 = time.perf_counter()
+                n_items = len(batch["sentence_ids"])
+                active_pos = [
+                    structural_active_positions(
+                        batch["offset_mappings"][i], batch["word_ids"][i], supervision_policy=sup_pol
+                    )
+                    for i in range(n_items)
+                ]
+                packed_emit, packed_mask = pack_emissions_by_positions(logits, active_pos)
+                crf_paths = crf.decode(packed_emit, packed_mask)
+                crf_batched_s += time.perf_counter() - tc0
+
+                ts0 = time.perf_counter()
+                for i in range(n_items):
+                    offs = batch["offset_mappings"][i]
+                    masked = [IGNORE_INDEX] * len(offs)
+                    for pos, tid in zip(active_pos[i], crf_paths[i]):
+                        masked[pos] = int(tid)
+                    decode_bio_to_spans(
+                        sentence_id=batch["sentence_ids"][i],
+                        text=batch["texts"][i],
+                        label_ids=masked,
+                        offsets=offs,
+                        word_ids=batch["word_ids"][i],
+                        tag_scheme="bio",
+                        labels=bio_labels,
+                        supervision_policy=sup_pol,
+                    )
+                span_dec_s += time.perf_counter() - ts0
+
+        warm_e2e_s = tok_s + enc_fwd_s + crf_batched_s + span_dec_s
+        cold_e2e_s = load_s + warm_e2e_s
         out["stage1_single_ckpt_cpu"] = {
+            "status": "BENCHMARKED_LOCAL_CPU",
+            "hardware": "CPU",
+            "scope": "full_raw_text_to_spans_single_ckpt",
             "checkpoint": str(stage1_ckpt.relative_to(REPO_ROOT).as_posix()),
             "disk_mb": _dir_size_mb(stage1_ckpt),
+            "cold_model_load_seconds": round(load_s, 4),
             "load_seconds": round(load_s, 3),
-            "tokenize_seconds": round(tok_s, 3),
-            "forward_decode_seconds": round(fwd_s, 3),
-            "ms_per_sentence": round(1000.0 * (tok_s + fwd_s) / max(1, len(ov_sents)), 2),
-            "sentences_per_second": round(len(ov_sents) / max(1e-6, tok_s + fwd_s), 2),
+            "tokenize_seconds": round(tok_s, 4),
+            "encoder_forward_seconds": round(enc_fwd_s, 4),
+            "crf_batched_decode_seconds": round(crf_batched_s, 4),
+            "span_decode_seconds": round(span_dec_s, 4),
+            "forward_decode_seconds": round(enc_fwd_s + crf_batched_s + span_dec_s, 3),
+            "cold_total_seconds": round(cold_e2e_s, 4),
+            "warm_total_seconds": round(warm_e2e_s, 4),
+            "ms_per_sentence": round(1000.0 * warm_e2e_s / max(1, len(ov_sents)), 2),
+            "cold_ms_per_sentence": round(1000.0 * cold_e2e_s / max(1, len(ov_sents)), 2),
+            "sentences_per_second": round(len(ov_sents) / max(1e-6, warm_e2e_s), 2),
         }
 
     if (stage2_ckpt / "verifier_state.pt").is_file():
@@ -183,10 +253,15 @@ def benchmark_stage1_and_stage2_cpu(
         verifier, tok, s_id, e_id, vmeta = load_verifier_checkpoint(stage2_ckpt, device=device)
         load_s = time.perf_counter() - t0
         kb_dim = int(vmeta.get("kb_feature_dim", 0))
+        tk0 = time.perf_counter()
         kb = PharmacologicalKB.load_json(kb_v3_path if kb_dim == 16 else kb_v2_path) if kb_dim > 0 else None
+        kb_cold_load_s = time.perf_counter() - tk0 if kb is not None else 0.0
+
+        tk1 = time.perf_counter()
+        kb_vecs = kb.featurize_batch([c.text for c in sub_cands]) if kb is not None else None
+        kb_lookup_s = time.perf_counter() - tk1 if kb is not None else 0.0
 
         t1 = time.perf_counter()
-        kb_vecs = kb.featurize_batch([c.text for c in sub_cands]) if kb is not None else None
         items = _build_encoded_items(ov_sents, sub_cands, tok, s_id, e_id, kb_vectors=kb_vecs, context_window=2, max_length=384)
         enc_s = time.perf_counter() - t1
 
@@ -218,21 +293,29 @@ def benchmark_stage1_and_stage2_cpu(
         p50_ms, p95_ms = _p50_p95_ms(batch_times_per_item)
         out["stage2_single_ckpt_cpu"] = {
             "status": "BENCHMARKED_LOCAL_CPU",
+            "hardware": "CPU",
+            "scope": "cached_stage1_candidates_single_stage2_ckpt",
             "checkpoint": str(stage2_ckpt.relative_to(REPO_ROOT).as_posix()),
             "kb_feature_dim": kb_dim,
             "disk_mb": _dir_size_mb(stage2_ckpt),
+            "cold_model_load_seconds": round(load_s, 4),
             "load_seconds": round(load_s, 3),
-            "kb_and_tokenize_seconds": round(enc_s, 3),
-            "forward_seconds": round(fwd_s, 3),
+            "kb_cold_load_seconds": round(kb_cold_load_s, 4),
+            "kb_warm_lookup_seconds": round(kb_lookup_s, 4),
+            "tokenize_encode_seconds": round(enc_s, 4),
+            "kb_and_tokenize_seconds": round(kb_lookup_s + enc_s, 3),
+            "forward_seconds": round(fwd_s, 4),
             "approx_p50_ms_per_candidate": p50_ms,
             "approx_p95_ms_per_candidate": p95_ms,
-            "ms_per_sentence": round(1000.0 * (enc_s + fwd_s) / max(1, len(ov_sents)), 2),
+            "ms_per_sentence": round(1000.0 * (kb_lookup_s + enc_s + fwd_s) / max(1, len(ov_sents)), 2),
         }
     else:
         out["stage2_single_ckpt_cpu"] = {
-            "status": "SKIPPED_VERIFIER_WEIGHTS_NOT_LOCAL",
+            "status": "BLOCKED_BY_ARTIFACTS",
+            "hardware": "CPU",
+            "scope": "cached_stage1_candidates_single_stage2_ckpt",
             "checkpoint": str(stage2_ckpt.relative_to(REPO_ROOT).as_posix()),
-            "reason": "Local repository stores calibrators, config, and raw predictions; full verifier_state.pt resides in Kaggle output artifacts.",
+            "reason": "Local repository stores calibrators, verifier_config.json, and raw predictions; full verifier_state.pt resides in Kaggle output artifacts.",
         }
 
     return out
@@ -534,7 +617,21 @@ def compile_multi_protocol_pareto_audit(t4_accounting: dict[str, Any]) -> dict[s
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--output-json",
+        type=Path,
+        default=REPO_ROOT / "experiments/diagnostics/end_to_end_inference_benchmark.json",
+    )
+    parser.add_argument("--n-sents", type=int, default=50)
+    parser.add_argument(
+        "--no-mutate-pareto",
+        action="store_true",
+        help="Do not update experiments/diagnostics/pareto_efficiency_audit.json.",
+    )
+    args = parser.parse_args(argv)
+
     splits_dir = REPO_ROOT / "data/processed/protocol_b_cv_3fold"
     assert_test_split_unlocked(split="validation", allow_test=False, freeze_manifest=None, data_path=splits_dir)
 
@@ -558,19 +655,20 @@ def main() -> int:
         s2_ckpt_dir / "best_model",
         kb_v2,
         kb_v3,
-        n_sents=50,
+        n_sents=int(args.n_sents),
     )
     t4_accounting = compile_t4_end_to_end_accounting(union_bench, kb_v3_bench, cal_bench)
     antimem_cpu_accounting = compile_antimem_cpu_revalidation_accounting(kb_v3_bench)
     multi_pareto = compile_multi_protocol_pareto_audit(t4_accounting)
 
-    pareto_path = REPO_ROOT / "experiments/diagnostics/pareto_efficiency_audit.json"
-    existing_pareto = json.loads(pareto_path.read_text(encoding="utf-8")) if pareto_path.is_file() else {}
-    existing_pareto["multi_protocol_pareto"] = multi_pareto
-    pareto_path.write_text(json.dumps(existing_pareto, indent=2) + "\n", encoding="utf-8")
+    if not args.no_mutate_pareto:
+        pareto_path = REPO_ROOT / "experiments/diagnostics/pareto_efficiency_audit.json"
+        existing_pareto = json.loads(pareto_path.read_text(encoding="utf-8")) if pareto_path.is_file() else {}
+        existing_pareto["multi_protocol_pareto"] = multi_pareto
+        pareto_path.write_text(json.dumps(existing_pareto, indent=2) + "\n", encoding="utf-8")
 
     report = {
-        "benchmark_scope": "Validation-only live CPU timing + reconciled frozen T4 GPU end-to-end cost accounting + Kaggle CPU AntiMem accounting",
+        "benchmark_scope": "Validation-only live CPU stage-separated timing (cold vs warm) + reconciled frozen T4 GPU end-to-end cost accounting + Kaggle CPU cached-candidate AntiMem accounting",
         "environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
@@ -585,7 +683,8 @@ def main() -> int:
         "antimem_cpu_revalidation_accounting": antimem_cpu_accounting,
         "multi_protocol_pareto_summary": multi_pareto,
     }
-    out_path = REPO_ROOT / "experiments/diagnostics/end_to_end_inference_benchmark.json"
+    out_path = args.output_json if args.output_json.is_absolute() else REPO_ROOT / args.output_json
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Saved end-to-end inference benchmark -> {out_path}")
     return 0

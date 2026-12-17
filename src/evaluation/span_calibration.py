@@ -198,30 +198,65 @@ def decode_verifier_predictions(
     domain_thresholds: Mapping[str, float] | None = None,
     single_vote_margin: float = 0.0,
     resolve_overlaps: bool = True,
+    strict_domain: bool = False,
 ) -> tuple[list[EntitySpanRecord], dict[str, int]]:
-    """Decode calibrated 5-class probabilities into non-overlapping canonical predictions."""
+    """Decode calibrated 5-class probabilities into non-overlapping canonical predictions.
+
+    When ``domain_thresholds`` is provided and a candidate carries a ``source`` value
+    absent from ``domain_thresholds`` (e.g., an external or unspecified text domain),
+    this decoder NEVER guesses the domain from text; it falls back explicitly to
+    ``global_threshold`` and increments ``conflict_stats['unknown_domain_fallback_count']``
+    (or raises ``ValueError`` when ``strict_domain=True``).
+    """
+    if logits.ndim != 2 or int(logits.size(-1)) != len(VERIFIER_LABELS):
+        raise ValueError(
+            f"Expected 2D logits of shape (N, {len(VERIFIER_LABELS)}), got {tuple(logits.shape)}."
+        )
     if len(candidates) != int(logits.size(0)):
         raise ValueError(
             f"Candidate count ({len(candidates)}) != logits rows ({logits.size(0)})."
         )
+    if not (math.isfinite(float(temperature)) and float(temperature) > 0.0):
+        raise ValueError(f"temperature must be finite and > 0, got {temperature}.")
+    if not (math.isfinite(float(global_threshold)) and 0.0 <= float(global_threshold) <= 1.0):
+        raise ValueError(f"global_threshold must be in [0, 1], got {global_threshold}.")
+    if int(logits.size(0)) > 0 and not bool(torch.isfinite(logits).all()):
+        raise ValueError("Non-finite (NaN/Inf) logits supplied to decode_verifier_predictions.")
+
     scaled_logits = logits.detach().float() / float(temperature)
     if logit_bias is not None:
+        bias_list = [float(x) for x in logit_bias]
+        if len(bias_list) != len(VERIFIER_LABELS):
+            raise ValueError(
+                f"logit_bias length ({len(bias_list)}) != num_classes ({len(VERIFIER_LABELS)})."
+            )
+        if not all(math.isfinite(x) for x in bias_list):
+            raise ValueError(f"Non-finite value in logit_bias: {bias_list}")
         bias_t = torch.tensor(
-            list(logit_bias), dtype=torch.float32, device=scaled_logits.device
+            bias_list, dtype=torch.float32, device=scaled_logits.device
         ).view(1, -1)
         scaled_logits = scaled_logits + bias_t
     probs = F.softmax(scaled_logits, dim=-1)
 
     votes: list[CandidateVote] = []
+    unknown_domain_fallback_count = 0
     for idx, cand in enumerate(candidates):
         p_vec = probs[idx]
         p_none = float(p_vec[0].item())
         accept_score = 1.0 - p_none
-        thr = float(
-            domain_thresholds.get(cand.source, global_threshold)
-            if domain_thresholds is not None
-            else global_threshold
-        )
+        if domain_thresholds is not None:
+            if cand.source in domain_thresholds:
+                thr = float(domain_thresholds[cand.source])
+            else:
+                if strict_domain:
+                    raise ValueError(
+                        f"Unknown domain '{cand.source}' for candidate '{cand.sentence_id}'; "
+                        f"known calibrated domains: {sorted(domain_thresholds.keys())}."
+                    )
+                unknown_domain_fallback_count += 1
+                thr = float(global_threshold)
+        else:
+            thr = float(global_threshold)
         if (
             single_vote_margin > 0.0
             and cand.stage1_votes <= 1
@@ -247,7 +282,11 @@ def decode_verifier_predictions(
             )
         )
 
-    return resolve_span_conflicts_deterministic(votes, resolve_overlaps=resolve_overlaps)
+    resolved, conflict_stats = resolve_span_conflicts_deterministic(
+        votes, resolve_overlaps=resolve_overlaps
+    )
+    conflict_stats["unknown_domain_fallback_count"] = unknown_domain_fallback_count
+    return resolved, conflict_stats
 
 
 def _score_calibration_objective(

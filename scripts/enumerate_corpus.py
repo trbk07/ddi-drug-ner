@@ -21,6 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 from src.data.corpus_inventory import (  # noqa: E402
     build_corpus_inventory,
     load_yaml_config,
+    verify_corpus_integrity,
     write_provenance_manifest,
 )
 
@@ -45,7 +46,11 @@ def main() -> int:
     config_path = args.config if args.config.is_absolute() else REPO_ROOT / args.config
     config = load_yaml_config(config_path)
 
-    manifest = build_corpus_inventory(config=config, repo_root=REPO_ROOT)
+    manifest = verify_corpus_integrity(
+        config=config,
+        repo_root=REPO_ROOT,
+        check_split_filename_disjointness=True,
+    )
     output_path = REPO_ROOT / config["outputs"]["provenance_manifest"]
     write_provenance_manifest(manifest=manifest, output_path=output_path)
 

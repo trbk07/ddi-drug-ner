@@ -10,6 +10,22 @@
       "train": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 12481,
+          "retained_entities": 12412,
+          "dropped_entities": 69,
+          "conserved": true,
+          "decoded_entities": 12412,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 70
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 32,
@@ -56,6 +72,12 @@
               "drug_n": 1
             },
             "truncated": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
+            },
+            "normalization_loss": {
               "drug": 0,
               "brand": 0,
               "group": 0,
@@ -190,6 +212,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.993927,
+            "f1": 0.996954,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 7856,
@@ -233,6 +261,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -252,6 +282,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.989002,
+                "f1": 0.994471,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -316,6 +352,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993459,
+                "f1": 0.996719,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 994,
@@ -360,12 +402,29 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       },
       "validation": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 2284,
+          "retained_entities": 2262,
+          "dropped_entities": 22,
+          "conserved": true,
+          "decoded_entities": 2262,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 1
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 34,
@@ -412,6 +471,12 @@
               "drug_n": 1
             },
             "truncated": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
+            },
+            "normalization_loss": {
               "drug": 0,
               "brand": 0,
               "group": 0,
@@ -539,6 +604,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.989843,
+            "f1": 0.994896,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 1540,
@@ -582,6 +653,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -601,6 +674,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993176,
+                "f1": 0.996576,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -665,6 +744,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.986944,
+                "f1": 0.993429,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 232,
@@ -709,7 +794,8 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       }
     },
@@ -720,6 +806,22 @@
       "train": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 12481,
+          "retained_entities": 12412,
+          "dropped_entities": 69,
+          "conserved": true,
+          "decoded_entities": 12412,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 70
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 32,
@@ -766,6 +868,12 @@
               "drug_n": 1
             },
             "truncated": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
+            },
+            "normalization_loss": {
               "drug": 0,
               "brand": 0,
               "group": 0,
@@ -900,6 +1008,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.993927,
+            "f1": 0.996954,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 7856,
@@ -943,6 +1057,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -962,6 +1078,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.989002,
+                "f1": 0.994471,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -1026,6 +1148,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993459,
+                "f1": 0.996719,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 994,
@@ -1070,12 +1198,29 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       },
       "validation": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 2284,
+          "retained_entities": 2262,
+          "dropped_entities": 22,
+          "conserved": true,
+          "decoded_entities": 2262,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 1
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 34,
@@ -1122,6 +1267,12 @@
               "drug_n": 1
             },
             "truncated": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
+            },
+            "normalization_loss": {
               "drug": 0,
               "brand": 0,
               "group": 0,
@@ -1249,6 +1400,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.989843,
+            "f1": 0.994896,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 1540,
@@ -1292,6 +1449,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -1311,6 +1470,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993176,
+                "f1": 0.996576,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -1375,6 +1540,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.986944,
+                "f1": 0.993429,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 232,
@@ -1419,7 +1590,8 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       }
     },
@@ -1430,6 +1602,22 @@
       "train": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 12481,
+          "retained_entities": 12412,
+          "dropped_entities": 69,
+          "conserved": true,
+          "decoded_entities": 12412,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 70
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 24,
@@ -1480,6 +1668,12 @@
               "brand": 0,
               "group": 0,
               "drug_n": 0
+            },
+            "normalization_loss": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
             }
           }
         },
@@ -1610,6 +1804,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.993927,
+            "f1": 0.996954,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 7856,
@@ -1653,6 +1853,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -1672,6 +1874,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.989002,
+                "f1": 0.994471,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -1736,6 +1944,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993459,
+                "f1": 0.996719,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 994,
@@ -1780,12 +1994,29 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       },
       "validation": {
         "max_length": 512,
         "supervision_policy": "first_subword",
+        "tag_scheme": "bio",
+        "cross_sentence_window": 0,
+        "dropped_entity_policy": "label_o",
+        "conservation_check": {
+          "gold_entities": 2284,
+          "retained_entities": 2262,
+          "dropped_entities": 22,
+          "conserved": true,
+          "decoded_entities": 2262,
+          "oracle_fp": 0
+        },
+        "sequence_diagnostics": {
+          "target_truncated_sentences": 0,
+          "context_induced_truncation_sentences": 0,
+          "all_labels_ignored_sentences": 1
+        },
         "subword_length_stats": {
           "min": 2,
           "p50": 26,
@@ -1832,6 +2063,12 @@
               "drug_n": 1
             },
             "truncated": {
+              "drug": 0,
+              "brand": 0,
+              "group": 0,
+              "drug_n": 0
+            },
+            "normalization_loss": {
               "drug": 0,
               "brand": 0,
               "group": 0,
@@ -1959,6 +2196,12 @@
             "supported_classes": 4,
             "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
           },
+          "mavg": {
+            "precision": 1.0,
+            "recall": 0.989843,
+            "f1": 0.994896,
+            "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+          },
           "per_class": {
             "drug": {
               "tp": 1540,
@@ -2002,6 +2245,8 @@
             }
           },
           "duplicate_predictions_count": 0,
+          "invalid_entity_type_predictions_count": 0,
+          "invalid_span_predictions_count": 0,
           "per_domain": {
             "DrugBank": {
               "micro": {
@@ -2021,6 +2266,12 @@
                 "num_classes": 4,
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
+              },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.993176,
+                "f1": 0.996576,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
               },
               "per_class": {
                 "drug": {
@@ -2085,6 +2336,12 @@
                 "supported_classes": 4,
                 "zero_support_rule": "Classes with 0 gold and 0 pred contribute 0.0 to macro averages."
               },
+              "mavg": {
+                "precision": 1.0,
+                "recall": 0.986944,
+                "f1": 0.993429,
+                "definition": "Harmonic mean of class-averaged macro precision and macro recall (SemEval-2013 MAVG)."
+              },
               "per_class": {
                 "drug": {
                   "tp": 232,
@@ -2129,7 +2386,8 @@
               },
               "duplicate_predictions_count": 0
             }
-          }
+          },
+          "unknown_sentence_predictions_count": 0
         }
       }
     }

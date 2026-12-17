@@ -1,0 +1,162 @@
+{
+  "schema_version": "data_lineage_v1",
+  "configs": {
+    "data_config": {
+      "path": "configs/data.yaml",
+      "size_bytes": 1759,
+      "sha256": "8ed9167df99fa2bdd34c9768c63dd1725c52e9d7a953ff2236d3febfb304244f"
+    },
+    "protocol_config": {
+      "path": "configs/protocol.yaml",
+      "size_bytes": 3446,
+      "sha256": "b60ba345e0231fe458c91fb571bcf1bec7e45ecc819a8c00b7a46b22c9ef0edd"
+    }
+  },
+  "tokenizer": {
+    "project_tokenizers": [
+      {
+        "id": "M02_bert_base_cased",
+        "checkpoint": "google-bert/bert-base-cased",
+        "revision_sha": "cd5ef92a9fb2f889e972770a36d4ed042daf221e",
+        "casing": "cased"
+      },
+      {
+        "id": "M03_biobert_v1_1",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3a5005e2dc93e401d3b52130329980a",
+        "casing": "cased"
+      },
+      {
+        "id": "M04_pubmedbert",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+        "revision_sha": "d673b8835373c6fa116d6d8006b33d48734e305d",
+        "casing": "uncased"
+      },
+      {
+        "id": "M05_biolinkbert_base",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f03e3963c27a57a77b39923d4f0cf9eb",
+        "casing": "uncased"
+      },
+      {
+        "id": "M06_biolinkbert_large",
+        "checkpoint": "michiyasunaga/BioLinkBERT-large",
+        "revision_sha": "1eb6d81c5f9b4c47f1e7dc7a78e8d3d7d2ef2bb2",
+        "casing": "uncased"
+      },
+      {
+        "id": "E13_scibert_cased",
+        "checkpoint": "allenai/scibert_scivocab_cased",
+        "revision_sha": "ddf0be025f8e432a1870e34811997ba6725bf04a",
+        "casing": "cased"
+      },
+      {
+        "id": "E14_biomed_roberta",
+        "checkpoint": "allenai/biomed_roberta_base",
+        "revision_sha": "0641aa1783909c6f94801601d4a166101f3d51a6",
+        "casing": "cased"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "stage": "raw_archive",
+      "path": "data/raw/DDICorpus-2013.zip",
+      "counts": {
+        "train_xml": 714,
+        "test_task_9_1_xml": 112,
+        "test_task_9_2_excluded_xml": 191,
+        "all_xml": 1017
+      },
+      "parent_stage": null,
+      "size_bytes": 1545162,
+      "sha256": "87fc63e32ebce20d9841c372e0c594ec72d60882ab5621550ca73c3eaf80ab60"
+    },
+    {
+      "stage": "extracted_xml_provenance",
+      "path": "data/corpus_provenance.json",
+      "counts": {
+        "train_xml": 714,
+        "test_task_9_1_xml": 112,
+        "test_task_9_2_excluded_xml": 191,
+        "all_xml": 1017
+      },
+      "parent_stage": "raw_archive",
+      "size_bytes": 103043,
+      "sha256": "6a0f6db1e539aaf55f4adbb66aa082631477c8d26eb04386df7b0964a95e2ca3"
+    },
+    {
+      "stage": "official_train_canonical_jsonl",
+      "path": "data/processed/official_train_canonical.jsonl",
+      "counts": {
+        "documents": 714,
+        "sentences": 6976,
+        "entities": 14765,
+        "empty_text_sentences": 71,
+        "valid_negative_sentences": 1345
+      },
+      "parent_stage": "extracted_xml_provenance",
+      "size_bytes": 4286951,
+      "sha256": "ff42d858d12ae038c187c27bf81b07f33f22836d1868278de12982261cdc459e"
+    },
+    {
+      "stage": "historical_split_v1",
+      "path": "data/splits/train_val_split.json",
+      "counts": {
+        "train_docs": 607,
+        "val_docs": 107
+      },
+      "parent_stage": "official_train_canonical_jsonl",
+      "size_bytes": 20752,
+      "sha256": "f846a4b0bed1419c702d12270b5711ec5869d1d13ad01d98925a1f5250b4c987"
+    },
+    {
+      "stage": "clean_split_v2",
+      "path": "data/splits/train_val_split_v2_clean.json",
+      "counts": {
+        "cross_split_dup_doc_groups": 0,
+        "ge5tok_shared_val_sents": 0
+      },
+      "parent_stage": "official_train_canonical_jsonl",
+      "size_bytes": 21353,
+      "sha256": "5533ec04d1a8535a348e73075866b2856e80d96e8b114e211d185bf39e132ea0"
+    },
+    {
+      "stage": "protocol_a_grouped_cv_3fold",
+      "path": "data/splits/grouped_cv_3fold_manifest.json",
+      "counts": {
+        "n_folds": 3,
+        "documents": 714,
+        "sentences": 6976
+      },
+      "parent_stage": "official_train_canonical_jsonl",
+      "size_bytes": 72534,
+      "sha256": "a9192590460bf868d9adc17c47b75e862efbd40fca3c67842ba7f6f1a0198637"
+    },
+    {
+      "stage": "protocol_b_task92_expansion",
+      "path": "data/splits/protocol_b_task92_expansion_manifest.json",
+      "counts": {
+        "expansion_docs": 188,
+        "expansion_sentences": 1223,
+        "expansion_entities": 2883
+      },
+      "parent_stage": "protocol_a_grouped_cv_3fold",
+      "size_bytes": 10861,
+      "sha256": "ef56098b344fb0868600d0959b091f75d166143c76ea648888538d387f9e6275"
+    },
+    {
+      "stage": "encoded_dataset_oracle_matrix",
+      "path": "data/oracle_roundtrip_matrix.json",
+      "counts": {
+        "tokenizer_policy_rows": 28,
+        "length_context_sweep_rows": 18,
+        "protocol_split_rows": 10
+      },
+      "parent_stage": "protocol_b_task92_expansion",
+      "size_bytes": 69197,
+      "sha256": "e3b692660f6c1f0d5646b009efda8cef721a9c360c6b5d66cf51ebef5e2c84f0"
+    }
+  ],
+  "lineage_sha256": "b7dd2591e6015b75277423632d4d8c3ce5381690d912dd10ae27c854c903ba3b"
+}

@@ -73,12 +73,21 @@ def collect_environment_metadata(repo_root: Path) -> dict[str, Any]:
     }
 
 
-def resolve_training_dispatch(config: dict[str, Any]) -> dict[str, Any]:
+def resolve_training_dispatch(
+    config: dict[str, Any],
+    *,
+    strict_schema: bool = True,
+) -> dict[str, Any]:
     """Validate and resolve training objective, CRF, augmentation, and decoding flags.
 
-    Fails fast on unsupported or mutually incompatible configuration options so
-    no YAML experiment flag is ever silently ignored.
+    Fails fast on unknown YAML keys (when ``strict_schema=True``) and unsupported or
+    mutually incompatible configuration options so no experiment flag is silently ignored.
     """
+    if strict_schema:
+        from src.training.config_schema import validate_stage1_section_keys
+
+        validate_stage1_section_keys(config, require_full_sections=False)
+
     model_cfg = config.get("model", {})
     data_cfg = config.get("data", {})
     train_cfg = config.get("training", {})

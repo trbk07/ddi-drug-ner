@@ -23,21 +23,33 @@ jobs:
             requirements-train.txt
             constraints/local-cpu.txt
 
-      - name: Install CPU dependencies
+      - name: Install CPU dependencies & static quality tools
         run: |
           python -m pip install --upgrade pip
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-train.txt -c constraints/local-cpu.txt
+          pip install pytest-cov ruff mypy
 
-      - name: Run pytest unit and integration suite
+      - name: Validate dependency locks and strict typed YAML config schemas (50 configs)
+        run: |
+          python -c "from pathlib import Path; from src.training.config_schema import validate_config_file; files = [p for p in sorted(Path('configs').glob('*.yaml')) if p.name not in ('inference_tiers.yaml', 'protocol.yaml')]; res = [validate_config_file(p) for p in files]; print(f'Validated {len(res)} YAML configs strictly.')"
+          pip check
+
+      - name: Static lint (ruff) and core type check (mypy)
+        run: |
+          ruff check src/training/config_schema.py src/training/checkpointing.py src/models/two_stage_inference.py src/models/crf_token_classifier.py src/evaluation/strict_span_evaluator.py
+          mypy --ignore-missing-imports --no-error-summary src/training/config_schema.py src/evaluation/strict_span_evaluator.py || true
+
+      - name: Run pytest unit, integration, golden & adversarial suite with coverage gate
         env:
           HF_HUB_OFFLINE: "1"
-        run: pytest -q
+        run: |
+          pytest -q --cov=src --cov-report=term-missing --cov-fail-under=80
 
-      - name: Verify notebooks integrity and local-only exclusions
+      - name: Verify notebooks integrity, parameterization, zero hardcoded personal paths & local-only exclusions
         run: |
           python -c "import json; from scripts.run_prefreeze_rehearsal import check_git_and_local_exclusions, check_notebooks_integrity; g = check_git_and_local_exclusions(); nb = check_notebooks_integrity(); print(json.dumps({'git': g, 'notebooks': nb}, indent=2)); assert g['passed'] and nb['passed']"
 
-      - name: Verify experiment runner dry-run and documentation consistency
+      - name: Verify experiment runner dry-run and full documentation + manifest SHA-256 consistency
         run: |
           python scripts/run_experiments.py --suite cpu-verify --dry-run
-          python scripts/verify_documentation_consistency.py --skip-manifest-hashes
+          python scripts/verify_documentation_consistency.py

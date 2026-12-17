@@ -59,10 +59,29 @@ tiers:
     external_artifact_bundle: "Google Drive Protocol A backup (see docs/REPRODUCTION_GUIDE.md)"
 
   research:
-    description: "Canonical exploratory final pipeline: 12 Stage-1 + 3 Stage-2 BioLinkBase AntiMem KB v3 K3 (15 ckpts)."
+    description: "Canonical exploratory final pipeline: 12 Stage-1 (4 families x 3 folds) + 3 Stage-2 BioLinkBase AntiMem KB v3 K3 (15 ckpts)."
     kind: "two_stage_antimem_kbv3"
     canonical_system_id: "C1_AntiMem_BioLinkBase_3fold_K3"
+    frozen_manifest: "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json"
     stage1_tier: "12-checkpoint 4-backbone Stage-1 union (BioLinkBERT-Large, PubMedBERT, BioLinkBERT-Base, BioBERT-Cased)"
+    stage1_min_votes_per_family: 2
+    stage1_families:
+      BioBERT_Cosine_m35_e10:
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioBERT_Cosine_m35_e10_fold0_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioBERT_Cosine_m35_e10_fold1_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioBERT_Cosine_m35_e10_fold2_seed42/best_model"
+      BioLinkBERT_Cosine_m35_e15:
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Cosine_m35_e15_fold0_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Cosine_m35_e15_fold1_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Cosine_m35_e15_fold2_seed42/best_model"
+      BioLinkBERT_Large_LLRD_m35_e15:
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Large_LLRD_m35_e15_fold0_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Large_LLRD_m35_e15_fold1_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/BioLinkBERT_Large_LLRD_m35_e15_fold2_seed42/best_model"
+      PubMedBERT_Full_Cosine_m35_e15:
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/PubMedBERT_Full_Cosine_m35_e15_fold0_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/PubMedBERT_Full_Cosine_m35_e15_fold1_seed42/best_model"
+        - "outputs/stabilized_scaling_kaggle/ddi_ner_runs/stabilized_scaling/cv_runs/PubMedBERT_Full_Cosine_m35_e15_fold2_seed42/best_model"
     stage2_checkpoints:
       - "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold0_seed42/best_model"
       - "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold1_seed42/best_model"
@@ -72,9 +91,16 @@ tiers:
       - "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold1_seed42/calibrator_k3.json"
       - "outputs/stage2_antimem_4backbone_collected/stage2_antimem_4backbone_v3/checkpoints/C1_AntiMem_BioLinkBase_fold2_seed42/calibrator_k3.json"
     kb_snapshot_json: "data/external_kb/pharmacological_kb_v3_snapshot.json.gz"
+    kb_snapshot_sha256: "fa7fd6e67aab5b75a31e5110dbc5c48136685e459b956b3fbb4365a300787c86"
+    kb_schema_version: 3
+    kb_feature_dim: 16
+    stage1_feature_dim: 7
+    stage2_context_window: 2
+    stage2_max_length: 384
+    use_single_vote_margin: true
     config: "configs/staged_verifier_antimem_biolink_base_kb_v3.yaml"
     reported_cv_oof_micro_f1: 0.935574
     reported_official_test_micro_f1: 0.828550
     reported_official_test_macro_f1: 0.811433
     reported_official_test_drug_n_f1: 0.573913
-    external_artifact_bundle: "Kaggle Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv) verifier_state.pt + Stage-1 bundle"
+    external_artifact_bundle: "Kaggle Run #2 v3 (truongbaokien/ddi-ner-stage2-antimem-four-backbone-kbv3-cv) verifier_state.pt + Stage-1 12-ckpt bundle"

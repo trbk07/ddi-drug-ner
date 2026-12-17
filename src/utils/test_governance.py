@@ -56,6 +56,147 @@ def _normalize_repo_path(path: Path | str, *, repo_root: Path = REPO_ROOT) -> st
         return str(p).replace("\\", "/").strip().lower().lstrip("./")
 
 
+DEFAULT_TEST_IDENTITY_FINGERPRINT = (
+    REPO_ROOT / "data" / "splits" / "official_test_identity_fingerprint.json"
+)
+DEFAULT_PROVENANCE_MANIFEST = REPO_ROOT / "data" / "corpus_provenance.json"
+
+
+def _load_protected_test_xml_hashes(
+    provenance_path: Path | None = None,
+) -> set[str]:
+    """Load raw byte SHA-256 digests of Official Task 9.1 test XML files (label-free)."""
+    target_path = provenance_path if provenance_path is not None else DEFAULT_PROVENANCE_MANIFEST
+    if not target_path.is_file():
+        return set()
+    try:
+        prov = json.loads(target_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    hashes: set[str] = set()
+    for split in prov.get("splits", []):
+        if split.get("split_name") == "test_task_9_1":
+            for sha in (split.get("xml_file_sha256") or {}).values():
+                if isinstance(sha, str) and sha:
+                    hashes.add(sha.lower())
+    return hashes
+
+
+def _load_protected_test_identity(
+    fingerprint_path: Path | None = None,
+) -> dict[str, set[str]]:
+    """Load label-free Official Test Task 9.1 content identity fingerprints."""
+    target_path = fingerprint_path if fingerprint_path is not None else DEFAULT_TEST_IDENTITY_FINGERPRINT
+    if not target_path.is_file():
+        return {"file_sha256": set(), "document_id_sha256": set(), "sentence_id_sha256": set()}
+    try:
+        fp = json.loads(target_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"file_sha256": set(), "document_id_sha256": set(), "sentence_id_sha256": set()}
+    return {
+        "file_sha256": {str(x).lower() for x in fp.get("file_sha256", [])},
+        "document_id_sha256": {str(x).lower() for x in fp.get("document_id_sha256", [])},
+        "sentence_id_sha256": {str(x).lower() for x in fp.get("sentence_id_sha256", [])},
+    }
+
+
+def build_test_identity_fingerprint(
+    *,
+    document_ids: Sequence[str],
+    sentence_ids: Sequence[str],
+    protected_file_paths: Sequence[Path] = (),
+) -> dict[str, Any]:
+    """Build a strictly label-free identity fingerprint for Official Test Task 9.1.
+
+    Stores ONLY cryptographic SHA-256 hashes of document IDs, sentence IDs, and
+    file bytes—never any sentence text or gold entity annotations—so renamed or
+    copied test files are rejected even when passed under innocuous filenames.
+    """
+    doc_hashes = sorted(
+        {hashlib.sha256(str(d).encode("utf-8")).hexdigest() for d in document_ids if d}
+    )
+    sent_hashes = sorted(
+        {hashlib.sha256(str(s).encode("utf-8")).hexdigest() for s in sentence_ids if s}
+    )
+    file_hashes = sorted(
+        {_file_sha256(p) for p in protected_file_paths if p.is_file()}
+    )
+    return {
+        "schema_version": "official_test_identity_fingerprint_v1",
+        "target_split": "official_test_task_9_1",
+        "contains_gold_labels": False,
+        "contains_raw_text": False,
+        "document_count": len(doc_hashes),
+        "sentence_count": len(sent_hashes),
+        "file_sha256": file_hashes,
+        "document_id_sha256": doc_hashes,
+        "sentence_id_sha256": sent_hashes,
+    }
+
+
+def is_protected_test_content(
+    path: Path | None,
+    *,
+    fingerprint_path: Path | None = None,
+    provenance_path: Path | None = None,
+) -> tuple[bool, str]:
+    """Detect whether an existing file contains copied or renamed Official Test Task 9.1 data.
+
+    Checks:
+    1. Exact raw-byte SHA-256 match against protected Official Test XMLs or canonical JSONLs.
+    2. For JSONL files, SHA-256 lookup of ``document_id`` / ``sentence_id`` fields against the
+       label-free Official Test Task 9.1 identity fingerprint.
+    3. For XML files, SHA-256 lookup of root ``<document id="...">`` attribute.
+    """
+    if path is None or not path.is_file():
+        return False, ""
+
+    file_sha = _file_sha256(path).lower()
+    xml_hashes = _load_protected_test_xml_hashes(provenance_path)
+    if file_sha in xml_hashes:
+        return True, f"raw XML byte SHA-256 matches locked Official Test Task 9.1 ({file_sha[:12]})"
+
+    fp = _load_protected_test_identity(fingerprint_path)
+    if file_sha in fp["file_sha256"]:
+        return True, f"file SHA-256 matches locked Official Test Task 9.1 ({file_sha[:12]})"
+
+    doc_hashes = fp["document_id_sha256"]
+    sent_hashes = fp["sentence_id_sha256"]
+    if not doc_hashes and not sent_hashes:
+        return False, ""
+
+    suffix = path.suffix.lower()
+    if suffix == ".jsonl":
+        try:
+            with path.open("r", encoding="utf-8") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    obj = json.loads(line)
+                    if not isinstance(obj, dict):
+                        continue
+                    did = obj.get("document_id")
+                    if isinstance(did, str) and hashlib.sha256(did.encode("utf-8")).hexdigest() in doc_hashes:
+                        return True, f"JSONL contains locked Official Test document_id '{did}'"
+                    sid = obj.get("sentence_id")
+                    if isinstance(sid, str) and hashlib.sha256(sid.encode("utf-8")).hexdigest() in sent_hashes:
+                        return True, f"JSONL contains locked Official Test sentence_id '{sid}'"
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            return False, ""
+    elif suffix == ".xml":
+        try:
+            import xml.etree.ElementTree as ET
+
+            root = ET.parse(path).getroot()
+            did = root.attrib.get("id")
+            if isinstance(did, str) and hashlib.sha256(did.encode("utf-8")).hexdigest() in doc_hashes:
+                return True, f"XML document id '{did}' belongs to locked Official Test Task 9.1"
+        except (OSError, ET.ParseError):
+            return False, ""
+    return False, ""
+
+
 def is_protected_test_path(path: Path | None) -> bool:
     """Return True if a data path references an official SemEval-2013 test file."""
     if path is None:
@@ -179,6 +320,12 @@ def assert_test_split_unlocked(
             raise PermissionError(
                 f"Official test data path '{data_path}' is LOCKED and cannot be accessed "
                 f"under split='{split}'."
+            )
+        is_test_content, content_reason = is_protected_test_content(data_path)
+        if is_test_content:
+            raise PermissionError(
+                f"Data file '{data_path}' failed Official Test content-identity guard under "
+                f"split='{split}': {content_reason}."
             )
         return None
     if not allow_test or freeze_manifest is None or not freeze_manifest.is_file():

@@ -90,27 +90,55 @@ def count_invalid_bio_transitions(
     return count_invalid_tag_transitions(label_ids, tag_scheme="bio", labels=labels)
 
 
+def diagnose_tag_transitions(
+    label_ids: Sequence[int],
+    tag_scheme: str = "bio",
+    labels: Sequence[str] | None = None,
+) -> dict[str, int]:
+    """Return granular illegal transition diagnostics before any orphan-tag repair.
+
+    Separates illegal START transitions, illegal interior step transitions,
+    illegal END transitions (BIOES), and total active tags.
+    """
+    allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
+        tag_scheme=tag_scheme, labels=labels
+    )
+    num_tags = len(allowed_start)
+    active = [int(idx) for idx in label_ids if int(idx) != IGNORE_INDEX]
+    for idx in active:
+        if idx < 0 or idx >= num_tags:
+            raise ValueError(
+                f"Invalid tag ID {idx} outside [0, {num_tags - 1}] for tag_scheme='{tag_scheme}'."
+            )
+    if not active:
+        return {
+            "active_tokens": 0,
+            "invalid_start": 0,
+            "invalid_step": 0,
+            "invalid_end": 0,
+            "total_invalid_transitions": 0,
+        }
+    inv_start = 0 if allowed_start[active[0]] else 1
+    inv_step = sum(
+        1 for prev_id, curr_id in zip(active[:-1], active[1:]) if not allowed_trans[prev_id][curr_id]
+    )
+    inv_end = 0 if allowed_end[active[-1]] else 1
+    return {
+        "active_tokens": len(active),
+        "invalid_start": inv_start,
+        "invalid_step": inv_step,
+        "invalid_end": inv_end,
+        "total_invalid_transitions": inv_start + inv_step + inv_end,
+    }
+
+
 def count_invalid_tag_transitions(
     label_ids: Sequence[int],
     tag_scheme: str = "bio",
     labels: Sequence[str] | None = None,
 ) -> int:
     """Count illegal START, step, and END transitions for BIO or BIOES tag sequences."""
-    allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
-        tag_scheme=tag_scheme, labels=labels
-    )
-    active = [idx for idx in label_ids if idx != IGNORE_INDEX]
-    if not active:
-        return 0
-    invalid = 0
-    if not allowed_start[active[0]]:
-        invalid += 1
-    for prev_id, curr_id in zip(active[:-1], active[1:]):
-        if not allowed_trans[prev_id][curr_id]:
-            invalid += 1
-    if not allowed_end[active[-1]]:
-        invalid += 1
-    return invalid
+    return int(diagnose_tag_transitions(label_ids, tag_scheme=tag_scheme, labels=labels)["total_invalid_transitions"])
 
 
 def viterbi_decode_constrained_bio(
@@ -134,6 +162,15 @@ def viterbi_decode_constrained_bio(
     if n_steps == 0:
         return []
     num_tags = len(labels)
+    for t, row in enumerate(active_scores):
+        if len(row) != num_tags:
+            raise ValueError(
+                f"Emission score width mismatch at step {t}: got {len(row)}, expected {num_tags}."
+            )
+        if not all(math.isfinite(float(v)) for v in row):
+            raise ValueError(
+                f"Non-finite (NaN/Inf) emission score encountered at step {t} in Viterbi decoding."
+            )
     allowed_start, allowed_end, allowed_trans = build_tag_transition_constraints(
         tag_scheme=tag_scheme, labels=labels
     )

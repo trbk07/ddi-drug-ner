@@ -413,8 +413,11 @@ def collate_verifier_batch(
     items: Sequence[dict[str, Any]],
     *,
     pad_token_id: int = 0,
+    expected_stage1_dim: int | None = None,
+    expected_kb_dim: int | None = None,
+    strict_features: bool = False,
 ) -> dict[str, Any]:
-    """Dynamically pad verifier examples for GPU/CPU batching."""
+    """Dynamically pad verifier examples for GPU/CPU batching with feature-dimension validation."""
     if not items:
         raise ValueError("Cannot collate an empty verifier batch.")
     max_len = max(len(x["input_ids"]) for x in items)
@@ -430,11 +433,22 @@ def collate_verifier_batch(
     labels: list[int] = []
     sample_weights: list[float] = []
 
-    has_kb = any(bool(x.get("kb_features")) for x in items)
-    kb_dim = max((len(x.get("kb_features", ())) for x in items), default=0)
+    has_kb = any(bool(x.get("kb_features")) for x in items) or (
+        expected_kb_dim is not None and int(expected_kb_dim) > 0
+    )
+    kb_dim = (
+        int(expected_kb_dim)
+        if expected_kb_dim is not None
+        else max((len(x.get("kb_features", ())) for x in items), default=0)
+    )
+    s1_dim_ref = (
+        int(expected_stage1_dim)
+        if expected_stage1_dim is not None
+        else len(items[0]["stage1_features"])
+    )
     has_weights = any("sample_weight" in x for x in items)
 
-    for x in items:
+    for idx, x in enumerate(items):
         pad_len = max_len - len(x["input_ids"])
         input_ids.append(list(x["input_ids"]) + [pad_token_id] * pad_len)
         attention_mask.append(list(x["attention_mask"]) + [0] * pad_len)
@@ -442,12 +456,22 @@ def collate_verifier_batch(
         start_idx.append(int(x["start_idx"]))
         end_idx.append(int(x["end_idx"]))
         word_width.append(min(31, max(1, int(x.get("word_width", 1)))))
-        stage1_feats.append([float(v) for v in x["stage1_features"]])
+        s1_vec = [float(v) for v in x["stage1_features"]]
+        if len(s1_vec) != s1_dim_ref:
+            raise ValueError(
+                f"Stage-1 feature dimension mismatch at item {idx}: got {len(s1_vec)}, expected {s1_dim_ref}."
+            )
+        stage1_feats.append(s1_vec)
         if has_kb:
-            kf = list(x.get("kb_features", ()))
-            if len(kf) < kb_dim:
+            kf = [float(v) for v in x.get("kb_features", ())]
+            if len(kf) != kb_dim:
+                if strict_features or (expected_kb_dim is not None) or (len(kf) > kb_dim):
+                    raise ValueError(
+                        f"KB feature dimension mismatch at item {idx}: got {len(kf)}, expected {kb_dim}. "
+                        "Refusing to silently zero-pad or truncate KB features."
+                    )
                 kf.extend([0.0] * (kb_dim - len(kf)))
-            kb_feats.append([float(v) for v in kf])
+            kb_feats.append(kf)
         if "label_id" in x:
             labels.append(int(x["label_id"]))
         if has_weights:
@@ -658,7 +682,14 @@ class StagedSpanVerifier(nn.Module):
         input_ids: torch.Tensor,
         ent_mask: torch.Tensor,
     ) -> torch.Tensor:
-        """Stochastically replace entity subwords with [MASK] during training to curb surface memorization."""
+        """Apply example-level stochastic entity [MASK] replacement strictly during training.
+
+        Behavior contract (preserved verbatim from trained AntiMem checkpoints):
+        - Active ONLY when ``self.training`` is True, ``entity_mask_prob > 0``, and
+          ``mask_token_id`` is set; completely disabled during ``eval()`` inference.
+        - Draws one Bernoulli mask per example (``shape [B, 1]``); when selected,
+          replaces all entity subwords (``ent_mask > 0.5``) of that example with ``[MASK]``.
+        """
         if (
             not self.training
             or self.entity_mask_prob <= 0.0
@@ -684,8 +715,16 @@ class StagedSpanVerifier(nn.Module):
         word_width: torch.Tensor,
         stage1_features: torch.Tensor | None = None,
         kb_features: torch.Tensor | None = None,
+        *,
+        strict_features: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return ``(logits [B, C], normalized_span_embeddings [B, D])``."""
+        """Return ``(logits [B, C], normalized_span_embeddings [B, D])``.
+
+        Always rejects mismatched feature widths or non-finite feature values. When
+        ``strict_features=True`` (mandatory in canonical inference), missing required
+        ``stage1_features`` or ``kb_features`` raise ``ValueError`` rather than falling
+        back to zero tensors.
+        """
         masked_input_ids = self._apply_entity_surface_masking(input_ids, ent_mask)
         outputs = self.encoder(input_ids=masked_input_ids, attention_mask=attention_mask)
         seq_hidden = outputs.last_hidden_state  # [B, T, H]
@@ -705,11 +744,23 @@ class StagedSpanVerifier(nn.Module):
 
         if self.stage1_feature_dim > 0:
             if stage1_features is None:
+                if strict_features:
+                    raise ValueError(
+                        f"Missing required stage1_features (expected dim={self.stage1_feature_dim}) "
+                        "in strict inference mode."
+                    )
                 s1 = torch.zeros(
                     bsz, self.stage1_feature_dim, device=seq_hidden.device, dtype=seq_hidden.dtype
                 )
             else:
-                s1 = stage1_features[:, : self.stage1_feature_dim].to(dtype=seq_hidden.dtype)
+                if stage1_features.ndim != 2 or int(stage1_features.size(1)) != self.stage1_feature_dim:
+                    raise ValueError(
+                        f"Stage-1 feature dimension mismatch: got shape {tuple(stage1_features.shape)}, "
+                        f"expected (B, {self.stage1_feature_dim})."
+                    )
+                if not bool(torch.isfinite(stage1_features).all().item()):
+                    raise ValueError("stage1_features contains non-finite (NaN/Inf) values.")
+                s1 = stage1_features.to(dtype=seq_hidden.dtype)
             # Independently drop Stage-1 prior vectors during training to prevent vote-count shortcutting.
             if self.training and self.stage1_feature_dropout > 0.0:
                 keep_mask = (
@@ -722,8 +773,20 @@ class StagedSpanVerifier(nn.Module):
 
         if self.kb_proj is not None and self.kb_gate is not None:
             if kb_features is None:
+                if strict_features:
+                    raise ValueError(
+                        f"Missing required kb_features (expected dim={self.kb_feature_dim}) "
+                        "in strict inference mode."
+                    )
                 kb_in = torch.zeros(bsz, self.kb_feature_dim, device=seq_hidden.device, dtype=seq_hidden.dtype)
             else:
+                if kb_features.ndim != 2 or int(kb_features.size(1)) != self.kb_feature_dim:
+                    raise ValueError(
+                        f"KB feature dimension mismatch: got shape {tuple(kb_features.shape)}, "
+                        f"expected (B, {self.kb_feature_dim})."
+                    )
+                if not bool(torch.isfinite(kb_features).all().item()):
+                    raise ValueError("kb_features contains non-finite (NaN/Inf) values.")
                 kb_in = kb_features.to(dtype=seq_hidden.dtype)
             if self.training and self.kb_feature_dropout > 0.0:
                 kb_keep = (
@@ -885,12 +948,34 @@ def load_verifier_checkpoint(
     *,
     device: Any,
 ) -> tuple[StagedSpanVerifier, Any, int, int, dict[str, Any]]:
-    """Reload a saved ``StagedSpanVerifier`` checkpoint cleanly for inference or calibration."""
-    cfg_payload = json.loads((checkpoint_dir / "verifier_config.json").read_text(encoding="utf-8"))
+    """Reload a saved ``StagedSpanVerifier`` checkpoint strictly with marker & shape validation."""
+    cfg_path = checkpoint_dir / "verifier_config.json"
+    state_path = checkpoint_dir / "verifier_state.pt"
+    if not cfg_path.is_file():
+        raise FileNotFoundError(f"Missing verifier_config.json in '{checkpoint_dir}'.")
+    if not state_path.is_file():
+        raise FileNotFoundError(f"Missing verifier_state.pt in '{checkpoint_dir}'.")
+
+    cfg_payload = json.loads(cfg_path.read_text(encoding="utf-8"))
     tokenizer = _load_tokenizer_with_bert_fallback(checkpoint_dir)
     ent_start_id = int(tokenizer.convert_tokens_to_ids(ENT_START_TOKEN))
     ent_end_id = int(tokenizer.convert_tokens_to_ids(ENT_END_TOKEN))
-    encoder = _load_encoder_shell_for_state_dict(checkpoint_dir, len(tokenizer))
+    unk_id = getattr(tokenizer, "unk_token_id", None)
+    vocab_len = len(tokenizer)
+    if (
+        ent_start_id < 0
+        or ent_end_id < 0
+        or ent_start_id >= vocab_len
+        or ent_end_id >= vocab_len
+        or ent_start_id == ent_end_id
+        or (unk_id is not None and (ent_start_id == int(unk_id) or ent_end_id == int(unk_id)))
+    ):
+        raise ValueError(
+            f"Invalid entity marker token IDs in '{checkpoint_dir}': "
+            f"[ENT]={ent_start_id}, [/ENT]={ent_end_id}, unk={unk_id}, vocab_size={vocab_len}."
+        )
+
+    encoder = _load_encoder_shell_for_state_dict(checkpoint_dir, vocab_len)
     verifier = StagedSpanVerifier(
         encoder,
         num_labels=int(cfg_payload["num_labels"]),
@@ -909,7 +994,7 @@ def load_verifier_checkpoint(
         ),
         orig_vocab_size=cfg_payload.get("orig_vocab_size"),
     )
-    state = torch.load(checkpoint_dir / "verifier_state.pt", map_location=device, weights_only=True)
-    verifier.load_state_dict(state)
+    state = torch.load(state_path, map_location=device, weights_only=True)
+    verifier.load_state_dict(state, strict=True)
     verifier.to(device).eval()
     return verifier, tokenizer, ent_start_id, ent_end_id, cfg_payload

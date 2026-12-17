@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import json
+import math
 from pathlib import Path
 import re
 from typing import Any
@@ -29,6 +30,45 @@ _KB_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 _NON_CHEM_CODES: frozenset[str] = frozenset({"P450", "ICD9", "ICD10", "HIV1", "HIV2", "HSV1", "TNF1", "TGF1"})
 
 STAGE1_FEATURE_DIM = 7
+VALID_PROPOSAL_SOURCES: tuple[str, ...] = (
+    "stage1_union",
+    "stage1_marginal",
+    "coordinated_ellipsis",
+    "kb_chemical_proposer",
+    "random_negative",
+    "empty_bio_distractor",
+    "gold_missed_by_stage1",
+)
+
+
+def validate_candidate_spans(
+    spans: Sequence[tuple[int, int]],
+    *,
+    text_len: int | None = None,
+    context: str = "SpanCandidate",
+) -> tuple[tuple[int, int], ...]:
+    """Validate canonical half-open character spans (non-empty, sorted, non-overlapping)."""
+    if not spans:
+        raise ValueError(f"{context}: spans must be non-empty.")
+    norm: list[tuple[int, int]] = []
+    prev_end = -1
+    for pair in spans:
+        if len(pair) != 2:
+            raise ValueError(f"{context}: span segment must be a (start, end) pair, got {pair!r}.")
+        s, e = int(pair[0]), int(pair[1])
+        if s < 0 or e <= s:
+            raise ValueError(f"{context}: invalid half-open span ({s}, {e}); expected 0 <= start < end.")
+        if text_len is not None and e > text_len:
+            raise ValueError(
+                f"{context}: span ({s}, {e}) exceeds sentence text length {text_len}."
+            )
+        if s < prev_end:
+            raise ValueError(
+                f"{context}: span segments must be sorted and non-overlapping, got {spans!r}."
+            )
+        prev_end = e
+        norm.append((s, e))
+    return tuple(norm)
 
 _COORDINATED_HYPHEN_RE = re.compile(
     r"\b([A-Za-z0-9]{2,20})-\s*(?:and|or|/)\s*([A-Za-z0-9]{2,20})[- ]([A-Za-z0-9\-]{3,32})\b",
@@ -115,6 +155,42 @@ class SpanCandidate:
     total_models: int
     proposal_source: str = "stage1_union"
 
+    def __post_init__(self) -> None:
+        validate_candidate_spans(
+            self.spans, context=f"SpanCandidate({self.sentence_id})"
+        )
+        if self.proposal_source not in VALID_PROPOSAL_SOURCES:
+            raise ValueError(
+                f"SpanCandidate({self.sentence_id}): invalid proposal_source "
+                f"'{self.proposal_source}'; expected one of {VALID_PROPOSAL_SOURCES}."
+            )
+        if int(self.total_models) < 1:
+            raise ValueError(
+                f"SpanCandidate({self.sentence_id}): total_models must be >= 1, got {self.total_models}."
+            )
+        if int(self.stage1_votes) < 0 or int(self.stage1_votes) > int(self.total_models):
+            raise ValueError(
+                f"SpanCandidate({self.sentence_id}): stage1_votes ({self.stage1_votes}) "
+                f"must be in [0, total_models={self.total_models}]."
+            )
+        for etype, cnt in self.stage1_type_counts.items():
+            if etype not in VALID_ENTITY_TYPES:
+                raise ValueError(
+                    f"SpanCandidate({self.sentence_id}): invalid entity type '{etype}' in stage1_type_counts."
+                )
+            if int(cnt) < 0 or int(cnt) > int(self.total_models):
+                raise ValueError(
+                    f"SpanCandidate({self.sentence_id}): stage1_type_counts['{etype}']={cnt} "
+                    f"outside [0, total_models={self.total_models}]."
+                )
+        if self.proposal_source == "stage1_union":
+            total_typed = sum(int(v) for v in self.stage1_type_counts.values())
+            if total_typed > int(self.stage1_votes):
+                raise ValueError(
+                    f"SpanCandidate({self.sentence_id}): sum(stage1_type_counts)={total_typed} "
+                    f"exceeds stage1_votes={self.stage1_votes} (conflicting per-member types)."
+                )
+
     def stage1_feature_vector(self) -> list[float]:
         """Return 7-D Stage-1 prior vector: [4 type ratios, vote_frac, multiword, discontinuous]."""
         denom = float(max(1, self.total_models))
@@ -124,7 +200,14 @@ class SpanCandidate:
         vote_frac = float(self.stage1_votes) / denom
         is_multiword = 1.0 if len(self.text.split()) >= 2 else 0.0
         is_discont = 1.0 if len(self.spans) > 1 else 0.0
-        return [*type_ratios, vote_frac, is_multiword, is_discont]
+        vec = [*type_ratios, vote_frac, is_multiword, is_discont]
+        if len(vec) != STAGE1_FEATURE_DIM:
+            raise ValueError(f"Expected {STAGE1_FEATURE_DIM}-D Stage-1 feature vector, got {len(vec)}.")
+        if not all(math.isfinite(v) for v in vec):
+            raise ValueError(f"Non-finite Stage-1 feature vector for {self.sentence_id}: {vec}")
+        if not (0.0 <= vote_frac <= 1.0 + 1e-12) or any(not (0.0 <= r <= 1.0 + 1e-12) for r in type_ratios):
+            raise ValueError(f"Stage-1 prior ratios out of [0, 1] for {self.sentence_id}: {vec}")
+        return vec
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize candidate record cleanly to JSON-compatible dict."""
@@ -410,8 +493,16 @@ def build_candidate_union(
     extra_marginal_predictions_by_model: Mapping[str, Sequence[EntitySpanRecord]] | None = None,
     kb_proposer: Any | None = None,
     max_kb_proposals_per_sent: int = 2,
+    strict_member_types: bool = False,
 ) -> list[SpanCandidate]:
-    """Build deterministic deduplicated union of exact spans across Stage-1 models."""
+    """Build deterministic deduplicated union of exact spans across Stage-1 models.
+
+    Enforces one vote and at most one entity type per ``(member, sentence_id, spans)``.
+    If a single member emits conflicting entity types on the exact same character span,
+    ``strict_member_types=True`` raises ``ValueError``; otherwise the lexicographically
+    smallest valid type is retained deterministically so ``sum(type_counts) == stage1_votes``
+    always holds.
+    """
     if min_votes < 1:
         raise ValueError(f"min_votes must be >= 1, got {min_votes}")
     ordered_members = sorted(member_preds.keys())
@@ -426,38 +517,59 @@ def build_candidate_union(
     )
 
     for member in ordered_members:
-        seen_member_spans: set[tuple[str, tuple[tuple[int, int], ...], str]] = set()
+        member_types_by_span: dict[tuple[str, tuple[tuple[int, int], ...]], set[str]] = defaultdict(
+            set
+        )
         for rec in member_preds[member]:
             if rec.sentence_id not in sent_by_id:
                 raise ValueError(
                     f"Member '{member}' references unknown sentence_id '{rec.sentence_id}'."
                 )
-            norm_spans = tuple(sorted((int(s), int(e)) for s, e in rec.spans))
-            dedup_key = (rec.sentence_id, norm_spans, rec.type)
-            if dedup_key in seen_member_spans:
-                continue
-            seen_member_spans.add(dedup_key)
-            if norm_spans not in agg[rec.sentence_id]:
-                agg[rec.sentence_id][norm_spans] = (set(), Counter())
-            voters, type_counter = agg[rec.sentence_id][norm_spans]
+            if rec.type not in VALID_ENTITY_TYPES:
+                raise ValueError(
+                    f"Member '{member}' emitted invalid entity type '{rec.type}' for '{rec.sentence_id}'."
+                )
+            norm_spans = validate_candidate_spans(
+                tuple(sorted((int(s), int(e)) for s, e in rec.spans)),
+                text_len=len(sent_by_id[rec.sentence_id].text),
+                context=f"Member '{member}' sentence '{rec.sentence_id}'",
+            )
+            member_types_by_span[(rec.sentence_id, norm_spans)].add(rec.type)
+
+        for (sid, norm_spans), types in sorted(member_types_by_span.items()):
+            if len(types) > 1:
+                if strict_member_types:
+                    raise ValueError(
+                        f"Member '{member}' emitted conflicting types {sorted(types)} "
+                        f"on identical span {norm_spans} in sentence '{sid}'."
+                    )
+            chosen_type = sorted(types)[0]
+            if norm_spans not in agg[sid]:
+                agg[sid][norm_spans] = (set(), Counter())
+            voters, type_counter = agg[sid][norm_spans]
             voters.add(member)
-            type_counter[rec.type] += 1
+            type_counter[chosen_type] += 1
 
     marg_agg: dict[str, dict[tuple[tuple[int, int], ...], Counter[str]]] = defaultdict(dict)
     if extra_marginal_predictions_by_model:
         for member in sorted(extra_marginal_predictions_by_model.keys()):
-            seen_m_spans: set[tuple[str, tuple[tuple[int, int], ...], str]] = set()
+            marg_types_by_span: dict[tuple[str, tuple[tuple[int, int], ...]], set[str]] = defaultdict(
+                set
+            )
             for rec in extra_marginal_predictions_by_model[member]:
-                if rec.sentence_id not in sent_by_id:
+                if rec.sentence_id not in sent_by_id or rec.type not in VALID_ENTITY_TYPES:
                     continue
                 norm_spans = tuple(sorted((int(s), int(e)) for s, e in rec.spans))
-                m_key = (rec.sentence_id, norm_spans, rec.type)
-                if m_key in seen_m_spans:
+                if not norm_spans or not all(
+                    0 <= s < e <= len(sent_by_id[rec.sentence_id].text) for s, e in norm_spans
+                ):
                     continue
-                seen_m_spans.add(m_key)
-                if norm_spans not in marg_agg[rec.sentence_id]:
-                    marg_agg[rec.sentence_id][norm_spans] = Counter()
-                marg_agg[rec.sentence_id][norm_spans][rec.type] += 1
+                marg_types_by_span[(rec.sentence_id, norm_spans)].add(rec.type)
+            for (sid, norm_spans), types in sorted(marg_types_by_span.items()):
+                chosen_type = sorted(types)[0]
+                if norm_spans not in marg_agg[sid]:
+                    marg_agg[sid][norm_spans] = Counter()
+                marg_agg[sid][norm_spans][chosen_type] += 1
 
     candidates: list[SpanCandidate] = []
     for sent in sentences:

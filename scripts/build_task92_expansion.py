@@ -44,6 +44,7 @@ from src.data.training_data_expansion import (  # noqa: E402
 )
 from src.data.xml_parser import (  # noqa: E402
     parse_corpus_split,
+    parse_corpus_split_text_only,
     read_canonical_jsonl,
     write_canonical_jsonl,
 )
@@ -257,10 +258,11 @@ def main(argv: list[str] | None = None) -> int:
     t92_spec = data_cfg["splits"]["test_task_9_2_excluded"]
     t92_sents, t92_audit = _parse_and_validate_task92(data_cfg, extract_root)
 
-    # Read Official Test Task 9.1 text through the owner-approved freeze gate for decontamination.
+    # Read Official Test Task 9.1 TEXT ONLY through the owner-approved freeze gate for decontamination
+    # (never parses <entity> tags so test gold labels are architecturally inaccessible).
     freeze_path = _resolve(args.freeze_manifest)
     assert_test_split_unlocked(split="test", allow_test=True, freeze_manifest=freeze_path)
-    t91_sents = parse_corpus_split(
+    t91_sents = parse_corpus_split_text_only(
         extract_root=extract_root, split_spec=data_cfg["splits"]["test_task_9_1"]
     )
     access_log_path = _resolve(ACCESS_LOG_REL)

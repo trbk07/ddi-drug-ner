@@ -1,0 +1,167 @@
+{
+  "schema_version": "leakage_regression_gate_v1",
+  "passed": true,
+  "protocol_a_cv_3fold": {
+    "fold_0": {
+      "inner_train_docs": 400,
+      "inner_val_docs": 75,
+      "outer_val_docs": 239,
+      "split_file_sha256": {
+        "inner_train": "e82e1f7698145fb4da19229f8462b6f8d4cd5c45bee89f66d3c7cd9e5098b115",
+        "inner_val": "cee596d7925410d96171d1593e26a5e2b95fcada12e7ab4292a96d4595d33af3",
+        "outer_val": "60f00a77298342161b396166633f6070d5507b62b4804b6af69f0123c356ab17"
+      }
+    },
+    "fold_1": {
+      "inner_train_docs": 400,
+      "inner_val_docs": 76,
+      "outer_val_docs": 238,
+      "split_file_sha256": {
+        "inner_train": "1027c20d18ac9d1513d538b1fd823a0142a6e823693f63335eda25f243892b35",
+        "inner_val": "05f7ce2a208f7d333c46bcc66531de9ed561c718b947de994968bd04ea006272",
+        "outer_val": "4bf336760528885ca4b70434d864d79b9e7c03cd44da7dd8c4b5fa86c4e32aaa"
+      }
+    },
+    "fold_2": {
+      "inner_train_docs": 405,
+      "inner_val_docs": 72,
+      "outer_val_docs": 237,
+      "split_file_sha256": {
+        "inner_train": "1bfdfdb7e6cc2261d11face5b850ac2f3d9bc0b87ffde759a3bc11630badb392",
+        "inner_val": "b5a1b4725f51e35eae6f5d7ee305028e8e1a27e8df8b552a410691373703dab8",
+        "outer_val": "9b6a240ba16034aadac3e01aa7b8a99e3c1d45782d270cee5aefe483088eb618"
+      }
+    }
+  },
+  "protocol_b_cv_3fold": {
+    "checked": true,
+    "protocol_a_manifest_sha256_matches": true,
+    "folds": {
+      "fold_0": {
+        "inner_val_byte_identical_to_protocol_a": true,
+        "outer_val_byte_identical_to_protocol_a": true,
+        "inner_train_docs": 588,
+        "inner_train_sentences": 5084,
+        "inner_train_entities": 11141,
+        "sha256_inner_val": "cee596d7925410d96171d1593e26a5e2b95fcada12e7ab4292a96d4595d33af3",
+        "sha256_outer_val": "60f00a77298342161b396166633f6070d5507b62b4804b6af69f0123c356ab17"
+      },
+      "fold_1": {
+        "inner_val_byte_identical_to_protocol_a": true,
+        "outer_val_byte_identical_to_protocol_a": true,
+        "inner_train_docs": 588,
+        "inner_train_sentences": 5192,
+        "inner_train_entities": 11305,
+        "sha256_inner_val": "05f7ce2a208f7d333c46bcc66531de9ed561c718b947de994968bd04ea006272",
+        "sha256_outer_val": "4bf336760528885ca4b70434d864d79b9e7c03cd44da7dd8c4b5fa86c4e32aaa"
+      },
+      "fold_2": {
+        "inner_val_byte_identical_to_protocol_a": true,
+        "outer_val_byte_identical_to_protocol_a": true,
+        "inner_train_docs": 593,
+        "inner_train_sentences": 5204,
+        "inner_train_entities": 11152,
+        "sha256_inner_val": "b5a1b4725f51e35eae6f5d7ee305028e8e1a27e8df8b552a410691373703dab8",
+        "sha256_outer_val": "9b6a240ba16034aadac3e01aa7b8a99e3c1d45782d270cee5aefe483088eb618"
+      }
+    }
+  },
+  "test_identity_fingerprint_active": true,
+  "historical_607_107_contamination_audit": {
+    "exact_duplicate_doc_groups_total": 9,
+    "cross_split_duplicate_doc_groups_count": 1,
+    "cross_split_duplicate_doc_groups": [
+      [
+        "DDI-DrugBank.d25",
+        "DDI-DrugBank.d439"
+      ]
+    ],
+    "val_sentences_total": 1014,
+    "exact_raw_duplicated_val_sentences": 21,
+    "exact_raw_duplicated_val_sentence_pct": 2.07,
+    "exact_raw_duplicated_val_entities": 31,
+    "exact_norm_duplicated_val_sentences": 35,
+    "exact_norm_duplicated_val_sentence_pct": 3.45,
+    "exact_norm_duplicated_val_entities": 52
+  },
+  "task92_near_duplicate_v2_detector_audit": {
+    "total_legacy_near_duplicate_removals": 29,
+    "v2_order_aware_confirmed_near_dups": 24,
+    "v2_below_threshold_or_short": 5,
+    "short_sentence_cases_lt_6_tokens": 0,
+    "template_substitution_with_distinct_entity_surfaces": 18,
+    "v2_threshold": 0.85,
+    "min_tokens_v2": 6
+  },
+  "task92_near_duplicate_v2_sample_diffs": [
+    {
+      "sentence_id": "DDI-DrugBank.d597.s4",
+      "matched_sentence_id": "DDI-DrugBank.d219.s6",
+      "legacy_set_jaccard": 0.8696,
+      "v2_multiset_jaccard": 0.84,
+      "v2_order_aware_sim": 0.84,
+      "passes_v2_near_dup": false,
+      "exp_token_count": 23,
+      "ref_token_count": 23,
+      "contains_distinct_entity_surface_vs_match": true,
+      "new_entity_surfaces_in_removed_sentence": [
+        "meloxicam"
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d597.s5",
+      "matched_sentence_id": "DDI-DrugBank.d210.s3",
+      "legacy_set_jaccard": 0.9167,
+      "v2_multiset_jaccard": 0.8276,
+      "v2_order_aware_sim": 0.8276,
+      "passes_v2_near_dup": false,
+      "exp_token_count": 26,
+      "ref_token_count": 27,
+      "contains_distinct_entity_surface_vs_match": true,
+      "new_entity_surfaces_in_removed_sentence": [
+        "mobic"
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d711.s1",
+      "matched_sentence_id": "DDI-DrugBank.d500.s1",
+      "legacy_set_jaccard": 0.8636,
+      "v2_multiset_jaccard": 0.84,
+      "v2_order_aware_sim": 0.84,
+      "passes_v2_near_dup": false,
+      "exp_token_count": 24,
+      "ref_token_count": 22,
+      "contains_distinct_entity_surface_vs_match": true,
+      "new_entity_surfaces_in_removed_sentence": [
+        "tetracycline class drugs"
+      ]
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d622.s0",
+      "matched_sentence_id": "DDI-DrugBank.d222.s0",
+      "legacy_set_jaccard": 0.8966,
+      "v2_multiset_jaccard": 0.7805,
+      "v2_order_aware_sim": 0.7805,
+      "passes_v2_near_dup": false,
+      "exp_token_count": 32,
+      "ref_token_count": 41,
+      "contains_distinct_entity_surface_vs_match": false,
+      "new_entity_surfaces_in_removed_sentence": []
+    },
+    {
+      "sentence_id": "DDI-DrugBank.d591.s0",
+      "matched_sentence_id": "DDI-DrugBank.d320.s0",
+      "legacy_set_jaccard": 0.8667,
+      "v2_multiset_jaccard": 0.8485,
+      "v2_order_aware_sim": 0.8485,
+      "passes_v2_near_dup": false,
+      "exp_token_count": 30,
+      "ref_token_count": 31,
+      "contains_distinct_entity_surface_vs_match": true,
+      "new_entity_surfaces_in_removed_sentence": [
+        "amide-type local anesthetics",
+        "ropivacaine"
+      ]
+    }
+  ]
+}

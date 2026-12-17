@@ -118,7 +118,7 @@ def test_crf_empty_single_variable_batch_and_padding_masks() -> None:
 
     # Pure empty batch returns exact 0.0 without NaN
     empty_mask = torch.zeros((2, 3), dtype=torch.bool)
-    empty_loss = crf(emissions.detach(), tags[:, :3], empty_mask)
+    empty_loss = crf(emissions[:2, :3].detach(), tags[:2, :3], empty_mask)
     assert torch.isfinite(empty_loss) and float(empty_loss.item()) == 0.0
 
     # Zero-length sequence tensor (B, 0, C) is safe in both forward() and decode()

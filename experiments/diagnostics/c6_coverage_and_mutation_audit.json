@@ -1,0 +1,164 @@
+{
+  "audit_scope": "Criterion 6 \u2014 Real Offline Core-Module Line Coverage & Targeted Mutation Testing",
+  "coverage": {
+    "pytest_exit_code": 0,
+    "measurement_method": "Python 3.13 sys.monitoring.LINE + AST executable-statement denominator (offline exact measurement)",
+    "total_executable_stmt_lines": 2778,
+    "total_hit_lines": 2393,
+    "overall_core_coverage_pct": 86.14,
+    "all_src_executable_stmt_lines": 7135,
+    "all_src_hit_lines": 6035,
+    "all_src_coverage_pct": 84.58,
+    "per_module": {
+      "src/data/bio_decoder.py": {
+        "executable_stmt_lines": 92,
+        "hit_lines": 89,
+        "coverage_pct": 96.74
+      },
+      "src/data/entity_representation.py": {
+        "executable_stmt_lines": 204,
+        "hit_lines": 187,
+        "coverage_pct": 91.67
+      },
+      "src/data/xml_parser.py": {
+        "executable_stmt_lines": 245,
+        "hit_lines": 185,
+        "coverage_pct": 75.51
+      },
+      "src/data/dataset_validator.py": {
+        "executable_stmt_lines": 173,
+        "hit_lines": 111,
+        "coverage_pct": 64.16
+      },
+      "src/data/leakage_gate.py": {
+        "executable_stmt_lines": 75,
+        "hit_lines": 62,
+        "coverage_pct": 82.67
+      },
+      "src/evaluation/strict_span_evaluator.py": {
+        "executable_stmt_lines": 94,
+        "hit_lines": 93,
+        "coverage_pct": 98.94
+      },
+      "src/evaluation/semeval_reference_scorer.py": {
+        "executable_stmt_lines": 94,
+        "hit_lines": 90,
+        "coverage_pct": 95.74
+      },
+      "src/evaluation/span_ensemble.py": {
+        "executable_stmt_lines": 88,
+        "hit_lines": 86,
+        "coverage_pct": 97.73
+      },
+      "src/evaluation/span_calibration.py": {
+        "executable_stmt_lines": 277,
+        "hit_lines": 254,
+        "coverage_pct": 91.7
+      },
+      "src/models/crf_token_classifier.py": {
+        "executable_stmt_lines": 231,
+        "hit_lines": 215,
+        "coverage_pct": 93.07
+      },
+      "src/models/span_candidate_union.py": {
+        "executable_stmt_lines": 332,
+        "hit_lines": 289,
+        "coverage_pct": 87.05
+      },
+      "src/models/two_stage_inference.py": {
+        "executable_stmt_lines": 230,
+        "hit_lines": 197,
+        "coverage_pct": 85.65
+      },
+      "src/training/config_schema.py": {
+        "executable_stmt_lines": 163,
+        "hit_lines": 142,
+        "coverage_pct": 87.12
+      },
+      "src/training/checkpointing.py": {
+        "executable_stmt_lines": 94,
+        "hit_lines": 84,
+        "coverage_pct": 89.36
+      },
+      "src/training/dispatch.py": {
+        "executable_stmt_lines": 109,
+        "hit_lines": 85,
+        "coverage_pct": 77.98
+      },
+      "src/training/losses.py": {
+        "executable_stmt_lines": 67,
+        "hit_lines": 61,
+        "coverage_pct": 91.04
+      },
+      "src/utils/test_governance.py": {
+        "executable_stmt_lines": 210,
+        "hit_lines": 163,
+        "coverage_pct": 77.62
+      }
+    }
+  },
+  "mutation_testing": {
+    "total_mutants": 8,
+    "killed_mutants": 8,
+    "survived_mutants": 0,
+    "mutation_kill_rate_pct": 100.0,
+    "details": [
+      {
+        "mutant_id": "MUT-01_strict_span_ignore_type",
+        "target_module": "src/evaluation/strict_span_evaluator.py",
+        "test_suite": "tests/test_strict_span_evaluator.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-02_crf_disable_bio_constraints",
+        "target_module": "src/models/crf_token_classifier.py",
+        "test_suite": "tests/test_crf_mathematical_correctness.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-03_checkpoint_fail_open_missing_sig",
+        "target_module": "src/training/checkpointing.py",
+        "test_suite": "tests/test_criterion4_5_6_hardening.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-04_config_schema_allow_unknown_keys",
+        "target_module": "src/training/config_schema.py",
+        "test_suite": "tests/test_criterion4_5_6_hardening.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-05_rdrop_zero_loss",
+        "target_module": "src/training/losses.py",
+        "test_suite": "tests/test_criterion3_architecture_and_inference.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-06_test_governance_bypass",
+        "target_module": "src/utils/test_governance.py",
+        "test_suite": "tests/test_leakage_and_governance.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-07_bio_decoder_allow_all_transitions",
+        "target_module": "src/data/bio_decoder.py",
+        "test_suite": "tests/test_criterion3_architecture_and_inference.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      },
+      {
+        "mutant_id": "MUT-08_calibration_ignore_single_vote_margin",
+        "target_module": "src/evaluation/span_calibration.py",
+        "test_suite": "tests/test_stage2_antimem_and_k3.py",
+        "pytest_exit_code": 1,
+        "killed": true
+      }
+    ]
+  }
+}

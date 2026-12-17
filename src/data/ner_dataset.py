@@ -26,11 +26,14 @@ def _build_context_window_text(
     tokenizer: Any,
     max_length: int,
 ) -> tuple[str, int, int]:
-    """Build a same-document cross-sentence window without truncating target_sent.
+    """Build a same-document cross-sentence window around ``target_sent``.
 
     Following Luoma & Pyysalo (COLING 2020), adds up to ``window`` preceding and
     following sentences from the exact same ``document_id`` within ``max_length``
-    subword budget, prioritizing full retention of the target sentence.
+    subword budget. Guarantees zero context-induced truncation whenever the target
+    sentence itself fits within ``max_length``; when the target sentence alone
+    exceeds ``max_length``, no neighbor context is added and target truncation is
+    reported explicitly by :func:`prepare_encoded_examples`.
 
     Returns:
         ``(combined_text, target_char_start, target_char_end)``.
@@ -75,6 +78,22 @@ def _build_context_window_text(
     prefix = (" ".join(selected_prev) + " ") if selected_prev else ""
     suffix = (" " + " ".join(selected_next)) if selected_next else ""
     combined = prefix + target.text + suffix
+
+    # Guard against boundary subword merges causing context-induced target truncation:
+    # if the tokenized combined sequence exceeds max_length (while the target alone fits),
+    # iteratively drop the farthest suffix/prefix context sentences until it fits cleanly.
+    if len(target_ids) + 2 <= max_length:
+        while (selected_prev or selected_next) and len(
+            tokenizer(combined, add_special_tokens=True, truncation=False)["input_ids"]
+        ) > max_length:
+            if selected_next:
+                selected_next.pop()
+            elif selected_prev:
+                selected_prev.pop(0)
+            prefix = (" ".join(selected_prev) + " ") if selected_prev else ""
+            suffix = (" " + " ".join(selected_next)) if selected_next else ""
+            combined = prefix + target.text + suffix
+
     char_start = len(prefix)
     char_end = char_start + len(target.text)
     return combined, char_start, char_end
@@ -87,6 +106,8 @@ def prepare_encoded_examples(
     supervision_policy: str = "first_subword",
     cross_sentence_window: int = 0,
     tag_scheme: str = "bio",
+    dropped_entity_policy: str = "label_o",
+    drop_all_ignored: bool = False,
 ) -> tuple[list[dict[str, Any]], list[DroppedEntityRecord]]:
     """Tokenize and BIO-encode canonical sentences once for training or evaluation.
 
@@ -122,6 +143,10 @@ def prepare_encoded_examples(
     all_dropped: list[DroppedEntityRecord] = []
 
     for sent in sentences:
+        full_target_enc = tokenizer(
+            sent.text, add_special_tokens=True, truncation=False, return_offsets_mapping=False
+        )
+        target_untruncated_len = len(full_target_enc["input_ids"])
         if cross_sentence_window > 0:
             doc_id, target_idx = sent_doc_pos[sent.sentence_id]
             text_to_encode, char_start, char_end = _build_context_window_text(
@@ -163,14 +188,39 @@ def prepare_encoded_examples(
             offsets = raw_offsets
             word_ids = raw_word_ids
 
+        max_target_char = max((e for s, e in offsets if not (s == 0 and e == 0)), default=0)
+        target_truncated = target_untruncated_len > max_length
+        partial_word_truncated = False
+        if target_truncated:
+            full_wids = full_target_enc.word_ids() if hasattr(full_target_enc, "word_ids") else None
+            if full_wids is not None:
+                # Truncation keeps first (max_length - 1) non-SEP tokens plus trailing [SEP];
+                # check if the last kept word_id continues into the dropped suffix.
+                kept_wids = [w for w in raw_word_ids if w is not None]
+                if kept_wids:
+                    last_kept_wid = kept_wids[-1]
+                    kept_count = sum(1 for w in kept_wids if w == last_kept_wid)
+                    full_count = sum(1 for w in full_wids if w == last_kept_wid)
+                    partial_word_truncated = kept_count < full_count
+        context_induced_truncation = bool(
+            cross_sentence_window > 0
+            and not target_truncated
+            and sent.text.strip()
+            and max_target_char < len(sent.text.rstrip())
+        )
+
         encoded = encode_sentence_bio(
             sentence=sent,
             offsets=offsets,
             word_ids=word_ids,
             supervision_policy=supervision_policy,
             tag_scheme=tag_scheme,
+            dropped_entity_policy=dropped_entity_policy,
         )
         all_dropped.extend(encoded.dropped_entities)
+        all_ignored = all(lbl == IGNORE_INDEX for lbl in encoded.label_ids)
+        if drop_all_ignored and all_ignored:
+            continue
 
         examples.append(
             {
@@ -179,6 +229,11 @@ def prepare_encoded_examples(
                 "source": sent.source,
                 "text": sent.text,
                 "has_entity": bool(sent.entities),
+                "target_token_length": target_untruncated_len,
+                "target_truncated": target_truncated,
+                "partial_word_truncated": partial_word_truncated,
+                "context_induced_truncation": context_induced_truncation,
+                "all_labels_ignored": all_ignored,
                 "input_ids": list(enc["input_ids"]),
                 "attention_mask": list(enc["attention_mask"]),
                 "labels": list(encoded.label_ids),
@@ -219,6 +274,16 @@ def collate_ner_batch(
 
     for item in batch:
         seq_len = len(item["input_ids"])
+        if len(item["attention_mask"]) != seq_len or len(item["labels"]) != seq_len:
+            raise ValueError(
+                f"Mismatched sequence lengths in collate_ner_batch for '{item.get('sentence_id')}': "
+                f"input_ids={seq_len}, attention_mask={len(item['attention_mask'])}, "
+                f"labels={len(item['labels'])}"
+            )
+        if any(m not in (0, 1) for m in item["attention_mask"]):
+            raise ValueError(
+                f"Invalid attention_mask value outside {{0, 1}} in '{item.get('sentence_id')}'."
+            )
         pad_len = max_len - seq_len
         padded_input_ids.append(item["input_ids"] + [pad_token_id] * pad_len)
         padded_attention_mask.append(item["attention_mask"] + [0] * pad_len)

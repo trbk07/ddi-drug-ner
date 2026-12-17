@@ -15,6 +15,17 @@
       "DrugBank": 992,
       "MedLine": 424
     },
+    "empty_text_sentences_total": 71,
+    "empty_text_sentences_by_source": {
+      "DrugBank": 71,
+      "MedLine": 0
+    },
+    "whitespace_only_sentences_total": 0,
+    "valid_negative_sentences_total": 1345,
+    "valid_negative_sentences_by_source": {
+      "DrugBank": 921,
+      "MedLine": 424
+    },
     "entities_total": 14765,
     "entities_by_type": {
       "drug": 9425,
@@ -64,6 +75,10 @@
   "text_reconstruction_audit": {
     "exact_match_count": 14761,
     "mismatch_count": 4,
+    "mismatch_categories": {
+      "join_convention_mismatch": 3,
+      "upstream_annotation_anomaly": 1
+    },
     "mismatches": [
       {
         "document_id": "DDI-DrugBank.d325",
@@ -74,7 +89,10 @@
         "raw_char_offset": "80-85;95-120",
         "is_discontinuous": true,
         "xml_text": "alpha-adrenergic blocking agents",
-        "reconstructed_text": "alpha- adrenergic blocking agents"
+        "reconstructed_text": "alpha- adrenergic blocking agents",
+        "reconstructed_concat_text": "alpha-adrenergic blocking agents",
+        "mismatch_category": "join_convention_mismatch",
+        "evidence": "Discontinuous prefix segment already ends with a connector (e.g. hyphen); direct concatenation of raw XML segments matches xml_text verbatim."
       },
       {
         "document_id": "DDI-DrugBank.d216",
@@ -85,7 +103,10 @@
         "raw_char_offset": "95-98;107-114",
         "is_discontinuous": true,
         "xml_text": "(R)-warfarin",
-        "reconstructed_text": " (R) -warfari"
+        "reconstructed_text": " (R) -warfari",
+        "reconstructed_concat_text": " (R)-warfari",
+        "mismatch_category": "upstream_annotation_anomaly",
+        "evidence": "Neither space-joined nor directly concatenated raw XML segments match xml_text; preserved verbatim as an upstream corpus annotation anomaly."
       },
       {
         "document_id": "DDI-MedLine.d75",
@@ -96,7 +117,10 @@
         "raw_char_offset": "44-46;70-86",
         "is_discontinuous": true,
         "xml_text": "mu-selective opioids",
-        "reconstructed_text": "mu- selective opioids"
+        "reconstructed_text": "mu- selective opioids",
+        "reconstructed_concat_text": "mu-selective opioids",
+        "mismatch_category": "join_convention_mismatch",
+        "evidence": "Discontinuous prefix segment already ends with a connector (e.g. hyphen); direct concatenation of raw XML segments matches xml_text verbatim."
       },
       {
         "document_id": "DDI-MedLine.d75",
@@ -107,7 +131,10 @@
         "raw_char_offset": "49-57;70-86",
         "is_discontinuous": true,
         "xml_text": "delta(1)-selective opioids",
-        "reconstructed_text": "delta(1)- selective opioids"
+        "reconstructed_text": "delta(1)- selective opioids",
+        "reconstructed_concat_text": "delta(1)-selective opioids",
+        "mismatch_category": "join_convention_mismatch",
+        "evidence": "Discontinuous prefix segment already ends with a connector (e.g. hyphen); direct concatenation of raw XML segments matches xml_text verbatim."
       }
     ]
   },
@@ -116,8 +143,8 @@
       "min": 0,
       "p50": 124,
       "p90": 230,
-      "p95": 271,
-      "p99": 364,
+      "p95": 272,
+      "p99": 366,
       "max": 1010
     },
     "whitespace_word_length": {

@@ -1,0 +1,2236 @@
+{
+  "schema_version": "oracle_roundtrip_matrix_v1",
+  "note": "Oracle metrics quantify tokenizer + flat BIO/BIOES representation fidelity only (Gold entities = Retained + Explicitly unrepresentable). They are NOT trained model scores.",
+  "tokenizer_policy_matrix_512": [
+    {
+      "tokenizer_id": "M02_bert_base_cased",
+      "checkpoint": "google-bert/bert-base-cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M02_bert_base_cased",
+      "checkpoint": "google-bert/bert-base-cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997726,
+      "oracle_recall": 0.995462,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 67,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 29
+      },
+      "dropped_by_type": {
+        "drug": 21,
+        "brand": 0,
+        "group": 44,
+        "drug_n": 2
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M02_bert_base_cased",
+      "checkpoint": "google-bert/bert-base-cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M02_bert_base_cased",
+      "checkpoint": "google-bert/bert-base-cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997726,
+      "oracle_recall": 0.995462,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 67,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 29
+      },
+      "dropped_by_type": {
+        "drug": 21,
+        "brand": 0,
+        "group": 44,
+        "drug_n": 2
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997726,
+      "oracle_recall": 0.995462,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 67,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 29
+      },
+      "dropped_by_type": {
+        "drug": 21,
+        "brand": 0,
+        "group": 44,
+        "drug_n": 2
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997726,
+      "oracle_recall": 0.995462,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 67,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 29
+      },
+      "dropped_by_type": {
+        "drug": 21,
+        "brand": 0,
+        "group": 44,
+        "drug_n": 2
+      },
+      "max_subword_len": 383,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M04_pubmedbert",
+      "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M04_pubmedbert",
+      "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M04_pubmedbert",
+      "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M04_pubmedbert",
+      "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "checkpoint": "michiyasunaga/BioLinkBERT-base",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "checkpoint": "michiyasunaga/BioLinkBERT-base",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "checkpoint": "michiyasunaga/BioLinkBERT-base",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "checkpoint": "michiyasunaga/BioLinkBERT-base",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M06_biolinkbert_large",
+      "checkpoint": "michiyasunaga/BioLinkBERT-large",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M06_biolinkbert_large",
+      "checkpoint": "michiyasunaga/BioLinkBERT-large",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M06_biolinkbert_large",
+      "checkpoint": "michiyasunaga/BioLinkBERT-large",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "M06_biolinkbert_large",
+      "checkpoint": "michiyasunaga/BioLinkBERT-large",
+      "casing": "uncased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99776,
+      "oracle_recall": 0.99553,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 66,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 28
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 236,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E13_scibert_cased",
+      "checkpoint": "allenai/scibert_scivocab_cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 303,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E13_scibert_cased",
+      "checkpoint": "allenai/scibert_scivocab_cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997828,
+      "oracle_recall": 0.995665,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 64,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 26
+      },
+      "dropped_by_type": {
+        "drug": 15,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 303,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E13_scibert_cased",
+      "checkpoint": "allenai/scibert_scivocab_cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_recall": 0.993837,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 91,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      },
+      "max_subword_len": 303,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E13_scibert_cased",
+      "checkpoint": "allenai/scibert_scivocab_cased",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.997828,
+      "oracle_recall": 0.995665,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 64,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 26
+      },
+      "dropped_by_type": {
+        "drug": 15,
+        "brand": 0,
+        "group": 47,
+        "drug_n": 2
+      },
+      "max_subword_len": 303,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "checkpoint": "allenai/biomed_roberta_base",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996704,
+      "oracle_recall": 0.99343,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 97,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "dropped_by_type": {
+        "drug": 30,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 8
+      },
+      "max_subword_len": 354,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "checkpoint": "allenai/biomed_roberta_base",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996943,
+      "oracle_recall": 0.993905,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 90,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 52
+      },
+      "dropped_by_type": {
+        "drug": 28,
+        "brand": 0,
+        "group": 54,
+        "drug_n": 8
+      },
+      "max_subword_len": 354,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "checkpoint": "allenai/biomed_roberta_base",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "first_subword",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996704,
+      "oracle_recall": 0.99343,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 97,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "dropped_by_type": {
+        "drug": 30,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 8
+      },
+      "max_subword_len": 354,
+      "conserved": true
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "checkpoint": "allenai/biomed_roberta_base",
+      "casing": "cased",
+      "protocol": "Protocol_A_Official_Train",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "supervision_policy": "all_subwords",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996943,
+      "oracle_recall": 0.993905,
+      "oracle_precision": 1.0,
+      "oracle_fp": 0,
+      "dropped_total": 90,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 52
+      },
+      "dropped_by_type": {
+        "drug": 28,
+        "brand": 0,
+        "group": 54,
+        "drug_n": 8
+      },
+      "max_subword_len": 354,
+      "conserved": true
+    }
+  ],
+  "length_and_context_sweep": [
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 128,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.991014,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53,
+        "truncated": 172
+      },
+      "target_truncated_sentences": 23,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 256,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99592,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53,
+        "truncated": 29
+      },
+      "target_truncated_sentences": 3,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 128,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.99421,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53,
+        "truncated": 79
+      },
+      "target_truncated_sentences": 9,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 256,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 128,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.992116,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59,
+        "truncated": 134
+      },
+      "target_truncated_sentences": 17,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 256,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996125,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59,
+        "truncated": 17
+      },
+      "target_truncated_sentences": 2,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996704,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 384,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996704,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 0,
+      "oracle_micro_f1": 0.996704,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    },
+    {
+      "tokenizer_id": "E14_biomed_roberta",
+      "split": "official_train_714docs",
+      "max_length": 512,
+      "cross_sentence_window": 1,
+      "oracle_micro_f1": 0.996704,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 59
+      },
+      "target_truncated_sentences": 0,
+      "context_induced_truncation_sentences": 0,
+      "all_labels_ignored_sentences": 71
+    }
+  ],
+  "protocol_and_split_matrix": [
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "protocol": "Protocol_A",
+      "split": "train_sub_607docs",
+      "tag_scheme": "bio",
+      "gold_entities": 12481,
+      "retained_entities": 12412,
+      "dropped_entities": 69,
+      "oracle_micro_f1": 0.997228,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 30,
+        "alignment_mismatch": 39
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 1,
+        "group": 49,
+        "drug_n": 2
+      }
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "protocol": "Protocol_A",
+      "split": "val_107docs",
+      "tag_scheme": "bio",
+      "gold_entities": 2284,
+      "retained_entities": 2262,
+      "dropped_entities": 22,
+      "oracle_micro_f1": 0.995161,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "alignment_mismatch": 14,
+        "discontinuous": 8
+      },
+      "dropped_by_type": {
+        "drug": 12,
+        "brand": 0,
+        "group": 9,
+        "drug_n": 1
+      }
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "protocol": "Protocol_A",
+      "split": "official_train_714docs",
+      "tag_scheme": "bio",
+      "gold_entities": 14765,
+      "retained_entities": 14674,
+      "dropped_entities": 91,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      }
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "protocol": "Protocol_B",
+      "split": "task92_retained_188docs",
+      "tag_scheme": "bio",
+      "gold_entities": 2883,
+      "retained_entities": 2875,
+      "dropped_entities": 8,
+      "oracle_micro_f1": 0.998611,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 8
+      },
+      "dropped_by_type": {
+        "drug": 7,
+        "brand": 0,
+        "group": 1,
+        "drug_n": 0
+      }
+    },
+    {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "protocol": "Protocol_B",
+      "split": "official_train_plus_task92_902docs",
+      "tag_scheme": "bio",
+      "gold_entities": 17648,
+      "retained_entities": 17549,
+      "dropped_entities": 99,
+      "oracle_micro_f1": 0.997187,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 46,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 36,
+        "brand": 1,
+        "group": 59,
+        "drug_n": 3
+      }
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "protocol": "Protocol_A",
+      "split": "train_sub_607docs",
+      "tag_scheme": "bioes",
+      "gold_entities": 12481,
+      "retained_entities": 12412,
+      "dropped_entities": 69,
+      "oracle_micro_f1": 0.997228,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 30,
+        "alignment_mismatch": 39
+      },
+      "dropped_by_type": {
+        "drug": 17,
+        "brand": 1,
+        "group": 49,
+        "drug_n": 2
+      }
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "protocol": "Protocol_A",
+      "split": "val_107docs",
+      "tag_scheme": "bioes",
+      "gold_entities": 2284,
+      "retained_entities": 2262,
+      "dropped_entities": 22,
+      "oracle_micro_f1": 0.995161,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "alignment_mismatch": 14,
+        "discontinuous": 8
+      },
+      "dropped_by_type": {
+        "drug": 12,
+        "brand": 0,
+        "group": 9,
+        "drug_n": 1
+      }
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "protocol": "Protocol_A",
+      "split": "official_train_714docs",
+      "tag_scheme": "bioes",
+      "gold_entities": 14765,
+      "retained_entities": 14674,
+      "dropped_entities": 91,
+      "oracle_micro_f1": 0.996909,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 38,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 29,
+        "brand": 1,
+        "group": 58,
+        "drug_n": 3
+      }
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "protocol": "Protocol_B",
+      "split": "task92_retained_188docs",
+      "tag_scheme": "bioes",
+      "gold_entities": 2883,
+      "retained_entities": 2875,
+      "dropped_entities": 8,
+      "oracle_micro_f1": 0.998611,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 8
+      },
+      "dropped_by_type": {
+        "drug": 7,
+        "brand": 0,
+        "group": 1,
+        "drug_n": 0
+      }
+    },
+    {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "protocol": "Protocol_B",
+      "split": "official_train_plus_task92_902docs",
+      "tag_scheme": "bioes",
+      "gold_entities": 17648,
+      "retained_entities": 17549,
+      "dropped_entities": 99,
+      "oracle_micro_f1": 0.997187,
+      "oracle_fp": 0,
+      "dropped_by_reason": {
+        "discontinuous": 46,
+        "alignment_mismatch": 53
+      },
+      "dropped_by_type": {
+        "drug": 36,
+        "brand": 1,
+        "group": 59,
+        "drug_n": 3
+      }
+    }
+  ],
+  "baseline_91_unrepresentable_audit": {
+    "reference_tokenizer": "dmis-lab/biobert-base-cased-v1.1",
+    "total_unrepresentable_first_subword": 91,
+    "by_reason": {
+      "discontinuous": 38,
+      "alignment_mismatch": 53
+    },
+    "by_reason_and_type": {
+      "discontinuous": {
+        "drug": 7,
+        "brand": 0,
+        "group": 30,
+        "drug_n": 1
+      },
+      "overlap": {
+        "drug": 0,
+        "brand": 0,
+        "group": 0,
+        "drug_n": 0
+      },
+      "alignment_mismatch": {
+        "drug": 22,
+        "brand": 1,
+        "group": 28,
+        "drug_n": 2
+      },
+      "truncated": {
+        "drug": 0,
+        "brand": 0,
+        "group": 0,
+        "drug_n": 0
+      },
+      "normalization_loss": {
+        "drug": 0,
+        "brand": 0,
+        "group": 0,
+        "drug_n": 0
+      }
+    },
+    "by_source": {
+      "DrugBank": 83,
+      "MedLine": 8
+    },
+    "recoverable_under_all_subwords_count": 24,
+    "irrecoverable_under_all_subwords_count": 67,
+    "false_negative_o_tokens_from_dropped_entities": 147,
+    "all_91_entities": [
+      {
+        "sentence_id": "DDI-DrugBank.d532.s4",
+        "entity_id": "DDI-DrugBank.d532.s4.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "diagnostic monoclonal antibodies",
+        "raw_char_offset": "98-107;124-144",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d117.s0",
+        "entity_id": "DDI-DrugBank.d117.s0.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "iron supplement",
+        "raw_char_offset": "21-35",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d413.s20",
+        "entity_id": "DDI-DrugBank.d413.s20.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Chlorpropamide",
+        "raw_char_offset": "16-29",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d413.s24",
+        "entity_id": "DDI-DrugBank.d413.s24.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Tolbutamide",
+        "raw_char_offset": "0-10",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d188.s0",
+        "entity_id": "DDI-DrugBank.d188.s0.e3",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "altretamine",
+        "raw_char_offset": "191-201",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d356.s4",
+        "entity_id": "DDI-DrugBank.d356.s4.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "150-153;187-195",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d356.s4",
+        "entity_id": "DDI-DrugBank.d356.s4.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium-sparing diuretics",
+        "raw_char_offset": "156-172;187-195",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d143.s20",
+        "entity_id": "DDI-DrugBank.d143.s20.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Immunosuppressive",
+        "raw_char_offset": "61-77",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d64.s91",
+        "entity_id": "DDI-DrugBank.d64.s91.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "antiplatelet medication",
+        "raw_char_offset": "81-92;112-121",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d357.s1",
+        "entity_id": "DDI-DrugBank.d357.s1.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Antihypertensive Medication",
+        "raw_char_offset": "0-26",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d382.s16",
+        "entity_id": "DDI-DrugBank.d382.s16.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "R(+) warfarin",
+        "raw_char_offset": "64-67;77-84",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d284.s4",
+        "entity_id": "DDI-DrugBank.d284.s4.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "119-122;136-144",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d73.s0",
+        "entity_id": "DDI-DrugBank.d73.s0.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "beta-blocking agent",
+        "raw_char_offset": "90-108",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d208.s0",
+        "entity_id": "DDI-DrugBank.d208.s0.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "blood thinner",
+        "raw_char_offset": "40-52",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d266.s0",
+        "entity_id": "DDI-DrugBank.d266.s0.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "coumarin anticoagulant",
+        "raw_char_offset": "49-70",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d184.s0",
+        "entity_id": "DDI-DrugBank.d184.s0.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "blood thinner",
+        "raw_char_offset": "103-115",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d559.s1",
+        "entity_id": "DDI-DrugBank.d559.s1.e3",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "narcotic analgesic",
+        "raw_char_offset": "73-90",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d46.s19",
+        "entity_id": "DDI-DrugBank.d46.s19.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "191-194;228-236",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d46.s19",
+        "entity_id": "DDI-DrugBank.d46.s19.e3",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium-sparing diuretics",
+        "raw_char_offset": "197-213;228-236",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d238.s13",
+        "entity_id": "DDI-DrugBank.d238.s13.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "TCA",
+        "raw_char_offset": "47-49",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d238.s17",
+        "entity_id": "DDI-DrugBank.d238.s17.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "TCA",
+        "raw_char_offset": "81-83",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d238.s18",
+        "entity_id": "DDI-DrugBank.d238.s18.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "TCA",
+        "raw_char_offset": "25-27",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d238.s20",
+        "entity_id": "DDI-DrugBank.d238.s20.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "TCA",
+        "raw_char_offset": "72-74",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d238.s23",
+        "entity_id": "DDI-DrugBank.d238.s23.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "TCA",
+        "raw_char_offset": "27-29",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d333.s7",
+        "entity_id": "DDI-DrugBank.d333.s7.e6",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "phenothiazines classes of antipsychotic agents",
+        "raw_char_offset": "199-212;246-276",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d333.s7",
+        "entity_id": "DDI-DrugBank.d333.s7.e7",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "thioxanthene classes of antipsychotic agents",
+        "raw_char_offset": "215-226;246-276",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d495.s5",
+        "entity_id": "DDI-DrugBank.d495.s5.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "clonidine",
+        "raw_char_offset": "44-52",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d314.s30",
+        "entity_id": "DDI-DrugBank.d314.s30.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "live vaccines",
+        "raw_char_offset": "94-97;114-121",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d43.s8",
+        "entity_id": "DDI-DrugBank.d43.s8.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Quinolone Antibiotic",
+        "raw_char_offset": "0-19",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d565.s14",
+        "entity_id": "DDI-DrugBank.d565.s14.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "cimetidine",
+        "raw_char_offset": "30-39",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d558.s5",
+        "entity_id": "DDI-DrugBank.d558.s5.e5",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "aluminum hydroxide",
+        "raw_char_offset": "112-119;135-143",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d558.s5",
+        "entity_id": "DDI-DrugBank.d558.s5.e6",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "magnesium hydroxide",
+        "raw_char_offset": "125-143",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d558.s32",
+        "entity_id": "DDI-DrugBank.d558.s32.e8",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "aluminum hydroxide",
+        "raw_char_offset": "196-203;219-227",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d558.s32",
+        "entity_id": "DDI-DrugBank.d558.s32.e9",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "magnesium hydroxide",
+        "raw_char_offset": "209-227",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d325.s6",
+        "entity_id": "DDI-DrugBank.d325.s6.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "alpha-adrenergic blocking agents",
+        "raw_char_offset": "80-85;95-120",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d325.s7",
+        "entity_id": "DDI-DrugBank.d325.s7.e3",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "dopamine",
+        "raw_char_offset": "73-80",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d325.s12",
+        "entity_id": "DDI-DrugBank.d325.s12.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "vasopressor",
+        "raw_char_offset": "23-33",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d367.s3",
+        "entity_id": "DDI-DrugBank.d367.s3.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "beta-blocking agent",
+        "raw_char_offset": "135-153",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d377.s0",
+        "entity_id": "DDI-DrugBank.d377.s0.e3",
+        "entity_type": "drug_n",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "organophosphate insecticide",
+        "raw_char_offset": "90-104;120-130",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d377.s0",
+        "entity_id": "DDI-DrugBank.d377.s0.e4",
+        "entity_type": "drug_n",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "carbamate insecticide",
+        "raw_char_offset": "110-130",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d44.s2",
+        "entity_id": "DDI-DrugBank.d44.s2.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "Acellular vaccines",
+        "raw_char_offset": "0-8;36-43",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d44.s2",
+        "entity_id": "DDI-DrugBank.d44.s2.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "live vaccines",
+        "raw_char_offset": "11-14;36-43",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d531.s78",
+        "entity_id": "DDI-DrugBank.d531.s78.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "imidazole antifungals",
+        "raw_char_offset": "48-56;71-81",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d216.s16",
+        "entity_id": "DDI-DrugBank.d216.s16.e2",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "(R)-warfarin",
+        "raw_char_offset": "95-98;107-114",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d414.s6",
+        "entity_id": "DDI-DrugBank.d414.s6.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "150-153;188-196",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d414.s6",
+        "entity_id": "DDI-DrugBank.d414.s6.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium- sparing diuretics",
+        "raw_char_offset": "156-173;188-196",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d359.s2",
+        "entity_id": "DDI-DrugBank.d359.s2.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "coumarin anticoagulant",
+        "raw_char_offset": "78-99",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d482.s14",
+        "entity_id": "DDI-DrugBank.d482.s14.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "blood thinner",
+        "raw_char_offset": "63-75",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d529.s10",
+        "entity_id": "DDI-DrugBank.d529.s10.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "propranolol",
+        "raw_char_offset": "124-134",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d511.s4",
+        "entity_id": "DDI-DrugBank.d511.s4.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "foscarnet",
+        "raw_char_offset": "11-19",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d231.s5",
+        "entity_id": "DDI-DrugBank.d231.s5.e2",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "lithium",
+        "raw_char_offset": "73-79",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d231.s7",
+        "entity_id": "DDI-DrugBank.d231.s7.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "ganglionic adrenergic blocking drugs",
+        "raw_char_offset": "25-34;50-74",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d74.s0",
+        "entity_id": "DDI-DrugBank.d74.s0.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "non-depolarising muscle relaxant",
+        "raw_char_offset": "33-64",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d31.s5",
+        "entity_id": "DDI-DrugBank.d31.s5.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "hydralazine",
+        "raw_char_offset": "22-32",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d162.s12",
+        "entity_id": "DDI-DrugBank.d162.s12.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "189-192;226-234",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d162.s12",
+        "entity_id": "DDI-DrugBank.d162.s12.e3",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium-sparing diuretics",
+        "raw_char_offset": "195-211;226-234",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d17.s6",
+        "entity_id": "DDI-DrugBank.d17.s6.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "anesthetic",
+        "raw_char_offset": "65-74",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d17.s25",
+        "entity_id": "DDI-DrugBank.d17.s25.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "127-130;165-173",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d17.s25",
+        "entity_id": "DDI-DrugBank.d17.s25.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium sparing diuretics",
+        "raw_char_offset": "133-149;165-173",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d26.s0",
+        "entity_id": "DDI-DrugBank.d26.s0.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "narcotic analgesic",
+        "raw_char_offset": "25-42",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d440.s8",
+        "entity_id": "DDI-DrugBank.d440.s8.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Nonsteroidal Antiinflammatory Drug",
+        "raw_char_offset": "8-41",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d501.s1",
+        "entity_id": "DDI-DrugBank.d501.s1.e0",
+        "entity_type": "brand",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "EXTRANEAL",
+        "raw_char_offset": "17-25",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d501.s5",
+        "entity_id": "DDI-DrugBank.d501.s5.e3",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "insulin",
+        "raw_char_offset": "158-164",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d82.s23",
+        "entity_id": "DDI-DrugBank.d82.s23.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "loop diuretics",
+        "raw_char_offset": "118-121;156-164",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d82.s23",
+        "entity_id": "DDI-DrugBank.d82.s23.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "potassium-sparing diuretics",
+        "raw_char_offset": "124-140;156-164",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d365.s1",
+        "entity_id": "DDI-DrugBank.d365.s1.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "H1 Blockers",
+        "raw_char_offset": "0-1;10-17",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d365.s1",
+        "entity_id": "DDI-DrugBank.d365.s1.e3",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "H1 blockers",
+        "raw_char_offset": "121-122;131-138",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d412.s11",
+        "entity_id": "DDI-DrugBank.d412.s11.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "calcium antagonist",
+        "raw_char_offset": "61-78",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d169.s1",
+        "entity_id": "DDI-DrugBank.d169.s1.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "R- warfarin",
+        "raw_char_offset": "114-115;124-131",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d212.s19",
+        "entity_id": "DDI-DrugBank.d212.s19.e2",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "R warfarin",
+        "raw_char_offset": "81-81;89-96",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d252.s4",
+        "entity_id": "DDI-DrugBank.d252.s4.e2",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "calcium antagonist",
+        "raw_char_offset": "74-91",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d54.s13",
+        "entity_id": "DDI-DrugBank.d54.s13.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "thyroxin",
+        "raw_char_offset": "83-90",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d54.s21",
+        "entity_id": "DDI-DrugBank.d54.s21.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Vasopressor",
+        "raw_char_offset": "0-10",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d567.s13",
+        "entity_id": "DDI-DrugBank.d567.s13.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Coumarin Anticoagulant",
+        "raw_char_offset": "0-21",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d567.s15",
+        "entity_id": "DDI-DrugBank.d567.s15.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "coumarin anticoagulant",
+        "raw_char_offset": "93-114",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d113.s7",
+        "entity_id": "DDI-DrugBank.d113.s7.e1",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "discontinuous",
+        "text": "aluminum hydroxide",
+        "raw_char_offset": "40-47;63-71",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d113.s7",
+        "entity_id": "DDI-DrugBank.d113.s7.e2",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "magnesium hydroxide",
+        "raw_char_offset": "53-71",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d270.s30",
+        "entity_id": "DDI-DrugBank.d270.s30.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "nevirapine",
+        "raw_char_offset": "44-53",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d270.s49",
+        "entity_id": "DDI-DrugBank.d270.s49.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "rifabutin",
+        "raw_char_offset": "92-100",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d307.s45",
+        "entity_id": "DDI-DrugBank.d307.s45.e0",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "Calcium Antagonist",
+        "raw_char_offset": "0-17",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d196.s40",
+        "entity_id": "DDI-DrugBank.d196.s40.e0",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "alpha interferon",
+        "raw_char_offset": "29-44",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d179.s34",
+        "entity_id": "DDI-DrugBank.d179.s34.e1",
+        "entity_type": "group",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "blood thinner",
+        "raw_char_offset": "18-30",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d324.s20",
+        "entity_id": "DDI-DrugBank.d324.s20.e2",
+        "entity_type": "drug",
+        "source": "DrugBank",
+        "reason": "alignment_mismatch",
+        "text": "zaleplon",
+        "raw_char_offset": "167-174",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d75.s3",
+        "entity_id": "DDI-MedLine.d75.s3.e0",
+        "entity_type": "group",
+        "source": "MedLine",
+        "reason": "discontinuous",
+        "text": "mu-selective opioids",
+        "raw_char_offset": "44-46;70-86",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d75.s3",
+        "entity_id": "DDI-MedLine.d75.s3.e1",
+        "entity_type": "group",
+        "source": "MedLine",
+        "reason": "discontinuous",
+        "text": "delta(1)-selective opioids",
+        "raw_char_offset": "49-57;70-86",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d115.s14",
+        "entity_id": "DDI-MedLine.d115.s14.e0",
+        "entity_type": "group",
+        "source": "MedLine",
+        "reason": "discontinuous",
+        "text": "antiretroviral drugs",
+        "raw_char_offset": "112-125;146-150",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d76.s9",
+        "entity_id": "DDI-MedLine.d76.s9.e3",
+        "entity_type": "drug_n",
+        "source": "MedLine",
+        "reason": "alignment_mismatch",
+        "text": "CMC-Cys",
+        "raw_char_offset": "173-179",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-MedLine.d137.s2",
+        "entity_id": "DDI-MedLine.d137.s2.e0",
+        "entity_type": "drug",
+        "source": "MedLine",
+        "reason": "alignment_mismatch",
+        "text": "insulin",
+        "raw_char_offset": "87-93",
+        "recoverable_with_all_subwords": true
+      },
+      {
+        "sentence_id": "DDI-MedLine.d1.s6",
+        "entity_id": "DDI-MedLine.d1.s6.e2",
+        "entity_type": "group",
+        "source": "MedLine",
+        "reason": "discontinuous",
+        "text": "thiazide diuretics",
+        "raw_char_offset": "85-92;103-111",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d66.s0",
+        "entity_id": "DDI-MedLine.d66.s0.e1",
+        "entity_type": "group",
+        "source": "MedLine",
+        "reason": "discontinuous",
+        "text": "synthetic steroidal progestogen",
+        "raw_char_offset": "42-60;75-85",
+        "recoverable_with_all_subwords": false
+      },
+      {
+        "sentence_id": "DDI-MedLine.d103.s5",
+        "entity_id": "DDI-MedLine.d103.s5.e1",
+        "entity_type": "drug",
+        "source": "MedLine",
+        "reason": "alignment_mismatch",
+        "text": "magnesium salt",
+        "raw_char_offset": "110-123",
+        "recoverable_with_all_subwords": false
+      }
+    ]
+  }
+}

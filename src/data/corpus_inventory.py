@@ -33,7 +33,7 @@ class ArchiveVerification:
 
 @dataclass(frozen=True)
 class SplitInventory:
-    """File-level inventory for a single split and domain (metadata only)."""
+    """File-level inventory for a single split and domain (byte-hash only, no XML parsing)."""
 
     split_name: str
     domain: str
@@ -42,6 +42,23 @@ class SplitInventory:
     expected_count: int | None
     count_matches: bool
     ignored_non_xml_count: int
+    directory_manifest_sha256: str = ""
+    xml_file_sha256: dict[str, str] | None = None
+
+
+def compute_directory_xml_checksums(xml_files: list[Path]) -> tuple[dict[str, str], str]:
+    """Compute per-XML SHA-256 checksums and an aggregate directory manifest digest.
+
+    Operates strictly on raw file bytes without parsing XML elements or exposing
+    any gold entity labels.
+    """
+    per_file: dict[str, str] = {}
+    agg = hashlib.sha256()
+    for xml_path in sorted(xml_files, key=lambda p: p.name):
+        _, _, sha256_hex = compute_file_hashes(xml_path)
+        per_file[xml_path.name] = sha256_hex
+        agg.update(f"{xml_path.name}:{sha256_hex}\n".encode("utf-8"))
+    return per_file, agg.hexdigest()
 
 
 def compute_file_hashes(file_path: Path, chunk_size: int = 65536) -> tuple[int, str, str]:
@@ -126,12 +143,20 @@ def enumerate_xml_directory(directory: Path) -> tuple[list[Path], list[Path]]:
     return xml_files, non_xml_files
 
 
-def build_corpus_inventory(config: dict[str, Any], repo_root: Path) -> dict[str, Any]:
+def build_corpus_inventory(
+    config: dict[str, Any],
+    repo_root: Path,
+    *,
+    include_xml_checksums: bool = True,
+) -> dict[str, Any]:
     """Verify archive checksums and enumerate XML files for all configured splits.
 
     Args:
         config: Parsed dictionary from ``configs/data.yaml``.
         repo_root: Repository root used to resolve relative paths.
+        include_xml_checksums: When True (default), computes per-XML SHA-256
+            digests and a split directory manifest digest from raw bytes without
+            parsing XML contents.
 
     Returns:
         JSON-serializable provenance manifest dictionary.
@@ -186,6 +211,11 @@ def build_corpus_inventory(config: dict[str, Any], repo_root: Path) -> dict[str,
                     f"{split_name}/{domain}: found {len(xml_files)} XML files, expected {expected}"
                 )
 
+            per_file_sha: dict[str, str] | None = None
+            dir_sha = ""
+            if include_xml_checksums:
+                per_file_sha, dir_sha = compute_directory_xml_checksums(xml_files)
+
             inventories.append(
                 SplitInventory(
                     split_name=split_name,
@@ -195,6 +225,8 @@ def build_corpus_inventory(config: dict[str, Any], repo_root: Path) -> dict[str,
                     expected_count=expected,
                     count_matches=matches,
                     ignored_non_xml_count=len(non_xml_files),
+                    directory_manifest_sha256=dir_sha,
+                    xml_file_sha256=per_file_sha,
                 )
             )
 
@@ -224,9 +256,164 @@ def build_corpus_inventory(config: dict[str, Any], repo_root: Path) -> dict[str,
         },
         "test_gold_lock": {
             "test_xml_contents_opened": False,
-            "policy": "Official Task 9.1 test gold annotations are locked until model freeze.",
+            "policy": (
+                "Official Task 9.1 test gold annotations are locked until model freeze; "
+                "per-XML SHA-256 checksums hash raw bytes only without XML parsing."
+            ),
         },
     }
+
+
+def verify_corpus_integrity(
+    config: dict[str, Any],
+    repo_root: Path,
+    *,
+    expected_manifest: dict[str, Any] | None = None,
+    check_split_filename_disjointness: bool = True,
+) -> dict[str, Any]:
+    """Fail-fast corpus provenance verification detecting missing, modified, or misplaced XMLs.
+
+    Verifies archive checksums, expected split counts, optional per-XML SHA-256
+    parity against a locked provenance manifest, and cross-split XML filename
+    disjointness within each domain.
+    """
+    current = build_corpus_inventory(config=config, repo_root=repo_root, include_xml_checksums=True)
+
+    if check_split_filename_disjointness:
+        seen_by_domain: dict[str, dict[str, str]] = {"drugbank": {}, "medline": {}}
+        collisions: list[str] = []
+        for split_entry in current["splits"]:
+            dom = split_entry["domain"]
+            sname = split_entry["split_name"]
+            for fname in (split_entry.get("xml_file_sha256") or {}):
+                prev = seen_by_domain[dom].get(fname)
+                if prev is not None and prev != sname:
+                    collisions.append(f"{dom}/{fname} present in both '{prev}' and '{sname}'")
+                else:
+                    seen_by_domain[dom][fname] = sname
+        if collisions:
+            raise ValueError(
+                "Cross-split XML filename collision detected (possible misplaced split file): "
+                + "; ".join(collisions[:10])
+            )
+
+    if expected_manifest is not None:
+        exp_splits = {
+            (s["split_name"], s["domain"]): s for s in expected_manifest.get("splits", [])
+        }
+        for cur_split in current["splits"]:
+            key = (cur_split["split_name"], cur_split["domain"])
+            exp = exp_splits.get(key)
+            if exp is None:
+                raise ValueError(f"Unexpected split/domain {key} absent from expected manifest.")
+            exp_files = exp.get("xml_file_sha256")
+            if isinstance(exp_files, dict):
+                cur_files = cur_split.get("xml_file_sha256") or {}
+                missing = sorted(set(exp_files) - set(cur_files))
+                extra = sorted(set(cur_files) - set(exp_files))
+                modified = sorted(
+                    f for f in (set(exp_files) & set(cur_files)) if exp_files[f] != cur_files[f]
+                )
+                if missing or extra or modified:
+                    raise ValueError(
+                        f"XML integrity mismatch in {key[0]}/{key[1]}: "
+                        f"missing={missing[:5]}, extra={extra[:5]}, modified={modified[:5]}"
+                    )
+            elif exp.get("directory_manifest_sha256") and (
+                cur_split["directory_manifest_sha256"] != exp["directory_manifest_sha256"]
+            ):
+                raise ValueError(f"Directory manifest SHA-256 mismatch in {key[0]}/{key[1]}.")
+
+    return current
+
+
+def build_data_lineage_manifest(
+    *,
+    stage_records: list[dict[str, Any]],
+    configs: dict[str, Path] | None = None,
+    tokenizer_metadata: dict[str, Any] | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
+    """Build a verifiable cryptographic data lineage chain from raw XML to experiment input.
+
+    Each entry in ``stage_records`` should include ``stage`` (e.g. ``"raw_xml"``,
+    ``"canonical_jsonl"``, ``"split"``, ``"encoded_dataset"``, ``"experiment_input"``),
+    optional ``path`` (hashed if present on disk), ``sha256`` (if precomputed),
+    ``counts`` (documents/sentences/entities), and ``parent_stage``.
+    """
+    resolved_configs: dict[str, dict[str, Any]] = {}
+    for name, cfg_path in (configs or {}).items():
+        size_b, _, sha256_hex = compute_file_hashes(cfg_path)
+        rel = (
+            cfg_path.resolve().relative_to(repo_root.resolve()).as_posix()
+            if repo_root is not None and cfg_path.resolve().is_relative_to(repo_root.resolve())
+            else cfg_path.as_posix()
+        )
+        resolved_configs[name] = {
+            "path": rel,
+            "size_bytes": size_b,
+            "sha256": sha256_hex,
+        }
+
+    verified_stages: list[dict[str, Any]] = []
+    for rec in stage_records:
+        item = dict(rec)
+        raw_path = item.get("path")
+        if raw_path is not None:
+            p = Path(raw_path)
+            if not p.is_absolute() and repo_root is not None:
+                p = repo_root / p
+            if p.is_file():
+                size_b, _, sha256_hex = compute_file_hashes(p)
+                item["size_bytes"] = size_b
+                item["sha256"] = sha256_hex
+        verified_stages.append(item)
+
+    chain_hasher = hashlib.sha256()
+    chain_hasher.update(
+        json.dumps(
+            {
+                "configs": resolved_configs,
+                "tokenizer": tokenizer_metadata or {},
+                "stages": verified_stages,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    )
+    return {
+        "schema_version": "data_lineage_v1",
+        "configs": resolved_configs,
+        "tokenizer": tokenizer_metadata or {},
+        "stages": verified_stages,
+        "lineage_sha256": chain_hasher.hexdigest(),
+    }
+
+
+def verify_data_lineage(manifest: dict[str, Any], repo_root: Path) -> bool:
+    """Re-verify every file SHA-256 recorded in a data lineage manifest."""
+    for name, cfg_info in manifest.get("configs", {}).items():
+        p = Path(cfg_info["path"])
+        if not p.is_absolute():
+            p = repo_root / p
+        _, _, actual = compute_file_hashes(p)
+        if actual != cfg_info["sha256"]:
+            raise ValueError(f"Lineage config '{name}' SHA-256 mismatch: {actual} != {cfg_info['sha256']}")
+
+    for stage in manifest.get("stages", []):
+        raw_path = stage.get("path")
+        expected_sha = stage.get("sha256")
+        if raw_path and expected_sha:
+            p = Path(raw_path)
+            if not p.is_absolute():
+                p = repo_root / p
+            if p.is_file():
+                _, _, actual = compute_file_hashes(p)
+                if actual != expected_sha:
+                    raise ValueError(
+                        f"Lineage stage '{stage.get('stage')}' SHA-256 mismatch for {raw_path}: "
+                        f"{actual} != {expected_sha}"
+                    )
+    return True
 
 
 def load_yaml_config(config_path: Path) -> dict[str, Any]:

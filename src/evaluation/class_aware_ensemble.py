@@ -335,6 +335,7 @@ def apply_domain_class_aware_fusion(
     member_domain_class_weights: Mapping[str, Mapping[str, Mapping[str, float]]] | None = None,
     default_threshold: float = 2.0,
     resolve_overlaps: bool = True,
+    strict_domain: bool = False,
 ) -> tuple[list[EntitySpanRecord], dict[str, int]]:
     """Combine heterogeneous predictions using (domain, entity_type) weights & thresholds.
 
@@ -342,6 +343,12 @@ def apply_domain_class_aware_fusion(
     alongside MedLine/drug_n strength from PubMed-pretrained models (such as
     BioLinkBERT and PubMedBERT-fulltext) instead of diluting rare classes under
     uniform unweighted majority voting.
+
+    Domain routing strictly reads explicit ``sentence_sources`` metadata and NEVER
+    infers domain from sentence text. Unrecognized or missing domains fall back
+    explicitly to unit weights (1.0) and ``default_threshold``, incremented in
+    ``conflict_stats['unknown_domain_fallback_count']`` (or raise ``ValueError``
+    when ``strict_domain=True``).
     """
     ordered_members = sorted(member_preds.keys())
     if not ordered_members:
@@ -359,8 +366,16 @@ def apply_domain_class_aware_fusion(
             voters_by_item[key].append(m)
 
     candidates: list[CandidateVote] = []
+    unknown_domain_fallback_count = 0
     for (sid, spans, etype), voters in voters_by_item.items():
         dom = sentence_sources.get(sid) or "Unknown"
+        if dom not in domain_class_thresholds:
+            if strict_domain:
+                raise ValueError(
+                    f"Unknown domain '{dom}' for sentence '{sid}'; "
+                    f"known domains: {sorted(domain_class_thresholds.keys())}."
+                )
+            unknown_domain_fallback_count += 1
         if member_domain_class_weights is None:
             raw_score = float(len(voters))
         else:
@@ -385,7 +400,11 @@ def apply_domain_class_aware_fusion(
                 )
             )
 
-    return resolve_span_conflicts_deterministic(candidates, resolve_overlaps=resolve_overlaps)
+    resolved, conflict_stats = resolve_span_conflicts_deterministic(
+        candidates, resolve_overlaps=resolve_overlaps
+    )
+    conflict_stats["unknown_domain_fallback_count"] = unknown_domain_fallback_count
+    return resolved, conflict_stats
 
 
 def fit_domain_class_weights(

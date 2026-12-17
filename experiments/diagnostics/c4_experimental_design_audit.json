@@ -1,0 +1,1051 @@
+{
+  "audit_scope": "Criterion 4 \u2014 Experimental Design, Confounders, Provenance, Seed/Fold Variance & Compute Accounting (read-only artifact audit)",
+  "config_schema_and_confounders": {
+    "total_configs_validated": 50,
+    "configs_by_family": {
+      "stage2_verifier": 16,
+      "stage1_token_classifier": 31,
+      "bilstm_crf": 1,
+      "dataset": 1,
+      "llm_qlora": 1
+    },
+    "pretrained_revision_sha_pinned": 40,
+    "pretrained_revision_sha_applicable": 48,
+    "configs_missing_revision_sha": [
+      "pubmedbert_fulltext_bio_crf.yaml",
+      "pubmedbert_fulltext_bioes_crf.yaml",
+      "pubmedbert_fulltext_bioes_crf_rdrop.yaml",
+      "pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15.yaml",
+      "pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+      "qlora_abstract_reranker.yaml",
+      "staged_verifier_antimem_pubmedbert_kb.yaml",
+      "staged_verifier_antimem_pubmedbert_kb_v3.yaml"
+    ],
+    "confounder_and_ablation_matrix": [
+      {
+        "comparison_id": "biobert_viterbi_vs_crf",
+        "config_a": "configs/biobert.yaml",
+        "config_b": "configs/biobert_crf.yaml",
+        "n_differing_hyperparams": 2,
+        "is_single_factor_controlled": true,
+        "differing_fields": {
+          "model.use_crf": {
+            "config_a": null,
+            "config_b": true
+          },
+          "training.crf_learning_rate": {
+            "config_a": null,
+            "config_b": 0.001
+          }
+        },
+        "scientific_interpretation": "Controlled single-factor decoder comparison (Linear+Viterbi vs Word-Level CRF)."
+      },
+      {
+        "comparison_id": "biobert_cased_vs_biolinkbert_uncased",
+        "config_a": "configs/biobert.yaml",
+        "config_b": "configs/biolinkbert.yaml",
+        "n_differing_hyperparams": 3,
+        "is_single_factor_controlled": false,
+        "differing_fields": {
+          "model.casing": {
+            "config_a": "cased",
+            "config_b": "uncased"
+          },
+          "model.checkpoint": {
+            "config_a": "dmis-lab/biobert-base-cased-v1.1",
+            "config_b": "michiyasunaga/BioLinkBERT-base"
+          },
+          "model.use_crf": {
+            "config_a": null,
+            "config_b": false
+          }
+        },
+        "scientific_interpretation": "Multi-factor backbone comparison (pretraining corpus + vocabulary + casing confounded)."
+      },
+      {
+        "comparison_id": "s4_hardneg_vs_c1_kb_v3",
+        "config_a": "configs/staged_verifier_contrastive_hard_negatives.yaml",
+        "config_b": "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+        "n_differing_hyperparams": 1,
+        "is_single_factor_controlled": true,
+        "differing_fields": {
+          "model.kb_feature_dim": {
+            "config_a": 0,
+            "config_b": 16
+          }
+        },
+        "scientific_interpretation": "Controlled Stage-2 KB v3 ablation (0-D vs 16-D KB under identical BioLinkBERT-base verifier)."
+      },
+      {
+        "comparison_id": "c1_kbv3_base_vs_am0_baseline",
+        "config_a": "configs/staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+        "config_b": "configs/ablation_antimem_am0_baseline.yaml",
+        "n_differing_hyperparams": 14,
+        "is_single_factor_controlled": false,
+        "differing_fields": {
+          "model.dropout": {
+            "config_a": 0.1,
+            "config_b": 0.2
+          },
+          "model.entity_mask_prob": {
+            "config_a": null,
+            "config_b": 0.0
+          },
+          "model.freeze_pretrained_word_embeddings": {
+            "config_a": null,
+            "config_b": true
+          },
+          "model.gradient_checkpointing": {
+            "config_a": null,
+            "config_b": false
+          },
+          "model.kb_feature_dropout": {
+            "config_a": null,
+            "config_b": 0.15
+          },
+          "training.class_weights": {
+            "config_a": null,
+            "config_b": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.35
+            ]
+          },
+          "training.early_stopping_patience": {
+            "config_a": 3,
+            "config_b": 2
+          },
+          "training.encoder_lr": {
+            "config_a": 2e-05,
+            "config_b": 1.8e-05
+          },
+          "training.epochs": {
+            "config_a": 8,
+            "config_b": 4
+          },
+          "training.grad_accum_steps": {
+            "config_a": null,
+            "config_b": 1
+          },
+          "training.head_lr": {
+            "config_a": 0.0005,
+            "config_b": 0.0004
+          },
+          "training.label_smoothing": {
+            "config_a": null,
+            "config_b": 0.05
+          },
+          "training.min_epochs": {
+            "config_a": 3,
+            "config_b": 1
+          },
+          "training.weight_decay": {
+            "config_a": 0.01,
+            "config_b": 0.03
+          }
+        },
+        "scientific_interpretation": "Multi-factor bundle jump under BioLinkBERT-base (embedding freezing + KB dropout + dropout + wd + label_smoothing + drug_n weight + LR + epochs changed simultaneously)."
+      },
+      {
+        "comparison_id": "am0_vs_am1_mask_only",
+        "config_a": "configs/ablation_antimem_am0_baseline.yaml",
+        "config_b": "configs/ablation_antimem_am1_mask_only.yaml",
+        "n_differing_hyperparams": 1,
+        "is_single_factor_controlled": true,
+        "differing_fields": {
+          "model.entity_mask_prob": {
+            "config_a": 0.0,
+            "config_b": 0.25
+          }
+        },
+        "scientific_interpretation": "Controlled single-factor entity surface masking ablation (entity_mask_prob 0.0 vs 0.25)."
+      },
+      {
+        "comparison_id": "am0_vs_am2_unseen_selection_only",
+        "config_a": "configs/ablation_antimem_am0_baseline.yaml",
+        "config_b": "configs/ablation_antimem_am2_unseen_sel_only.yaml",
+        "n_differing_hyperparams": 1,
+        "is_single_factor_controlled": true,
+        "differing_fields": {
+          "training.selection_metric": {
+            "config_a": "balanced_domain_f1",
+            "config_b": "unseen_balanced_f1"
+          }
+        },
+        "scientific_interpretation": "Controlled single-factor checkpoint selection ablation (balanced_domain_f1 vs unseen_balanced_f1)."
+      },
+      {
+        "comparison_id": "am1_vs_am3_add_unseen_selection",
+        "config_a": "configs/ablation_antimem_am1_mask_only.yaml",
+        "config_b": "configs/ablation_antimem_am3_mask_and_unseen_sel.yaml",
+        "n_differing_hyperparams": 1,
+        "is_single_factor_controlled": true,
+        "differing_fields": {
+          "training.selection_metric": {
+            "config_a": "balanced_domain_f1",
+            "config_b": "unseen_balanced_f1"
+          }
+        },
+        "scientific_interpretation": "Controlled single-factor selection metric addition on top of entity masking."
+      }
+    ],
+    "config_inventory": [
+      {
+        "file": "ablation_antimem_am0_baseline.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "ablation_antimem_am1_mask_only.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "ablation_antimem_am2_unseen_sel_only.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "ablation_antimem_am3_mask_and_unseen_sel.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "bert.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "google-bert/bert-base-cased",
+        "revision_sha": "cd5ef92a9fb2f889e972770a36d4ed042daf221e",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "bilstm_charcnn_crf.yaml",
+        "family": "bilstm_crf",
+        "checkpoint": null,
+        "revision_sha": null,
+        "casing": null,
+        "tag_scheme": "bioes",
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 40,
+        "lr": 0.001,
+        "selection_metric": "micro_f1"
+      },
+      {
+        "file": "biobert.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biobert_bioes_crf_rdrop_dombal.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biobert_crf.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_crf_context.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_crf_span_refiner.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_crf_span_refiner_lam1.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_focal.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_lr1e5.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 1e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_lr3e5.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 3e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_mention_aug.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_viterbi.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biobert_weighted_ce.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biolinkbert.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biolinkbert_bioes_crf_rdrop_cosine_m30_e10.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biolinkbert_bioes_crf_rdrop_cosine_m35_e10.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biolinkbert_bioes_crf_rdrop_cosine_m35_e15.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biolinkbert_bioes_crf_rdrop_dombal.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biolinkbert_large.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-large",
+        "revision_sha": "1eb6d81c5fc1c42d3a43c71956b0e526558ae053",
+        "casing": "uncased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 1.5e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biolinkbert_large_bioes_crf_rdrop_llrd_m35_e15.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-large",
+        "revision_sha": "1eb6d81c5fc1c42d3a43c71956b0e526558ae053",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "biolinkbert_viterbi.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": null,
+        "use_crf": false,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "biomed_roberta_crf.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "allenai/biomed_roberta_base",
+        "revision_sha": "0641aa1783909c6f94801601d4a166101f3d51a6",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "compact_biolinkbert_kd.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "data.yaml",
+        "family": "dataset",
+        "checkpoint": null,
+        "revision_sha": null,
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": null,
+        "epochs": null,
+        "lr": null,
+        "selection_metric": null
+      },
+      {
+        "file": "pubmedbert.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+        "revision_sha": "d673b8835373c6fa116d6d8006b33d48734e305d",
+        "casing": "uncased",
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "pubmedbert_fulltext_bio_crf.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": "uncased",
+        "tag_scheme": "bio",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "pubmedbert_fulltext_bioes_crf.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "pubmedbert_fulltext_bioes_crf_rdrop.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "pubmedbert_fulltext_bioes_crf_rdrop_cosine_m35_e15.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 12,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "pubmedbert_fulltext_bioes_crf_rdrop_dombal.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": "uncased",
+        "tag_scheme": "bioes",
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 10,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "qlora_abstract_reranker.yaml",
+        "family": "llm_qlora",
+        "checkpoint": "Qwen/Qwen2.5-7B-Instruct",
+        "revision_sha": null,
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 2,
+        "lr": 0.00015,
+        "selection_metric": null
+      },
+      {
+        "file": "scibert_cased_crf.yaml",
+        "family": "stage1_token_classifier",
+        "checkpoint": "allenai/scibert_scivocab_cased",
+        "revision_sha": "ddf0be025f8e432a1870e34811997ba6725bf04a",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": true,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "strict_entity_micro_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_biobert_cased_kb_v3.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+        "revision_sha": "924f12e0c3db7f156a765ad53fb6b11e7afedbc8",
+        "casing": "cased",
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 3,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_biolink_base_kb.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_biolink_base_kb_v3.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 3,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_biolink_large_kb.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-large",
+        "revision_sha": "1eb6d81c5fc1c42d3a43c71956b0e526558ae053",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.2e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_biolink_large_kb_v3.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-large",
+        "revision_sha": "1eb6d81c5fc1c42d3a43c71956b0e526558ae053",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.2e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_pubmedbert_kb.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 4,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_antimem_pubmedbert_kb_v3.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+        "revision_sha": null,
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 3,
+        "lr": 1.8e-05,
+        "selection_metric": "unseen_balanced_f1"
+      },
+      {
+        "file": "staged_verifier_ce_hard_negatives.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "staged_verifier_ce_random_negatives.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "staged_verifier_contrastive_hard_negatives.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "staged_verifier_contrastive_pharmacological_kb.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      },
+      {
+        "file": "staged_verifier_contrastive_pharmacological_kb_v3.yaml",
+        "family": "stage2_verifier",
+        "checkpoint": "michiyasunaga/BioLinkBERT-base",
+        "revision_sha": "b71f5d70f063d1c8f1124070ce86f1ee463ca1fe",
+        "casing": null,
+        "tag_scheme": null,
+        "use_crf": null,
+        "seed": 42,
+        "epochs": 8,
+        "lr": 2e-05,
+        "selection_metric": "balanced_domain_f1"
+      }
+    ]
+  },
+  "governance_and_test_exposure": {
+    "freeze_manifests_audited": [
+      {
+        "path": "experiments/span_verification_antimem_v3/stage2_strict_kbv3_official_test_manifest.json",
+        "owner_approved": true,
+        "approved_at": "2026-12-16T13:31:45+07:00",
+        "evaluation_scope": "EXPLORATORY_POST_FREEZE_REVALIDATION",
+        "target_split": "official_test_task_9_1",
+        "n_frozen_models": 15,
+        "has_test_jsonl_sha256": true,
+        "has_kb_snapshot_sha256": true
+      }
+    ],
+    "access_log_files": [
+      "experiments/diagnostics/official_test_access_log.json",
+      "outputs/audit_cache/official_test/official_test_access_log.json"
+    ],
+    "official_test_exposure_chronology": [
+      {
+        "wave": 1,
+        "protocol": "Protocol A",
+        "status": "BLIND_CONFIRMATORY",
+        "primary_system": "ENS3_CV_R1_9ckpt",
+        "official_test_micro_f1": 0.802899,
+        "notes": "Single truly blind pre-freeze Official Test evaluation approved 2026-12-14."
+      },
+      {
+        "wave": 2,
+        "protocol": "Protocol B (Round 3 + Task 9.2)",
+        "status": "EXPLORATORY_POST_FREEZE",
+        "primary_system": "BioLinkBERT_R3_PB_3fold",
+        "official_test_micro_f1": 0.808633,
+        "notes": "Post-freeze expansion using decontaminated Official Test Task 9.2 entity-only annotations."
+      },
+      {
+        "wave": 3,
+        "protocol": "Protocol B2 / C (Stage-2 KB v2)",
+        "status": "HISTORICAL_SUPERSEDED",
+        "primary_system": "C1_PharmKB_3fold_K2",
+        "official_test_micro_f1": 0.811168,
+        "notes": "Superseded by Strict Cross-Fit 85/15 and KB Schema v3 (16-D)."
+      },
+      {
+        "wave": 4,
+        "protocol": "Protocol C-v3 AntiMem",
+        "status": "CANONICAL_FINAL_EXPLORATORY",
+        "primary_system": "C1_AntiMem_BioLinkBase_3fold_K3",
+        "official_test_micro_f1": 0.82855,
+        "notes": "Selected strictly by 3-fold OOF Micro-F1 (0.935574) prior to single-batch Official Test revalidation; post-freeze exploratory status explicitly disclosed."
+      }
+    ],
+    "leakage_regression_gate_passed": true
+  },
+  "seeds_and_compute_accounting": {
+    "registry_csv_rows": 44,
+    "master_leaderboard_rows": 67,
+    "registry_recorded_gpu_hours_sum": 5.7601,
+    "registry_recorded_gpu_hours_scope": "Subset logged in experiments/registry.csv only (Phase-1 Dev, Protocol A CV & H-B2); excludes later waves (>39 cumulative GPU-h across Protocol B, Round 3, Stabilized Scaling, Stage-2 KB v2/v3, AM0-AM3, Run #2 v3 & aborted C2).",
+    "registry_runs_with_gpu_hours": 26,
+    "seed_variance_audit": {
+      "multi_seed_verified_pilots_107doc_val": {
+        "BioBERT_Viterbi_3seed_pure_viterbi": {
+          "seeds": [
+            42,
+            123,
+            2026
+          ],
+          "mean": 0.9227,
+          "sd": 0.0056,
+          "legacy_mixed_decoder_note": "0.9214 +/- 0.0033 prior to standardizing seed 42 from argmax (0.925242) to constrained BIO Viterbi (0.929155)."
+        },
+        "BioBERT_CRF_3seed": {
+          "seeds": [
+            42,
+            123,
+            2026
+          ],
+          "mean": 0.9259,
+          "sd": 0.001
+        },
+        "BioLinkBERT_Viterbi_3seed": {
+          "seeds": [
+            42,
+            123,
+            2026
+          ],
+          "mean": 0.926,
+          "sd": 0.0024
+        }
+      },
+      "stage2_cv_fold_sd_single_seed": {
+        "Stage1_ENS4_DomainClassAware_OOF": {
+          "oof_micro_f1": 0.930041,
+          "fold_sd_f1": 0.010942,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "Legacy_C1_PharmKB_Raw_OOF": {
+          "oof_micro_f1": 0.930495,
+          "fold_sd_f1": 0.01599,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_PubMedBERT_Raw_OOF": {
+          "oof_micro_f1": 0.924784,
+          "fold_sd_f1": 0.01618,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_PubMedBERT_K1_OOF": {
+          "oof_micro_f1": 0.925099,
+          "fold_sd_f1": 0.01564,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_PubMedBERT_K3_OOF": {
+          "oof_micro_f1": 0.925708,
+          "fold_sd_f1": 0.01787,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioLinkBase_Raw_OOF": {
+          "oof_micro_f1": 0.933504,
+          "fold_sd_f1": 0.014167,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioLinkBase_K1_OOF": {
+          "oof_micro_f1": 0.932978,
+          "fold_sd_f1": 0.013624,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioLinkBase_K3_OOF": {
+          "oof_micro_f1": 0.935574,
+          "fold_sd_f1": 0.012026,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioBERTCased_Raw_OOF": {
+          "oof_micro_f1": 0.928533,
+          "fold_sd_f1": 0.01583,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioBERTCased_K1_OOF": {
+          "oof_micro_f1": 0.92836,
+          "fold_sd_f1": 0.015437,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "C1_AntiMem_BioBERTCased_K3_OOF": {
+          "oof_micro_f1": 0.931699,
+          "fold_sd_f1": 0.015289,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS2_AntiMem_PubMed_BioBERTCased_Raw_OOF": {
+          "oof_micro_f1": 0.933065,
+          "fold_sd_f1": 0.012354,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS2_AntiMem_PubMed_BioBERTCased_K1_OOF": {
+          "oof_micro_f1": 0.932047,
+          "fold_sd_f1": 0.014321,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS2_AntiMem_PubMed_BioBERTCased_K3_OOF": {
+          "oof_micro_f1": 0.932775,
+          "fold_sd_f1": 0.011898,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS3_AntiMem_Base3_Raw_OOF": {
+          "oof_micro_f1": 0.933562,
+          "fold_sd_f1": 0.0125,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS3_AntiMem_Base3_K1_OOF": {
+          "oof_micro_f1": 0.934029,
+          "fold_sd_f1": 0.012199,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        },
+        "ENS3_AntiMem_Base3_K3_OOF": {
+          "oof_micro_f1": 0.933592,
+          "fold_sd_f1": 0.013111,
+          "seed_count": 1,
+          "variance_type": "3_fold_outer_val_sd_single_seed_42 (NOT multi-seed SD)"
+        }
+      },
+      "unexecuted_experiments_honest_status": {
+        "multi_seed_stage2_confirmation_seeds_42_123_2026": "BLOCKED_BY_COMPUTE",
+        "full_3fold_am0_am3_ablation": "BLOCKED_BY_COMPUTE (completed on Fold 0 only)",
+        "bilstm_charcnn_crf_training": "BLOCKED_BY_COMPUTE (code & CPU tests verified)",
+        "compact_kd_student_training": "BLOCKED_BY_COMPUTE (code & dry-run verified)",
+        "nested_grouped_cv_outer_loop": "NOT_RUN (single 3-fold outer loop reused across waves)",
+        "external_bc5cdr_chemical_evaluation": "BLOCKED_BY_COMPUTE (overlap audit code verified)"
+      }
+    }
+  }
+}

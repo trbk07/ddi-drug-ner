@@ -1,0 +1,1100 @@
+{
+  "audit_scope": "Criterion 5 — Independent Metric Recomputation, Scorer Parity & 7-Bottleneck Error Budgets (read-only over frozen Official Test artifacts)",
+  "recomputed_systems_parity": {
+    "ENS3_CV_R1_9ckpt": {
+      "micro": {
+        "tp": 554,
+        "fp": 140,
+        "fn": 132,
+        "gold_count": 686,
+        "pred_count": 694,
+        "precision": 0.798271,
+        "recall": 0.80758,
+        "f1": 0.802899
+      },
+      "macro_f1": 0.756284,
+      "mavg_f1": 0.767311,
+      "standoff_strict_f1": 0.802899,
+      "standoff_mavg_f1": 0.767311,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.869096,
+        "brand": 0.903226,
+        "group": 0.83792,
+        "drug_n": 0.414894
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.909984,
+        "MedLine": 0.717815
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    },
+    "BioLinkBERT_R3_PB_3fold": {
+      "micro": {
+        "tp": 562,
+        "fp": 142,
+        "fn": 124,
+        "gold_count": 686,
+        "pred_count": 704,
+        "precision": 0.798295,
+        "recall": 0.819242,
+        "f1": 0.808633
+      },
+      "macro_f1": 0.770861,
+      "mavg_f1": 0.775746,
+      "standoff_strict_f1": 0.808633,
+      "standoff_mavg_f1": 0.775746,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.861702,
+        "brand": 0.857143,
+        "group": 0.874214,
+        "drug_n": 0.490385
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.886364,
+        "MedLine": 0.74677
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    },
+    "ENS4_DomainClassAware_Bagged_12ckpt": {
+      "micro": {
+        "tp": 546,
+        "fp": 128,
+        "fn": 140,
+        "gold_count": 686,
+        "pred_count": 674,
+        "precision": 0.810089,
+        "recall": 0.795918,
+        "f1": 0.802941
+      },
+      "macro_f1": 0.775424,
+      "mavg_f1": 0.776391,
+      "standoff_strict_f1": 0.802941,
+      "standoff_mavg_f1": 0.776391,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.861972,
+        "brand": 0.915254,
+        "group": 0.881029,
+        "drug_n": 0.443439
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.907015,
+        "MedLine": 0.717537
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    },
+    "C1_AntiMem_BioLinkBase_3fold_Raw": {
+      "micro": {
+        "tp": 571,
+        "fp": 133,
+        "fn": 115,
+        "gold_count": 686,
+        "pred_count": 704,
+        "precision": 0.81108,
+        "recall": 0.832362,
+        "f1": 0.821583
+      },
+      "macro_f1": 0.805562,
+      "mavg_f1": 0.805765,
+      "standoff_strict_f1": 0.821583,
+      "standoff_mavg_f1": 0.805765,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.875346,
+        "brand": 0.923077,
+        "group": 0.86645,
+        "drug_n": 0.557377
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.911765,
+        "MedLine": 0.750643
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    },
+    "C1_AntiMem_BioLinkBase_3fold_K1": {
+      "micro": {
+        "tp": 569,
+        "fp": 128,
+        "fn": 117,
+        "gold_count": 686,
+        "pred_count": 697,
+        "precision": 0.816356,
+        "recall": 0.829446,
+        "f1": 0.822849
+      },
+      "macro_f1": 0.806975,
+      "mavg_f1": 0.807127,
+      "standoff_strict_f1": 0.822849,
+      "standoff_mavg_f1": 0.807127,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.875872,
+        "brand": 0.923077,
+        "group": 0.869281,
+        "drug_n": 0.559671
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.911765,
+        "MedLine": 0.75227
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    },
+    "C1_AntiMem_BioLinkBase_3fold_K3": {
+      "micro": {
+        "tp": 563,
+        "fp": 110,
+        "fn": 123,
+        "gold_count": 686,
+        "pred_count": 673,
+        "precision": 0.836553,
+        "recall": 0.8207,
+        "f1": 0.82855
+      },
+      "macro_f1": 0.811433,
+      "mavg_f1": 0.811898,
+      "standoff_strict_f1": 0.82855,
+      "standoff_mavg_f1": 0.811898,
+      "strict_vs_standoff_abs_diff": 0.0,
+      "per_class_f1": {
+        "drug": 0.880785,
+        "brand": 0.931034,
+        "group": 0.86,
+        "drug_n": 0.573913
+      },
+      "per_domain_f1": {
+        "DrugBank": 0.914754,
+        "MedLine": 0.758344
+      },
+      "duplicates": 0,
+      "invalid_spans": 0,
+      "invalid_types": 0,
+      "unknown_sids": 0
+    }
+  },
+  "canonical_k3_error_decomposition": {
+    "fn_total": 123,
+    "fn_buckets": {
+      "fn_k3_calibration_rejected": 10,
+      "fn_stage2_verifier_rejected_to_none": 24,
+      "fn_stage1_partial_boundary_only": 13,
+      "fn_stage1_no_candidate": 23,
+      "fn_exact_span_wrong_type": 50,
+      "fn_raw_wrong_type_then_k3_rejected": 3
+    },
+    "fn_by_domain": {
+      "DrugBank": {
+        "fn_k3_calibration_rejected": 2,
+        "fn_stage2_verifier_rejected_to_none": 4,
+        "fn_stage1_partial_boundary_only": 6,
+        "fn_stage1_no_candidate": 6,
+        "fn_exact_span_wrong_type": 7
+      },
+      "MedLine": {
+        "fn_stage2_verifier_rejected_to_none": 20,
+        "fn_stage1_no_candidate": 17,
+        "fn_stage1_partial_boundary_only": 7,
+        "fn_k3_calibration_rejected": 8,
+        "fn_exact_span_wrong_type": 43,
+        "fn_raw_wrong_type_then_k3_rejected": 3
+      }
+    },
+    "fn_by_class": {
+      "drug": {
+        "fn_k3_calibration_rejected": 4,
+        "fn_stage2_verifier_rejected_to_none": 5,
+        "fn_stage1_partial_boundary_only": 3,
+        "fn_exact_span_wrong_type": 21,
+        "fn_stage1_no_candidate": 3,
+        "fn_raw_wrong_type_then_k3_rejected": 1
+      },
+      "drug_n": {
+        "fn_stage1_no_candidate": 12,
+        "fn_exact_span_wrong_type": 27,
+        "fn_stage2_verifier_rejected_to_none": 7,
+        "fn_stage1_partial_boundary_only": 6,
+        "fn_k3_calibration_rejected": 2,
+        "fn_raw_wrong_type_then_k3_rejected": 1
+      },
+      "group": {
+        "fn_k3_calibration_rejected": 4,
+        "fn_stage1_no_candidate": 8,
+        "fn_stage1_partial_boundary_only": 3,
+        "fn_stage2_verifier_rejected_to_none": 10,
+        "fn_raw_wrong_type_then_k3_rejected": 1
+      },
+      "brand": {
+        "fn_exact_span_wrong_type": 2,
+        "fn_stage2_verifier_rejected_to_none": 2,
+        "fn_stage1_partial_boundary_only": 1
+      }
+    },
+    "fp_total": 110,
+    "fp_buckets": {
+      "fp_spurious_nonempty_sentence": 25,
+      "fp_boundary_overlap_with_gold": 12,
+      "fp_exact_gold_span_wrong_type": 50,
+      "fp_spurious_empty_sentence": 23
+    },
+    "fp_by_domain": {
+      "DrugBank": {
+        "fp_spurious_nonempty_sentence": 12,
+        "fp_boundary_overlap_with_gold": 6,
+        "fp_exact_gold_span_wrong_type": 7,
+        "fp_spurious_empty_sentence": 2
+      },
+      "MedLine": {
+        "fp_spurious_empty_sentence": 21,
+        "fp_exact_gold_span_wrong_type": 43,
+        "fp_boundary_overlap_with_gold": 6,
+        "fp_spurious_nonempty_sentence": 13
+      }
+    },
+    "empty_sentences_total": 341,
+    "empty_sentences_by_domain": {
+      "DrugBank": 28,
+      "MedLine": 313
+    },
+    "fp_per_100_empty_overall": 6.74,
+    "fp_per_100_empty_medline": 6.71,
+    "confusion_matrix_4x4_plus_none": {
+      "drug": {
+        "drug": 314,
+        "brand": 0,
+        "group": 2,
+        "drug_n": 19,
+        "NONE": 16
+      },
+      "brand": {
+        "drug": 2,
+        "brand": 54,
+        "group": 0,
+        "drug_n": 0,
+        "NONE": 3
+      },
+      "group": {
+        "drug": 0,
+        "brand": 0,
+        "group": 129,
+        "drug_n": 0,
+        "NONE": 26
+      },
+      "drug_n": {
+        "drug": 26,
+        "brand": 0,
+        "group": 1,
+        "drug_n": 66,
+        "NONE": 28
+      }
+    }
+  },
+  "seven_bottlenecks_diagnostics": {
+    "1_medline_f1": {
+      "observed_f1": 0.758344,
+      "fn_buckets": {
+        "fn_stage2_verifier_rejected_to_none": 20,
+        "fn_stage1_no_candidate": 17,
+        "fn_stage1_partial_boundary_only": 7,
+        "fn_k3_calibration_rejected": 8,
+        "fn_exact_span_wrong_type": 43,
+        "fn_raw_wrong_type_then_k3_rejected": 3
+      },
+      "fp_buckets": {
+        "fp_spurious_empty_sentence": 21,
+        "fp_exact_gold_span_wrong_type": 43,
+        "fp_boundary_overlap_with_gold": 6,
+        "fp_spurious_nonempty_sentence": 13
+      }
+    },
+    "2_drug_n_f1": {
+      "observed_f1": 0.573913,
+      "fn_buckets": {
+        "fn_stage1_no_candidate": 12,
+        "fn_exact_span_wrong_type": 27,
+        "fn_stage2_verifier_rejected_to_none": 7,
+        "fn_stage1_partial_boundary_only": 6,
+        "fn_k3_calibration_rejected": 2,
+        "fn_raw_wrong_type_then_k3_rejected": 1
+      },
+      "confusion_row": {
+        "drug": 26,
+        "brand": 0,
+        "group": 1,
+        "drug_n": 66,
+        "NONE": 28
+      }
+    },
+    "3_drugbank_drug_n_0_of_6": {
+      "n_gold": 6,
+      "cases": [
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "text": "coal tar",
+          "spans": [
+            [
+              202,
+              210
+            ]
+          ],
+          "in_stage1_771_candidates": false,
+          "stage1_votes": 0,
+          "stage1_type_counts": {},
+          "raw_pred_type": "NONE",
+          "k3_pred_type": "NONE",
+          "active_kb_v3_features": [
+            "fda_approved_brand",
+            "ndc_listed_brand",
+            "chemical_or_toxin_lex",
+            "approval_status_unknown"
+          ],
+          "sentence_excerpt": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or systemically) with known photosensitizing agen"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "text": "coal tar derivatives",
+          "spans": [
+            [
+              214,
+              234
+            ]
+          ],
+          "in_stage1_771_candidates": false,
+          "stage1_votes": 0,
+          "stage1_type_counts": {},
+          "raw_pred_type": "NONE",
+          "k3_pred_type": "NONE",
+          "active_kb_v3_features": [
+            "research_code_regex",
+            "approval_status_unknown"
+          ],
+          "sentence_excerpt": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or systemically) with known photosensitizing agen"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "text": "methylene blue",
+          "spans": [
+            [
+              416,
+              430
+            ]
+          ],
+          "in_stage1_771_candidates": true,
+          "stage1_votes": 4,
+          "stage1_type_counts": {
+            "drug": 4
+          },
+          "raw_pred_type": "drug",
+          "k3_pred_type": "drug",
+          "active_kb_v3_features": [
+            "fda_approved_generic",
+            "fda_approved_brand",
+            "ndc_listed_generic",
+            "ndc_listed_brand",
+            "chembl_investigational",
+            "chemical_or_toxin_lex",
+            "chebi_chemical"
+          ],
+          "sentence_excerpt": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or systemically) with known photosensitizing agen"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "text": "toluidine blue",
+          "spans": [
+            [
+              432,
+              446
+            ]
+          ],
+          "in_stage1_771_candidates": true,
+          "stage1_votes": 4,
+          "stage1_type_counts": {
+            "drug": 4
+          },
+          "raw_pred_type": "drug",
+          "k3_pred_type": "drug",
+          "active_kb_v3_features": [
+            "chembl_investigational",
+            "approval_status_unknown"
+          ],
+          "sentence_excerpt": "Concomitant Therapy  Special care should be exercised in treating patients who are receiving concomitant therapy (either topically or systemically) with known photosensitizing agen"
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d614.s6",
+          "text": "dimethyl sufloxide",
+          "spans": [
+            [
+              74,
+              92
+            ]
+          ],
+          "in_stage1_771_candidates": true,
+          "stage1_votes": 4,
+          "stage1_type_counts": {
+            "drug": 4
+          },
+          "raw_pred_type": "drug",
+          "k3_pred_type": "drug",
+          "active_kb_v3_features": [
+            "approval_status_unknown"
+          ],
+          "sentence_excerpt": "Compounds that quench active oxygen species or scavenge radicals, such as dimethyl sufloxide, b-carotene, ethanol, formate and mannitol would be expected to decrease PDT activity. "
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d614.s6",
+          "text": "formate",
+          "spans": [
+            [
+              115,
+              122
+            ]
+          ],
+          "in_stage1_771_candidates": true,
+          "stage1_votes": 4,
+          "stage1_type_counts": {
+            "drug": 4
+          },
+          "raw_pred_type": "drug",
+          "k3_pred_type": "drug",
+          "active_kb_v3_features": [
+            "chemical_or_toxin_lex",
+            "approval_status_unknown"
+          ],
+          "sentence_excerpt": "Compounds that quench active oxygen species or scavenge radicals, such as dimethyl sufloxide, b-carotene, ethanol, formate and mannitol would be expected to decrease PDT activity. "
+        }
+      ]
+    },
+    "4_unseen_mention_recall": {
+      "reference_lexicon": "Protocol A Official Shared Train (714 docs, 14,765 entities)",
+      "unseen_lower_type_pair_definition": {
+        "seen_gold": 375,
+        "seen_tp": 346,
+        "gold": 311,
+        "candidate_covered": 285,
+        "tp": 217,
+        "fn_stage2_verifier_rejected_to_none": 16,
+        "fn_stage1_partial_boundary_only": 9,
+        "fn_stage1_no_candidate": 17,
+        "fn_exact_span_wrong_type": 46,
+        "fn_k3_calibration_rejected": 5,
+        "fn_raw_wrong_type_then_k3_rejected": 1,
+        "unseen_recall": 0.697749,
+        "unseen_candidate_recall": 0.916399,
+        "seen_recall": 0.922667
+      },
+      "unseen_surface_only_definition": {
+        "seen_gold": 389,
+        "seen_tp": 356,
+        "gold": 297,
+        "candidate_covered": 271,
+        "tp": 207,
+        "unseen_recall": 0.69697,
+        "seen_recall": 0.915167
+      },
+      "reconciled_three_lexicons": {
+        "protocol_a_official_train_714_docs": {
+          "unseen_surface_count": 297,
+          "unseen_surface_pct": 43.29,
+          "k3_unseen_surface_tp": 207,
+          "k3_unseen_surface_recall": 0.69697,
+          "ens3_unseen_surface_recall": 0.649832,
+          "unseen_pair_count": 311,
+          "unseen_pair_pct": 45.34,
+          "k3_unseen_pair_tp": 217,
+          "k3_unseen_pair_recall": 0.697749,
+          "ens3_unseen_pair_recall": 0.652733
+        },
+        "protocol_b_expanded_902_docs": {
+          "unseen_surface_count": 283,
+          "unseen_surface_pct": 41.25,
+          "k3_unseen_surface_tp": 196,
+          "k3_unseen_surface_recall": 0.69258,
+          "ens3_unseen_surface_recall": 0.636042,
+          "unseen_pair_count": 300,
+          "unseen_pair_pct": 43.73,
+          "k3_unseen_pair_tp": 206,
+          "k3_unseen_pair_recall": 0.686667,
+          "ens3_unseen_pair_recall": 0.64
+        },
+        "legacy_train_sub_607_docs": {
+          "unseen_surface_count": 315,
+          "unseen_surface_pct": 45.92,
+          "k3_unseen_surface_tp": 222,
+          "k3_unseen_surface_recall": 0.704762,
+          "ens3_unseen_surface_recall": 0.650794,
+          "unseen_pair_count": 327,
+          "unseen_pair_pct": 47.67,
+          "k3_unseen_pair_tp": 232,
+          "k3_unseen_pair_recall": 0.70948,
+          "ens3_unseen_pair_recall": 0.657492
+        }
+      }
+    },
+    "5_two_word_entity_recall": {
+      "by_word_length": {
+        "1_word": {
+          "gold": 559,
+          "candidate_covered": 538,
+          "tp": 477,
+          "fn_k3_calibration_rejected": 5,
+          "fn_stage2_verifier_rejected_to_none": 14,
+          "fn_stage1_partial_boundary_only": 5,
+          "fn_exact_span_wrong_type": 39,
+          "fn_stage1_no_candidate": 16,
+          "fn_raw_wrong_type_then_k3_rejected": 3,
+          "recall": 0.853309,
+          "candidate_recall": 0.962433
+        },
+        "2_words": {
+          "gold": 103,
+          "candidate_covered": 91,
+          "tp": 68,
+          "fn_stage1_no_candidate": 6,
+          "fn_exact_span_wrong_type": 11,
+          "fn_stage1_partial_boundary_only": 6,
+          "fn_stage2_verifier_rejected_to_none": 8,
+          "fn_k3_calibration_rejected": 4,
+          "recall": 0.660194,
+          "candidate_recall": 0.883495
+        },
+        "3plus_words": {
+          "gold": 24,
+          "fn_stage1_no_candidate": 1,
+          "candidate_covered": 21,
+          "tp": 18,
+          "fn_stage2_verifier_rejected_to_none": 2,
+          "fn_k3_calibration_rejected": 1,
+          "fn_stage1_partial_boundary_only": 2,
+          "recall": 0.75,
+          "candidate_recall": 0.875
+        }
+      },
+      "two_word_fn_examples": [
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "domain": "DrugBank",
+          "gold_type": "drug_n",
+          "gold_text": "coal tar",
+          "root_cause": "fn_stage1_no_candidate",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "domain": "DrugBank",
+          "gold_type": "drug_n",
+          "gold_text": "methylene blue",
+          "root_cause": "fn_exact_span_wrong_type",
+          "k3_pred_type_if_exact": "drug",
+          "overlapping_k3_preds": [
+            {
+              "text": "methylene blue",
+              "type": "drug"
+            }
+          ]
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d760.s0",
+          "domain": "DrugBank",
+          "gold_type": "drug_n",
+          "gold_text": "toluidine blue",
+          "root_cause": "fn_exact_span_wrong_type",
+          "k3_pred_type_if_exact": "drug",
+          "overlapping_k3_preds": [
+            {
+              "text": "toluidine blue",
+              "type": "drug"
+            }
+          ]
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d614.s1",
+          "domain": "DrugBank",
+          "gold_type": "group",
+          "gold_text": "photosensitizing agents",
+          "root_cause": "fn_stage1_no_candidate",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d614.s6",
+          "domain": "DrugBank",
+          "gold_type": "drug_n",
+          "gold_text": "dimethyl sufloxide",
+          "root_cause": "fn_exact_span_wrong_type",
+          "k3_pred_type_if_exact": "drug",
+          "overlapping_k3_preds": [
+            {
+              "text": "dimethyl sufloxide",
+              "type": "drug"
+            }
+          ]
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d664.s0",
+          "domain": "DrugBank",
+          "gold_type": "group",
+          "gold_text": "blood thinners",
+          "root_cause": "fn_stage1_no_candidate",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d718.s0",
+          "domain": "DrugBank",
+          "gold_type": "drug",
+          "gold_text": "Choline salicylate",
+          "root_cause": "fn_stage1_partial_boundary_only",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": [
+            {
+              "text": "Choline",
+              "type": "drug"
+            },
+            {
+              "text": "magnesium salicylates",
+              "type": "group"
+            }
+          ]
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d718.s0",
+          "domain": "DrugBank",
+          "gold_type": "drug",
+          "gold_text": "magnesium salicylate",
+          "root_cause": "fn_stage1_partial_boundary_only",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": [
+            {
+              "text": "magnesium salicylates",
+              "type": "group"
+            }
+          ]
+        },
+        {
+          "sentence_id": "DDI-MedLine.d202.s1",
+          "domain": "MedLine",
+          "gold_type": "group",
+          "gold_text": "immunosupressive drug",
+          "root_cause": "fn_stage2_verifier_rejected_to_none",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-MedLine.d202.s2",
+          "domain": "MedLine",
+          "gold_type": "group",
+          "gold_text": "immunosuppressive drug",
+          "root_cause": "fn_stage2_verifier_rejected_to_none",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-MedLine.d202.s8",
+          "domain": "MedLine",
+          "gold_type": "group",
+          "gold_text": "immunosuppressive drug",
+          "root_cause": "fn_stage2_verifier_rejected_to_none",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": []
+        },
+        {
+          "sentence_id": "DDI-MedLine.d219.s4",
+          "domain": "MedLine",
+          "gold_type": "group",
+          "gold_text": "antituberculosis drugs",
+          "root_cause": "fn_stage1_partial_boundary_only",
+          "k3_pred_type_if_exact": null,
+          "overlapping_k3_preds": [
+            {
+              "text": "antiretroviral drugs",
+              "type": "group"
+            }
+          ]
+        }
+      ]
+    },
+    "6_discontinuous_recall_0_of_2": {
+      "n_gold": 2,
+      "cases": [
+        {
+          "sentence_id": "DDI-DrugBank.d718.s0",
+          "domain": "DrugBank",
+          "type": "drug",
+          "text": "Choline salicylate",
+          "spans": [
+            [
+              88,
+              95
+            ],
+            [
+              110,
+              120
+            ]
+          ],
+          "in_stage1_771_candidates": false,
+          "overlapping_k3_preds": [
+            {
+              "spans": [
+                [
+                  88,
+                  95
+                ]
+              ],
+              "type": "drug"
+            },
+            {
+              "spans": [
+                [
+                  100,
+                  121
+                ]
+              ],
+              "type": "group"
+            }
+          ],
+          "sentence_excerpt": "Interactions  Interaction may occur with Antacids, Calcium supplements, Cholestyramine, Choline and magnesium salicylates, Colestipol, Iron-containing drugs, Laxatives, Magnesium s"
+        },
+        {
+          "sentence_id": "DDI-MedLine.d219.s4",
+          "domain": "MedLine",
+          "type": "group",
+          "text": "antituberculosis drugs",
+          "spans": [
+            [
+              46,
+              62
+            ],
+            [
+              82,
+              87
+            ]
+          ],
+          "in_stage1_771_candidates": false,
+          "overlapping_k3_preds": [
+            {
+              "spans": [
+                [
+                  67,
+                  87
+                ]
+              ],
+              "type": "group"
+            }
+          ],
+          "sentence_excerpt": "The treatment of coinfected patients requires antituberculosis and antiretroviral drugs to be administered concomittantly; "
+        }
+      ]
+    },
+    "7_cv_to_test_gap_10_70pp": {
+      "oof_micro_f1": 0.935574,
+      "test_micro_f1": 0.82855,
+      "gap_pp": 10.7,
+      "descriptive_kitagawa_decomposition": {
+        "method": "Exact non-linear TP/FP/FN-rate symmetric Kitagawa/Shapley decomposition (src/evaluation/domain_shift.py)",
+        "disclaimer": "Descriptive accounting identity only (NOT causal evidence; uses exact TP/FP/FN domain rates rather than invalid linear weighted F1).",
+        "oof_micro_f1_verified": 0.935574,
+        "test_micro_f1_verified": 0.82855,
+        "cv_domain_counts": {
+          "DrugBank": {
+            "tp": 12202,
+            "fp": 666,
+            "fn": 727
+          },
+          "MedLine": {
+            "tp": 1550,
+            "fp": 215,
+            "fn": 286
+          }
+        },
+        "test_domain_counts": {
+          "DrugBank": {
+            "tp": 279,
+            "fp": 27,
+            "fn": 25
+          },
+          "MedLine": {
+            "tp": 284,
+            "fp": 83,
+            "fn": 98
+          }
+        },
+        "cv_composition": {
+          "DrugBank": 0.875652,
+          "MedLine": 0.124348
+        },
+        "test_composition": {
+          "DrugBank": 0.443149,
+          "MedLine": 0.556851
+        },
+        "domain_f1": {
+          "cv": {
+            "DrugBank": 0.946001,
+            "MedLine": 0.860872
+          },
+          "test": {
+            "DrugBank": 0.914754,
+            "MedLine": 0.758344
+          }
+        },
+        "scenarios": {
+          "1_cv_observed_f1": 0.935574,
+          "2_cv_rates_at_test_composition_f1": 0.898958,
+          "3_test_rates_at_cv_composition_f1": 0.895695,
+          "4_test_observed_f1": 0.82855
+        },
+        "total_gap_test_minus_cv": -0.107023,
+        "forward_order": {
+          "composition_shift": -0.036616,
+          "within_domain_degradation": -0.070407
+        },
+        "backward_order": {
+          "composition_shift": -0.067145,
+          "within_domain_degradation": -0.039879
+        },
+        "symmetric_midpoint_decomposition": {
+          "composition_shift": -0.05188,
+          "within_domain_degradation": -0.055143,
+          "composition_share_pct": 48.48,
+          "within_domain_share_pct": 51.52
+        },
+        "composition_share_pct": 48.48,
+        "within_domain_share_pct": 51.52
+      }
+    }
+  },
+  "temporal_kb_v3_mismatch_on_test_drug_n": {
+    "total_test_drug_n": 121,
+    "hit_fda_drugs_at_fda_2026": 39,
+    "hit_openfda_ndc_2026": 11,
+    "hit_either_fda_or_ndc_2026": 39,
+    "mismatch_rate_pct": 32.23,
+    "examples": [
+      {
+        "sentence_id": "DDI-DrugBank.d760.s0",
+        "domain": "DrugBank",
+        "text": "coal tar",
+        "k3_pred_type": "NONE",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "ndc_listed_brand",
+          "chemical_or_toxin_lex",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-DrugBank.d760.s0",
+        "domain": "DrugBank",
+        "text": "methylene blue",
+        "k3_pred_type": "drug",
+        "active_kb_features": [
+          "fda_approved_generic",
+          "fda_approved_brand",
+          "ndc_listed_generic",
+          "ndc_listed_brand",
+          "chembl_investigational",
+          "chemical_or_toxin_lex",
+          "chebi_chemical"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d196.s2",
+        "domain": "MedLine",
+        "text": "fenofibric acid",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_generic",
+          "fda_approved_brand",
+          "ndc_listed_generic",
+          "ndc_listed_brand",
+          "chemical_or_toxin_lex"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d212.s4",
+        "domain": "MedLine",
+        "text": "isopropyl myristate",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s0",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s2",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s3",
+        "domain": "MedLine",
+        "text": "o-Cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "chemical_suffix_regex",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s11",
+        "domain": "MedLine",
+        "text": "o-Cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "chemical_suffix_regex",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s17",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s18",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s20",
+        "domain": "MedLine",
+        "text": "o-Cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "chemical_suffix_regex",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s21",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d182.s23",
+        "domain": "MedLine",
+        "text": "o-cymen-5-ol",
+        "k3_pred_type": "drug_n",
+        "active_kb_features": [
+          "fda_approved_brand",
+          "protein_gene_negative",
+          "approval_status_unknown"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d156.s0",
+        "domain": "MedLine",
+        "text": "moxidectin",
+        "k3_pred_type": "drug",
+        "active_kb_features": [
+          "fda_approved_generic",
+          "fda_approved_brand",
+          "ndc_listed_generic",
+          "ndc_listed_brand",
+          "chemical_or_toxin_lex"
+        ]
+      },
+      {
+        "sentence_id": "DDI-MedLine.d156.s5",
+        "domain": "MedLine",
+        "text": "moxidectin",
+        "k3_pred_type": "drug",
+        "active_kb_features": [
+          "fda_approved_generic",
+          "fda_approved_brand",
+          "ndc_listed_generic",
+          "ndc_listed_brand",
+          "chemical_or_toxin_lex"
+        ]
+      }
+    ]
+  },
+  "retrospective_counterfactual_upper_bounds": {
+    "disclaimer": "Retrospective diagnostic error-budget upper bounds only — NOT achieved F1 gains and NOT tuning on Official Test.",
+    "baseline_k3_f1": 0.82855,
+    "if_all_exact_span_type_errors_resolved": {
+      "n_errors": 50,
+      "hypothetical_f1": 0.902134,
+      "delta_pp": 7.36
+    },
+    "if_all_empty_sentence_fp_removed": {
+      "n_errors": 23,
+      "hypothetical_f1": 0.842814,
+      "delta_pp": 1.43
+    },
+    "if_all_drugbank_drug_n_6_resolved": {
+      "n_total": 6,
+      "n_in_stage1_candidates": 4,
+      "n_predicted_wrong_type": 4,
+      "hypothetical_f1": 0.83615,
+      "delta_pp": 0.76
+    },
+    "if_both_discontinuous_entities_resolved": {
+      "n_errors": 2,
+      "hypothetical_f1": 0.830272,
+      "delta_pp": 0.17
+    },
+    "candidate_union_theoretical_ceiling": {
+      "covered_gold": 650,
+      "total_gold": 686,
+      "recall_rc": 0.947522,
+      "f1_upper_p_eq_1": 0.973054
+    }
+  }
+}

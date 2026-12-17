@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Sequence
+import math
 from typing import Any
 
 from src.data.xml_parser import (
@@ -35,12 +36,75 @@ def _entity_bounds(entity: CanonicalEntity) -> tuple[int, int]:
     return min(s for s, _ in entity.spans), max(e for _, e in entity.spans)
 
 
-def _percentile(sorted_values: Sequence[int], q: float) -> int:
-    """Compute nearest-rank percentile on a non-empty sorted integer sequence."""
+def _percentile(sorted_values: Sequence[int | float], q: float) -> int:
+    """Compute standard nearest-rank percentile on a non-empty sorted sequence.
+
+    Uses the standard nearest-rank definition: for ``n`` sorted values and
+    percentile ``q in (0, 100]``, the 1-based rank is ``ceil((q / 100) * n)``
+    (0-based index ``ceil((q / 100) * n) - 1``); ``q <= 0`` returns index 0.
+    """
     if not sorted_values:
         return 0
-    idx = min(len(sorted_values) - 1, max(0, int(round((q / 100.0) * (len(sorted_values) - 1)))))
+    if q <= 0:
+        return int(sorted_values[0])
+    n = len(sorted_values)
+    rank_1based = math.ceil((q / 100.0) * n)
+    idx = min(n - 1, max(0, rank_1based - 1))
     return int(sorted_values[idx])
+
+
+def _min_inter_segment_gap(
+    spans_a: Sequence[tuple[int, int]],
+    spans_b: Sequence[tuple[int, int]],
+) -> int:
+    """Compute exact minimum non-negative character gap between two disjoint span sets.
+
+    Evaluates every segment pair ``((s1, e1), (s2, e2))`` so interleaved
+    discontinuous spans are classified by their true closest segments rather
+    than outer bounding boxes.
+    """
+    best_gap: int | None = None
+    for s1, e1 in spans_a:
+        for s2, e2 in spans_b:
+            gap = (s2 - e1) if s2 >= e1 else (s1 - e2)
+            if best_gap is None or gap < best_gap:
+                best_gap = gap
+    return 0 if best_gap is None else max(0, best_gap)
+
+
+def classify_text_reconstruction_mismatch(
+    sentence_text: str,
+    entity: CanonicalEntity,
+) -> dict[str, Any]:
+    """Classify a text-reconstruction mismatch into join-convention vs upstream anomaly.
+
+    Returns a dictionary containing ``mismatch_category``:
+    - ``"join_convention_mismatch"`` when concatenating discontinuous segments
+      with ``""`` (e.g., hyphen-joined prefix ``alpha-`` + ``adrenergic ...``)
+      or collapsing inter-segment whitespace matches ``entity.text`` exactly.
+    - ``"upstream_annotation_anomaly"`` when no segment join reproduces
+      ``entity.text`` (indicating an upstream XML offset/text discrepancy).
+    """
+    space_joined = reconstruct_entity_text(sentence_text, entity.spans, joiner=" ")
+    concat_joined = reconstruct_entity_text(sentence_text, entity.spans, joiner="")
+    if entity.is_discontinuous and concat_joined == entity.text:
+        category = "join_convention_mismatch"
+        evidence = (
+            "Discontinuous prefix segment already ends with a connector (e.g. hyphen); "
+            "direct concatenation of raw XML segments matches xml_text verbatim."
+        )
+    else:
+        category = "upstream_annotation_anomaly"
+        evidence = (
+            "Neither space-joined nor directly concatenated raw XML segments match "
+            "xml_text; preserved verbatim as an upstream corpus annotation anomaly."
+        )
+    return {
+        "mismatch_category": category,
+        "reconstructed_space_join": space_joined,
+        "reconstructed_concat_join": concat_joined,
+        "evidence": evidence,
+    }
 
 
 def classify_sentence_span_relations(
@@ -54,13 +118,13 @@ def classify_sentence_span_relations(
       (includes shared head words in coordinate discontinuous mentions).
     - ``nested_pairs``: subset of overlapping pairs where one entity's covered
       character set is a strict subset of (or equal to) the other's.
-    - ``adjacent_pairs``: two non-overlapping entities whose outer spans are
-      separated by 0 characters (directly touching) or 1 character (e.g. a single
-      space or hyphen), ordered by start offset.
+    - ``adjacent_pairs``: two non-overlapping entities whose closest segment
+      pair is separated by 0 characters (directly touching) or 1 character
+      (e.g. a single space or hyphen), evaluated per segment pair so
+      interleaved discontinuous spans are handled accurately.
     """
     discontinuous_ids = [e.id for e in entities if e.is_discontinuous]
     char_sets = [_entity_char_set(e) for e in entities]
-    bounds = [_entity_bounds(e) for e in entities]
 
     overlapping_pairs: list[tuple[str, str]] = []
     nested_pairs: list[tuple[str, str]] = []
@@ -76,8 +140,7 @@ def classify_sentence_span_relations(
                 if char_sets[i] <= char_sets[j] or char_sets[j] <= char_sets[i]:
                     nested_pairs.append((entities[i].id, entities[j].id))
             else:
-                (s1, e1), (s2, e2) = bounds[i], bounds[j]
-                gap = min(abs(s2 - e1), abs(s1 - e2))
+                gap = _min_inter_segment_gap(entities[i].spans, entities[j].spans)
                 if gap == 0:
                     adjacent_touching_pairs.append((entities[i].id, entities[j].id))
                 elif gap == 1:
@@ -97,12 +160,16 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
     docs_by_source: dict[str, set[str]] = {src: set() for src in VALID_SOURCES}
     sents_by_source: Counter[str] = Counter()
     empty_sents_by_source: Counter[str] = Counter()
+    empty_text_sents_by_source: Counter[str] = Counter()
+    whitespace_only_sents_by_source: Counter[str] = Counter()
+    valid_negative_sents_by_source: Counter[str] = Counter()
     entities_by_source_and_type: dict[str, Counter[str]] = {
         src: Counter() for src in VALID_SOURCES
     }
     entities_by_type: Counter[str] = Counter()
 
     text_mismatches: list[dict[str, Any]] = []
+    mismatch_categories: Counter[str] = Counter()
     discontinuous_by_type: Counter[str] = Counter()
     discontinuous_by_source: Counter[str] = Counter()
     overlapping_entity_ids: set[str] = set()
@@ -123,8 +190,14 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
     for sent in sentences:
         docs_by_source[sent.source].add(sent.document_id)
         sents_by_source[sent.source] += 1
+        if len(sent.text) == 0:
+            empty_text_sents_by_source[sent.source] += 1
+        elif sent.text.strip() == "":
+            whitespace_only_sents_by_source[sent.source] += 1
         if not sent.entities:
             empty_sents_by_source[sent.source] += 1
+            if sent.text.strip() != "":
+                valid_negative_sents_by_source[sent.source] += 1
 
         char_lengths.append(len(sent.text))
         word_lengths.append(len(sent.text.split()))
@@ -136,6 +209,8 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
 
             reconstructed = reconstruct_entity_text(sent.text, ent.spans, joiner=" ")
             if reconstructed != ent.text:
+                m_info = classify_text_reconstruction_mismatch(sent.text, ent)
+                mismatch_categories[m_info["mismatch_category"]] += 1
                 text_mismatches.append(
                     {
                         "document_id": sent.document_id,
@@ -147,6 +222,9 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
                         "is_discontinuous": ent.is_discontinuous,
                         "xml_text": ent.text,
                         "reconstructed_text": reconstructed,
+                        "reconstructed_concat_text": m_info["reconstructed_concat_join"],
+                        "mismatch_category": m_info["mismatch_category"],
+                        "evidence": m_info["evidence"],
                     }
                 )
 
@@ -187,6 +265,15 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
             "empty_entity_sentences_by_source": {
                 src: empty_sents_by_source[src] for src in VALID_SOURCES
             },
+            "empty_text_sentences_total": sum(empty_text_sents_by_source.values()),
+            "empty_text_sentences_by_source": {
+                src: empty_text_sents_by_source[src] for src in VALID_SOURCES
+            },
+            "whitespace_only_sentences_total": sum(whitespace_only_sents_by_source.values()),
+            "valid_negative_sentences_total": sum(valid_negative_sents_by_source.values()),
+            "valid_negative_sentences_by_source": {
+                src: valid_negative_sents_by_source[src] for src in VALID_SOURCES
+            },
             "entities_total": total_entities,
             "entities_by_type": {t: entities_by_type[t] for t in VALID_ENTITY_TYPES},
             "entities_by_source_and_type": {
@@ -217,6 +304,7 @@ def audit_sentences(sentences: Sequence[CanonicalSentence]) -> dict[str, Any]:
         "text_reconstruction_audit": {
             "exact_match_count": total_entities - len(text_mismatches),
             "mismatch_count": len(text_mismatches),
+            "mismatch_categories": dict(sorted(mismatch_categories.items())),
             "mismatches": text_mismatches,
         },
         "sentence_length_stats": {

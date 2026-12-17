@@ -138,6 +138,22 @@ def test_k3_bounded_empty_guarded_calibration_caps_threshold() -> None:
     assert float(report["global_threshold"]) <= 0.65
     assert 0.0 <= float(report["single_vote_margin"]) <= 0.40
 
+    # Directly verify single_vote_margin raises threshold for vote_count==1 but not vote_count>=2
+    from src.evaluation.span_calibration import decode_verifier_predictions
+
+    c_single = SpanCandidate("d1.s0", "d1", "MedLine", ((0, 7),), "Aspirin", 1, {"drug": 1}, 4)
+    c_multi = SpanCandidate("d1.s0", "d1", "MedLine", ((10, 18),), "Warfarin", 3, {"drug": 3}, 4)
+    # Logits yielding p_none ~= 0.45 -> accept_score = 1 - p_none ~= 0.55 (between 0.50 and 0.75)
+    test_logits = torch.tensor([[0.0, 0.2, -5.0, -5.0, -5.0], [0.0, 0.2, -5.0, -5.0, -5.0]], dtype=torch.float32)
+    recs_no_margin, _ = decode_verifier_predictions(
+        [c_single, c_multi], test_logits, global_threshold=0.50, single_vote_margin=0.0
+    )
+    recs_with_margin, _ = decode_verifier_predictions(
+        [c_single, c_multi], test_logits, global_threshold=0.50, single_vote_margin=0.25
+    )
+    assert len(recs_no_margin) == 2
+    assert len(recs_with_margin) == 1 and recs_with_margin[0].spans == ((10, 18),)
+
 
 def test_unseen_validation_f1_blend_and_antimem_configs() -> None:
     for variant, cfg_path in ANTIMEM_VARIANTS.items():

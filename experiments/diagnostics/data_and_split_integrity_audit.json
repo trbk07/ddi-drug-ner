@@ -194,7 +194,7 @@
   },
   "task92_decontamination_audit": {
     "raw_xml_documents": 191,
-    "excluded_by_decontamination": 3,
+    "excluded_by_decontamination": 2,
     "retained_decontaminated_docs": 188,
     "retained_sentences": 1223,
     "retained_entity_only_annotations": 2883,

@@ -93,9 +93,15 @@ def build_data_and_split_audit() -> dict[str, Any]:
         int(v) for v in va_drop_sum["by_reason_and_type"]["truncated"].values()
     )
 
-    decontam_removed = len((t92_audit.get("decontamination") or {}).get("removed_document_ids", []))
+    decontam_block = t92_audit.get("decontamination") or {}
+    decontam_removed = len(decontam_block.get("removed_documents", []))
+    emptied_by_sent_decon = len(decontam_block.get("documents_emptied_by_sentence_decontamination", []))
     raw_t92_docs = int(t92_audit.get("task92_raw_counts", {}).get("documents", 191))
-    excluded_t92_docs = decontam_removed if decontam_removed > 0 else max(0, raw_t92_docs - len(t92_docs))
+    excluded_t92_docs = (
+        decontam_removed + emptied_by_sent_decon
+        if (decontam_removed + emptied_by_sent_decon) > 0
+        else max(0, raw_t92_docs - len(t92_docs))
+    )
 
     return {
         "official_train_verification": {

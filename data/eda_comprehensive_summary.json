@@ -1,0 +1,2850 @@
+{
+  "schema_version": "eda_comprehensive_v1",
+  "protocol_a_official_train_profile": {
+    "totals": {
+      "documents": 714,
+      "sentences": 6976,
+      "entities": 14765,
+      "empty_text_sentences": 71,
+      "whitespace_only_sentences": 0,
+      "valid_negative_sentences": 1345,
+      "empty_entity_sentences": 1416
+    },
+    "document_length_stats": {
+      "sentences_per_document": {
+        "count": 714,
+        "min": 1,
+        "mean": 9.77,
+        "p50": 6,
+        "p90": 23,
+        "p95": 31,
+        "p99": 49,
+        "max": 98
+      },
+      "entities_per_document": {
+        "count": 714,
+        "min": 0,
+        "mean": 20.68,
+        "p50": 12,
+        "p90": 49,
+        "p95": 74,
+        "p99": 118,
+        "max": 189
+      }
+    },
+    "sentence_length_stats": {
+      "char_length": {
+        "count": 6976,
+        "min": 0,
+        "mean": 132.38,
+        "p50": 124,
+        "p90": 230,
+        "p95": 272,
+        "p99": 366,
+        "max": 1010
+      },
+      "word_length": {
+        "count": 6976,
+        "min": 0,
+        "mean": 18.41,
+        "p50": 17,
+        "p90": 33,
+        "p95": 38,
+        "p99": 51,
+        "max": 87
+      },
+      "entities_per_sentence": {
+        "count": 6976,
+        "min": 0,
+        "mean": 2.12,
+        "p50": 2,
+        "p90": 4,
+        "p95": 6,
+        "p99": 10,
+        "max": 55
+      },
+      "high_density_outliers_ge15_entities_count": 23,
+      "top_10_density_outliers": [
+        {
+          "sentence_id": "DDI-DrugBank.d64.s87",
+          "source": "DrugBank",
+          "entity_count": 55,
+          "word_count": 44,
+          "char_count": 1010
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d94.s11",
+          "source": "DrugBank",
+          "entity_count": 46,
+          "word_count": 76,
+          "char_count": 745
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d484.s0",
+          "source": "DrugBank",
+          "entity_count": 45,
+          "word_count": 65,
+          "char_count": 624
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d411.s4",
+          "source": "DrugBank",
+          "entity_count": 34,
+          "word_count": 86,
+          "char_count": 848
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d94.s4",
+          "source": "DrugBank",
+          "entity_count": 27,
+          "word_count": 51,
+          "char_count": 501
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d179.s21",
+          "source": "DrugBank",
+          "entity_count": 25,
+          "word_count": 39,
+          "char_count": 402
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d521.s2",
+          "source": "DrugBank",
+          "entity_count": 25,
+          "word_count": 34,
+          "char_count": 298
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d64.s29",
+          "source": "DrugBank",
+          "entity_count": 24,
+          "word_count": 33,
+          "char_count": 519
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d40.s10",
+          "source": "DrugBank",
+          "entity_count": 22,
+          "word_count": 42,
+          "char_count": 432
+        },
+        {
+          "sentence_id": "DDI-DrugBank.d411.s3",
+          "source": "DrugBank",
+          "entity_count": 18,
+          "word_count": 48,
+          "char_count": 436
+        }
+      ]
+    },
+    "domain_overview": {
+      "DrugBank": {
+        "documents": 572,
+        "sentences": 5675,
+        "empty_sentences": 992,
+        "empty_sentence_pct": 17.5,
+        "empty_text_sentences": 71,
+        "whitespace_only_sentences": 0,
+        "valid_negative_sentences": 921,
+        "total_entities": 12929,
+        "mean_entities_per_sentence": 2.28,
+        "entities_per_sentence_stats": {
+          "count": 5675,
+          "min": 0,
+          "mean": 2.28,
+          "p50": 2,
+          "p90": 5,
+          "p95": 6,
+          "p99": 11,
+          "max": 55
+        },
+        "class_counts": {
+          "drug": 8197,
+          "brand": 1423,
+          "group": 3206,
+          "drug_n": 103
+        },
+        "class_pct": {
+          "drug": 63.4,
+          "brand": 11.0,
+          "group": 24.8,
+          "drug_n": 0.8
+        }
+      },
+      "MedLine": {
+        "documents": 142,
+        "sentences": 1301,
+        "empty_sentences": 424,
+        "empty_sentence_pct": 32.6,
+        "empty_text_sentences": 0,
+        "whitespace_only_sentences": 0,
+        "valid_negative_sentences": 424,
+        "total_entities": 1836,
+        "mean_entities_per_sentence": 1.41,
+        "entities_per_sentence_stats": {
+          "count": 1301,
+          "min": 0,
+          "mean": 1.41,
+          "p50": 1,
+          "p90": 3,
+          "p95": 4,
+          "p99": 6,
+          "max": 14
+        },
+        "class_counts": {
+          "drug": 1228,
+          "brand": 14,
+          "group": 193,
+          "drug_n": 401
+        },
+        "class_pct": {
+          "drug": 66.9,
+          "brand": 0.8,
+          "group": 10.5,
+          "drug_n": 21.8
+        }
+      }
+    },
+    "imbalance_ratios": {
+      "max_to_min_entity_ratio": 18.7,
+      "drug_to_drug_n_ratio": 18.7,
+      "drugbank_to_medline_doc_ratio": 4.03
+    },
+    "class_lexical_profile": {
+      "drug": {
+        "total": 9425,
+        "entity_share_pct": 63.83,
+        "document_prevalence_docs": 626,
+        "document_prevalence_pct": 87.68,
+        "unique_lower": 1130,
+        "type_token_ratio": 0.1199,
+        "multiword_count": 598,
+        "multiword_pct": 6.3,
+        "has_hyphen_pct": 1.1,
+        "has_digit_pct": 1.0,
+        "avg_words": 1.07,
+        "avg_chars": 10.6,
+        "word_length_stats": {
+          "count": 9425,
+          "min": 1,
+          "mean": 1.07,
+          "p50": 1,
+          "p90": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 4
+        },
+        "char_length_stats": {
+          "count": 9425,
+          "min": 2,
+          "mean": 10.56,
+          "p50": 10,
+          "p90": 14,
+          "p95": 16,
+          "p99": 22,
+          "max": 35
+        },
+        "casing_counts": {
+          "ALL_CAPS": 145,
+          "Title/Capitalized": 1653,
+          "lowercase": 7534,
+          "mixed_case": 93,
+          "other": 0
+        },
+        "casing_pct": {
+          "ALL_CAPS": 1.54,
+          "Title/Capitalized": 17.54,
+          "lowercase": 79.94,
+          "mixed_case": 0.99,
+          "other": 0.0
+        },
+        "top_mentions": [
+          [
+            "digoxin",
+            209
+          ],
+          [
+            "warfarin",
+            188
+          ],
+          [
+            "phenytoin",
+            167
+          ],
+          [
+            "theophylline",
+            134
+          ],
+          [
+            "lithium",
+            120
+          ],
+          [
+            "ketoconazole",
+            107
+          ],
+          [
+            "alcohol",
+            93
+          ],
+          [
+            "cimetidine",
+            93
+          ]
+        ]
+      },
+      "brand": {
+        "total": 1437,
+        "entity_share_pct": 9.73,
+        "document_prevalence_docs": 300,
+        "document_prevalence_pct": 42.02,
+        "unique_lower": 381,
+        "type_token_ratio": 0.2651,
+        "multiword_count": 52,
+        "multiword_pct": 3.6,
+        "has_hyphen_pct": 1.6,
+        "has_digit_pct": 0.6,
+        "avg_words": 1.04,
+        "avg_chars": 7.5,
+        "word_length_stats": {
+          "count": 1437,
+          "min": 1,
+          "mean": 1.04,
+          "p50": 1,
+          "p90": 1,
+          "p95": 1,
+          "p99": 2,
+          "max": 3
+        },
+        "char_length_stats": {
+          "count": 1437,
+          "min": 4,
+          "mean": 7.46,
+          "p50": 7,
+          "p90": 9,
+          "p95": 10,
+          "p99": 13,
+          "max": 27
+        },
+        "casing_counts": {
+          "ALL_CAPS": 795,
+          "Title/Capitalized": 555,
+          "lowercase": 87,
+          "mixed_case": 0,
+          "other": 0
+        },
+        "casing_pct": {
+          "ALL_CAPS": 55.32,
+          "Title/Capitalized": 38.62,
+          "lowercase": 6.05,
+          "mixed_case": 0.0,
+          "other": 0.0
+        },
+        "top_mentions": [
+          [
+            "aspirin",
+            78
+          ],
+          [
+            "INDOCIN",
+            28
+          ],
+          [
+            "TAXOL",
+            25
+          ],
+          [
+            "SUSTIVA",
+            24
+          ],
+          [
+            "Felbatol",
+            24
+          ],
+          [
+            "Aspirin",
+            23
+          ],
+          [
+            "VIRACEPT",
+            23
+          ],
+          [
+            "PEGASYS",
+            23
+          ]
+        ]
+      },
+      "group": {
+        "total": 3399,
+        "entity_share_pct": 23.02,
+        "document_prevalence_docs": 501,
+        "document_prevalence_pct": 70.17,
+        "unique_lower": 750,
+        "type_token_ratio": 0.2207,
+        "multiword_count": 1519,
+        "multiword_pct": 44.7,
+        "has_hyphen_pct": 10.7,
+        "has_digit_pct": 1.8,
+        "avg_words": 1.62,
+        "avg_chars": 16.2,
+        "word_length_stats": {
+          "count": 3399,
+          "min": 1,
+          "mean": 1.62,
+          "p50": 1,
+          "p90": 3,
+          "p95": 3,
+          "p99": 4,
+          "max": 7
+        },
+        "char_length_stats": {
+          "count": 3399,
+          "min": 2,
+          "mean": 16.25,
+          "p50": 14,
+          "p90": 28,
+          "p95": 34,
+          "p99": 40,
+          "max": 76
+        },
+        "casing_counts": {
+          "ALL_CAPS": 97,
+          "Title/Capitalized": 829,
+          "lowercase": 2382,
+          "mixed_case": 91,
+          "other": 0
+        },
+        "casing_pct": {
+          "ALL_CAPS": 2.85,
+          "Title/Capitalized": 24.39,
+          "lowercase": 70.08,
+          "mixed_case": 2.68,
+          "other": 0.0
+        },
+        "top_mentions": [
+          [
+            "tricyclic antidepressants",
+            69
+          ],
+          [
+            "NSAIDs",
+            68
+          ],
+          [
+            "corticosteroids",
+            55
+          ],
+          [
+            "anticoagulants",
+            53
+          ],
+          [
+            "diuretics",
+            49
+          ],
+          [
+            "contraceptives",
+            48
+          ],
+          [
+            "barbiturates",
+            45
+          ],
+          [
+            "antacids",
+            45
+          ]
+        ]
+      },
+      "drug_n": {
+        "total": 504,
+        "entity_share_pct": 3.41,
+        "document_prevalence_docs": 92,
+        "document_prevalence_pct": 12.89,
+        "unique_lower": 169,
+        "type_token_ratio": 0.3353,
+        "multiword_count": 73,
+        "multiword_pct": 14.5,
+        "has_hyphen_pct": 26.0,
+        "has_digit_pct": 20.0,
+        "avg_words": 1.16,
+        "avg_chars": 10.9,
+        "word_length_stats": {
+          "count": 504,
+          "min": 1,
+          "mean": 1.16,
+          "p50": 1,
+          "p90": 2,
+          "p95": 2,
+          "p99": 3,
+          "max": 4
+        },
+        "char_length_stats": {
+          "count": 504,
+          "min": 2,
+          "mean": 10.9,
+          "p50": 9,
+          "p90": 21,
+          "p95": 24,
+          "p99": 30,
+          "max": 44
+        },
+        "casing_counts": {
+          "ALL_CAPS": 138,
+          "Title/Capitalized": 69,
+          "lowercase": 255,
+          "mixed_case": 42,
+          "other": 0
+        },
+        "casing_pct": {
+          "ALL_CAPS": 27.38,
+          "Title/Capitalized": 13.69,
+          "lowercase": 50.6,
+          "mixed_case": 8.33,
+          "other": 0.0
+        },
+        "top_mentions": [
+          [
+            "PCP",
+            22
+          ],
+          [
+            "18-MC",
+            16
+          ],
+          [
+            "ibogaine",
+            14
+          ],
+          [
+            "MHD",
+            12
+          ],
+          [
+            "endotoxin",
+            11
+          ],
+          [
+            "dmPGE2",
+            10
+          ],
+          [
+            "toxin A",
+            9
+          ],
+          [
+            "beta-endorphin",
+            9
+          ]
+        ]
+      }
+    },
+    "cross_class_surface_ambiguity": {
+      "ambiguous_unique_surfaces_count": 66,
+      "ambiguous_mentions_by_type": {
+        "drug": 259,
+        "brand": 121,
+        "group": 897,
+        "drug_n": 25
+      },
+      "by_domain": {
+        "DrugBank": {
+          "ambiguous_unique_surfaces": 62,
+          "ambiguous_mention_instances": 1194,
+          "ambiguous_mention_pct": 9.24
+        },
+        "MedLine": {
+          "ambiguous_unique_surfaces": 4,
+          "ambiguous_mention_instances": 17,
+          "ambiguous_mention_pct": 0.93
+        }
+      },
+      "top_15_ambiguous": [
+        {
+          "surface_lower": "aspirin",
+          "total": 103,
+          "types": {
+            "brand": 101,
+            "drug": 2
+          }
+        },
+        {
+          "surface_lower": "tricyclic antidepressants",
+          "total": 87,
+          "types": {
+            "group": 81,
+            "drug": 6
+          }
+        },
+        {
+          "surface_lower": "anticoagulants",
+          "total": 76,
+          "types": {
+            "group": 75,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "diuretics",
+          "total": 57,
+          "types": {
+            "group": 55,
+            "drug": 2
+          }
+        },
+        {
+          "surface_lower": "magnesium",
+          "total": 57,
+          "types": {
+            "drug": 56,
+            "group": 1
+          }
+        },
+        {
+          "surface_lower": "antihistamines",
+          "total": 54,
+          "types": {
+            "group": 51,
+            "drug": 3
+          }
+        },
+        {
+          "surface_lower": "barbiturates",
+          "total": 51,
+          "types": {
+            "group": 50,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "amphetamines",
+          "total": 45,
+          "types": {
+            "group": 43,
+            "drug": 2
+          }
+        },
+        {
+          "surface_lower": "benzodiazepines",
+          "total": 43,
+          "types": {
+            "group": 42,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "anticoagulant",
+          "total": 41,
+          "types": {
+            "group": 37,
+            "drug": 3,
+            "brand": 1
+          }
+        },
+        {
+          "surface_lower": "antibiotics",
+          "total": 40,
+          "types": {
+            "group": 38,
+            "drug": 2
+          }
+        },
+        {
+          "surface_lower": "thiazide diuretics",
+          "total": 40,
+          "types": {
+            "group": 39,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "digitalis",
+          "total": 37,
+          "types": {
+            "group": 36,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "anesthetics",
+          "total": 35,
+          "types": {
+            "group": 34,
+            "drug": 1
+          }
+        },
+        {
+          "surface_lower": "iron",
+          "total": 34,
+          "types": {
+            "drug": 29,
+            "drug_n": 5
+          }
+        }
+      ]
+    }
+  },
+  "historical_val_seen_unseen": {
+    "by_type": {
+      "drug": {
+        "val_total": 1552,
+        "unseen_in_train_any_type": 286,
+        "unseen_any_pct": 18.4,
+        "unseen_in_train_same_type": 292,
+        "unseen_same_type_pct": 18.8
+      },
+      "brand": {
+        "val_total": 200,
+        "unseen_in_train_any_type": 141,
+        "unseen_any_pct": 70.5,
+        "unseen_in_train_same_type": 141,
+        "unseen_same_type_pct": 70.5
+      },
+      "group": {
+        "val_total": 456,
+        "unseen_in_train_any_type": 77,
+        "unseen_any_pct": 16.9,
+        "unseen_in_train_same_type": 77,
+        "unseen_same_type_pct": 16.9
+      },
+      "drug_n": {
+        "val_total": 76,
+        "unseen_in_train_any_type": 76,
+        "unseen_any_pct": 100.0,
+        "unseen_in_train_same_type": 76,
+        "unseen_same_type_pct": 100.0
+      }
+    },
+    "by_domain": {
+      "DrugBank": {
+        "val_total": 1953,
+        "unseen_any_count": 446,
+        "unseen_any_pct": 22.8
+      },
+      "MedLine": {
+        "val_total": 331,
+        "unseen_any_count": 134,
+        "unseen_any_pct": 40.5
+      }
+    }
+  },
+  "protocol_a_cv_3fold_stability": {
+    "n_folds": 3,
+    "per_fold": [
+      {
+        "fold": 0,
+        "outer_val_docs": 239,
+        "outer_val_sentences": 2424,
+        "outer_val_entities": 4989,
+        "medline_doc_pct": 19.67,
+        "class_counts": {
+          "drug": 3211,
+          "brand": 450,
+          "group": 1160,
+          "drug_n": 168
+        },
+        "unseen_any_pct_by_type": {
+          "drug": 25.2,
+          "brand": 82.4,
+          "group": 16.6,
+          "drug_n": 92.9
+        },
+        "unseen_same_type_pct_by_type": {
+          "drug": 25.7,
+          "brand": 82.7,
+          "group": 17.4,
+          "drug_n": 94.6
+        }
+      },
+      {
+        "fold": 1,
+        "outer_val_docs": 238,
+        "outer_val_sentences": 2284,
+        "outer_val_entities": 4856,
+        "medline_doc_pct": 20.17,
+        "class_counts": {
+          "drug": 3033,
+          "brand": 604,
+          "group": 1051,
+          "drug_n": 168
+        },
+        "unseen_any_pct_by_type": {
+          "drug": 24.6,
+          "brand": 77.0,
+          "group": 21.9,
+          "drug_n": 85.7
+        },
+        "unseen_same_type_pct_by_type": {
+          "drug": 25.0,
+          "brand": 77.2,
+          "group": 22.5,
+          "drug_n": 86.3
+        }
+      },
+      {
+        "fold": 2,
+        "outer_val_docs": 237,
+        "outer_val_sentences": 2268,
+        "outer_val_entities": 4920,
+        "medline_doc_pct": 19.83,
+        "class_counts": {
+          "drug": 3181,
+          "brand": 383,
+          "group": 1188,
+          "drug_n": 168
+        },
+        "unseen_any_pct_by_type": {
+          "drug": 21.3,
+          "brand": 80.7,
+          "group": 17.8,
+          "drug_n": 96.4
+        },
+        "unseen_same_type_pct_by_type": {
+          "drug": 21.8,
+          "brand": 80.9,
+          "group": 17.9,
+          "drug_n": 99.4
+        }
+      }
+    ],
+    "cross_fold_summary": {
+      "medline_doc_pct": {
+        "mean": 19.89,
+        "sample_sd": 0.26
+      },
+      "unseen_any_pct_by_type": {
+        "drug": {
+          "mean": 23.7,
+          "sample_sd": 2.1
+        },
+        "brand": {
+          "mean": 80.03,
+          "sample_sd": 2.76
+        },
+        "group": {
+          "mean": 18.77,
+          "sample_sd": 2.78
+        },
+        "drug_n": {
+          "mean": 91.67,
+          "sample_sd": 5.46
+        }
+      },
+      "entity_count_by_type": {
+        "drug": {
+          "mean": 3141.67,
+          "sample_sd": 95.3
+        },
+        "brand": {
+          "mean": 479.0,
+          "sample_sd": 113.32
+        },
+        "group": {
+          "mean": 1133.0,
+          "sample_sd": 72.38
+        },
+        "drug_n": {
+          "mean": 168.0,
+          "sample_sd": 0.0
+        }
+      }
+    }
+  },
+  "protocol_b_comparison": {
+    "task92_retained_188docs": {
+      "totals": {
+        "documents": 188,
+        "sentences": 1223,
+        "entities": 2883,
+        "empty_text_sentences": 0,
+        "whitespace_only_sentences": 0,
+        "valid_negative_sentences": 193,
+        "empty_entity_sentences": 193
+      },
+      "document_length_stats": {
+        "sentences_per_document": {
+          "count": 188,
+          "min": 1,
+          "mean": 6.51,
+          "p50": 5,
+          "p90": 13,
+          "p95": 14,
+          "p99": 38,
+          "max": 44
+        },
+        "entities_per_document": {
+          "count": 188,
+          "min": 1,
+          "mean": 15.34,
+          "p50": 12,
+          "p90": 31,
+          "p95": 43,
+          "p99": 60,
+          "max": 117
+        }
+      },
+      "sentence_length_stats": {
+        "char_length": {
+          "count": 1223,
+          "min": 4,
+          "mean": 146.8,
+          "p50": 133,
+          "p90": 238,
+          "p95": 286,
+          "p99": 414,
+          "max": 657
+        },
+        "word_length": {
+          "count": 1223,
+          "min": 1,
+          "mean": 20.08,
+          "p50": 18,
+          "p90": 33,
+          "p95": 39,
+          "p99": 53,
+          "max": 94
+        },
+        "entities_per_sentence": {
+          "count": 1223,
+          "min": 0,
+          "mean": 2.36,
+          "p50": 2,
+          "p90": 5,
+          "p95": 6,
+          "p99": 13,
+          "max": 25
+        },
+        "high_density_outliers_ge15_entities_count": 7,
+        "top_10_density_outliers": [
+          {
+            "sentence_id": "DDI-DrugBank.d680.s1",
+            "source": "DrugBank",
+            "entity_count": 25,
+            "word_count": 53,
+            "char_count": 496
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d655.s0",
+            "source": "DrugBank",
+            "entity_count": 23,
+            "word_count": 36,
+            "char_count": 415
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d643.s0",
+            "source": "DrugBank",
+            "entity_count": 17,
+            "word_count": 81,
+            "char_count": 644
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d716.s5",
+            "source": "DrugBank",
+            "entity_count": 17,
+            "word_count": 33,
+            "char_count": 294
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d726.s1",
+            "source": "DrugBank",
+            "entity_count": 16,
+            "word_count": 63,
+            "char_count": 499
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d585.s0",
+            "source": "DrugBank",
+            "entity_count": 15,
+            "word_count": 46,
+            "char_count": 413
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d776.s2",
+            "source": "DrugBank",
+            "entity_count": 15,
+            "word_count": 39,
+            "char_count": 365
+          }
+        ]
+      },
+      "domain_overview": {
+        "DrugBank": {
+          "documents": 155,
+          "sentences": 900,
+          "empty_sentences": 117,
+          "empty_sentence_pct": 13.0,
+          "empty_text_sentences": 0,
+          "whitespace_only_sentences": 0,
+          "valid_negative_sentences": 117,
+          "total_entities": 2355,
+          "mean_entities_per_sentence": 2.62,
+          "entities_per_sentence_stats": {
+            "count": 900,
+            "min": 0,
+            "mean": 2.62,
+            "p50": 2,
+            "p90": 5,
+            "p95": 7,
+            "p99": 14,
+            "max": 25
+          },
+          "class_counts": {
+            "drug": 1450,
+            "brand": 337,
+            "group": 547,
+            "drug_n": 21
+          },
+          "class_pct": {
+            "drug": 61.6,
+            "brand": 14.3,
+            "group": 23.2,
+            "drug_n": 0.9
+          }
+        },
+        "MedLine": {
+          "documents": 33,
+          "sentences": 323,
+          "empty_sentences": 76,
+          "empty_sentence_pct": 23.5,
+          "empty_text_sentences": 0,
+          "whitespace_only_sentences": 0,
+          "valid_negative_sentences": 76,
+          "total_entities": 528,
+          "mean_entities_per_sentence": 1.63,
+          "entities_per_sentence_stats": {
+            "count": 323,
+            "min": 0,
+            "mean": 1.63,
+            "p50": 2,
+            "p90": 3,
+            "p95": 4,
+            "p99": 5,
+            "max": 6
+          },
+          "class_counts": {
+            "drug": 346,
+            "brand": 22,
+            "group": 41,
+            "drug_n": 119
+          },
+          "class_pct": {
+            "drug": 65.5,
+            "brand": 4.2,
+            "group": 7.8,
+            "drug_n": 22.5
+          }
+        }
+      },
+      "imbalance_ratios": {
+        "max_to_min_entity_ratio": 12.83,
+        "drug_to_drug_n_ratio": 12.83,
+        "drugbank_to_medline_doc_ratio": 4.7
+      },
+      "class_lexical_profile": {
+        "drug": {
+          "total": 1796,
+          "entity_share_pct": 62.3,
+          "document_prevalence_docs": 179,
+          "document_prevalence_pct": 95.21,
+          "unique_lower": 449,
+          "type_token_ratio": 0.25,
+          "multiword_count": 125,
+          "multiword_pct": 7.0,
+          "has_hyphen_pct": 1.1,
+          "has_digit_pct": 0.6,
+          "avg_words": 1.07,
+          "avg_chars": 10.8,
+          "word_length_stats": {
+            "count": 1796,
+            "min": 1,
+            "mean": 1.07,
+            "p50": 1,
+            "p90": 1,
+            "p95": 2,
+            "p99": 2,
+            "max": 3
+          },
+          "char_length_stats": {
+            "count": 1796,
+            "min": 2,
+            "mean": 10.81,
+            "p50": 10,
+            "p90": 14,
+            "p95": 17,
+            "p99": 22,
+            "max": 28
+          },
+          "casing_counts": {
+            "ALL_CAPS": 23,
+            "Title/Capitalized": 239,
+            "lowercase": 1520,
+            "mixed_case": 14,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 1.28,
+            "Title/Capitalized": 13.31,
+            "lowercase": 84.63,
+            "mixed_case": 0.78,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "warfarin",
+              53
+            ],
+            [
+              "phenytoin",
+              34
+            ],
+            [
+              "ketoconazole",
+              31
+            ],
+            [
+              "fluconazole",
+              27
+            ],
+            [
+              "cyclosporine",
+              25
+            ],
+            [
+              "ezetimibe",
+              24
+            ],
+            [
+              "terfenadine",
+              24
+            ],
+            [
+              "digoxin",
+              23
+            ]
+          ]
+        },
+        "brand": {
+          "total": 359,
+          "entity_share_pct": 12.45,
+          "document_prevalence_docs": 94,
+          "document_prevalence_pct": 50.0,
+          "unique_lower": 109,
+          "type_token_ratio": 0.3036,
+          "multiword_count": 16,
+          "multiword_pct": 4.5,
+          "has_hyphen_pct": 0.8,
+          "has_digit_pct": 0.6,
+          "avg_words": 1.05,
+          "avg_chars": 7.4,
+          "word_length_stats": {
+            "count": 359,
+            "min": 1,
+            "mean": 1.05,
+            "p50": 1,
+            "p90": 1,
+            "p95": 1,
+            "p99": 2,
+            "max": 3
+          },
+          "char_length_stats": {
+            "count": 359,
+            "min": 4,
+            "mean": 7.45,
+            "p50": 7,
+            "p90": 9,
+            "p95": 10,
+            "p99": 16,
+            "max": 21
+          },
+          "casing_counts": {
+            "ALL_CAPS": 210,
+            "Title/Capitalized": 126,
+            "lowercase": 21,
+            "mixed_case": 2,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 58.5,
+            "Title/Capitalized": 35.1,
+            "lowercase": 5.85,
+            "mixed_case": 0.56,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "XENICAL",
+              19
+            ],
+            [
+              "aspirin",
+              18
+            ],
+            [
+              "DIFLUCAN",
+              17
+            ],
+            [
+              "Mexitil",
+              17
+            ],
+            [
+              "ZETIA",
+              9
+            ],
+            [
+              "Myfortic",
+              9
+            ],
+            [
+              "MIVACRON",
+              8
+            ],
+            [
+              "ALIMTA",
+              8
+            ]
+          ]
+        },
+        "group": {
+          "total": 588,
+          "entity_share_pct": 20.4,
+          "document_prevalence_docs": 128,
+          "document_prevalence_pct": 68.09,
+          "unique_lower": 263,
+          "type_token_ratio": 0.4473,
+          "multiword_count": 295,
+          "multiword_pct": 50.2,
+          "has_hyphen_pct": 9.0,
+          "has_digit_pct": 0.5,
+          "avg_words": 1.68,
+          "avg_chars": 17.3,
+          "word_length_stats": {
+            "count": 588,
+            "min": 1,
+            "mean": 1.68,
+            "p50": 2,
+            "p90": 3,
+            "p95": 3,
+            "p99": 4,
+            "max": 6
+          },
+          "char_length_stats": {
+            "count": 588,
+            "min": 3,
+            "mean": 17.29,
+            "p50": 15,
+            "p90": 28,
+            "p95": 32,
+            "p99": 39,
+            "max": 61
+          },
+          "casing_counts": {
+            "ALL_CAPS": 14,
+            "Title/Capitalized": 123,
+            "lowercase": 441,
+            "mixed_case": 10,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 2.38,
+            "Title/Capitalized": 20.92,
+            "lowercase": 75.0,
+            "mixed_case": 1.7,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "tricyclic antidepressants",
+              11
+            ],
+            [
+              "contraceptives",
+              10
+            ],
+            [
+              "corticosteroids",
+              10
+            ],
+            [
+              "phenothiazines",
+              10
+            ],
+            [
+              "barbiturates",
+              10
+            ],
+            [
+              "diuretics",
+              9
+            ],
+            [
+              "anticoagulants",
+              8
+            ],
+            [
+              "proton pump inhibitors",
+              8
+            ]
+          ]
+        },
+        "drug_n": {
+          "total": 140,
+          "entity_share_pct": 4.86,
+          "document_prevalence_docs": 27,
+          "document_prevalence_pct": 14.36,
+          "unique_lower": 48,
+          "type_token_ratio": 0.3429,
+          "multiword_count": 39,
+          "multiword_pct": 27.9,
+          "has_hyphen_pct": 23.6,
+          "has_digit_pct": 28.6,
+          "avg_words": 1.4,
+          "avg_chars": 16.1,
+          "word_length_stats": {
+            "count": 140,
+            "min": 1,
+            "mean": 1.4,
+            "p50": 1,
+            "p90": 3,
+            "p95": 3,
+            "p99": 3,
+            "max": 3
+          },
+          "char_length_stats": {
+            "count": 140,
+            "min": 3,
+            "mean": 16.1,
+            "p50": 11,
+            "p90": 44,
+            "p95": 48,
+            "p99": 48,
+            "max": 48
+          },
+          "casing_counts": {
+            "ALL_CAPS": 29,
+            "Title/Capitalized": 18,
+            "lowercase": 75,
+            "mixed_case": 18,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 20.71,
+            "Title/Capitalized": 12.86,
+            "lowercase": 53.57,
+            "mixed_case": 12.86,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "1-methyl-4-phenyl-1,2,3,6-tetrahydropyridine",
+              13
+            ],
+            [
+              "DZNep",
+              12
+            ],
+            [
+              "precocene I",
+              9
+            ],
+            [
+              "quinpirole",
+              9
+            ],
+            [
+              "3-[(2-methyl-1,3-thiazol-4-yl) ethynyl] pyridine",
+              8
+            ],
+            [
+              "methylglyoxal",
+              6
+            ],
+            [
+              "GSLS",
+              6
+            ],
+            [
+              "piperine",
+              6
+            ]
+          ]
+        }
+      },
+      "cross_class_surface_ambiguity": {
+        "ambiguous_unique_surfaces_count": 12,
+        "ambiguous_mentions_by_type": {
+          "drug": 24,
+          "brand": 33,
+          "group": 23,
+          "drug_n": 4
+        },
+        "by_domain": {
+          "DrugBank": {
+            "ambiguous_unique_surfaces": 11,
+            "ambiguous_mention_instances": 78,
+            "ambiguous_mention_pct": 3.31
+          },
+          "MedLine": {
+            "ambiguous_unique_surfaces": 1,
+            "ambiguous_mention_instances": 5,
+            "ambiguous_mention_pct": 0.95
+          }
+        },
+        "top_15_ambiguous": [
+          {
+            "surface_lower": "aspirin",
+            "total": 25,
+            "types": {
+              "brand": 24,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "myfortic",
+            "total": 12,
+            "types": {
+              "brand": 9,
+              "drug": 3
+            }
+          },
+          {
+            "surface_lower": "antacids",
+            "total": 9,
+            "types": {
+              "group": 8,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "cns depressants",
+            "total": 8,
+            "types": {
+              "group": 7,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "metoclopramide",
+            "total": 7,
+            "types": {
+              "drug": 6,
+              "group": 1
+            }
+          },
+          {
+            "surface_lower": "imexon",
+            "total": 5,
+            "types": {
+              "drug_n": 1,
+              "drug": 4
+            }
+          },
+          {
+            "surface_lower": "paricalcitol",
+            "total": 4,
+            "types": {
+              "drug_n": 1,
+              "drug": 3
+            }
+          },
+          {
+            "surface_lower": "penicillin",
+            "total": 4,
+            "types": {
+              "group": 3,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "anabolic steroids",
+            "total": 3,
+            "types": {
+              "group": 2,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "mpa",
+            "total": 3,
+            "types": {
+              "drug": 1,
+              "drug_n": 2
+            }
+          },
+          {
+            "surface_lower": "hmg-coa reductase inhibitor",
+            "total": 2,
+            "types": {
+              "group": 1,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "vaccine",
+            "total": 2,
+            "types": {
+              "drug": 1,
+              "group": 1
+            }
+          }
+        ]
+      }
+    },
+    "protocol_b_combined_902docs": {
+      "totals": {
+        "documents": 902,
+        "sentences": 8199,
+        "entities": 17648,
+        "empty_text_sentences": 71,
+        "whitespace_only_sentences": 0,
+        "valid_negative_sentences": 1538,
+        "empty_entity_sentences": 1609
+      },
+      "document_length_stats": {
+        "sentences_per_document": {
+          "count": 902,
+          "min": 1,
+          "mean": 9.09,
+          "p50": 6,
+          "p90": 20,
+          "p95": 29,
+          "p99": 46,
+          "max": 98
+        },
+        "entities_per_document": {
+          "count": 902,
+          "min": 0,
+          "mean": 19.57,
+          "p50": 12,
+          "p90": 45,
+          "p95": 68,
+          "p99": 117,
+          "max": 189
+        }
+      },
+      "sentence_length_stats": {
+        "char_length": {
+          "count": 8199,
+          "min": 0,
+          "mean": 134.53,
+          "p50": 125,
+          "p90": 231,
+          "p95": 273,
+          "p99": 376,
+          "max": 1010
+        },
+        "word_length": {
+          "count": 8199,
+          "min": 0,
+          "mean": 18.66,
+          "p50": 17,
+          "p90": 33,
+          "p95": 38,
+          "p99": 52,
+          "max": 94
+        },
+        "entities_per_sentence": {
+          "count": 8199,
+          "min": 0,
+          "mean": 2.15,
+          "p50": 2,
+          "p90": 4,
+          "p95": 6,
+          "p99": 11,
+          "max": 55
+        },
+        "high_density_outliers_ge15_entities_count": 30,
+        "top_10_density_outliers": [
+          {
+            "sentence_id": "DDI-DrugBank.d64.s87",
+            "source": "DrugBank",
+            "entity_count": 55,
+            "word_count": 44,
+            "char_count": 1010
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d94.s11",
+            "source": "DrugBank",
+            "entity_count": 46,
+            "word_count": 76,
+            "char_count": 745
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d484.s0",
+            "source": "DrugBank",
+            "entity_count": 45,
+            "word_count": 65,
+            "char_count": 624
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d411.s4",
+            "source": "DrugBank",
+            "entity_count": 34,
+            "word_count": 86,
+            "char_count": 848
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d94.s4",
+            "source": "DrugBank",
+            "entity_count": 27,
+            "word_count": 51,
+            "char_count": 501
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d179.s21",
+            "source": "DrugBank",
+            "entity_count": 25,
+            "word_count": 39,
+            "char_count": 402
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d521.s2",
+            "source": "DrugBank",
+            "entity_count": 25,
+            "word_count": 34,
+            "char_count": 298
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d680.s1",
+            "source": "DrugBank",
+            "entity_count": 25,
+            "word_count": 53,
+            "char_count": 496
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d64.s29",
+            "source": "DrugBank",
+            "entity_count": 24,
+            "word_count": 33,
+            "char_count": 519
+          },
+          {
+            "sentence_id": "DDI-DrugBank.d655.s0",
+            "source": "DrugBank",
+            "entity_count": 23,
+            "word_count": 36,
+            "char_count": 415
+          }
+        ]
+      },
+      "domain_overview": {
+        "DrugBank": {
+          "documents": 727,
+          "sentences": 6575,
+          "empty_sentences": 1109,
+          "empty_sentence_pct": 16.9,
+          "empty_text_sentences": 71,
+          "whitespace_only_sentences": 0,
+          "valid_negative_sentences": 1038,
+          "total_entities": 15284,
+          "mean_entities_per_sentence": 2.32,
+          "entities_per_sentence_stats": {
+            "count": 6575,
+            "min": 0,
+            "mean": 2.32,
+            "p50": 2,
+            "p90": 5,
+            "p95": 6,
+            "p99": 12,
+            "max": 55
+          },
+          "class_counts": {
+            "drug": 9647,
+            "brand": 1760,
+            "group": 3753,
+            "drug_n": 124
+          },
+          "class_pct": {
+            "drug": 63.1,
+            "brand": 11.5,
+            "group": 24.6,
+            "drug_n": 0.8
+          }
+        },
+        "MedLine": {
+          "documents": 175,
+          "sentences": 1624,
+          "empty_sentences": 500,
+          "empty_sentence_pct": 30.8,
+          "empty_text_sentences": 0,
+          "whitespace_only_sentences": 0,
+          "valid_negative_sentences": 500,
+          "total_entities": 2364,
+          "mean_entities_per_sentence": 1.46,
+          "entities_per_sentence_stats": {
+            "count": 1624,
+            "min": 0,
+            "mean": 1.46,
+            "p50": 1,
+            "p90": 3,
+            "p95": 4,
+            "p99": 6,
+            "max": 14
+          },
+          "class_counts": {
+            "drug": 1574,
+            "brand": 36,
+            "group": 234,
+            "drug_n": 520
+          },
+          "class_pct": {
+            "drug": 66.6,
+            "brand": 1.5,
+            "group": 9.9,
+            "drug_n": 22.0
+          }
+        }
+      },
+      "imbalance_ratios": {
+        "max_to_min_entity_ratio": 17.42,
+        "drug_to_drug_n_ratio": 17.42,
+        "drugbank_to_medline_doc_ratio": 4.15
+      },
+      "class_lexical_profile": {
+        "drug": {
+          "total": 11221,
+          "entity_share_pct": 63.58,
+          "document_prevalence_docs": 805,
+          "document_prevalence_pct": 89.25,
+          "unique_lower": 1285,
+          "type_token_ratio": 0.1145,
+          "multiword_count": 723,
+          "multiword_pct": 6.4,
+          "has_hyphen_pct": 1.1,
+          "has_digit_pct": 1.0,
+          "avg_words": 1.07,
+          "avg_chars": 10.6,
+          "word_length_stats": {
+            "count": 11221,
+            "min": 1,
+            "mean": 1.07,
+            "p50": 1,
+            "p90": 1,
+            "p95": 2,
+            "p99": 2,
+            "max": 4
+          },
+          "char_length_stats": {
+            "count": 11221,
+            "min": 2,
+            "mean": 10.6,
+            "p50": 10,
+            "p90": 14,
+            "p95": 16,
+            "p99": 22,
+            "max": 35
+          },
+          "casing_counts": {
+            "ALL_CAPS": 168,
+            "Title/Capitalized": 1892,
+            "lowercase": 9054,
+            "mixed_case": 107,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 1.5,
+            "Title/Capitalized": 16.86,
+            "lowercase": 80.69,
+            "mixed_case": 0.95,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "warfarin",
+              241
+            ],
+            [
+              "digoxin",
+              232
+            ],
+            [
+              "phenytoin",
+              201
+            ],
+            [
+              "theophylline",
+              156
+            ],
+            [
+              "ketoconazole",
+              138
+            ],
+            [
+              "lithium",
+              134
+            ],
+            [
+              "alcohol",
+              114
+            ],
+            [
+              "cyclosporine",
+              109
+            ]
+          ]
+        },
+        "brand": {
+          "total": 1796,
+          "entity_share_pct": 10.18,
+          "document_prevalence_docs": 394,
+          "document_prevalence_pct": 43.68,
+          "unique_lower": 478,
+          "type_token_ratio": 0.2661,
+          "multiword_count": 68,
+          "multiword_pct": 3.8,
+          "has_hyphen_pct": 1.4,
+          "has_digit_pct": 0.6,
+          "avg_words": 1.04,
+          "avg_chars": 7.5,
+          "word_length_stats": {
+            "count": 1796,
+            "min": 1,
+            "mean": 1.04,
+            "p50": 1,
+            "p90": 1,
+            "p95": 1,
+            "p99": 2,
+            "max": 3
+          },
+          "char_length_stats": {
+            "count": 1796,
+            "min": 4,
+            "mean": 7.45,
+            "p50": 7,
+            "p90": 9,
+            "p95": 10,
+            "p99": 14,
+            "max": 27
+          },
+          "casing_counts": {
+            "ALL_CAPS": 1005,
+            "Title/Capitalized": 681,
+            "lowercase": 108,
+            "mixed_case": 2,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 55.96,
+            "Title/Capitalized": 37.92,
+            "lowercase": 6.01,
+            "mixed_case": 0.11,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "aspirin",
+              96
+            ],
+            [
+              "Aspirin",
+              28
+            ],
+            [
+              "INDOCIN",
+              28
+            ],
+            [
+              "TAXOL",
+              25
+            ],
+            [
+              "SUSTIVA",
+              24
+            ],
+            [
+              "Felbatol",
+              24
+            ],
+            [
+              "VIRACEPT",
+              23
+            ],
+            [
+              "PEGASYS",
+              23
+            ]
+          ]
+        },
+        "group": {
+          "total": 3987,
+          "entity_share_pct": 22.59,
+          "document_prevalence_docs": 629,
+          "document_prevalence_pct": 69.73,
+          "unique_lower": 835,
+          "type_token_ratio": 0.2094,
+          "multiword_count": 1814,
+          "multiword_pct": 45.5,
+          "has_hyphen_pct": 10.5,
+          "has_digit_pct": 1.6,
+          "avg_words": 1.63,
+          "avg_chars": 16.4,
+          "word_length_stats": {
+            "count": 3987,
+            "min": 1,
+            "mean": 1.63,
+            "p50": 1,
+            "p90": 3,
+            "p95": 3,
+            "p99": 4,
+            "max": 7
+          },
+          "char_length_stats": {
+            "count": 3987,
+            "min": 2,
+            "mean": 16.4,
+            "p50": 14,
+            "p90": 28,
+            "p95": 33,
+            "p99": 40,
+            "max": 76
+          },
+          "casing_counts": {
+            "ALL_CAPS": 111,
+            "Title/Capitalized": 952,
+            "lowercase": 2823,
+            "mixed_case": 101,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 2.78,
+            "Title/Capitalized": 23.88,
+            "lowercase": 70.81,
+            "mixed_case": 2.53,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "tricyclic antidepressants",
+              80
+            ],
+            [
+              "NSAIDs",
+              72
+            ],
+            [
+              "corticosteroids",
+              65
+            ],
+            [
+              "anticoagulants",
+              61
+            ],
+            [
+              "diuretics",
+              58
+            ],
+            [
+              "contraceptives",
+              58
+            ],
+            [
+              "barbiturates",
+              55
+            ],
+            [
+              "antacids",
+              52
+            ]
+          ]
+        },
+        "drug_n": {
+          "total": 644,
+          "entity_share_pct": 3.65,
+          "document_prevalence_docs": 119,
+          "document_prevalence_pct": 13.19,
+          "unique_lower": 216,
+          "type_token_ratio": 0.3354,
+          "multiword_count": 112,
+          "multiword_pct": 17.4,
+          "has_hyphen_pct": 25.5,
+          "has_digit_pct": 21.9,
+          "avg_words": 1.21,
+          "avg_chars": 12.0,
+          "word_length_stats": {
+            "count": 644,
+            "min": 1,
+            "mean": 1.21,
+            "p50": 1,
+            "p90": 2,
+            "p95": 2,
+            "p99": 3,
+            "max": 4
+          },
+          "char_length_stats": {
+            "count": 644,
+            "min": 2,
+            "mean": 12.03,
+            "p50": 9,
+            "p90": 23,
+            "p95": 29,
+            "p99": 48,
+            "max": 48
+          },
+          "casing_counts": {
+            "ALL_CAPS": 167,
+            "Title/Capitalized": 87,
+            "lowercase": 330,
+            "mixed_case": 60,
+            "other": 0
+          },
+          "casing_pct": {
+            "ALL_CAPS": 25.93,
+            "Title/Capitalized": 13.51,
+            "lowercase": 51.24,
+            "mixed_case": 9.32,
+            "other": 0.0
+          },
+          "top_mentions": [
+            [
+              "PCP",
+              22
+            ],
+            [
+              "18-MC",
+              16
+            ],
+            [
+              "ibogaine",
+              14
+            ],
+            [
+              "1-methyl-4-phenyl-1,2,3,6-tetrahydropyridine",
+              13
+            ],
+            [
+              "MHD",
+              12
+            ],
+            [
+              "DZNep",
+              12
+            ],
+            [
+              "endotoxin",
+              11
+            ],
+            [
+              "dmPGE2",
+              10
+            ]
+          ]
+        }
+      },
+      "cross_class_surface_ambiguity": {
+        "ambiguous_unique_surfaces_count": 76,
+        "ambiguous_mentions_by_type": {
+          "drug": 326,
+          "brand": 154,
+          "group": 1134,
+          "drug_n": 33
+        },
+        "by_domain": {
+          "DrugBank": {
+            "ambiguous_unique_surfaces": 70,
+            "ambiguous_mention_instances": 1507,
+            "ambiguous_mention_pct": 9.86
+          },
+          "MedLine": {
+            "ambiguous_unique_surfaces": 5,
+            "ambiguous_mention_instances": 26,
+            "ambiguous_mention_pct": 1.1
+          }
+        },
+        "top_15_ambiguous": [
+          {
+            "surface_lower": "aspirin",
+            "total": 128,
+            "types": {
+              "brand": 125,
+              "drug": 3
+            }
+          },
+          {
+            "surface_lower": "tricyclic antidepressants",
+            "total": 100,
+            "types": {
+              "group": 94,
+              "drug": 6
+            }
+          },
+          {
+            "surface_lower": "anticoagulants",
+            "total": 90,
+            "types": {
+              "group": 89,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "antacids",
+            "total": 81,
+            "types": {
+              "group": 80,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "diuretics",
+            "total": 69,
+            "types": {
+              "group": 67,
+              "drug": 2
+            }
+          },
+          {
+            "surface_lower": "barbiturates",
+            "total": 63,
+            "types": {
+              "group": 62,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "antihistamines",
+            "total": 59,
+            "types": {
+              "group": 56,
+              "drug": 3
+            }
+          },
+          {
+            "surface_lower": "magnesium",
+            "total": 59,
+            "types": {
+              "drug": 58,
+              "group": 1
+            }
+          },
+          {
+            "surface_lower": "benzodiazepines",
+            "total": 48,
+            "types": {
+              "group": 47,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "anticoagulant",
+            "total": 46,
+            "types": {
+              "group": 42,
+              "drug": 3,
+              "brand": 1
+            }
+          },
+          {
+            "surface_lower": "amphetamines",
+            "total": 45,
+            "types": {
+              "group": 43,
+              "drug": 2
+            }
+          },
+          {
+            "surface_lower": "antibiotics",
+            "total": 45,
+            "types": {
+              "group": 43,
+              "drug": 2
+            }
+          },
+          {
+            "surface_lower": "anesthetics",
+            "total": 42,
+            "types": {
+              "group": 41,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "thiazide diuretics",
+            "total": 42,
+            "types": {
+              "group": 41,
+              "drug": 1
+            }
+          },
+          {
+            "surface_lower": "digitalis",
+            "total": 41,
+            "types": {
+              "group": 40,
+              "drug": 1
+            }
+          }
+        ]
+      }
+    },
+    "protocol_b_cv_3fold_stability": {
+      "n_folds": 3,
+      "per_fold": [
+        {
+          "fold": 0,
+          "outer_val_docs": 239,
+          "outer_val_sentences": 2424,
+          "outer_val_entities": 4989,
+          "medline_doc_pct": 19.67,
+          "class_counts": {
+            "drug": 3211,
+            "brand": 450,
+            "group": 1160,
+            "drug_n": 168
+          },
+          "unseen_any_pct_by_type": {
+            "drug": 21.6,
+            "brand": 79.6,
+            "group": 15.4,
+            "drug_n": 92.9
+          },
+          "unseen_same_type_pct_by_type": {
+            "drug": 22.1,
+            "brand": 79.8,
+            "group": 16.2,
+            "drug_n": 94.6
+          }
+        },
+        {
+          "fold": 1,
+          "outer_val_docs": 238,
+          "outer_val_sentences": 2284,
+          "outer_val_entities": 4856,
+          "medline_doc_pct": 20.17,
+          "class_counts": {
+            "drug": 3033,
+            "brand": 604,
+            "group": 1051,
+            "drug_n": 168
+          },
+          "unseen_any_pct_by_type": {
+            "drug": 21.7,
+            "brand": 76.7,
+            "group": 20.1,
+            "drug_n": 83.3
+          },
+          "unseen_same_type_pct_by_type": {
+            "drug": 22.1,
+            "brand": 76.8,
+            "group": 20.4,
+            "drug_n": 83.9
+          }
+        },
+        {
+          "fold": 2,
+          "outer_val_docs": 237,
+          "outer_val_sentences": 2268,
+          "outer_val_entities": 4920,
+          "medline_doc_pct": 19.83,
+          "class_counts": {
+            "drug": 3181,
+            "brand": 383,
+            "group": 1188,
+            "drug_n": 168
+          },
+          "unseen_any_pct_by_type": {
+            "drug": 19.6,
+            "brand": 79.9,
+            "group": 15.9,
+            "drug_n": 96.4
+          },
+          "unseen_same_type_pct_by_type": {
+            "drug": 20.0,
+            "brand": 80.2,
+            "group": 16.1,
+            "drug_n": 99.4
+          }
+        }
+      ],
+      "cross_fold_summary": {
+        "medline_doc_pct": {
+          "mean": 19.89,
+          "sample_sd": 0.26
+        },
+        "unseen_any_pct_by_type": {
+          "drug": {
+            "mean": 20.97,
+            "sample_sd": 1.18
+          },
+          "brand": {
+            "mean": 78.73,
+            "sample_sd": 1.77
+          },
+          "group": {
+            "mean": 17.13,
+            "sample_sd": 2.58
+          },
+          "drug_n": {
+            "mean": 90.87,
+            "sample_sd": 6.78
+          }
+        },
+        "entity_count_by_type": {
+          "drug": {
+            "mean": 3141.67,
+            "sample_sd": 95.3
+          },
+          "brand": {
+            "mean": 479.0,
+            "sample_sd": 113.32
+          },
+          "group": {
+            "mean": 1133.0,
+            "sample_sd": 72.38
+          },
+          "drug_n": {
+            "mean": 168.0,
+            "sample_sd": 0.0
+          }
+        }
+      }
+    }
+  },
+  "tokenizer_aware_eda_7_models": {
+    "M02_bert_base_cased": {
+      "tokenizer_id": "M02_bert_base_cased",
+      "checkpoint": "google-bert/bert-base-cased",
+      "casing": "cased",
+      "vocab_size": 28996,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 36.06,
+        "p50": 33,
+        "p90": 62,
+        "p95": 76,
+        "p99": 107,
+        "max": 383,
+        "gt_128": 23,
+        "gt_256": 3,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.5134,
+        "entity_subwords_per_word": 3.3977
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 0,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 0
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 29
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 251525,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 94544,
+        "masked_token_pct": 37.59,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "M03_biobert_v1_1": {
+      "tokenizer_id": "M03_biobert_v1_1",
+      "checkpoint": "dmis-lab/biobert-base-cased-v1.1",
+      "casing": "cased",
+      "vocab_size": 28996,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 36.06,
+        "p50": 33,
+        "p90": 62,
+        "p95": 76,
+        "p99": 107,
+        "max": 383,
+        "gt_128": 23,
+        "gt_256": 3,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.5134,
+        "entity_subwords_per_word": 3.3977
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 0,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 0
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 29
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 251525,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 94544,
+        "masked_token_pct": 37.59,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "M04_pubmedbert": {
+      "tokenizer_id": "M04_pubmedbert",
+      "checkpoint": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract",
+      "casing": "uncased",
+      "vocab_size": 28895,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 27.0,
+        "p50": 24,
+        "p90": 47,
+        "p95": 56,
+        "p99": 78,
+        "max": 236,
+        "gt_128": 9,
+        "gt_256": 0,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.111,
+        "entity_subwords_per_word": 1.7129
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 20,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 10
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 0
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 188352,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 31371,
+        "masked_token_pct": 16.66,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "M05_biolinkbert_base": {
+      "tokenizer_id": "M05_biolinkbert_base",
+      "checkpoint": "michiyasunaga/BioLinkBERT-base",
+      "casing": "uncased",
+      "vocab_size": 28895,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 27.0,
+        "p50": 24,
+        "p90": 47,
+        "p95": 56,
+        "p99": 78,
+        "max": 236,
+        "gt_128": 9,
+        "gt_256": 0,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.111,
+        "entity_subwords_per_word": 1.7129
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 20,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 10
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 0
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 188352,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 31371,
+        "masked_token_pct": 16.66,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "M06_biolinkbert_large": {
+      "tokenizer_id": "M06_biolinkbert_large",
+      "checkpoint": "michiyasunaga/BioLinkBERT-large",
+      "casing": "uncased",
+      "vocab_size": 28895,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 27.0,
+        "p50": 24,
+        "p90": 47,
+        "p95": 56,
+        "p99": 78,
+        "max": 236,
+        "gt_128": 9,
+        "gt_256": 0,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.111,
+        "entity_subwords_per_word": 1.7129
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 20,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 10
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 0
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 188352,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 31371,
+        "masked_token_pct": 16.66,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "E13_scibert_cased": {
+      "tokenizer_id": "E13_scibert_cased",
+      "checkpoint": "allenai/scibert_scivocab_cased",
+      "casing": "cased",
+      "vocab_size": 31116,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 30.51,
+        "p50": 28,
+        "p90": 53,
+        "p95": 63,
+        "p99": 89,
+        "max": 303,
+        "gt_128": 13,
+        "gt_256": 1,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.2671,
+        "entity_subwords_per_word": 2.5009
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 0,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 0
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 53,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 7
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 212867,
+        "active_tokens": 156981,
+        "masked_tokens_ignore_index": 55886,
+        "masked_token_pct": 26.25,
+        "o_tokens": 137857,
+        "non_o_tokens": 19124,
+        "o_to_non_o_ratio": 7.21,
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 9396,
+          "I-drug": 873,
+          "B-brand": 1436,
+          "I-brand": 135,
+          "B-group": 3341,
+          "I-group": 2885,
+          "B-drug_n": 501,
+          "I-drug_n": 557
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 137857,
+          "B-drug": 666,
+          "I-drug": 207,
+          "E-drug": 666,
+          "S-drug": 8730,
+          "B-brand": 71,
+          "I-brand": 64,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1331,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 200,
+          "I-drug_n": 357,
+          "E-drug_n": 200,
+          "S-drug_n": 301
+        }
+      }
+    },
+    "E14_biomed_roberta": {
+      "tokenizer_id": "E14_biomed_roberta",
+      "checkpoint": "allenai/biomed_roberta_base",
+      "casing": "cased",
+      "vocab_size": 50265,
+      "supervision_policy": "first_subword",
+      "max_length_evaluated": 512,
+      "subword_length_stats": {
+        "count": 6976,
+        "min": 2,
+        "mean": 33.02,
+        "p50": 30,
+        "p90": 57,
+        "p95": 69,
+        "p99": 96,
+        "max": 354,
+        "gt_128": 17,
+        "gt_256": 2,
+        "gt_512": 0
+      },
+      "fragmentation": {
+        "overall_subwords_per_word": 1.36,
+        "entity_subwords_per_word": 2.9299
+      },
+      "unknown_tokens": {
+        "unk_tokens_total": 0,
+        "unk_tokens_in_entities": 0,
+        "sentences_with_unk": 0
+      },
+      "truncation_and_alignment": {
+        "dropped_at_512_by_reason": {
+          "alignment_mismatch": 59,
+          "discontinuous": 38
+        },
+        "entities_truncated_at_256": 17
+      },
+      "token_label_distribution_bio": {
+        "total_tokens": 230341,
+        "active_tokens": 159108,
+        "masked_tokens_ignore_index": 71233,
+        "masked_token_pct": 30.93,
+        "o_tokens": 139867,
+        "non_o_tokens": 19241,
+        "o_to_non_o_ratio": 7.27,
+        "tag_counts": {
+          "O": 139867,
+          "B-drug": 9395,
+          "I-drug": 996,
+          "B-brand": 1436,
+          "I-brand": 136,
+          "B-group": 3341,
+          "I-group": 2941,
+          "B-drug_n": 496,
+          "I-drug_n": 500
+        }
+      },
+      "token_label_distribution_bioes": {
+        "tag_counts": {
+          "O": 139867,
+          "B-drug": 698,
+          "I-drug": 298,
+          "E-drug": 698,
+          "S-drug": 8697,
+          "B-brand": 71,
+          "I-brand": 65,
+          "E-brand": 71,
+          "S-brand": 1365,
+          "B-group": 1554,
+          "I-group": 1387,
+          "E-group": 1554,
+          "S-group": 1787,
+          "B-drug_n": 211,
+          "I-drug_n": 289,
+          "E-drug_n": 211,
+          "S-drug_n": 285
+        }
+      }
+    }
+  }
+}
