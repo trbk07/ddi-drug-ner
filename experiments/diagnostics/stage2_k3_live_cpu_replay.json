@@ -1,0 +1,186 @@
+{
+  "scope": "Frozen stage-1 candidates to CPU stage-2 K3, no training or retuning",
+  "candidate_sha256": "ca169f993951a9a61a71eb716ac3352b292b0a66150b175ed62deb6d9e6de168",
+  "candidates": 771,
+  "torch": "2.15.0+cpu",
+  "fold_reports": [
+    {
+      "fold": 0,
+      "candidate_sha256": "ca169f993951a9a61a71eb716ac3352b292b0a66150b175ed62deb6d9e6de168",
+      "hashes_verified": {
+        "verifier_state.pt": "d1f13386b18d13a8e7cd392cc9530251542969b9783283878a5a107c7c6025df",
+        "verifier_config.json": "60a1efb2e0c14604ca529edaa6b893f9d3310d4734cb82616abe31ec4ef16e6c",
+        "calibrator_k3.json": "1136ed14de43d99f01fad3beb044081946aa6a3b645036b63ae220527792c527"
+      },
+      "timing": {
+        "infer_seconds": 99.2866,
+        "ms_per_sentence": 149.303,
+        "peak_vram_mb": 0.0,
+        "kb_feature_dim": 16
+      },
+      "comparison": {
+        "sentences": 665,
+        "sentences_exact": 665,
+        "live_entities": 683,
+        "saved_entities": 683,
+        "extra": 0,
+        "missing": 0,
+        "live_micro": {
+          "tp": 564,
+          "fp": 119,
+          "fn": 122,
+          "gold_count": 686,
+          "pred_count": 683,
+          "precision": 0.825769,
+          "recall": 0.822157,
+          "f1": 0.823959
+        },
+        "saved_micro": {
+          "tp": 564,
+          "fp": 119,
+          "fn": 122,
+          "gold_count": 686,
+          "pred_count": 683,
+          "precision": 0.825769,
+          "recall": 0.822157,
+          "f1": 0.823959
+        },
+        "entity_set_sha256": "f057742416b8e1ba4cee220b3b431c6ea3a4043a335d889fe85a52ff94332eed"
+      }
+    },
+    {
+      "fold": 1,
+      "candidate_sha256": "ca169f993951a9a61a71eb716ac3352b292b0a66150b175ed62deb6d9e6de168",
+      "hashes_verified": {
+        "verifier_state.pt": "bf20ff67afe4b77b6863b72623be548c2153fad9570acf8bfb0ad86b9cd970cf",
+        "verifier_config.json": "864c23735b8b2bcc57155bc197961998d1724adb4324cb698e6803443426b7f5",
+        "calibrator_k3.json": "0cd7628de5ac6c06b23ac7af54605dacb97a9b6000fed3448c927b46a7b00c2b"
+      },
+      "timing": {
+        "infer_seconds": 118.6614,
+        "ms_per_sentence": 178.438,
+        "peak_vram_mb": 0.0,
+        "kb_feature_dim": 16
+      },
+      "comparison": {
+        "sentences": 665,
+        "sentences_exact": 665,
+        "live_entities": 708,
+        "saved_entities": 708,
+        "extra": 0,
+        "missing": 0,
+        "live_micro": {
+          "tp": 574,
+          "fp": 134,
+          "fn": 112,
+          "gold_count": 686,
+          "pred_count": 708,
+          "precision": 0.810734,
+          "recall": 0.836735,
+          "f1": 0.823529
+        },
+        "saved_micro": {
+          "tp": 574,
+          "fp": 134,
+          "fn": 112,
+          "gold_count": 686,
+          "pred_count": 708,
+          "precision": 0.810734,
+          "recall": 0.836735,
+          "f1": 0.823529
+        },
+        "entity_set_sha256": "206b27532e12fbff85900fd379585ebf146fd23e9773a5fb303201fb3b3d583a"
+      }
+    },
+    {
+      "fold": 2,
+      "candidate_sha256": "ca169f993951a9a61a71eb716ac3352b292b0a66150b175ed62deb6d9e6de168",
+      "hashes_verified": {
+        "verifier_state.pt": "7b594b2b748d5a3dde6c39997fc9c6a9435ee7865941d9c24bd11eafb906740a",
+        "verifier_config.json": "d0f391bb934956b95d29431ed003f55b76214e3b2e6a664c6aba77b3b25af11a",
+        "calibrator_k3.json": "beb3df065354635a9cae8de4543880d52e67e8f9a205b9760accc3d9a3c5378c"
+      },
+      "timing": {
+        "infer_seconds": 118.024,
+        "ms_per_sentence": 177.48,
+        "peak_vram_mb": 0.0,
+        "kb_feature_dim": 16
+      },
+      "comparison": {
+        "sentences": 665,
+        "sentences_exact": 665,
+        "live_entities": 705,
+        "saved_entities": 705,
+        "extra": 0,
+        "missing": 0,
+        "live_micro": {
+          "tp": 558,
+          "fp": 147,
+          "fn": 128,
+          "gold_count": 686,
+          "pred_count": 705,
+          "precision": 0.791489,
+          "recall": 0.813411,
+          "f1": 0.802301
+        },
+        "saved_micro": {
+          "tp": 558,
+          "fp": 147,
+          "fn": 128,
+          "gold_count": 686,
+          "pred_count": 705,
+          "precision": 0.791489,
+          "recall": 0.813411,
+          "f1": 0.802301
+        },
+        "entity_set_sha256": "586f311bb450ae02c62c95c1320e0f3f6383fffc515c1bbbe324b2350fd3e7ec"
+      }
+    }
+  ],
+  "k3_comparison": {
+    "sentences": 665,
+    "sentences_exact": 665,
+    "live_entities": 673,
+    "saved_entities": 673,
+    "extra": 0,
+    "missing": 0,
+    "live_micro": {
+      "tp": 563,
+      "fp": 110,
+      "fn": 123,
+      "gold_count": 686,
+      "pred_count": 673,
+      "precision": 0.836553,
+      "recall": 0.8207,
+      "f1": 0.82855
+    },
+    "saved_micro": {
+      "tp": 563,
+      "fp": 110,
+      "fn": 123,
+      "gold_count": 686,
+      "pred_count": 673,
+      "precision": 0.836553,
+      "recall": 0.8207,
+      "f1": 0.82855
+    },
+    "entity_set_sha256": "36815bfb9cf9de277d21ed32b8c1631bf5ab2e13b2645ac6291a4a66656221f0"
+  },
+  "semeval_reference": {
+    "strict": {
+      "tp": 563,
+      "fp": 110,
+      "fn": 123,
+      "precision": 0.836553,
+      "recall": 0.8207,
+      "f1": 0.82855
+    },
+    "mavg": {
+      "precision": 0.827483,
+      "recall": 0.796888,
+      "f1": 0.811898
+    }
+  },
+  "inference_source_commit": "33df22cd4e950f7b8f2d141b71e026572b42bb8c",
+  "evidence_scope": "Completed inference replay; no model training or threshold fitting"
+}

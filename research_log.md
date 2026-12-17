@@ -1610,3 +1610,7 @@ Executed cleanly once (`owner_name = Truong Bao Kien`, `approved_at = 2026-12-15
   - Architecture Diagram: `reports/figures/final_system_architecture_stage2_antimem.png`.
 - **Self-Assessment (Honest Rubric Scoring):** System A = `9,57 / 10`; System B = `9,56 / 10,0` (trừ điểm minh bạch cho `BLOCKED_BY_COMPUTE` trên `BiLSTM-CharCNN-CRF`/`Compact KD`, Stage-2 `seed = 42`, `n = 112` Test `p_holm = 0,9683`, thiếu đánh giá ngoại lai và thiếu chấm thủ công 150 mẫu OOF từ chuyên gia).
 - **Research Decision:** Hoàn tất tối ưu hóa báo cáo nộp chính thức; giữ nguyên trạng thái trung thực mọi giới hạn tính toán và thống kê.
+
+## Completed checkpoint replay
+
+The selected system was replayed from its three Stage-2 weights on CPU with fixed Stage-1 candidates. All 665 sentences match the saved predictions, with strict micro-F1 0.828550. See [replay evidence and commands](docs/CHECKPOINT_REPLAY.md) for artifact hashes and remaining scope.

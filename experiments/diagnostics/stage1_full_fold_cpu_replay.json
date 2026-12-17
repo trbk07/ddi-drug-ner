@@ -1,0 +1,35 @@
+{
+  "audited_at": "2026-12-16T23:05:42+07:00",
+  "environment": {
+    "python_version": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_version": "2.15.0+cpu",
+    "transformers_version": "5.27.0",
+    "cuda_available": false,
+    "device": "cpu"
+  },
+  "scope_distinction": "Fresh-runtime CPU inference parity checks deterministic weight loading, tokenization, CRF decoding, and strict span output equivalence on all outer-validation sentences of Fold 0. Full GPU multi-seed training reproducibility cannot run locally (cuda_available=False -> BLOCKED locally).",
+  "checkpoint": "BioBERT_CRF_fold0",
+  "all_6_checkpoint_files_sha256_verified": true,
+  "status": "VERIFIED",
+  "inference_check": {
+    "num_sentences": 2424,
+    "exact_sentence_entity_matches": 2424,
+    "cpu_micro_f1": 0.905539,
+    "drive_gpu_micro_f1": 0.905539,
+    "abs_f1_diff": 0.0,
+    "cpu_tp_fp_fn": [
+      4520,
+      474,
+      469
+    ],
+    "drive_gpu_tp_fp_fn": [
+      4520,
+      474,
+      469
+    ],
+    "diff_examples": []
+  },
+  "inference_source_commit": "33df22cd4e950f7b8f2d141b71e026572b42bb8c",
+  "evidence_scope": "Completed inference replay; no model training or threshold fitting"
+}

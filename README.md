@@ -9,13 +9,13 @@
 
 ### 1.1. Đặt vấn đề
 
-Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (thuốc đã phê duyệt dùng cho người) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
+Nhận dạng thực thể thuốc chính xác là bước nền tảng trong xử lý ngôn ngữ tự nhiên y sinh (Biomedical NLP), hỗ trợ cảnh giác dược, chuẩn hóa tên hoạt chất và trích xuất quan hệ tương tác thuốc. Trên **SemEval-2013 Task 9.1**, bài toán đặt ra các thách thức đặc thù về ranh giới thực thể (boundary detection), phân loại tinh tế giữa `drug` (generic drug names) và `drug_n` (hợp chất có hoạt tính sinh học chưa được phê duyệt làm thuốc, độc tố, chất thí nghiệm), cũng như sự dịch chuyển phân phối miền (**Domain Shift**) rất mạnh giữa tài liệu cấu trúc chuẩn (**DrugBank**) và tóm tắt bài báo khoa học (**MEDLINE**).
 
 ### 1.2. Mục tiêu và phạm vi nghiên cứu
 
 - Xây dựng pipeline có độ đúng toán học, kiểm soát rò rỉ dữ liệu (**Data Leakage**) ở cấp độ tài liệu (`document_id`) và cụm văn bản trùng lặp.
 - Đánh giá định lượng vai trò của Transformer tiền huấn luyện miền y sinh (`BioBERT`, `PubMedBERT`, `BioLinkBERT`), cấu trúc giải mã chuỗi (**BIO / BIOES** + **Linear-Chain CRF** + **Viterbi Decoding**), mở rộng dữ liệu được khử nhiễm (**Decontaminated Task 9.2**) và kiến trúc xác minh hai giai đoạn (**Two-Stage Span Verification** kết hợp **Pharmacological Knowledge Base**, **Contrastive Learning**, **Anti-memorization** và **Confidence Calibration**).
-- Công khai trung thực toàn bộ trạng thái thực nghiệm: phân biệt rạch ròi giữa **Confirmatory Evaluation** (`Protocol A`, đánh giá mù trước freeze) và **Post-Freeze Exploratory Evaluation** (`Protocol B / B2 / C / C-v3 AntiMem`), đồng thời cung cấp bộ kiểm định tự động trên CPU không cần GPU.
+- Công khai trung thực toàn bộ trạng thái thực nghiệm: phân biệt rạch ròi giữa **Confirmatory Evaluation** (`Protocol A`, đánh giá mù trước freeze) và **Exploratory Evaluation** (`Protocol B / B2 / C / C-v3 AntiMem`), đồng thời cung cấp bộ kiểm định tự động trên CPU không cần GPU.
 
 ---
 
@@ -68,7 +68,7 @@ Nhận dạng thực thể thuốc chính xác là bước nền tảng trong x�
 Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể chuẩn hóa đầu ra được minh họa ở **Hình 3** bên dưới và chia thành hai giai đoạn chính cùng các tầng triển khai gọn nhẹ:
 
 ![Kiến trúc End-to-End của hệ thống DDI Drug NER gồm Stage-1 BIOES-CRF Ensemble và Stage-2 Anti-Memorization Contrastive KB Verifier](reports/figures/final_system_architecture_stage2_antimem.png)
-*Hình 3. Kiến trúc tổng thể 8 khối của hệ thống cuối `C1_AntiMem_BioLinkBase_3fold_K3` (`12` checkpoint Stage-1 BIOES-CRF + `3` checkpoint Stage-2 `BioLinkBERT-base` kết hợp Pharmacological KB v3 `16-D`, Anti-Memorization và hiệu chuẩn `K3`): đạt `0.9356` 3-Fold CV OOF Micro-F1 và `0.8286` Official Test Strict Micro-F1 (`MAVG 0.8119`, nhóm đánh giá Post-Freeze Exploratory; chuẩn đánh giá mù `Protocol A` là `ENS3_CV_R1_9ckpt = 0.8029`).*
+*Hình 3. Kiến trúc tổng thể 8 khối của hệ thống cuối `C1_AntiMem_BioLinkBase_3fold_K3` (`12` checkpoint Stage-1 BIOES-CRF + `3` checkpoint Stage-2 `BioLinkBERT-base` kết hợp Pharmacological KB v3 `16-D`, Anti-Memorization và hiệu chuẩn `K3`): đạt `0.9356` 3-Fold CV OOF Micro-F1 và `0.8286` Official Test Strict Micro-F1 (`MAVG 0.8119`, nhóm đánh giá Exploratory Evaluation; chuẩn đánh giá mù `Protocol A` là `ENS3_CV_R1_9ckpt = 0.8029`).*
 
 ### 4.1. Giai đoạn 1 (`Stage-1 Sequence Tagging` & `Candidate Union`)
 
@@ -92,9 +92,9 @@ Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể c
 
 ## 5. Research Methodology
 
-1. **Grouped Cross-Validation & Strict Cross-Fit Isolation:** Mọi phân chia `outer_val` và shard Stage-B đều khóa theo `document_id` và cụm nội dung chuẩn hóa (`_normalized_doc_text_key`) trong `src/data/hard_negative_mining.py`. Trong quy trình Strict Cross-Fit (`85/15`), phân vùng mục tiêu (`target_shard`) hoàn toàn vắng mặt trong cả `miner_train` lẫn `miner_inner_val` chọn checkpoint sinh ứng viên hard negative.
+1. **Grouped cross-validation and historical cross-fit scope:** Outer validation groups normalized duplicate documents together. Current shard and miner splitting also groups duplicate-text clusters in `src/data/hard_negative_mining.py`. The pools used to train the archived Stage-2 checkpoints predate that fix: duplicate clusters crossed internal shards in all three folds, while outer validation remained separate. See [historical training conditions](docs/quality_audit/HISTORICAL_IMPACT_MATRIX.md). Checkpoint replay establishes inference consistency under those historical conditions.
 2. **Test-Lock Governance (`src/utils/test_governance.py`):** Các script huấn luyện và đánh giá (`src/training/trainer.py`, `scripts/evaluate.py`, `scripts/evaluate_frozen_roster.py`, `scripts/run_stage2_strict_kbv3_official_test.py`, `scripts/run_statistical_validation.py`, `scripts/run_scorer_parity_audit.py`, `scripts/compare_task92_expansion_official_test.py`, `scripts/run_generalization_and_rare_class_audits.py`) đều từ chối truy cập dữ liệu Test trừ khi có `--allow-test` và `--freeze-manifest` hợp lệ có chữ ký duyệt (`owner_approved: true`), đồng thời ghi nhật ký vào `official_test_access_log.json`.
-3. **Phân tách Confirmatory vs. Exploratory:** Chỉ `ENS3_CV_R1_9ckpt` (`Protocol A`) là chuẩn đối chiếu tiền khóa (**Confirmatory Pre-Freeze**). Do tập Official Test (`n = 112` tài liệu) đã được đánh giá qua nhiều vòng phát triển `Protocol B -> C -> C-v3`, mọi kết quả sau `Protocol A` được phân loại trung thực là **Post-Freeze Exploratory** và lựa chọn cấu hình cuối (`C1_AntiMem_BioLinkBase_3fold_K3`) được thực hiện hoàn toàn trên **3-Fold CV OOF** trước khi chạy đánh giá Test một lần trên CPU.
+3. **Evaluation chronology:** Protocol A (`ENS3_CV_R1_9ckpt`) is the initial reference. Subsequent development reused the Official Test, so the selected system's 0.828550 score remains exploratory. Selection used grouped OOF strict micro-F1. The recorded checkpoint replay confirms output consistency on the same test set.
 
 ---
 
@@ -105,15 +105,15 @@ Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể c
 | Hệ thống (`system_id`) | Protocol & Phạm vi | Tổng ckpts (S1+S2) | OOF Micro-F1 (`714` docs) | Test Micro-F1 (`686` gold) | Test Macro-F1 | `drug_n` Test F1 | DrugBank Test F1 | MEDLINE Test F1 | Trạng thái bằng chứng |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
 | `BioBERT_CRF_3fold` | `Protocol A` (Train gốc) | 3 (3+0) | `0.9183` | `0.791667` | — | — | — | — | `FROZEN_CONFIRMATORY` |
-| `ENS3_CV_R1_9ckpt` | `Protocol A` (Train gốc) | 9 (9+0) | `0.9223` | **`0.802899`** | `0.7563` | `0.4149` | `0.9100` | `0.7178` | **`CONFIRMATORY_PRIMARY`** |
-| `BioLinkBERT_R3_Refit90_PB` | `Protocol B` (+Task 9.2) | 1 (1+0) | `—` (`Refit90`) | `0.807692` | `0.775684` | `0.484305` | — | — | `POST_FREEZE_EXPLORATORY` |
-| `BioLinkBERT_R3_PB_3fold` | `Protocol B` (+Task 9.2) | 3 (3+0) | `0.9168` | `0.808633` | `0.770861` | `0.490385` | — | — | `POST_FREEZE_EXPLORATORY` |
-| `ENS4_DomainClassAware_Bagged_12ckpt` | `Protocol B2` (Stage-1 union) | 12 (12+0) | `0.9300` | `0.802941` | `0.766227` | `0.440000` | `0.903226` | `0.722456` | `POST_FREEZE_EXPLORATORY` |
+| `ENS3_CV_R1_9ckpt` | `Protocol A` (Train gốc) | 9 (9+0) | `0.9223` | `0.802899` | `0.756284` | `0.414894` | `0.909984` | `0.717815` | **`CONFIRMATORY_PRIMARY`** |
+| `BioLinkBERT_R3_Refit90_PB` | `Protocol B` (+Task 9.2) | 1 (1+0) | `—` (`Refit90`) | `0.807692` | `0.775684` | `0.484305` | — | — | `EXPLORATORY_EVALUATION` |
+| `BioLinkBERT_R3_PB_3fold` | `Protocol B` (+Task 9.2) | 3 (3+0) | `0.9168` | `0.808633` | `0.770861` | `0.490385` | `0.886364` | `0.746770` | `EXPLORATORY_EVALUATION` |
+| `ENS4_DomainClassAware_Bagged_12ckpt` | `Protocol B2` (Stage-1 union) | 12 (12+0) | `0.9300` | `0.802941` | `0.775424` | `0.443439` | `0.907015` | `0.717537` | `EXPLORATORY_EVALUATION` |
 | `C1_PharmKB_3fold_K2` | `Protocol C` (KB v2 historical) | 15 (12+3) | `0.9321` | `0.811168` | `0.7982` | `0.4978` | — | — | `HISTORICAL_SUPERSEDED` |
-| `S4_Strict_3fold_K1` | `Protocol C-v3` (No KB, K1) | 15 (12+3) | `0.9183` | `0.793129` | `0.771747` | `0.478261` | `0.892754` | `0.712406` | `POST_FREEZE_EXPLORATORY` |
-| `C1_KBv3_3fold_K1` | `Protocol C-v3` (BioLinkLarge, K1) | 15 (12+3) | `0.9299` | `0.804270` | `0.773620` | `0.464646` | `0.895062` | `0.728947` | `POST_FREEZE_EXPLORATORY` |
-| **`C1_AntiMem_BioLinkBase_3fold_K3`** | **`Protocol C-v3 AntiMem`** | **15 (12+3)** | **`0.935574`** | **`0.828550`** | **`0.811433`** | **`0.573913`** | **`0.914754`** | **`0.758344`** | **`CANONICAL_FINAL_EXPLORATORY`** |
-| `ENS3_AntiMem_Base3_3fold_K3` | `Protocol C-v3 AntiMem` | 21 (12+9) | `0.933592` | `0.827637` | `0.816161` | `0.587719` | `0.917315` | `0.753408` | `EXPLORATORY_DOMINATED_BY_SINGLE` |
+| `S4_Strict_3fold_K1` | `Protocol C-v3` (No KB, K1) | 15 (12+3) | `0.9183` | `0.786070` | `0.757499` | `0.469565` | `0.891057` | `0.704545` | `EXPLORATORY_EVALUATION` |
+| `C1_KBv3_3fold_K1` | `Protocol C-v3` (BioLinkLarge, K1) | 15 (12+3) | `0.9299` | `0.804270` | `0.784916` | `0.472000` | `0.918301` | `0.716267` | `EXPLORATORY_EVALUATION` |
+| **`C1_AntiMem_BioLinkBase_3fold_K3`** | **`Protocol C-v3 AntiMem`** | **15 (12+3)** | **`0.935574`** | `0.828550` | `0.811433` | `0.573913` | `0.914754` | `0.758344` | **`CANONICAL_FINAL_EXPLORATORY`** |
+| `ENS3_AntiMem_Base3_3fold_K3` | `Protocol C-v3 AntiMem` | 21 (12+9) | `0.933592` | `0.827637` | `0.816161` | `0.587719` | `0.915702` | `0.755735` | `EXPLORATORY_DOMINATED_BY_SINGLE` |
 | `C2_QLoRA_Qwen25_7B_Fold0` | `Protocol C` (7B 4-bit) | 13 | — | — | — | — | — | — | `ABORTED_COMPUTE_INFEASIBLE` |
 
 *Lưu ý chuẩn xác về định nghĩa chỉ số:* Theo chuẩn SemEval-2013, chỉ số **`MAVG`** (harmonic mean của Macro-Precision và Macro-Recall) trên Test của `C1_AntiMem_BioLinkBase_3fold_K3` là **`0.811897`**, phân biệt với trung bình cộng F1 từng lớp **`Macro-F1 = 0.811433`**. Đối chiếu lại từ toàn bộ file dự đoán `.jsonl` thô thông qua `scripts/run_scorer_parity_audit.py` (23 hệ thống) và `scripts/run_methodology_diagnostics.py` (49 tập dự đoán gồm 8 KBv2 OOF + 9 AntiMem OOF + 16 KBv2 Test + 16 AntiMem Test) cho sai số tối đa **`0.000000`**.
@@ -122,7 +122,7 @@ Luồng xử lý toàn diện từ văn bản thô/XML tới các thực thể c
 *Hình 4. Kết quả đánh giá mù độc lập (`Protocol A`, `112` tài liệu, `686` thực thể chuẩn): (A) `ENS3_CV_R1_9ckpt` dẫn đầu ở `0.8029` Strict Micro-F1 (`DrugBank 91,0%`, `MEDLINE 71,8%`); (B) Sự dịch chuyển phân phối đột biến từ Train sang Official Test khi tỷ trọng thực thể `MEDLINE` tăng `4,5×` (`12,4% → 55,7%`) và `drug_n` tăng `5,2×` (`3,4% → 17,6%`); (C) Phân tích nguyên nhân `ENS3_CV_R1` vượt trội `ENS5_CV_R2` do ít lỗi nhầm `drug_n → drug` và lỗi phân loại kiểu hơn.*
 
 ![So sánh các biến thể Protocol C-v3 AntiMem trên Official Test và phân rã lỗi không chồng lấn trên OOF](reports/figures/antimem_v3_ablation_and_error_decomposition.png)
-*Hình 5. (Trái) So sánh các cấu hình `Protocol C-v3` (Post-Freeze Exploratory) trên `665` câu Official Test cho thấy kết hợp KB v3 + Anti-Memorization + hiệu chuẩn `K3` (`C1_AntiMem_BioLinkBase_3fold_K3`) nâng đồng thời `Strict Micro-F1` (`0.8286`), `MEDLINE F1` (`0.7583`) và `drug_n F1` (`0.5739`); (Phải) Phân rã lỗi không chồng lấn trên toàn bộ `714` tài liệu OOF (`14.765` thực thể chuẩn), chỉ rõ hai nguồn lỗi lớn nhất còn lại là nhầm kiểu thực thể (`359`) và giới hạn phủ ứng viên/biên từ Stage-1 (`186` thiếu hoàn toàn + `199` lệch biên).*
+*Hình 5. (Trái) So sánh các cấu hình `Protocol C-v3` (Exploratory Evaluation) trên `665` câu Official Test cho thấy kết hợp KB v3 + Anti-Memorization + hiệu chuẩn `K3` (`C1_AntiMem_BioLinkBase_3fold_K3`) nâng đồng thời `Strict Micro-F1` (`0.8286`), `MEDLINE F1` (`0.7583`) và `drug_n F1` (`0.5739`); (Phải) Phân rã lỗi không chồng lấn trên toàn bộ `714` tài liệu OOF (`14.765` thực thể chuẩn), chỉ rõ hai nguồn lỗi lớn nhất còn lại là nhầm kiểu thực thể (`359`) và giới hạn phủ ứng viên/biên từ Stage-1 (`186` thiếu hoàn toàn + `199` lệch biên).*
 
 ### 6.2. Kiểm định ý nghĩa thống kê, hiệu chuẩn và độ vững (`Statistical, Calibration & Robustness`)
 
@@ -230,11 +230,11 @@ python scripts/run_experiments.py --suite efficiency
 
 ## 11. Limitations
 
-1. **Official Test Exposure & Adaptive OOF Reuse:** Tập Official Task 9.1 Test (`n = 112` tài liệu) chỉ thực sự mù ở lần khóa `Protocol A` (`ENS3_CV_R1_9ckpt = 0.8029`). Các kết quả `Protocol B / C / C-v3 AntiMem` là **Post-Freeze Exploratory**; tương tự, 714 tài liệu Train cũng đã được tái sử dụng nhiều vòng cho OOF selection (chưa có vòng lặp lồng **Nested Grouped CV** độc lập).
+1. **Official Test Exposure & Adaptive OOF Reuse:** Tập Official Task 9.1 Test (`n = 112` tài liệu) chỉ thực sự mù ở lần khóa `Protocol A` (`ENS3_CV_R1_9ckpt = 0.8029`). Các kết quả `Protocol B / C / C-v3 AntiMem` là **Exploratory Evaluation**; tương tự, 714 tài liệu Train cũng đã được tái sử dụng nhiều vòng cho OOF selection (chưa có vòng lặp lồng **Nested Grouped CV** độc lập).
 2. **Độ bất định thống kê & Khoảng cách tổng quát hóa miền:** Trên 112 tài liệu Test, mức cải thiện của `C1_AntiMem_BioLinkBase_3fold_K3` so với `ENS3_CV_R1_9ckpt` chưa có ý nghĩa thống kê (`p_holm = 0.9683`). Khoảng cách `OOF -> Test` còn `10.70` điểm phần trăm (`93.56% -> 82.86%`) và khoảng cách `DrugBank -> MEDLINE` trên Test là `15.64` điểm phần trăm (`91.48% -> 75.83%`).
 3. **Thực thể hiếm (`drug_n`), thực thể gián đoạn & Giới hạn Stage-1:** `drug_n` chỉ đạt `57.39%` trên Test (`0/6` recall trên DrugBank Test); các thực thể gián đoạn (`0/2` recall trên Test) bị loại khỏi biểu diễn BIO Stage-1 ngay từ khâu dựng ứng viên (`186` thiếu ứng viên hoàn toàn + `199` lệch biên một phần trên 714 docs OOF — giới hạn trần lý thuyết của Stage-2).
 4. **Độ lệch thời gian của Knowledge Base (Temporal Mismatch 2013 vs. 2026) & Thiếu ChEMBL:** Các nguồn FDA Drugs@FDA và openFDA NDC hiện đại có thuốc mới phê duyệt sau năm 2013 dẫn đến nguy cơ phân loại sai các chất từng là `drug_n` năm 2013; ChEMBL API timeout tại thời điểm thu thập nên chỉ được xử lý bằng zero-masking.
-5. **Tài nguyên tính toán & Kiểm chứng ngoại vi:** Vì đã sử dụng hết hạn mức Kaggle GPU hiện có, các thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, chưng cất mô hình gọn `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, đánh giá ngoài trên `BC5CDR-Chemical`) đang ở trạng thái **`BLOCKED_BY_COMPUTE`** — tuy nhiên toàn bộ mã nguồn, cấu hình, bộ kiểm tra trùng lặp, kiểm thử CPU và notebook thực thi (`src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `scripts/audit_external_corpus_overlap.py`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`) đã được cài đặt và kiểm chứng đầy đủ `--dry-run`. File `verifier_state.pt` của Stage-2 nằm trên lưu trữ Kaggle bên ngoài nên chưa thể benchmark Stage-2 live forward trên CPU local. Ngoài ra, bộ đánh giá SemEval Java năm 2013 gốc đã ngừng lưu trữ trực tuyến nên độ tương thích chỉ được chứng minh qua bộ standoff sạch tự kiểm chứng (`scorer_compatibility_audit.json`, `max_abs_diff = 0.0`).
+5. **Tài nguyên tính toán & Kiểm chứng ngoại vi:** Vì đã sử dụng hết hạn mức Kaggle GPU hiện có, các thí nghiệm đòi hỏi huấn luyện mới (`BiLSTM-CharCNN-CRF`, chưng cất mô hình gọn `Compact KD`, multi-seed 3-fold CV `[42, 123, 2026]`, đánh giá ngoài trên `BC5CDR-Chemical`) đang ở trạng thái **`BLOCKED_BY_COMPUTE`** — tuy nhiên toàn bộ mã nguồn, cấu hình, bộ kiểm tra trùng lặp, kiểm thử CPU và notebook thực thi (`src/models/bilstm_charcnn_crf.py`, `src/training/distillation.py`, `scripts/audit_external_corpus_overlap.py`, `notebooks/11_compact_kd_and_multiseed_confirmation.ipynb`) đã được cài đặt và kiểm chứng đầy đủ `--dry-run`. The three selected Stage-2 checkpoints have been downloaded and replayed on CPU: all 665 sentence predictions and 673 entities match the archive. See the [checkpoint replay evidence](docs/CHECKPOINT_REPLAY.md). Full 15-checkpoint inference from raw text and end-to-end T4 latency remain unverified. Ngoài ra, bộ đánh giá SemEval Java năm 2013 gốc đã ngừng lưu trữ trực tuyến nên độ tương thích chỉ được chứng minh qua bộ standoff sạch tự kiểm chứng (`scorer_compatibility_audit.json`, `max_abs_diff = 0.0`).
 
 ---
 
@@ -252,3 +252,7 @@ python scripts/run_experiments.py --suite efficiency
 - Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. *ICML 2017*, 1321–1330.
 - External KBs: openFDA Drugs@FDA & NDC APIs; MeSH (NLM); HGNC; ChEBI (EMBL-EBI).
 - Giấy phép mã nguồn: Xem tệp `LICENSE` nếu áp dụng hoặc sử dụng cho mục đích nghiên cứu học thuật trên bộ DDI Corpus 2013 theo điều khoản gốc của tác giả ngữ liệu.
+
+## Checkpoint replay evidence
+
+The completed CPU replay restores all three selected Stage-2 checkpoints with verified hashes and regenerates K3 predictions on 771 fixed Stage-1 candidates. Strict micro-F1 is 0.828550 (563 TP, 110 FP, 123 FN), with exact entity equality across all 665 sentences. [Commands, scope and evidence](docs/CHECKPOINT_REPLAY.md).

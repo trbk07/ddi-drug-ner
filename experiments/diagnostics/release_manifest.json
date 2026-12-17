@@ -138,8 +138,8 @@
     },
     {
       "path": "docs/REPRODUCTION_GUIDE.md",
-      "size_bytes": 9306,
-      "sha256": "67ddd7eb962676cd1acfe74c4e641fcfaf01e5c55f6b90a16997bd20ac517946"
+      "size_bytes": 9621,
+      "sha256": "4f90d188b529119fcc0f43db03755f3873e264d73872249d40387e8bfa04091b"
     },
     {
       "path": "docs/RESEARCH_PROTOCOLS.md",
@@ -263,13 +263,43 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 36411,
-      "sha256": "fd5404e01d306eb8911ec45a46a3fb94a9d132e7b54217ec7b420565045fd3d5"
+      "size_bytes": 37003,
+      "sha256": "db424b731dff4f51d599eb3ccae8c3c5c9ab4186bdf38d3b9c9a668764f2c64c"
     },
     {
       "path": "research_log.md",
-      "size_bytes": 330642,
-      "sha256": "1560984dc734dcdaa47981fd71a6562425b60aff760e9837e0b5cca854f52356"
+      "size_bytes": 330962,
+      "sha256": "0c41fa065adeb7668bb7e10d3d73dc35b76150043e427cc6142a5d6faf6f2ff7"
+    },
+    {
+      "path": "docs/CHECKPOINT_REPLAY.md",
+      "size_bytes": 3347,
+      "sha256": "f2d363734665983ce34a36e4277c6ac2120e763811c11cbd807d743efe9ac843"
+    },
+    {
+      "path": "scripts/replay_stage2_checkpoints.py",
+      "size_bytes": 8463,
+      "sha256": "842bc6d8fb7ad05d20fae59b80c029fc52058461655f0bc0a7f4f8d638a6f363"
+    },
+    {
+      "path": "scripts/verify_documentation_consistency.py",
+      "size_bytes": 8165,
+      "sha256": "6399488ecc6f6bd605df9b2538aec4ec80d4a183690814a1eae1b4961e3160b0"
+    },
+    {
+      "path": "tests/test_readme_benchmark_consistency.py",
+      "size_bytes": 728,
+      "sha256": "5a52d70094d1d32207d990f9120f1fbd6d20c6de285f20722c2e6e11d631d9e0"
+    },
+    {
+      "path": "experiments/diagnostics/stage1_full_fold_cpu_replay.json",
+      "size_bytes": 1236,
+      "sha256": "7ed74f163befe0170f51e5e45cc652db19342dbda2195c7cb20998c545b604df"
+    },
+    {
+      "path": "experiments/diagnostics/stage2_k3_live_cpu_replay.json",
+      "size_bytes": 5681,
+      "sha256": "cf49a8107f6c28e0226d72fcb46f3691479ea7ff3bacf38476b22bb80eb44922"
     }
   ]
 }

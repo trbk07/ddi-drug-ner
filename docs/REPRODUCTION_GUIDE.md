@@ -97,3 +97,7 @@ python scripts/run_stage2_antimem_ensemble_cv.py \
   --variants C1_AntiMem_PubMedBERT C1_AntiMem_BioLinkBase C1_AntiMem_BioBERTCased \
   --output-dir outputs/stage2_antimem_4backbone_v3
 ```
+
+## Completed checkpoint replay
+
+The selected system was replayed from its three Stage-2 weights on CPU with fixed Stage-1 candidates. All 665 sentences match the saved predictions, with strict micro-F1 0.828550. See [replay evidence and commands](CHECKPOINT_REPLAY.md) for artifact hashes and remaining scope.

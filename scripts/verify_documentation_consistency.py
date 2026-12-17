@@ -45,6 +45,29 @@ def _check_markdown_links(md_path: Path) -> list[str]:
     return errors
 
 
+def check_readme_benchmark_rows(text: str, canonical_rows: dict[str, dict[str, str]]) -> list[str]:
+    """Check displayed Test metrics against the current canonical table."""
+    errors: list[str] = []
+    fields = {4: "micro_f1", 5: "macro_f1", 6: "drug_n_f1", 7: "drugbank_f1", 8: "medline_f1"}
+    for line in text.splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        system = cells[0].replace("*", "").replace("`", "")
+        if len(cells) != 10 or system not in canonical_rows:
+            continue
+        for column, field in fields.items():
+            displayed = cells[column].replace("*", "").replace("`", "")
+            try:
+                value = float(displayed)
+            except ValueError:
+                errors.append(f"README.md: {system} missing numeric {field}")
+                continue
+            if abs(value - float(canonical_rows[system][field])) > 0.00005:
+                errors.append(f"README.md: {system} {field} differs from canonical CSV")
+    return errors
+
+
 def verify_consistency(*, skip_manifest_hashes: bool = False) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -108,6 +131,8 @@ def verify_consistency(*, skip_manifest_hashes: bool = False) -> dict[str, Any]:
     rlog_p = REPO_ROOT / "research_log.md"
 
     errors.extend(_check_markdown_links(readme_p))
+    if readme_p.is_file():
+        errors.extend(check_readme_benchmark_rows(readme_p.read_text(encoding="utf-8"), test_rows))
     for doc_p, desc in (
         (readme_p, "README.md"),
         (fmd_p, "docs/FINAL_MODEL_DECISION.md"),
