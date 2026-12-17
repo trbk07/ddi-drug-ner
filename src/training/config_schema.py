@@ -412,5 +412,5 @@ def validate_config_file(path: Path) -> str:
     """Load and strictly validate a YAML config file."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, Mapping):
-        raise ValueError(f"Config file '{path}' did not parse to a YAML mapping.")
+        raise ValueError(f"Config file '{path}' did not parse to a YAML mapping.")  # noqa: TRY004
     return validate_experiment_config(data)

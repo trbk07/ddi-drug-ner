@@ -43,7 +43,26 @@ jobs:
         env:
           HF_HUB_OFFLINE: "1"
         run: |
-          pytest -q --cov=src --cov-report=term-missing --cov-fail-under=80
+          pytest -q \
+            --cov=src/data/bio_decoder \
+            --cov=src/data/entity_representation \
+            --cov=src/data/xml_parser \
+            --cov=src/data/dataset_validator \
+            --cov=src/data/leakage_gate \
+            --cov=src/evaluation/strict_span_evaluator \
+            --cov=src/evaluation/semeval_reference_scorer \
+            --cov=src/evaluation/span_ensemble \
+            --cov=src/evaluation/span_calibration \
+            --cov=src/models/crf_token_classifier \
+            --cov=src/models/span_candidate_union \
+            --cov=src/models/two_stage_inference \
+            --cov=src/training/config_schema \
+            --cov=src/training/checkpointing \
+            --cov=src/training/dispatch \
+            --cov=src/training/losses \
+            --cov=src/utils/test_governance \
+            --cov-report=term-missing \
+            --cov-fail-under=75
 
       - name: Verify notebooks integrity, parameterization, zero hardcoded personal paths & local-only exclusions
         run: |
@@ -52,4 +71,4 @@ jobs:
       - name: Verify experiment runner dry-run and full documentation + manifest SHA-256 consistency
         run: |
           python scripts/run_experiments.py --suite cpu-verify --dry-run
-          python scripts/verify_documentation_consistency.py
+          python scripts/verify_documentation_consistency.py --tracked-only

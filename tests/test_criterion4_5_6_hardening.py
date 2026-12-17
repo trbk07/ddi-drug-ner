@@ -263,7 +263,8 @@ def test_c5_c6_golden_prediction_regression_locks_canonical_metrics() -> None:
     test_jsonl = REPO_ROOT / "outputs/kaggle_staging/dataset_stage2_strict_test_eval_inputs/test_task_9_1_canonical.jsonl"
     k3_pred_p = REPO_ROOT / "outputs/stage2_strict_kbv3_official_test_collected/official_test_strict_kbv3/predictions/C1_AntiMem_BioLinkBase_3fold_K3.jsonl"
     ens3_pred_p = REPO_ROOT / "outputs/kaggle_staging/dataset_stage2_strict_test_eval_inputs/stage1_test_predictions/ENS3_CV_R1_9ckpt.jsonl"
-    assert test_jsonl.is_file() and k3_pred_p.is_file() and ens3_pred_p.is_file()
+    if not (test_jsonl.is_file() and k3_pred_p.is_file() and ens3_pred_p.is_file()):
+        pytest.skip("Archived Official Test prediction artifacts under outputs/ are gitignored in CI.")
 
     test_sents = read_canonical_jsonl(test_jsonl)
     gold, sources = gold_records_from_sentences(test_sents)
@@ -297,9 +298,13 @@ def test_c5_c6_golden_prediction_regression_locks_canonical_metrics() -> None:
     assert abs(e3_ev["micro"]["f1"] - 0.802899) < 1e-6
 
     # 3. Fold-0 Stage-1 Reference (BioBERT_CRF_fold0)
-    val_sents = read_canonical_jsonl(REPO_ROOT / "data/processed/cv_3fold/fold_0/outer_val.jsonl")
+    val_p = REPO_ROOT / "data/processed/cv_3fold/fold_0/outer_val.jsonl"
+    f0_pred_p = REPO_ROOT / "outputs/audit_cache/ckpt_biobert_crf_fold0/outer_val_predictions.jsonl"
+    if not (val_p.is_file() and f0_pred_p.is_file()):
+        pytest.skip("Processed Fold-0 outer_val and cached BioBERT_CRF predictions are gitignored in CI.")
+    val_sents = read_canonical_jsonl(val_p)
     f0_gold, f0_src = gold_records_from_sentences(val_sents)
-    f0_preds = read_predictions_jsonl(REPO_ROOT / "outputs/audit_cache/ckpt_biobert_crf_fold0/outer_val_predictions.jsonl")
+    f0_preds = read_predictions_jsonl(f0_pred_p)
     f0_ev = evaluate_strict_spans(f0_gold, f0_preds, f0_src, strict_sentence_ids=True, validate_records=True)
     assert (f0_ev["micro"]["tp"], f0_ev["micro"]["fp"], f0_ev["micro"]["fn"]) == (4520, 474, 469)
     assert abs(f0_ev["micro"]["f1"] - 0.905539) < 1e-6

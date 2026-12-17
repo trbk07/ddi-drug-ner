@@ -15,6 +15,7 @@ import csv
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -68,7 +69,9 @@ def check_readme_benchmark_rows(text: str, canonical_rows: dict[str, dict[str, s
     return errors
 
 
-def verify_consistency(*, skip_manifest_hashes: bool = False) -> dict[str, Any]:
+def verify_consistency(
+    *, skip_manifest_hashes: bool = False, tracked_only: bool = False
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -111,10 +114,19 @@ def verify_consistency(*, skip_manifest_hashes: bool = False) -> dict[str, Any]:
 
     mismatched_hashes: list[str] = []
     if not skip_manifest_hashes:
+        tracked_files: set[str] | None = None
+        if tracked_only:
+            tracked_files = set(
+                subprocess.check_output(
+                    ["git", "ls-files"], cwd=REPO_ROOT, text=True
+                ).splitlines()
+            )
         rel_man = json.loads(rel_man_p.read_text(encoding="utf-8"))
         for entry in rel_man.get("indexed_artifacts", []):
             p = REPO_ROOT / entry["path"]
             if not p.is_file():
+                if tracked_only and tracked_files is not None and entry["path"] not in tracked_files:
+                    continue
                 mismatched_hashes.append(f"MISSING:{entry['path']}")
             else:
                 actual = sha256_file(p)
@@ -169,9 +181,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Skip verifying SHA-256 digests in release_manifest.json (useful before final manifest refresh).",
     )
+    parser.add_argument(
+        "--tracked-only",
+        action="store_true",
+        help="In clean CI checkouts, verify all Git-tracked manifest entries while skipping absent gitignored binaries.",
+    )
     args = parser.parse_args(argv)
 
-    rep = verify_consistency(skip_manifest_hashes=bool(args.skip_manifest_hashes))
+    rep = verify_consistency(
+        skip_manifest_hashes=bool(args.skip_manifest_hashes),
+        tracked_only=bool(args.tracked_only),
+    )
     print(json.dumps(rep, indent=2))
     return 0 if rep["passed"] else 1
 

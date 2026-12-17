@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import random
+from pathlib import Path
 from typing import Any
 
 from src.data.entity_representation import (
@@ -196,7 +196,7 @@ def load_resumable_checkpoint(
 
     state = torch.load(state_path, map_location=device, weights_only=False)
     if not isinstance(state, dict):
-        raise ValueError(f"Corrupted resumable checkpoint ({state_path}): expected dict, got {type(state).__name__}.")
+        raise ValueError(f"Corrupted resumable checkpoint ({state_path}): expected dict, got {type(state).__name__}.")  # noqa: TRY004
     missing_keys = sorted(REQUIRED_RESUMABLE_STATE_KEYS - set(state.keys()))
     if missing_keys:
         raise ValueError(

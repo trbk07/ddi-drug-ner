@@ -9,14 +9,14 @@ Stage-1 or zero-filled KB features.
 
 from __future__ import annotations
 
+import json
+import math
+import re
+import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from functools import partial
-import json
-import math
 from pathlib import Path
-import re
-import time
 from typing import Any
 
 import torch
@@ -58,7 +58,7 @@ class _InferenceVerifierDataset(Dataset):
 def validate_calibrator_payload(cal: Mapping[str, Any], source_label: str) -> None:
     """Fail fast if a Stage-2 calibrator JSON lacks valid temperature/threshold parameters."""
     if not isinstance(cal, Mapping):
-        raise ValueError(f"Calibrator '{source_label}' must be a JSON object.")
+        raise ValueError(f"Calibrator '{source_label}' must be a JSON object.")  # noqa: TRY004
     if "temperature" not in cal or "global_threshold" not in cal:
         raise ValueError(
             f"Calibrator '{source_label}' missing required keys ('temperature', 'global_threshold')."

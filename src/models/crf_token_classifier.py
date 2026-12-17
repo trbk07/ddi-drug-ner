@@ -15,7 +15,7 @@ from typing import Any
 
 try:
     import torch
-    import torch.nn as nn
+    from torch import nn
 except ImportError:  # pragma: no cover - CPU environment without torch
     torch = None  # type: ignore[assignment]
     nn = None  # type: ignore[assignment]
@@ -58,8 +58,7 @@ def pack_active_sequences(
         if isinstance(pos, int):
             pos = [pos]
         active_positions.append(pos)
-        if len(pos) > max_words:
-            max_words = len(pos)
+        max_words = max(max_words, len(pos))
 
     packed_emissions = torch.zeros(
         (batch_size, max_words, num_tags), dtype=logits.dtype, device=device
@@ -370,13 +369,14 @@ def save_crf_checkpoint(
 ) -> None:
     """Save Transformer encoder, linear emission head, CRF weights, and tokenizer."""
     import json
+
     import torch
 
     resolved_scheme = (
         str(tag_scheme)
         if tag_scheme is not None
         else (
-            str(getattr(crf, "tag_scheme"))
+            str(crf.tag_scheme)
             if getattr(crf, "tag_scheme", None) in ("bio", "bioes")
             else ("bioes" if int(getattr(crf, "num_tags", len(BIO_LABELS))) == 17 else "bio")
         )
@@ -428,6 +428,7 @@ def load_crf_state_if_present(
         CRF weights exist in ``checkpoint_dir``.
     """
     import json
+
     import torch
 
     ckpt = Path(checkpoint_dir)

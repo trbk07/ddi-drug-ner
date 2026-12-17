@@ -283,8 +283,8 @@
     },
     {
       "path": "scripts/verify_documentation_consistency.py",
-      "size_bytes": 8165,
-      "sha256": "6399488ecc6f6bd605df9b2538aec4ec80d4a183690814a1eae1b4961e3160b0"
+      "size_bytes": 8893,
+      "sha256": "9cb7daf5bc726f22f595f5f73b72669ec9f9ea3536d733eb81cca7f61a2a6787"
     },
     {
       "path": "tests/test_readme_benchmark_consistency.py",
