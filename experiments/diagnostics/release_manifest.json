@@ -263,13 +263,13 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 48010,
-      "sha256": "82baf8059090a89abd8c77c3295493bc3b4b283250ad5246b8ada232a51a6064"
+      "size_bytes": 48077,
+      "sha256": "ba6744fef8a247538e7f9c871a6c1991fb1c6302a6b64b979ee2e04de2f591a7"
     },
     {
       "path": "research_log.md",
-      "size_bytes": 359609,
-      "sha256": "5891909f8526751059d8d99369935ecf302f91148dd6efdca874d81f5406c8fb"
+      "size_bytes": 362250,
+      "sha256": "54ed55bebf3af303ab2572765067e6c8a625712c5197e82e606bb73ff1e0e65f"
     },
     {
       "path": "docs/CHECKPOINT_REPLAY.md",
